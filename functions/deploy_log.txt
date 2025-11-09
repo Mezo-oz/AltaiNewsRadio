@@ -1,0 +1,16 @@
+=========================================================== 
+🕒 Deployment started at 06.11.2025 15:49:50,45 
+=========================================================== 
+📦 Installing dependencies... 
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: undefined,
+npm warn EBADENGINE   required: { node: '20' },
+npm warn EBADENGINE   current: { node: 'v24.11.0', npm: '11.6.2' }
+npm warn EBADENGINE }
+
+up to date, audited 250 packages in 930ms
+
+30 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities

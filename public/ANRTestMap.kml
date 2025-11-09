@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>ANRTestMap</name>
+    <description/>
+    <Style id="icon-1899-0288D1-normal">
+      <IconStyle>
+        <color>ffd18802</color>
+        <scale>1</scale>
+        <Icon>
+          <href>https://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+        </Icon>
+        <hotSpot x="32" xunits="pixels" y="64" yunits="insetPixels"/>
+      </IconStyle>
+      <LabelStyle>
+        <scale>0</scale>
+      </LabelStyle>
+    </Style>
+    <Style id="icon-1899-0288D1-highlight">
+      <IconStyle>
+        <color>ffd18802</color>
+        <scale>1</scale>
+        <Icon>
+          <href>https://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+        </Icon>
+        <hotSpot x="32" xunits="pixels" y="64" yunits="insetPixels"/>
+      </IconStyle>
+      <LabelStyle>
+        <scale>1</scale>
+      </LabelStyle>
+    </Style>
+    <StyleMap id="icon-1899-0288D1">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#icon-1899-0288D1-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#icon-1899-0288D1-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Folder>
+      <name>Untitled layer</name>
+      <Placemark>
+        <name>Fire Kills 23</name>
+        <description><![CDATA[<img src="https://mymaps.usercontent.google.com/hostedimage/m/*/3AKcrxGSBeVfFIS0j1bQd7L6u_YdysYyfFK7ZFnsWdqiIm-uJ9o0xTfL4rylHzJXQSaL7gUwlrCdraA0MApNA5znxc7lg_bwPPD6V4L9dNE8aye6xIcwgkNaW9-DCUKnRD62OhYG0yEygZ2TnNkgXB70XKlC59m5DMY8tYMlf9gjaYcYjL4YDPMiWPk7qnyYyy9xrEvfhZDroYsw87Pe-9Fkwr-EquID0LZPSFeT3epg6DKwV1ZMW3-ofulXdI6g?authuser=3&fife=s16383" height="200" width="auto" /><br><br>A fire at a store in Hermosillo killed at least 23 and injured over 12 during Day of the Dead festivities.<br><br>Location: Hermosillo, Mexico<br><br>Source: https://www.reuters.com/world/americas/fire-northwestern-mexico-kills-20-media-say-2025-11-02/ ]]></description>
+        <styleUrl>#icon-1899-0288D1</styleUrl>
+        <ExtendedData>
+          <Data name="gx_media_links">
+            <value><![CDATA[https://mymaps.usercontent.google.com/hostedimage/m/*/3AKcrxGSBeVfFIS0j1bQd7L6u_YdysYyfFK7ZFnsWdqiIm-uJ9o0xTfL4rylHzJXQSaL7gUwlrCdraA0MApNA5znxc7lg_bwPPD6V4L9dNE8aye6xIcwgkNaW9-DCUKnRD62OhYG0yEygZ2TnNkgXB70XKlC59m5DMY8tYMlf9gjaYcYjL4YDPMiWPk7qnyYyy9xrEvfhZDroYsw87Pe-9Fkwr-EquID0LZPSFeT3epg6DKwV1ZMW3-ofulXdI6g?authuser=3&fife=s16383]]></value>
+          </Data>
+        </ExtendedData>
+        <Point>
+          <coordinates>
+            -99.1395473,19.4300571,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Mali Armed Forces Strike</name>
+        <description><![CDATA[<img src="https://mymaps.usercontent.google.com/hostedimage/m/*/3AKcrxGQWge_yri-vg25KdsQgmlklogpPqmWJ1VuARFj1D-UiE6b1QcJdkrM1q5cc86Hc9pjtC_VNo0n9edQwm2aZwHQfMSvX_ij3cztveXRCF5NFYaSSJm3sF1H6cQRlBKms5hQhIIWL7xOsZ1t-MhP90JkTs79cruFOONIVf3IIZvYyiwNBqTXvD4vhL4QETKlwYpRIHCWxegtRzC0OkGAp3L1biBx9cF9gDBLdAHJeXe8jOA7wTmm-xWITB0A?authuser=3&fife=s16383" height="200" width="auto" /><br><br>A Russian milblogger claimed that Mali Armed Forces conducted an airstrike against Jihadists at the In Tahaka gold mine.<br><br>Location: In Tahaka, Mali<br><br>Source: https://t.me/wagner_group2022/15609]]></description>
+        <styleUrl>#icon-1899-0288D1</styleUrl>
+        <ExtendedData>
+          <Data name="gx_media_links">
+            <value><![CDATA[https://mymaps.usercontent.google.com/hostedimage/m/*/3AKcrxGQWge_yri-vg25KdsQgmlklogpPqmWJ1VuARFj1D-UiE6b1QcJdkrM1q5cc86Hc9pjtC_VNo0n9edQwm2aZwHQfMSvX_ij3cztveXRCF5NFYaSSJm3sF1H6cQRlBKms5hQhIIWL7xOsZ1t-MhP90JkTs79cruFOONIVf3IIZvYyiwNBqTXvD4vhL4QETKlwYpRIHCWxegtRzC0OkGAp3L1biBx9cF9gDBLdAHJeXe8jOA7wTmm-xWITB0A?authuser=3&fife=s16383]]></value>
+          </Data>
+        </ExtendedData>
+        <Point>
+          <coordinates>
+            -0.4698594,16.2041811,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 3</name>
+        <description>Test</description>
+        <styleUrl>#icon-1899-0288D1</styleUrl>
+        <Point>
+          <coordinates>
+            -9.94764,18.5191351,0
+          </coordinates>
+        </Point>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>

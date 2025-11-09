@@ -1,0 +1,19 @@
+{
+  "name": "functions",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "aaxios": "^0.18.1",
+    "axios": "^1.13.2",
+    "cors": "^2.8.5",
+    "firebase-admin": "^13.6.0",
+    "firebase-functions": "^6.6.0",
+    "xml2js": "^0.6.2"
+  }
+}

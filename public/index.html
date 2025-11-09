@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANR Live Map</title>
+
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; }
+    #map { height: 100%; width: 100%; }
+
+    /* --- Sync button --- */
+    #refresh {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-family: Arial, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      transition: background 0.3s ease;
+      z-index: 5;
+    }
+    #refresh.idle { background: #1976d2; }
+    #refresh.success { background: #00c853; }
+    #refresh.fail { background: #d32f2f; }
+
+    /* --- Version box --- */
+    #versionBox {
+      position: absolute;
+      bottom: 120px; /* lifted higher to avoid overlapping map controls */
+      left: 20px;
+      background: rgba(255,255,255,0.85);
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: Arial, sans-serif;
+      color: #333;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 5;
+    }
+
+    /* --- Legend --- */
+    #legend {
+      position: absolute;
+      top: 80px;
+      left: 10px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 6px;
+      padding: 10px;
+      width: 240px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 5;
+      max-height: 80%;
+      overflow-y: auto;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    #legend.hidden {
+      transform: translateX(-260px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #legend h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #legend ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    #legend li {
+      padding: 4px 0;
+      cursor: pointer;
+      color: #1976d2;
+    }
+    #legend li:hover { text-decoration: underline; }
+    #toggleLegend {
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 2px 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    /* --- Floating "Show Legend" button --- */
+    #showLegendBtn {
+      position: absolute;
+      top: 90px;
+      left: 10px;
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: Arial, sans-serif;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 6;
+      display: none;
+    }
+  </style>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- Google Maps -->
+  <script
+    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&libraries=marker&callback=initMap&loading=async"
+    async defer
+  ></script>
+</head>
+
+<body>
+  <div id="map"></div>
+
+  <!-- Legend panel -->
+  <div id="legend">
+    <h3>
+      Map Legend
+      <button id="toggleLegend" title="Hide Legend">Hide</button>
+    </h3>
+    <ul id="markerList"></ul>
+  </div>
+
+  <!-- Floating "Show Legend" button -->
+  <button id="showLegendBtn" title="Show Legend">Show Legend</button>
+
+  <!-- Version + Sync -->
+  <div id="versionBox">Version: loading…</div>
+  <button id="refresh" class="idle" title="Sync Now">Last sync: --:--:--</button>
+
+  <script type="module">
+    // --- Firebase config ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
+      authDomain: "anrtestmap.firebaseapp.com",
+      databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+      projectId: "anrtestmap",
+      storageBucket: "anrtestmap.appspot.com",
+      messagingSenderId: "1096990161954",
+      appId: "1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let map, markers = [], openInfoWindow = null;
+
+    function formatTime(date = new Date()) {
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    // 🗺️ Initialize Map
+    function initMap() {
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 20, lng: 0 },
+        zoom: 2,
+        streetViewControl: false,
+        fullscreenControl: true,
+        mapTypeControl: true,
+        mapTypeControlOptions: {
+          position: google.maps.ControlPosition.TOP_LEFT
+        }
+      });
+
+      document.getElementById("refresh").onclick = triggerSync;
+      document.getElementById("toggleLegend").onclick = hideLegend;
+      document.getElementById("showLegendBtn").onclick = showLegend;
+
+      loadMarkers();
+      setInterval(triggerSync, 120000); // auto sync
+      showVersion();
+    }
+
+    // 🔄 Trigger sync from My Maps
+    async function triggerSync() {
+      const button = document.getElementById("refresh");
+      button.disabled = true;
+      button.className = "idle";
+      button.textContent = "Syncing…";
+
+      try {
+        const res = await fetch("https://us-central1-anrtestmap.cloudfunctions.net/publicSyncFromMyMaps");
+        const text = await res.text();
+        console.log(text);
+
+        button.className = "success";
+        button.textContent = "Sync Successful!";
+        await loadMarkers(false); // keep map view same
+
+        setTimeout(() => {
+          button.className = "idle";
+          button.textContent = `Last sync: ${formatTime()}`;
+          button.disabled = false;
+        }, 2000);
+      } catch (e) {
+        console.error("❌ Sync failed:", e);
+        button.className = "fail";
+        button.textContent = "Sync Failed!";
+        setTimeout(() => {
+          button.className = "idle";
+          button.textContent = `Last sync: ${formatTime()}`;
+          button.disabled = false;
+        }, 2500);
+      }
+    }
+
+    // 📍 Load markers
+    async function loadMarkers(resetView = true) {
+      const snap = await db.ref("/features").once("value");
+      const data = snap.val();
+      if (!data) return;
+
+      markers.forEach(m => m.setMap(null));
+      markers = [];
+
+      const items = Object.values(data);
+      const bounds = new google.maps.LatLngBounds();
+
+      items.forEach(item => {
+        const coords = item.geometry?.coordinates;
+        if (!coords || coords.length < 2) return;
+        const [lng, lat] = coords;
+        const title = item.properties?.title || "Untitled";
+        const desc = item.properties?.description || "";
+
+        const marker = new google.maps.Marker({
+          position: { lat, lng },
+          title,
+          icon: {
+            url: "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+            scaledSize: new google.maps.Size(28, 28)
+          },
+          map
+        });
+
+        const info = new google.maps.InfoWindow({
+          content: `<div style="max-width:240px;font-family:Arial,sans-serif;">
+                      <h3 style="margin:0 0 6px;font-size:15px;">${title}</h3>
+                      <div style="font-size:13px;color:#444;">${desc}</div>
+                    </div>`
+        });
+
+        marker.addListener("click", () => {
+          if (openInfoWindow) openInfoWindow.close();
+          info.open(map, marker);
+          openInfoWindow = info;
+        });
+
+        markers.push(marker);
+        bounds.extend({ lat, lng });
+      });
+
+      if (resetView && !bounds.isEmpty()) map.fitBounds(bounds);
+      console.log(`Loaded ${markers.length} markers`);
+      updateLegend();
+    }
+
+    // 🧭 Hide / Show Legend
+    function hideLegend() {
+      const legend = document.getElementById("legend");
+      const showBtn = document.getElementById("showLegendBtn");
+      legend.classList.add("hidden");
+      showBtn.style.display = "block";
+    }
+    function showLegend() {
+      const legend = document.getElementById("legend");
+      const showBtn = document.getElementById("showLegendBtn");
+      legend.classList.remove("hidden");
+      showBtn.style.display = "none";
+    }
+
+    // 🗂️ Populate legend
+    function updateLegend() {
+      const listContainer = document.getElementById("markerList");
+      listContainer.innerHTML = "";
+      markers.forEach((marker) => {
+        const li = document.createElement("li");
+        li.textContent = marker.getTitle();
+        li.onclick = () => {
+          map.panTo(marker.getPosition());
+          map.setZoom(6);
+          google.maps.event.trigger(marker, "click");
+        };
+        listContainer.appendChild(li);
+      });
+    }
+
+    // 🔁 Auto-refresh when new version deployed
+    const VERSION_URL = '/version.json';
+    let currentVersion = null;
+
+    async function checkVersion() {
+      try {
+        const res = await fetch(VERSION_URL + '?cacheBust=' + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!currentVersion) {
+          currentVersion = data.version;
+          return;
+        }
+        if (data.version !== currentVersion) {
+          console.log('New site version detected, reloading…');
+          location.reload(true);
+        }
+      } catch (err) {
+        console.warn('Version check failed', err);
+      }
+    }
+    setInterval(checkVersion, 60000);
+    checkVersion();
+
+    // 📦 Show current version
+    async function showVersion() {
+      try {
+        const res = await fetch(VERSION_URL + '?cacheBust=' + Date.now());
+        if (!res.ok) throw new Error("no version file");
+        const data = await res.json();
+        document.getElementById('versionBox').textContent = `Version: ${data.version}`;
+      } catch (err) {
+        document.getElementById('versionBox').textContent = 'Version: unknown';
+        console.warn('Could not load version.json', err);
+      }
+    }
+
+    window.initMap = initMap;
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
