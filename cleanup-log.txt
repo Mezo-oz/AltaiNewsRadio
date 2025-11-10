@@ -1,4 +1,0 @@
-[2025-11-10 01:42:31] Starting cleanup job...
-[2025-11-10 01:42:31] ✅ Backup saved as features-backup.json
-[2025-11-10 01:42:31] No duplicates found.
-[2025-11-10 01:42:31] ✅ Cleanup complete!
