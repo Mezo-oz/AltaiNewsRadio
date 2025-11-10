@@ -1,0 +1,212 @@
+{
+  "airstrike_in_kabul-65_2224773_33_8517733": {
+    "geometry": {
+      "coordinates": [
+        65.2224773,
+        33.8517733
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "<img src=\"https://us-central1-anrtestmap.cloudfunctions.net/imageProxy?url=https%3A%2F%2Fmymaps.usercontent.google.com%2Fhostedimage%2Fm%2F*%2F3AKcrxGQx22RhuHluJgmxNEytuAc6Qs0hA3gqFm8vqeU3ByhYRLe1pnzRubJ0Z0J59WlSYYSQSgvpaYQcxqgzt5hU3fc5zx7fTKbkgUdLlH1oGpx4hYCcuke4gNuXhY6Lbb_GnKCjNPWYf6yt1E8KtnfZ_Ien7t68Bm3Fv1wWwLMU3Jfx4CuHsIkbsYBARVtI3QRX89A-T4_-V0eoE0_245sOeyCWcN5Jma-3xtS16fXV-EmmF1T8wuCUw4UHjTY%3Ffife%3Ds16383\" height=\"200\" width=\"auto\" /><br/><br/>US AF conducted an airstrike against Kabul",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Airstrike in Kabul"
+    }
+  },
+  "another_test-40_6032432_-1_0622305": {
+    "geometry": {
+      "coordinates": [
+        40.6032432,
+        -1.0622305
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "Testing Font Size<br/><br/>Location: Nairobi, Kenya<br/><br/>Source: https://www.bbc.com/news/topics/c40rjmqdlzzt",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Another Test"
+    }
+  },
+  "anti-gov_protest_in_kazan-49_2464658_55_7630875": {
+    "geometry": {
+      "coordinates": [
+        49.2464658,
+        55.7630875
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "Members of the Anti Gov group organized a protest in the center of Kazan<br/><br/>Source:",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Anti-Gov Protest in Kazan"
+    }
+  },
+  "brand_new-38_6951075_35_1978125": {
+    "geometry": {
+      "coordinates": [
+        38.6951075,
+        35.1978125
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "<img src=\"https://us-central1-anrtestmap.cloudfunctions.net/imageProxy?url=https%3A%2F%2Fmymaps.usercontent.google.com%2Fhostedimage%2Fm%2F*%2F3AKcrxGShSZYR6XDxu3zZpFi-hAoZycDU4Xm8nTritcSSdwOOVW2p4zwL_tkEds4_MobHQG589i12AdBJodstmRaBaGzkjKRwXEUrPI90SRgV6QRlf-FMadWbxAu5krWXDQYB5AlFI5ec9XL4NJ9EXJFkM1eAfW1cfoxj6uCjIGVDSQ4m4aQ_7ovus-t4M3WFHeQJIm5OpzlppiQuPOFy9_TXFbLgnsAl96_yLYB8PTK5s45tdO38v1dlQJMYEUg%3Ffife%3Ds16383\" height=\"200\" width=\"auto\" /><br/><br/>New Syrian Gov Does X<br/><br/>Source: https://gur.gov.ua/",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Brand New"
+    }
+  },
+  "fire_kills_23--99_1395473_19_4300571": {
+    "geometry": {
+      "coordinates": [
+        -99.1395473,
+        19.4300571
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "<img src=\"https://us-central1-anrtestmap.cloudfunctions.net/imageProxy?url=https%3A%2F%2Fmymaps.usercontent.google.com%2Fhostedimage%2Fm%2F*%2F3AKcrxGTgi9g261lOvNETLvf1QLCtovAZ9My8j9AjMUZWPEFpwyxZSZaeIpntb4-oH0yotVQRM3T7pDUntNSwK_Fypkoy5S7hv0CcJnmRC22pmis1H3hmlTCMQ8BcgRAG6I5VBfEKAlx6QOqnRbYgRXh75vESnJaiR-KsQ7Up53GuvZidEBEdPtfj_oMz4E4NmUZwvHEyRj1Jf6pL8rrKpHVMJbAJZzQmizzest0Lox0ehDaeUD_ae5AzM_b4VMM%3Ffife%3Ds16383\" height=\"200\" width=\"auto\" /><br/><br/>A fire at a store in Hermosillo killed at least 23 and injured over 12 during Day of the Dead festivities.<br/><br/>Location: Hermosillo, Mexico<br/><br/>Source: https://www.reuters.com/world/americas/fire-northwestern-mexico-kills-20-media-say-2025-11-02/",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Fire Kills 23"
+    }
+  },
+  "mali_armed_forces_strike--0_4698594_16_2041811": {
+    "geometry": {
+      "coordinates": [
+        -0.4698594,
+        16.2041811
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "<img src=\"https://us-central1-anrtestmap.cloudfunctions.net/imageProxy?url=https%3A%2F%2Fmymaps.usercontent.google.com%2Fhostedimage%2Fm%2F*%2F3AKcrxGRGWN7cQNiN-6kntJPHRclfkj1Oe3rtuVdbLtb9_g0HmD3Va3deXEYbmE0XNnVSSjGcjSBEvkX-6vEHavQTCxIOE_0DEqqqJ3Z3seliX0oK-DmdTwk-8HP3kbcwp5Yl4Xqj5C50EDHQTxSQSOyz7hf1UaUwm3i0p_gv5z1PsfrPkMmfN0g6ruo7D18AI9Tb0bICbtQ6CUt62Iy6QtJJbfnyu0mrW5WWp9tJGOYPPinHxAHWOogAThjQ5s0%3Ffife%3Ds16383\" height=\"200\" width=\"auto\" /><br/><br/>A Russian milblogger claimed that Mali Armed Forces conducted an airstrike against Jihadists at the In Tahaka gold mine.<br/><br/>Location: In Tahaka, Mali<br/><br/>Source: https://t.me/wagner_group2022/15609",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Mali Armed Forces Strike"
+    }
+  },
+  "new_test-103_1081831_76_4945165": {
+    "geometry": {
+      "coordinates": [
+        103.1081831,
+        76.4945165
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "<img src=\"https://us-central1-anrtestmap.cloudfunctions.net/imageProxy?url=https%3A%2F%2Fmymaps.usercontent.google.com%2Fhostedimage%2Fm%2F*%2F3AKcrxGS3jkNdmQMXs4hNObMiV1dBdYsvluZkWaPFwCFM3o7PheODGwJR_5IkvKsUokteA3BzG5UVvQQhsTR0EAjFLaJJfD6oK-Jx8yp4g-QHU3kPVqH7L6znHvLBGeMVbdwj0iWdfXirpJm1pMW-5q0hu96yW7zGGq9yswRyc-KKBuO2Y9fBU-nRsM7wAnm13kumBdHb76CP5-v51SG7-6WiBcLJ0wc_8f7H7b4CwX30dKFAcq79-rHzsI3tii0%3Ffife%3Ds16383\" height=\"200\" width=\"auto\" /><br/><br/>BHig Test",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "New Test"
+    }
+  },
+  "newer-93_186415_61_8351727": {
+    "geometry": {
+      "coordinates": [
+        93.186415,
+        61.8351727
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "<img src=\"https://us-central1-anrtestmap.cloudfunctions.net/imageProxy?url=https%3A%2F%2Fmymaps.usercontent.google.com%2Fhostedimage%2Fm%2F*%2F3AKcrxGSGIuK9fc9yd0tVl2AzPjP1mlFYaTmw6oFljTpiTrUAuOzjU-5e9mf-cfLKc_V4-I_dkuhM8zmRJmp4Y0MHMETE_ArWt3fP6SKYIIs9sGahwhuMngdjexA0lVfAyOh1qD0F711XVQ6PVMeStxYPmVWns6UZpyc7IlxALhba-3yhhbiUl_DuVeps682lADUZLz0Dc8QskHfOBmbduYkjf4GAK11go6tscVlnfC1sl2Cpcr6ciw-KuqtkDtA%3Ffife%3Ds16383\" height=\"200\" width=\"auto\" /><br/><br/>Testing Ion opigna",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "newer"
+    }
+  },
+  "point_6--59_3972669_-18_9741435": {
+    "geometry": {
+      "coordinates": [
+        -59.3972669,
+        -18.9741435
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "point 6",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Point 6"
+    }
+  },
+  "smth--44_1042981_62_8374461": {
+    "geometry": {
+      "coordinates": [
+        -44.1042981,
+        62.8374461
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "smth"
+    }
+  },
+  "testing--110_6903285_49_0672716": {
+    "geometry": {
+      "coordinates": [
+        -110.6903285,
+        49.0672716
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "Up",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Testing"
+    }
+  },
+  "trump_xi_meeting-115_3776701_32_8565449": {
+    "geometry": {
+      "coordinates": [
+        115.3776701,
+        32.8565449
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "US President Trump met with CH President Xi in Beijing",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Trump Xi Meeting"
+    }
+  },
+  "virus_outbreak-115_7818077_-31_9222042": {
+    "geometry": {
+      "coordinates": [
+        115.7818077,
+        -31.9222042
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "Officials observed a new strain of H1Z1 in Perth",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Virus Outbreak"
+    }
+  },
+  "yams--8_9188062_53_0529578": {
+    "geometry": {
+      "coordinates": [
+        -8.9188062,
+        53.0529578
+      ],
+      "type": "Point"
+    },
+    "properties": {
+      "description": "<img src=\"https://us-central1-anrtestmap.cloudfunctions.net/imageProxy?url=https%3A%2F%2Fmymaps.usercontent.google.com%2Fhostedimage%2Fm%2F*%2F3AKcrxGTpv0oNPFqK-qCGb-mOzmmZqK7u-ULPxIE8cPEIOzjqnIPsB5iSZrAfAb5RglEQwgqK-nfg7uRStSlSFWHUWKJrbGtiQUfCARketBlnWgT0tqJ3IesLnbHbzksMWcCd3AGDbebGY6wWVik96pdy44JSODrRdtv_uS7ASGs0UAfOsRqR-_nj0kb2n-07Hv17YHfc24jUWqCb8aEYOhEjihoH2EBE-nuJ-PdKCQeQ2LtAG94Jd4vQ2ZdwBiM%3Ffife%3Ds16383\" height=\"200\" width=\"auto\" /><br/><br/>yamy",
+      "icon": "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
+      "timestamp": 1762738928783,
+      "title": "Yams"
+    }
+  }
+}

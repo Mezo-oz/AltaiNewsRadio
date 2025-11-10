@@ -1,198 +1,206 @@
-const functions = require("firebase-functions");
-const admin = require("firebase-admin");
-const xml2js = require("xml2js");
-const cors = require("cors")({ origin: true });
+// functions/syncFromMyMaps.js
+// Parses a public or Firebase Storage–hosted KML feed and syncs its markers to Firebase Realtime Database.
 
+const { onRequest } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const admin = require("firebase-admin");
+const fetch = global.fetch;
+const xml2js = require("xml2js");
+
+// Initialize Firebase Admin if not already initialized
 if (!admin.apps.length) admin.initializeApp();
 
-// Node 18+ / 20 built-in fetch
-const fetch = global.fetch;
+const db = admin.database();
 
-/** Fetch & parse KML */
-async function fetchKML() {
-  const KML_URL =
-    "https://www.google.com/maps/d/u/0/kml?mid=1_60UIWZhYZjTKJ3JcWb9vPJS5ID9AO4&forcekml=1";
-  const resp = await fetch(KML_URL);
-  let xmlText = await resp.text();
+/**
+ * Helper: makeFirebaseSafeKey()
+ */
+function makeFirebaseSafeKey(title, lat, lng) {
+  const safeTitle = String(title)
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^\w-]+/g, "");
 
-  xmlText = xmlText
-    .replace(/[^\x09\x0A\x0D\x20-\x7F]/g, "")
-    .replace(/&(?!amp;|lt;|gt;|quot;|apos;)/g, "&amp;")
-    .replace(/<br>/g, "<br/>");
+  const safeLat = String(lat).replace(/[.#$/\[\]]/g, "_");
+  const safeLng = String(lng).replace(/[.#$/\[\]]/g, "_");
 
-  const parser = new xml2js.Parser({ explicitArray: true, trim: true });
-  const kml = await parser.parseStringPromise(xmlText);
-  return kml?.kml?.Document?.[0] || null;
+  const key = `${safeTitle}-${safeLat}_${safeLng}`.replace(/[.#$/\[\]]/g, "_");
+  return key.substring(0, 100);
 }
 
-/** Extract placemarks (adds proxy rewrite for My Maps images) */
-function extractPlacemarks(doc) {
-  const out = [];
-  if (!doc) return out;
+/**
+ * publicSyncFromMyMaps — reads and parses exported KML.
+ */
+exports.publicSyncFromMyMaps = onRequest(async (req, res) => {
+  // --- Allow browser access (CORS) ---
+  res.set("Access-Control-Allow-Origin", "https://anrtestmap.web.app");
+  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.set("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.status(204).send("");
 
-  function walk(node) {
-    (node.Placemark || []).forEach((pm) => {
-      const name = pm.name?.[0] || "Untitled";
-      const desc = pm.description?.[0] || "";
-      const coordStr = pm.Point?.[0]?.coordinates?.[0] || "";
-      const parts = coordStr.split(",").map((v) => parseFloat(v));
-
-      // 🧩 Replace My Maps image URLs with proxied versions
-      const proxiedDesc = desc.replace(
-        /https:\/\/mymaps\.usercontent\.google\.com\/hostedimage\/[^"']+/g,
-        (url) =>
-          `https://us-central1-anrtestmap.cloudfunctions.net/imageProxy?url=${encodeURIComponent(
-            url
-          )}`
-      );
-
-      if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
-        const [lng, lat] = parts;
-        out.push({
-          geometry: { type: "Point", coordinates: [lng, lat] },
-          properties: {
-            title: name,
-            description: proxiedDesc, // use proxied description
-            icon: "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
-            timestamp: Date.now(),
-          },
-        });
-      }
-    });
-    (node.Folder || []).forEach(walk);
-  }
-
-  walk(doc);
-  return out;
-}
-
-/** 🔒 Secure sync (for Cloud Scheduler) */
-exports.syncFromMyMaps = functions.https.onRequest(async (req, res) => {
-  const AUTH_TOKEN = "ChineseCheckers-isM4pl3Str1ng";
-  const authHeader = req.headers.authorization || "";
-
-  if (AUTH_TOKEN && authHeader !== `Bearer ${AUTH_TOKEN}`) {
-    res.status(403).send("❌ Unauthorized request");
-    return;
-  }
-
-  cors(req, res, async () => {
-    try {
-      const doc = await fetchKML();
-      const newPoints = extractPlacemarks(doc);
-      const ref = admin.database().ref("/features");
-      const snap = await ref.once("value");
-      const existing = snap.val() || {};
-      const merged = { ...existing };
-
-      newPoints.forEach((f) => {
-        let key = `${f.properties.title}-${f.geometry.coordinates.join(",")}`;
-        key = key.replace(/[.#$/[\]\s,]/g, "_").toLowerCase();
-        merged[key] = f;
-      });
-
-      await ref.set(merged);
-      await admin.database().ref("/lastSyncTime").set(new Date().toISOString());
-      res.set("Access-Control-Allow-Origin", "*");
-      res
-        .status(200)
-        .send(`✅ Secure sync merged ${newPoints.length} points from My Maps.`);
-    } catch (err) {
-      console.error("Sync error:", err);
-      res.status(500).send("❌ Sync failed: " + err.message);
-    }
-  });
-});
-
-/** 🌐 Public sync (for website) — no auth */
-exports.publicSyncFromMyMaps = functions.https.onRequest(async (req, res) => {
-  cors(req, res, async () => {
-    try {
-      const doc = await fetchKML();
-      const newPoints = extractPlacemarks(doc);
-      const ref = admin.database().ref("/features");
-      const snap = await ref.once("value");
-      const existing = snap.val() || {};
-      const merged = { ...existing };
-
-      newPoints.forEach((f) => {
-        let key = `${f.properties.title}-${f.geometry.coordinates.join(",")}`;
-        key = key.replace(/[.#$/[\]\s,]/g, "_").toLowerCase();
-        merged[key] = f;
-      });
-
-      await ref.set(merged);
-      await admin.database().ref("/lastSyncTime").set(new Date().toISOString());
-      res.set("Access-Control-Allow-Origin", "*");
-      res
-        .status(200)
-        .send(`✅ Public sync merged ${newPoints.length} points from My Maps.`);
-    } catch (err) {
-      console.error("Public sync error:", err);
-      res.status(500).send("❌ Public sync failed: " + err.message);
-    }
-  });
-});
-
-/** 🧹 Cleanup (for daily Cloud Scheduler) */
-exports.cleanupOldMarkers = functions.https.onRequest(async (req, res) => {
   try {
-    const AUTH_TOKEN = "ChineseCheckers-isM4pl3Str1ng";
-    const authHeader = req.headers.authorization || "";
-    if (AUTH_TOKEN && authHeader !== `Bearer ${AUTH_TOKEN}`) {
-      return res.status(403).send("❌ Unauthorized request");
+    console.log("🔄 Syncing data from exported KML...");
+
+    const KML_URL =
+      "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/ANRTestMap.kml?alt=media&token=73b25a29-46d0-4ef0-9392-076a3e21a04d";
+
+    const response = await fetch(KML_URL);
+    if (!response.ok)
+      throw new Error(`Fetch failed: ${response.status} ${response.statusText}`);
+    const kmlText = await response.text();
+
+    const parser = new xml2js.Parser({ explicitArray: false });
+    const kmlData = await parser.parseStringPromise(kmlText);
+
+    // Recursively collect placemarks
+    function collectPlacemarks(node, list = []) {
+      if (!node) return list;
+      if (node.Placemark) {
+        const items = Array.isArray(node.Placemark)
+          ? node.Placemark
+          : [node.Placemark];
+        list.push(...items);
+      }
+      if (node.Folder) {
+        const folders = Array.isArray(node.Folder)
+          ? node.Folder
+          : [node.Folder];
+        folders.forEach((f) => collectPlacemarks(f, list));
+      }
+      return list;
     }
 
-    const cutoff = Date.now() - 1000 * 60 * 60 * 24 * 7; // 7 days
-    const ref = admin.database().ref("/features");
-    const snap = await ref.once("value");
-    const updates = {};
-    const deletedTitles = [];
+    const placemarks = collectPlacemarks(kmlData?.kml?.Document);
+    if (!placemarks.length)
+      return res.status(400).send("No markers found in KML file.");
 
-    snap.forEach((child) => {
-      const val = child.val();
-      const ts = val?.properties?.timestamp;
-      if (!ts || ts < cutoff) {
-        updates[child.key] = null;
-        deletedTitles.push(val?.properties?.title || "(untitled)");
+    console.log(`📍 Found ${placemarks.length} placemarks in KML file.`);
+
+    const ref = db.ref("/features");
+    const newData = {};
+    let added = 0,
+      skipped = 0;
+
+    for (const p of placemarks) {
+      const name = p.name || "";
+      const coords = p?.Point?.coordinates?.trim() || "";
+      if (!coords || !name.trim()) {
+        skipped++;
+        continue;
       }
-    });
-
-    if (Object.keys(updates).length > 0) {
-      await ref.update(updates);
-
-      const logRef = admin.database().ref("/deletionLog").push();
-      await logRef.set({
-        deletedMarkers: deletedTitles,
-        deletedCount: deletedTitles.length,
-        timestamp: new Date().toISOString(),
-      });
-
-      const logListRef = admin.database().ref("/deletionLog");
-      const logSnap = await logListRef.once("value");
-      const entries = logSnap.val() || {};
-      const keys = Object.keys(entries);
-      if (keys.length > 30) {
-        const excess = keys.length - 30;
-        const oldest = keys.slice(0, excess);
-        const trim = {};
-        oldest.forEach((k) => (trim[k] = null));
-        await logListRef.update(trim);
+      const [lng, lat] = coords.split(",").map(Number);
+      if (!lat || !lng) {
+        skipped++;
+        continue;
       }
 
-      const msg = `🧹 Deleted ${deletedTitles.length} expired markers`;
-      console.log(msg);
-      res.status(200).send(msg);
-    } else {
-      const msg = "✅ No old markers to delete";
-      console.log(msg);
-      res.status(200).send(msg);
+      const key = makeFirebaseSafeKey(name, lat, lng);
+      newData[key] = {
+        geometry: { coordinates: [lng, lat] },
+        properties: {
+          title: name,
+          description: p.description || "",
+          image:
+            p?.ExtendedData?.Data?.value ||
+            (p.description?.match(/<img[^>]+src="([^"]+)"/)?.[1] ?? null),
+        },
+      };
+      added++;
     }
+
+    // Remove old "point_" entries
+    const existingSnap = await ref.once("value");
+    const existingData = existingSnap.val() || {};
+    let removed = 0;
+    for (const key in existingData) {
+      if (key.toLowerCase().startsWith("point_")) {
+        await ref.child(key).remove();
+        removed++;
+      }
+    }
+
+    await ref.set(newData);
+    await db.ref("/lastSyncTime").set(new Date().toISOString());
+
+    console.log(
+      `✅ Sync complete — Added: ${added}, Skipped: ${skipped}, Removed old: ${removed}`
+    );
+    res
+      .status(200)
+      .send(
+        `Sync complete — Added: ${added}, Skipped: ${skipped}, Removed old: ${removed}`
+      );
   } catch (err) {
-    console.error("Cleanup error:", err);
-    res.status(500).send("❌ Cleanup failed: " + err.message);
+    console.error("❌ Sync failed:", err);
+    res.status(500).send("Error syncing KML data: " + err.message);
   }
 });
+
+/**
+ * cleanupOldMarkers — removes empty or duplicated markers manually.
+ */
+exports.cleanupOldMarkers = onRequest(async (req, res) => {
+  // --- Allow browser access (CORS) ---
+  res.set("Access-Control-Allow-Origin", "https://anrtestmap.web.app");
+  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.set("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.status(204).send("");
+
+  try {
+    console.log("🧹 Running cleanupOldMarkers...");
+    const ref = db.ref("/features");
+    const snapshot = await ref.once("value");
+    const data = snapshot.val() || {};
+
+    let deleted = 0;
+    for (const key in data) {
+      if (key.toLowerCase().startsWith("point_")) {
+        await ref.child(key).remove();
+        deleted++;
+      }
+    }
+
+    console.log(`🧾 Cleanup finished — Deleted ${deleted} orphaned markers`);
+    res
+      .status(200)
+      .send(`Cleanup finished — Deleted ${deleted} orphaned markers`);
+  } catch (err) {
+    console.error("❌ Cleanup failed:", err);
+    res.status(500).send("Cleanup failed: " + err.message);
+  }
+}); // <-- this closing brace was missing
+
+// ---- Scheduled Weekly (Daily) Sync ----
+/**
+ * Runs automatically once per day at 02:00 UTC.
+ * Change "0 2 * * *" to "0 2 * * 0" for weekly on Sunday.
+ */
+exports.dailyAutoSync = onSchedule("0 2 * * *", async (event) => {
+  console.log("⏰ Running scheduled KML sync...");
+  try {
+    const fakeReq = { method: "GET" };
+    const fakeRes = {
+      status: (code) => ({
+        send: (msg) => console.log(`HTTP ${code}: ${msg}`),
+      }),
+      set: () => {},
+    };
+    await exports.publicSyncFromMyMaps.run(fakeReq, fakeRes);
+    console.log("✅ Scheduled sync completed successfully.");
+  } catch (err) {
+    console.error("❌ Scheduled sync failed:", err);
+  }
+});
+
+
+
+
+
+
+
+
+
 
 
 
