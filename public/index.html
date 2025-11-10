@@ -9,71 +9,71 @@
     html, body { height: 100%; margin: 0; padding: 0; }
     #map { height: 100%; width: 100%; }
 
-    /* --- Sync button --- */
-    #refresh {
-      position: absolute;
-      bottom: 20px;
-      left: 20px;
-      background: #1976d2;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 14px;
-      font-family: Arial, sans-serif;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-      transition: background 0.3s ease;
-      z-index: 5;
-    }
-    #refresh.idle { background: #1976d2; }
-    #refresh.success { background: #00c853; }
-    #refresh.fail { background: #d32f2f; }
+    /* --- Sync + Version Stack --- */
+	#refresh {
+	  position: absolute;
+	  bottom: 60px; /* lift the Sync button a bit above version box */
+	  left: 20px;
+	  background: #1976d2;
+	  color: #fff;
+	  border: none;
+	  border-radius: 8px;
+	  padding: 8px 16px;
+	  font-size: 14px;
+	  font-family: Arial, sans-serif;
+	  cursor: pointer;
+	  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+	  transition: background 0.3s ease;
+	  z-index: 5;
+	}
+	#refresh.idle { background: #1976d2; }
+	#refresh.success { background: #00c853; }
+	#refresh.fail { background: #d32f2f; }
 
-/* --- Floating Support Box --- */
-#supportBox {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1976d2;
-  border-radius: 10px;
-  padding: 8px 16px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-
-#supportBox a {
-  color: #fff;
-  font-size: 1.4rem;
-  transition: transform 0.2s, color 0.2s;
-}
-
-#supportBox a:hover {
-  color: #ffeb3b;
-  transform: scale(1.2);
-}
+	#versionBox {
+	  position: absolute;
+	  bottom: 20px; /* sits below the Sync button */
+	  left: 20px;
+	  background: rgba(255,255,255,0.85);
+	  border: 1px solid #ccc;
+	  border-radius: 6px;
+	  padding: 6px 10px;
+	  font-size: 13px;
+	  font-family: Arial, sans-serif;
+	  color: #333;
+	  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+	  z-index: 5;
+	}
 
 
-    /* --- Version/Build box --- */
-    #versionBox {
-      position: absolute;
-      bottom: 120px;
-      left: 20px;
-      background: rgba(255,255,255,0.85);
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 13px;
-      font-family: Arial, sans-serif;
-      color: #333;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      z-index: 5;
-    }
+	/* --- Floating Support Box --- */
+	#supportBox {
+	  position: absolute;
+	  bottom: 20px;
+	  left: 50%;
+	  transform: translateX(-50%);
+	  background: #1976d2;
+	  border-radius: 10px;
+	  padding: 8px 16px;
+	  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+	  z-index: 5;
+	  display: flex;
+	  align-items: center;
+	  justify-content: center;
+	  gap: 14px;
+	}
+
+	#supportBox a {
+	  color: #fff;
+	  font-size: 1.4rem;
+	  transition: transform 0.2s, color 0.2s;
+	}
+
+	#supportBox a:hover {
+	  color: #ffeb3b;
+	  transform: scale(1.2);
+	}
+
 
     /* --- Legend --- */
     #legend {
