@@ -348,6 +348,9 @@
           map
         });
 
+		marker.createdAt = item.properties?.createdAt || 0;
+
+
         const info = new google.maps.InfoWindow({
           content: `<div style="max-width:240px;font-family:Arial,sans-serif;">
                       <h3 style="margin:0 0 6px;font-size:15px;">${title}</h3>
@@ -379,19 +382,28 @@
     }
 
     function updateLegend() {
-      const listContainer = document.getElementById("markerList");
-      listContainer.innerHTML = "";
-      markers.forEach((marker) => {
-        const li = document.createElement("li");
-        li.textContent = marker.getTitle();
-        li.onclick = () => {
-          map.panTo(marker.getPosition());
-          map.setZoom(6);
-          google.maps.event.trigger(marker, "click");
-        };
-        listContainer.appendChild(li);
-      });
-    }
+	  const listContainer = document.getElementById("markerList");
+	  listContainer.innerHTML = "";
+
+	  // Sort markers by creation time descending (newest first)
+	  const sortedMarkers = [...markers].sort((a, b) => {
+		const aTime = a.createdAt || 0;
+		const bTime = b.createdAt || 0;
+		return bTime - aTime;
+	  });
+
+	  sortedMarkers.forEach((marker) => {
+		const li = document.createElement("li");
+		li.textContent = marker.getTitle();
+		li.onclick = () => {
+		  map.panTo(marker.getPosition());
+		  map.setZoom(6);
+		  google.maps.event.trigger(marker, "click");
+		};
+		listContainer.appendChild(li);
+	  });
+	}
+
 
     const VERSION_URL = '/version.json';
     let currentVersion = null;

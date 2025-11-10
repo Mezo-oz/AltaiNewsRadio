@@ -97,15 +97,16 @@ exports.publicSyncFromMyMaps = onRequest(async (req, res) => {
 
       const key = makeFirebaseSafeKey(name, lat, lng);
       newData[key] = {
-        geometry: { coordinates: [lng, lat] },
-        properties: {
-          title: name,
-          description: p.description || "",
-          image:
-            p?.ExtendedData?.Data?.value ||
-            (p.description?.match(/<img[^>]+src="([^"]+)"/)?.[1] ?? null),
-        },
-      };
+		  geometry: { coordinates: [lng, lat] },
+		  properties: {
+			title: name,
+			description: p.description || "",
+			image:
+			  p?.ExtendedData?.Data?.value ||
+			  (p.description?.match(/<img[^>]+src="([^"]+)"/)?.[1] ?? null),
+			createdAt: Date.now()
+		  },
+		};
       added++;
     }
 
