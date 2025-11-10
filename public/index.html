@@ -77,21 +77,50 @@
 
     /* --- Legend --- */
     #legend {
-      position: absolute;
-      top: 80px;
-      left: 10px;
-      background: rgba(255,255,255,0.95);
-      border-radius: 6px;
-      padding: 10px;
-      width: 240px;
-      font-family: Arial, sans-serif;
-      font-size: 13px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      z-index: 5;
-      max-height: 80%;
-      overflow-y: auto;
-      transition: transform 0.3s ease, opacity 0.3s ease;
-    }
+	  position: absolute;
+	  top: 80px;
+	  left: 10px;
+	  background: rgba(255,255,255,0.95);
+	  border-radius: 6px;
+	  padding: 10px;
+	  width: 260px;
+	  font-family: Arial, sans-serif;
+	  font-size: 13px;
+	  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+	  z-index: 5;
+	  max-height: 80vh;          /* limit to 80% of viewport height */
+	  overflow-y: auto;          /* make it scrollable if too tall */
+	  overflow-x: hidden;
+	  transition: transform 0.3s ease, opacity 0.3s ease;
+	  scrollbar-width: thin;     /* Firefox */
+	  scrollbar-color: #888 #f1f1f1;
+	}
+
+	/* Chrome / Edge scrollbar styling */
+	#legend::-webkit-scrollbar {
+	  width: 8px;
+	}
+	#legend::-webkit-scrollbar-track {
+	  background: #f1f1f1;
+	  border-radius: 4px;
+	}
+	#legend::-webkit-scrollbar-thumb {
+	  background: #888;
+	  border-radius: 4px;
+	}
+	#legend::-webkit-scrollbar-thumb:hover {
+	  background: #555;
+	}
+
+	#legend h3 {
+	  margin: 0 0 8px;
+	  font-size: 14px;
+	  display: flex;
+	  justify-content: space-between;
+	  align-items: center;
+	  font-weight: bold;
+	}
+
     #legend.hidden {
       transform: translateX(-260px);
       opacity: 0;
@@ -193,7 +222,7 @@
   <!-- Legend panel -->
   <div id="legend">
     <h3>
-      Map Legend
+      Activity Monitor
       <button id="toggleLegend" title="Hide Legend">Hide</button>
     </h3>
     <ul id="markerList"></ul>
