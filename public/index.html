@@ -33,7 +33,7 @@
     /* --- Version/Build box --- */
     #versionBox {
       position: absolute;
-      bottom: 120px; /* lifted higher to avoid overlapping map controls */
+      bottom: 120px;
       left: 20px;
       background: rgba(255,255,255,0.85);
       border: 1px solid #ccc;
@@ -113,7 +113,39 @@
       z-index: 6;
       display: none;
     }
+
+    /* === Support Styling === */
+    section {
+      text-align: center;
+      padding: 40px 20px;
+      max-width: 700px;
+      margin: auto;
+    }
+    h2 { font-size: 1.8rem; margin-bottom: 10px; color: #f0f0f0; }
+    .icon-btn {
+      display: inline-block;
+      margin: 10px;
+      padding: 14px;
+      border-radius: 50%;
+      color: white;
+      font-size: 1.3rem;
+      transition: 0.3s;
+    }
+    .icon-btn:hover { opacity: 0.8; }
+
+    .instagram {
+      background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%,
+                                  #fd5949 45%, #d6249f 60%, #285AEB 90%);
+    }
+    .patreon { background: #ff424d; }
+    .bmac { background: #ffdd00; color: black; }
   </style>
+
+  <!-- Font Awesome for social icons -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        integrity="sha512-L6BecPvHfIo0Fz8Q1i8dN2vjY6u9b7chzVQ0lXhHeM7gyD7MQRA1VUI8O8hXt0/8MfI04CJpi8WFn9WGyF2A=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
 
   <!-- Firebase -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -145,6 +177,32 @@
   <div id="versionBox">Version: loading…</div>
   <button id="refresh" class="idle" title="Sync Now">Last sync: --:--:--</button>
 
+  <!-- === Support Section === -->
+  <section id="support">
+    <h2>Support Altai News Radio</h2>
+    <p>Your support keeps the project running and the data free.</p>
+
+    <div>
+      <!-- Instagram -->
+      <a href="https://www.instagram.com/altainewsradio/"
+         target="_blank" class="icon-btn instagram" title="Follow on Instagram">
+         <i class="fab fa-instagram"></i>
+      </a>
+
+      <!-- Patreon -->
+      <a href="https://patreon.com/AltaiNewsRadio?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"
+         target="_blank" class="icon-btn patreon" title="Support on Patreon">
+         <i class="fab fa-patreon"></i>
+      </a>
+
+      <!-- Buy Me a Coffee -->
+      <a href="https://buymeacoffee.com/altainewsradio"
+         target="_blank" class="icon-btn bmac" title="Buy Me a Coffee">
+         <i class="fas fa-mug-hot"></i>
+      </a>
+    </div>
+  </section>
+
   <script type="module">
     // --- Firebase config ---
     const firebaseConfig = {
@@ -165,7 +223,6 @@
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
 
-    // 🗺️ Initialize Map
     function initMap() {
       map = new google.maps.Map(document.getElementById("map"), {
         center: { lat: 20, lng: 0 },
@@ -183,11 +240,10 @@
       document.getElementById("showLegendBtn").onclick = showLegend;
 
       loadMarkers();
-      setInterval(triggerSync, 120000); // auto sync
+      setInterval(triggerSync, 120000);
       showVersion();
     }
 
-    // 🔄 Trigger sync from My Maps
     async function triggerSync() {
       const button = document.getElementById("refresh");
       button.disabled = true;
@@ -196,12 +252,11 @@
 
       try {
         const res = await fetch("https://us-central1-anrtestmap.cloudfunctions.net/publicSyncFromMyMaps");
-        const text = await res.text();
-        console.log(text);
+        await res.text();
 
         button.className = "success";
         button.textContent = "Sync Successful!";
-        await loadMarkers(false); // keep map view same
+        await loadMarkers(false);
 
         setTimeout(() => {
           button.className = "idle";
@@ -220,7 +275,6 @@
       }
     }
 
-    // 📍 Load markers
     async function loadMarkers(resetView = true) {
       const snap = await db.ref("/features").once("value");
       const data = snap.val();
@@ -267,25 +321,18 @@
       });
 
       if (resetView && !bounds.isEmpty()) map.fitBounds(bounds);
-      console.log(`Loaded ${markers.length} markers`);
       updateLegend();
     }
 
-    // 🧭 Hide / Show Legend
     function hideLegend() {
-      const legend = document.getElementById("legend");
-      const showBtn = document.getElementById("showLegendBtn");
-      legend.classList.add("hidden");
-      showBtn.style.display = "block";
+      document.getElementById("legend").classList.add("hidden");
+      document.getElementById("showLegendBtn").style.display = "block";
     }
     function showLegend() {
-      const legend = document.getElementById("legend");
-      const showBtn = document.getElementById("showLegendBtn");
-      legend.classList.remove("hidden");
-      showBtn.style.display = "none";
+      document.getElementById("legend").classList.remove("hidden");
+      document.getElementById("showLegendBtn").style.display = "none";
     }
 
-    // 🗂️ Populate legend
     function updateLegend() {
       const listContainer = document.getElementById("markerList");
       listContainer.innerHTML = "";
@@ -301,7 +348,6 @@
       });
     }
 
-    // 🔁 Auto-refresh when new version deployed
     const VERSION_URL = '/version.json';
     let currentVersion = null;
 
@@ -314,27 +360,19 @@
           currentVersion = data.version;
           return;
         }
-        if (data.version !== currentVersion) {
-          console.log('New site version detected, reloading…');
-          location.reload(true);
-        }
-      } catch (err) {
-        console.warn('Version check failed', err);
-      }
+        if (data.version !== currentVersion) location.reload(true);
+      } catch (err) { console.warn('Version check failed', err); }
     }
     setInterval(checkVersion, 60000);
     checkVersion();
 
-    // 📦 Show current version
     async function showVersion() {
       try {
         const res = await fetch(VERSION_URL + '?cacheBust=' + Date.now());
-        if (!res.ok) throw new Error("no version file");
         const data = await res.json();
         document.getElementById('versionBox').textContent = `Version: ${data.version}`;
-      } catch (err) {
+      } catch {
         document.getElementById('versionBox').textContent = 'Version: unknown';
-        console.warn('Could not load version.json', err);
       }
     }
 
@@ -342,6 +380,7 @@
   </script>
 </body>
 </html>
+
 
 
 
