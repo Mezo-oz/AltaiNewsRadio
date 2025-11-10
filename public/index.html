@@ -30,6 +30,35 @@
     #refresh.success { background: #00c853; }
     #refresh.fail { background: #d32f2f; }
 
+/* --- Floating Support Box --- */
+#supportBox {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1976d2;
+  border-radius: 10px;
+  padding: 8px 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+#supportBox a {
+  color: #fff;
+  font-size: 1.4rem;
+  transition: transform 0.2s, color 0.2s;
+}
+
+#supportBox a:hover {
+  color: #ffeb3b;
+  transform: scale(1.2);
+}
+
+
     /* --- Version/Build box --- */
     #versionBox {
       position: absolute;
@@ -177,30 +206,18 @@
   <div id="versionBox">Version: loading…</div>
   <button id="refresh" class="idle" title="Sync Now">Last sync: --:--:--</button>
 
-  <!-- === Support Section === -->
-  <section id="support">
-    <h2>Support Altai News Radio</h2>
-
-    <div>
-      <!-- Instagram -->
-      <a href="https://www.instagram.com/altainewsradio/"
-         target="_blank" class="icon-btn instagram" title="Follow on Instagram">
-         <i class="fab fa-instagram"></i>
-      </a>
-
-      <!-- Patreon -->
-      <a href="https://patreon.com/AltaiNewsRadio?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink"
-         target="_blank" class="icon-btn patreon" title="Support on Patreon">
-         <i class="fab fa-patreon"></i>
-      </a>
-
-      <!-- Buy Me a Coffee -->
-      <a href="https://buymeacoffee.com/altainewsradio"
-         target="_blank" class="icon-btn bmac" title="Buy Me a Coffee">
-         <i class="fas fa-mug-hot"></i>
-      </a>
-    </div>
-  </section>
+<!-- Floating Support Box -->
+<div id="supportBox">
+  <a href="https://www.instagram.com/altainewsradio/" target="_blank" title="Instagram">
+    <i class="fab fa-instagram"></i>
+  </a>
+  <a href="https://patreon.com/AltaiNewsRadio?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink" target="_blank" title="Patreon">
+    <i class="fab fa-patreon"></i>
+  </a>
+  <a href="https://buymeacoffee.com/altainewsradio" target="_blank" title="Buy Me a Coffee">
+    <i class="fas fa-mug-hot"></i>
+  </a>
+</div>
 
   <script type="module">
     // --- Firebase config ---
