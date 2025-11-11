@@ -5,14 +5,56 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Altai News Radio – Live Conflict Map</title>
 
+  <!-- Optional fallback font -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+
   <style>
-    html, body { height: 100%; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: "Proxima Nova", "Nunito", sans-serif;
+    }
     #map { height: 100%; width: 100%; }
 
-    /* --- Conflict Activity Monitor Panel --- */
+    /* === Top News Ticker === */
+    #newsTicker {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 160px);
+      max-width: 1200px;
+      height: 30px;
+      background: #1976d2;
+      color: #fff;
+      font-size: 14px;
+      font-family: "Proxima Nova", "Nunito", sans-serif;
+      overflow: hidden;
+      white-space: nowrap;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      cursor: default;
+      padding-left: 12px;
+    }
+    #tickerContent {
+      display: inline-block;
+      padding-left: 100%;
+      animation: scrollTicker 35s linear infinite;
+    }
+    #newsTicker:hover #tickerContent { animation-play-state: paused; opacity: 0.9; }
+    @keyframes scrollTicker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* --- Conflict Activity Monitor --- */
     #legend {
       position: absolute;
-      top: 20px;
+      top: 50px;
       left: 10px;
       background: rgba(255,255,255,0.95);
       border-radius: 6px;
@@ -37,10 +79,7 @@
       align-items: center;
       font-weight: bold;
     }
-    #legend ul {
-      list-style: none;
-      margin: 0; padding: 0;
-    }
+    #legend ul { list-style: none; margin: 0; padding: 0; }
     #legend li {
       padding: 4px 0;
       cursor: pointer;
@@ -50,14 +89,10 @@
       gap: 6px;
     }
     #legend li img {
-      width: 40px;
-      height: 40px;
-      object-fit: cover;
-      border-radius: 4px;
+      width: 40px; height: 40px; object-fit: cover; border-radius: 4px;
     }
     #legend li:hover { text-decoration: underline; }
 
-    /* Hide button */
     #toggleLegend {
       background: #1976d2;
       color: #fff;
@@ -71,10 +106,9 @@
     }
     #toggleLegend:hover { background: #1254a1; }
 
-    /* Floating Show button */
     #showLegendBtn {
       position: absolute;
-      top: 20px;
+      top: 50px;
       left: 10px;
       background: #1976d2;
       color: #fff;
@@ -83,7 +117,7 @@
       padding: 8px 10px;
       cursor: pointer;
       font-size: 13px;
-      font-family: Arial, sans-serif;
+      font-family: "Proxima Nova", "Nunito", sans-serif;
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
       z-index: 6;
       display: none;
@@ -91,7 +125,33 @@
     }
     #showLegendBtn:hover { background: #1254a1; }
 
-    /* --- Floating Support Box --- */
+    /* --- InfoWindow clean card style --- */
+    .infoWindowContent {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      padding: 10px 12px;
+      color: #222;
+      font-family: "Proxima Nova", "Nunito", sans-serif;
+      max-width: 280px;
+    }
+    .infoWindowContent h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1976d2;
+    }
+    .infoWindowContent img {
+      border-radius: 6px;
+      margin-bottom: 6px;
+      max-width: 100%;
+    }
+    .gm-style-iw, .gm-style-iw-d {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
+    /* --- Social bar --- */
     #supportBox {
       position: absolute;
       bottom: 20px;
@@ -108,16 +168,11 @@
       gap: 14px;
     }
     #supportBox a {
-      color: #fff;
-      font-size: 1.4rem;
+      color: #fff; font-size: 1.4rem;
       transition: transform 0.2s, color 0.2s;
     }
-    #supportBox a:hover {
-      color: #ffeb3b;
-      transform: scale(1.2);
-    }
+    #supportBox a:hover { color: #ffeb3b; transform: scale(1.2); }
 
-    /* --- Live Indicator --- */
     #refresh {
       position: absolute;
       bottom: 60px;
@@ -133,7 +188,6 @@
       cursor: default;
     }
 
-    /* --- Version Box (bottom-left) --- */
     #versionBoxBottomLeft {
       position: absolute;
       bottom: 20px;
@@ -144,20 +198,19 @@
       padding: 6px 10px;
       font-size: 13px;
       color: #333;
-      font-family: Arial, sans-serif;
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
       z-index: 5;
     }
 
-    /* Auto-hide panel on small screens */
     @media (max-width: 768px) {
       #legend {
         transform: translateX(-320px);
         opacity: 0;
         pointer-events: none;
       }
-      #showLegendBtn {
-        display: block;
+      #showLegendBtn { display: block; }
+      #newsTicker {
+        width: 95%; top: 8px; font-size: 12px;
       }
     }
   </style>
@@ -168,6 +221,11 @@
 </head>
 
 <body>
+  <!-- News Ticker -->
+  <div id="newsTicker">
+    <div id="tickerContent">Loading latest updates...</div>
+  </div>
+
   <div id="map"></div>
 
   <!-- Conflict Activity Monitor -->
@@ -179,10 +237,9 @@
     <ul id="markerList"></ul>
   </div>
 
-  <!-- Floating "Show Panel" button -->
   <button id="showLegendBtn" title="Show Conflict Activity Monitor">Show Conflict Activity Monitor</button>
 
-  <!-- Social links -->
+  <!-- Social Links -->
   <div id="supportBox">
     <a href="https://x.com/AltaiNewsRadio" target="_blank" title="Twitter / X"><i class="fab fa-twitter"></i></a>
     <a href="https://t.me/altainewsradio" target="_blank" title="Telegram"><i class="fab fa-telegram-plane"></i></a>
@@ -191,7 +248,7 @@
     <a href="https://buymeacoffee.com/altainewsradio" target="_blank" title="Buy Me a Coffee"><i class="fas fa-mug-hot"></i></a>
   </div>
 
-  <!-- Bottom-left indicators -->
+  <!-- Indicators -->
   <button id="refresh" disabled>Live Sync Active</button>
   <div id="versionBoxBottomLeft">Version: loading…</div>
 
@@ -228,69 +285,81 @@
         const data = snapshot.val() || {};
         renderMarkers(data);
         updateLegend(data);
+        updateTicker(data);
       });
 
       showVersion();
     };
 
+    // --- Render markers ---
     function renderMarkers(data) {
-	  // Remove old markers not in DB anymore
-	  for (const id in markers) {
-		if (!data[id]) {
-		  markers[id].setMap(null);
-		  delete markers[id];
-		}
-	  }
+      if (!window.activeInfoWindow) window.activeInfoWindow = null;
+      if (!window.activeMarker) window.activeMarker = null;
 
-	  // Add or update current markers
-	  for (const [id, item] of Object.entries(data)) {
-		const [lng, lat] = item.geometry.coordinates;
-		const pos = { lat, lng };
+      // Remove old markers
+      for (const id in markers) {
+        if (!data[id]) {
+          markers[id].setMap(null);
+          delete markers[id];
+        }
+      }
 
-		// --- If marker doesn't exist yet → create and bounce ---
-		if (!markers[id]) {
-		  const marker = new google.maps.Marker({
-			position: pos,
-			map,
-			title: item.properties.title,
-			animation: google.maps.Animation.BOUNCE, // short bounce
-		  });
+      for (const [id, item] of Object.entries(data)) {
+        const [lng, lat] = item.geometry.coordinates;
+        const pos = { lat, lng };
 
-		  // stop bouncing after 700 ms
-		  setTimeout(() => marker.setAnimation(null), 700);
+        if (!markers[id]) {
+          const marker = new google.maps.Marker({
+            position: pos,
+            map,
+            title: item.properties.title,
+            animation: google.maps.Animation.DROP,
+          });
 
-		  const infoContent = `
-			<div style="max-width:260px;font-family:Arial,sans-serif;">
-			  <h3 style="margin:0 0 6px;font-size:15px;">${item.properties.title}</h3>
-			  ${
-				item.properties.image
-				  ? `<img src="${item.properties.image}" style="max-width:100%;border-radius:4px;margin-bottom:6px;">`
-				  : ""
-			  }
-			  <div style="font-size:13px;color:#444;">${item.properties.description || ""}</div>
-			</div>
-		  `;
+          const infoContent = document.createElement("div");
+          infoContent.classList.add("infoWindowContent");
+          infoContent.innerHTML = `
+            <h3>${item.properties.title}</h3>
+            ${
+              item.properties.image
+                ? `<img src="${item.properties.image}">`
+                : ""
+            }
+            <div style="font-size:13px;color:#444;">${item.properties.description || ""}</div>
+          `;
 
-		  const info = new google.maps.InfoWindow({ content: infoContent });
-		  marker.addListener("click", () => info.open(map, marker));
+          const infoWindow = new google.maps.InfoWindow({ content: infoContent });
 
-		  markers[id] = marker;
-		}
+          marker.addListener("click", () => {
+            if (window.activeMarker === marker) {
+              infoWindow.close();
+              window.activeMarker = null;
+              window.activeInfoWindow = null;
+              return;
+            }
 
-		// --- Existing marker → update position if changed ---
-		else {
-		  const currentPos = markers[id].getPosition();
-		  if (
-			currentPos.lat() !== pos.lat ||
-			currentPos.lng() !== pos.lng
-		  ) {
-			markers[id].setPosition(pos);
-		  }
-		}
-	  }
-	}
+            if (window.activeInfoWindow) window.activeInfoWindow.close();
+            infoWindow.open(map, marker);
+            window.activeInfoWindow = infoWindow;
+            window.activeMarker = marker;
+          });
 
+          google.maps.event.addListener(infoWindow, "closeclick", () => {
+            window.activeInfoWindow = null;
+            window.activeMarker = null;
+          });
 
+          markers[id] = marker;
+        } else {
+          const currentPos = markers[id].getPosition();
+          if (currentPos.lat() !== pos.lat || currentPos.lng() !== pos.lng) {
+            markers[id].setPosition(pos);
+          }
+        }
+      }
+    }
+
+    // --- Legend & ticker ---
     function updateLegend(data) {
       const list = document.getElementById("markerList");
       list.innerHTML = "";
@@ -316,28 +385,40 @@
       }
     }
 
+    function updateTicker(data) {
+      const titles = Object.values(data)
+        .map(item => item.properties?.title)
+        .filter(Boolean);
+      const tickerText = [
+        "Welcome to Altai News Radio's Live Conflict Map",
+        ...titles
+      ].join(" — ");
+      const tickerContent = document.getElementById("tickerContent");
+      tickerContent.textContent = tickerText;
+      tickerContent.style.animation = "none";
+      void tickerContent.offsetWidth;
+      tickerContent.style.animation = "scrollTicker 35s linear infinite";
+    }
+
     async function showVersion() {
       try {
         const res = await fetch('/version.json?cacheBust=' + Date.now());
         if (!res.ok) throw new Error('no version file');
         const data = await res.json();
         document.getElementById('versionBoxBottomLeft').textContent = `Version: ${data.version}`;
-      } catch (err) {
+      } catch {
         document.getElementById('versionBoxBottomLeft').textContent = 'Version: unknown';
       }
     }
 
-    // Hide / Show functionality
     document.addEventListener("DOMContentLoaded", () => {
       const legend = document.getElementById("legend");
       const showBtn = document.getElementById("showLegendBtn");
       const toggleBtn = document.getElementById("toggleLegend");
-
       toggleBtn.addEventListener("click", () => {
         legend.classList.add("hidden");
         showBtn.style.display = "block";
       });
-
       showBtn.addEventListener("click", () => {
         legend.classList.remove("hidden");
         showBtn.style.display = "none";
@@ -348,6 +429,8 @@
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap" async defer></script>
 </body>
 </html>
+
+
 
 
 
