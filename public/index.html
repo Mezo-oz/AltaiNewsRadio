@@ -234,41 +234,62 @@
     };
 
     function renderMarkers(data) {
-      for (const id in markers) {
-        if (!data[id]) {
-          markers[id].setMap(null);
-          delete markers[id];
-        }
-      }
+	  // Remove old markers not in DB anymore
+	  for (const id in markers) {
+		if (!data[id]) {
+		  markers[id].setMap(null);
+		  delete markers[id];
+		}
+	  }
 
-      for (const [id, item] of Object.entries(data)) {
-        const [lng, lat] = item.geometry.coordinates;
-        const pos = { lat, lng };
+	  // Add or update current markers
+	  for (const [id, item] of Object.entries(data)) {
+		const [lng, lat] = item.geometry.coordinates;
+		const pos = { lat, lng };
 
-        if (!markers[id]) {
-          const marker = new google.maps.Marker({
-            position: pos,
-            map,
-            title: item.properties.title,
-          });
+		// --- If marker doesn't exist yet → create and bounce ---
+		if (!markers[id]) {
+		  const marker = new google.maps.Marker({
+			position: pos,
+			map,
+			title: item.properties.title,
+			animation: google.maps.Animation.BOUNCE, // short bounce
+		  });
 
-          const infoContent = `
-            <div style="max-width:260px;font-family:Arial,sans-serif;">
-              <h3 style="margin:0 0 6px;font-size:15px;">${item.properties.title}</h3>
-              ${item.properties.image ? 
-                `<img src="${item.properties.image}" style="max-width:100%;border-radius:4px;margin-bottom:6px;">` : ""
-              }
-              <div style="font-size:13px;color:#444;">${item.properties.description || ""}</div>
-            </div>
-          `;
-          const info = new google.maps.InfoWindow({ content: infoContent });
-          marker.addListener("click", () => info.open(map, marker));
-          markers[id] = marker;
-        } else {
-          markers[id].setPosition(pos);
-        }
-      }
-    }
+		  // stop bouncing after 700 ms
+		  setTimeout(() => marker.setAnimation(null), 700);
+
+		  const infoContent = `
+			<div style="max-width:260px;font-family:Arial,sans-serif;">
+			  <h3 style="margin:0 0 6px;font-size:15px;">${item.properties.title}</h3>
+			  ${
+				item.properties.image
+				  ? `<img src="${item.properties.image}" style="max-width:100%;border-radius:4px;margin-bottom:6px;">`
+				  : ""
+			  }
+			  <div style="font-size:13px;color:#444;">${item.properties.description || ""}</div>
+			</div>
+		  `;
+
+		  const info = new google.maps.InfoWindow({ content: infoContent });
+		  marker.addListener("click", () => info.open(map, marker));
+
+		  markers[id] = marker;
+		}
+
+		// --- Existing marker → update position if changed ---
+		else {
+		  const currentPos = markers[id].getPosition();
+		  if (
+			currentPos.lat() !== pos.lat ||
+			currentPos.lng() !== pos.lng
+		  ) {
+			markers[id].setPosition(pos);
+		  }
+		}
+	  }
+	}
+
 
     function updateLegend(data) {
       const list = document.getElementById("markerList");
