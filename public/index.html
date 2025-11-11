@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Altai News Radio – Live Conflict Map</title>
 
-  <!-- Optional fallback font -->
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 
   <style>
@@ -17,7 +16,7 @@
     }
     #map { height: 100%; width: 100%; }
 
-    /* === Top News Ticker === */
+    /* === News Ticker === */
     #newsTicker {
       position: absolute;
       top: 10px;
@@ -37,7 +36,6 @@
       z-index: 10;
       display: flex;
       align-items: center;
-      cursor: default;
       padding-left: 12px;
     }
     #tickerContent {
@@ -51,7 +49,7 @@
       100% { transform: translateX(-100%); }
     }
 
-    /* --- Conflict Activity Monitor --- */
+    /* === Sidebar / Legend === */
     #legend {
       position: absolute;
       top: 50px;
@@ -93,46 +91,40 @@
     }
     #legend li:hover { text-decoration: underline; }
 
-    #toggleLegend {
+    #toggleLegend, #showLegendBtn {
       background: #1976d2;
       color: #fff;
       border: none;
       border-radius: 4px;
-      padding: 3px 8px;
       cursor: pointer;
-      font-size: 12px;
-      margin-left: 8px;
       transition: background 0.3s ease;
     }
-    #toggleLegend:hover { background: #1254a1; }
+    #toggleLegend:hover, #showLegendBtn:hover { background: #1254a1; }
 
+    #toggleLegend {
+      padding: 3px 8px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
     #showLegendBtn {
       position: absolute;
       top: 50px;
       left: 10px;
-      background: #1976d2;
-      color: #fff;
-      border: none;
-      border-radius: 4px;
       padding: 8px 10px;
-      cursor: pointer;
       font-size: 13px;
       font-family: "Proxima Nova", "Nunito", sans-serif;
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
       z-index: 6;
       display: none;
-      transition: background 0.3s ease;
     }
-    #showLegendBtn:hover { background: #1254a1; }
 
-    /* --- InfoWindow clean card style --- */
+    /* === InfoWindow styling === */
     .infoWindowContent {
       background: #fff;
       border-radius: 8px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.25);
       padding: 10px 12px;
       color: #222;
-      font-family: "Proxima Nova", "Nunito", sans-serif;
       max-width: 280px;
     }
     .infoWindowContent h3 {
@@ -146,12 +138,8 @@
       margin-bottom: 6px;
       max-width: 100%;
     }
-    .gm-style-iw, .gm-style-iw-d {
-      background: transparent !important;
-      box-shadow: none !important;
-    }
 
-    /* --- Social bar --- */
+    /* === Support Box === */
     #supportBox {
       position: absolute;
       bottom: 20px;
@@ -163,8 +151,6 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.4);
       z-index: 5;
       display: flex;
-      align-items: center;
-      justify-content: center;
       gap: 14px;
     }
     #supportBox a {
@@ -203,15 +189,9 @@
     }
 
     @media (max-width: 768px) {
-      #legend {
-        transform: translateX(-320px);
-        opacity: 0;
-        pointer-events: none;
-      }
+      #legend { transform: translateX(-320px); opacity: 0; pointer-events: none; }
       #showLegendBtn { display: block; }
-      #newsTicker {
-        width: 95%; top: 8px; font-size: 12px;
-      }
+      #newsTicker { width: 95%; top: 8px; font-size: 12px; }
     }
   </style>
 
@@ -221,34 +201,23 @@
 </head>
 
 <body>
-  <!-- News Ticker -->
-  <div id="newsTicker">
-    <div id="tickerContent">Loading latest updates...</div>
-  </div>
-
+  <div id="newsTicker"><div id="tickerContent">Loading latest updates...</div></div>
   <div id="map"></div>
 
-  <!-- Conflict Activity Monitor -->
   <div id="legend">
-    <h3>
-      Conflict Activity Monitor
-      <button id="toggleLegend" title="Hide Panel">Hide</button>
-    </h3>
+    <h3>Conflict Activity Monitor <button id="toggleLegend">Hide</button></h3>
     <ul id="markerList"></ul>
   </div>
+  <button id="showLegendBtn">Show Conflict Activity Monitor</button>
 
-  <button id="showLegendBtn" title="Show Conflict Activity Monitor">Show Conflict Activity Monitor</button>
-
-  <!-- Social Links -->
   <div id="supportBox">
-    <a href="https://x.com/AltaiNewsRadio" target="_blank" title="Twitter / X"><i class="fab fa-twitter"></i></a>
-    <a href="https://t.me/altainewsradio" target="_blank" title="Telegram"><i class="fab fa-telegram-plane"></i></a>
-    <a href="https://www.instagram.com/altainewsradio/" target="_blank" title="Instagram"><i class="fab fa-instagram"></i></a>
-    <a href="https://patreon.com/AltaiNewsRadio" target="_blank" title="Patreon"><i class="fab fa-patreon"></i></a>
-    <a href="https://buymeacoffee.com/altainewsradio" target="_blank" title="Buy Me a Coffee"><i class="fas fa-mug-hot"></i></a>
+    <a href="https://x.com/AltaiNewsRadio" target="_blank"><i class="fab fa-twitter"></i></a>
+    <a href="https://t.me/altainewsradio" target="_blank"><i class="fab fa-telegram-plane"></i></a>
+    <a href="https://www.instagram.com/altainewsradio/" target="_blank"><i class="fab fa-instagram"></i></a>
+    <a href="https://patreon.com/AltaiNewsRadio" target="_blank"><i class="fab fa-patreon"></i></a>
+    <a href="https://buymeacoffee.com/altainewsradio" target="_blank"><i class="fas fa-mug-hot"></i></a>
   </div>
 
-  <!-- Indicators -->
   <button id="refresh" disabled>Live Sync Active</button>
   <div id="versionBoxBottomLeft">Version: loading…</div>
 
@@ -291,12 +260,10 @@
       showVersion();
     };
 
-    // --- Render markers ---
     function renderMarkers(data) {
       if (!window.activeInfoWindow) window.activeInfoWindow = null;
       if (!window.activeMarker) window.activeMarker = null;
 
-      // Remove old markers
       for (const id in markers) {
         if (!data[id]) {
           markers[id].setMap(null);
@@ -320,11 +287,7 @@
           infoContent.classList.add("infoWindowContent");
           infoContent.innerHTML = `
             <h3>${item.properties.title}</h3>
-            ${
-              item.properties.image
-                ? `<img src="${item.properties.image}">`
-                : ""
-            }
+            ${item.properties.image ? `<img src="${item.properties.image}">` : ""}
             <div style="font-size:13px;color:#444;">${item.properties.description || ""}</div>
           `;
 
@@ -337,7 +300,6 @@
               window.activeInfoWindow = null;
               return;
             }
-
             if (window.activeInfoWindow) window.activeInfoWindow.close();
             infoWindow.open(map, marker);
             window.activeInfoWindow = infoWindow;
@@ -350,16 +312,10 @@
           });
 
           markers[id] = marker;
-        } else {
-          const currentPos = markers[id].getPosition();
-          if (currentPos.lat() !== pos.lat || currentPos.lng() !== pos.lng) {
-            markers[id].setPosition(pos);
-          }
         }
       }
     }
 
-    // --- Legend & ticker ---
     function updateLegend(data) {
       const list = document.getElementById("markerList");
       list.innerHTML = "";
@@ -386,13 +342,8 @@
     }
 
     function updateTicker(data) {
-      const titles = Object.values(data)
-        .map(item => item.properties?.title)
-        .filter(Boolean);
-      const tickerText = [
-        "Welcome to Altai News Radio's Live Conflict Map",
-        ...titles
-      ].join(" — ");
+      const titles = Object.values(data).map(i => i.properties?.title).filter(Boolean);
+      const tickerText = ["Altai News Radio Live Map:", ...titles].join(" — ");
       const tickerContent = document.getElementById("tickerContent");
       tickerContent.textContent = tickerText;
       tickerContent.style.animation = "none";
@@ -429,6 +380,7 @@
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap" async defer></script>
 </body>
 </html>
+
 
 
 
