@@ -1,8 +1,13 @@
 [
   {
-    "origin": ["https://anrtestmap.web.app"],
-    "method": ["GET", "HEAD"],
-    "responseHeader": ["Content-Type"],
+    "origin": [
+      "https://anrtestmap.web.app",
+      "https://altainewsrad.io",
+      "https://www.altainewsrad.io"
+    ],
+    "method": ["GET", "HEAD", "OPTIONS"],
+    "responseHeader": ["Content-Type", "Access-Control-Allow-Origin"],
     "maxAgeSeconds": 3600
   }
 ]
+
