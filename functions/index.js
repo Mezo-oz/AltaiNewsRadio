@@ -1,71 +1,41 @@
-// functions/index.js
-
-// ---- Core Setup ----
-const { onRequest } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 
-// Node 18/20 have built-in fetch
-const fetch = global.fetch;
+admin.initializeApp();
 
-// Initialize Admin once
-if (!admin.apps.length) {
-  admin.initializeApp();
-}
-
-/**
- * imageProxy — CORS-safe proxy for images
- *   GET ?url=https://example.com/image.png
- */
-exports.imageProxy = onRequest(async (req, res) => {
-  const url = req.query.url;
-  if (!url) {
-    return res.status(400).send("Missing ?url=");
-  }
+exports.deleteOldMarkers = onSchedule("every 1 hours", async (event) => {
+  const db = admin.database();
+  const featuresRef = db.ref("features");
+  const now = Date.now();
+  const cutoff = now - 48 * 60 * 60 * 1000; // 48 hours
 
   try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`Upstream fetch failed: ${r.status} ${r.statusText}`);
+    const snapshot = await featuresRef.once("value");
+    const updates = {};
 
-    const arrayBuf = await r.arrayBuffer();
-    const buf = Buffer.from(arrayBuf);
-    const contentType = r.headers.get("content-type") || "image/png";
-
-    res.set({
-      "Content-Type": contentType,
-      "Cache-Control": "public, max-age=86400, s-maxage=86400",
-      "Access-Control-Allow-Origin": "*",
+    snapshot.forEach((child) => {
+      const marker = child.val();
+      // ✅ check inside 'properties'
+      if (
+        marker.properties &&
+        marker.properties.createdAt &&
+        marker.properties.createdAt < cutoff
+      ) {
+        updates[child.key] = null; // delete this feature
+      }
     });
-    res.status(200).send(buf);
-  } catch (e) {
-    console.error("imageProxy error:", e);
-    res.status(500).send("Proxy failed: " + (e?.message || e));
+
+    if (Object.keys(updates).length > 0) {
+      await featuresRef.update(updates);
+      logger.info(`🧹 Deleted ${Object.keys(updates).length} old markers`);
+    } else {
+      logger.info("✅ No old markers to delete");
+    }
+  } catch (error) {
+    logger.error("❌ Error during cleanup:", error);
   }
 });
-
-// ---- Merge-only sync + HTTPS cleanup are exported from this module
-exports.syncFromMyMaps = require("./syncFromMyMaps").syncFromMyMaps;
-exports.publicSyncFromMyMaps = require("./syncFromMyMaps").publicSyncFromMyMaps;
-exports.cleanupOldMarkers = require("./syncFromMyMaps").cleanupOldMarkers;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
