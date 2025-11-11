@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANR Map Editor (Admin)</title>
+  <style>
+    html, body {height:100%;margin:0;padding:0;font-family:Arial,sans-serif;}
+    #map {height:100%;width:100%;display:none;}
+    #loginBox {
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      height:100vh;background:#f5f5f5;
+    }
+    input,button {
+      padding:10px;margin:5px;border-radius:6px;border:1px solid #ccc;
+      width:220px;font-size:14px;
+    }
+    button {background:#1976d2;color:#fff;border:none;cursor:pointer;}
+    button:hover {background:#42a5f5;}
+    #logoutBtn {position:absolute;top:10px;right:10px;z-index:5;display:none;}
+  </style>
+</head>
+
+<body>
+  <!-- Login form -->
+  <div id="loginBox">
+    <h2>Admin Login</h2>
+    <input type="email" id="email" placeholder="Email" />
+    <input type="password" id="password" placeholder="Password" />
+    <button id="loginBtn">Sign In</button>
+  </div>
+
+  <!-- Map -->
+  <div id="map"></div>
+  <button id="logoutBtn">Logout</button>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, listAll } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
+      authDomain: "anrtestmap.firebaseapp.com",
+      databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+      projectId: "anrtestmap",
+      storageBucket: "anrtestmap.firebasestorage.app",
+      messagingSenderId: "1096990161954",
+      appId: "1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+    const storage = getStorage(app);
+
+    let map, tempLatLng = null;
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("map").style.display = "block";
+        document.getElementById("logoutBtn").style.display = "block";
+        initMap();
+      } else {
+        document.getElementById("loginBox").style.display = "flex";
+        document.getElementById("map").style.display = "none";
+        document.getElementById("logoutBtn").style.display = "none";
+      }
+    });
+
+    document.getElementById("loginBtn").onclick = async () => {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      try { await signInWithEmailAndPassword(auth, email, password); }
+      catch (err) { alert("Login failed: " + err.message); }
+    };
+
+    document.getElementById("logoutBtn").onclick = async () => { await signOut(auth); };
+
+    function initMap() {
+      map = new google.maps.Map(document.getElementById("map"), {
+        center:{lat:30,lng:0},zoom:3,
+      });
+      map.addListener("click",(e)=>{tempLatLng=e.latLng;openFormSidebar();});
+    }
+    window.initMap = initMap;
+
+    /* ---------- Sidebar ---------- */
+    const sidebar=document.createElement("div");
+    sidebar.innerHTML=`
+      <div id="markerForm" style="
+        position:absolute;top:10px;left:10px;background:white;
+        padding:10px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.3);
+        width:260px;z-index:10;display:none;font-family:Arial,sans-serif;">
+        <h3 style="margin-top:0;">Add Marker</h3>
+        <input id="titleInput" type="text" placeholder="Title" style="width:100%;margin-bottom:6px;">
+        <textarea id="descInput" placeholder="Description" style="width:100%;height:60px;margin-bottom:6px;"></textarea>
+        <input type="file" id="fileInput" accept="image/*,image/gif" style="margin-bottom:6px;">
+        <button id="loadMediaBtn" style="background:#eee;width:100%;border:none;padding:6px;margin-bottom:6px;border-radius:4px;">Choose from Existing Media</button>
+        <div id="mediaGallery" style="display:none;max-height:200px;overflow-y:auto;margin-bottom:6px;border:1px solid #ccc;padding:4px;border-radius:4px;"></div>
+        <img id="previewImg" src="" style="max-width:100%;display:none;margin-bottom:6px;">
+        <button id="saveMarkerBtn" style="background:#1976d2;color:white;width:100%;border:none;padding:8px;border-radius:4px;">Save Marker</button>
+        <button id="cancelBtn" style="margin-top:6px;width:100%;border:none;padding:8px;border-radius:4px;background:#ccc;">Cancel</button>
+      </div>`;
+    document.body.appendChild(sidebar);
+
+    const form=document.getElementById("markerForm");
+    const fileInput=document.getElementById("fileInput");
+    const previewImg=document.getElementById("previewImg");
+    const mediaGallery=document.getElementById("mediaGallery");
+
+    function openFormSidebar(){
+      form.style.display="block";
+      previewImg.style.display="none";
+      mediaGallery.style.display="none";
+      document.getElementById("titleInput").value="";
+      document.getElementById("descInput").value="";
+      fileInput.value="";
+    }
+    window.openFormSidebar=openFormSidebar;
+
+    document.getElementById("cancelBtn").onclick=()=>{
+      form.style.display="none";
+      tempLatLng=null;
+    };
+
+    fileInput.onchange=(e)=>{
+      const file=e.target.files[0];
+      if(file){
+        const reader=new FileReader();
+        reader.onload=()=>{previewImg.src=reader.result;previewImg.style.display="block";};
+        reader.readAsDataURL(file);
+      }
+    };
+
+    document.getElementById("loadMediaBtn").onclick=async()=>{
+      mediaGallery.style.display="block";
+      mediaGallery.innerHTML="<p>Loading...</p>";
+      try{
+        const listRef=storageRef(storage,"media/");
+        const res=await listAll(listRef);
+        const urls=await Promise.all(res.items.map((item)=>getDownloadURL(item)));
+        mediaGallery.innerHTML="";
+        urls.forEach((url)=>{
+          const img=document.createElement("img");
+          img.src=url;img.style.width="70px";img.style.margin="4px";img.style.cursor="pointer";
+          img.onclick=()=>{
+            previewImg.src=url;
+            previewImg.style.display="block";
+            mediaGallery.style.display="none";
+            mediaGallery.dataset.selectedUrl=url;
+          };
+          mediaGallery.appendChild(img);
+        });
+      }catch(err){
+        mediaGallery.innerHTML=`<p style="color:red;">Error loading media: ${err.message}</p>`;
+      }
+    };
+
+    /* ---------- Save Marker ---------- */
+    document.getElementById("saveMarkerBtn").onclick=async()=>{
+      const title=document.getElementById("titleInput").value.trim();
+      const desc=document.getElementById("descInput").value.trim();
+      const file=fileInput.files[0];
+      const selectedUrl=mediaGallery.dataset.selectedUrl||"";
+      if(!tempLatLng||!title){alert("Click the map and enter a title.");return;}
+
+      let imageUrl="";
+      if(selectedUrl){imageUrl=selectedUrl;}
+      else if(file){
+        try{
+          const path=`media/${Date.now()}-${file.name}`;
+          const fileRef=storageRef(storage,path);
+          await uploadBytes(fileRef,file);
+          imageUrl=await getDownloadURL(fileRef);
+        }catch(err){
+          alert("Upload failed: "+err.message);
+          return;
+        }
+      }
+
+      const safeTitleKey=title.toLowerCase()
+        .replace(/\s+/g,"_")
+        .replace(/[^\w-]/g,"")
+        .substring(0,80);
+
+      const feature={
+        geometry:{coordinates:[tempLatLng.lng(),tempLatLng.lat()]},
+        properties:{
+          title,description:desc,image:imageUrl,createdAt:Date.now(),
+        },
+      };
+
+      try{
+        await set(ref(db,"features/"+safeTitleKey),feature);
+        alert(`✅ Marker "${title}" saved!`);
+      }catch(err){
+        alert("Error saving marker: "+err.message);
+      }
+
+      form.style.display="none";
+      tempLatLng=null;
+      mediaGallery.dataset.selectedUrl="";
+      previewImg.style.display="none";
+    };
+  </script>
+
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap" async defer></script>
+</body>
+</html>
+
+
+

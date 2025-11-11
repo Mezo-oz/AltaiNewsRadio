@@ -3,126 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ANR Live Map</title>
+  <title>Altai News Radio – Live Conflict Map</title>
 
   <style>
-    html, body { height: 100%; margin: 0; padding: 0; }
+    html, body { height: 100%; margin: 0; padding: 0; font-family: Arial, sans-serif; }
     #map { height: 100%; width: 100%; }
 
-    /* --- Sync + Version Stack --- */
-	#refresh {
-	  position: absolute;
-	  bottom: 60px; /* lift the Sync button a bit above version box */
-	  left: 20px;
-	  background: #1976d2;
-	  color: #fff;
-	  border: none;
-	  border-radius: 8px;
-	  padding: 8px 16px;
-	  font-size: 14px;
-	  font-family: Arial, sans-serif;
-	  cursor: pointer;
-	  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-	  transition: background 0.3s ease;
-	  z-index: 5;
-	}
-	#refresh.idle { background: #1976d2; }
-	#refresh.success { background: #00c853; }
-	#refresh.fail { background: #d32f2f; }
-
-	#versionBox {
-	  position: absolute;
-	  bottom: 20px; /* sits below the Sync button */
-	  left: 20px;
-	  background: rgba(255,255,255,0.85);
-	  border: 1px solid #ccc;
-	  border-radius: 6px;
-	  padding: 6px 10px;
-	  font-size: 13px;
-	  font-family: Arial, sans-serif;
-	  color: #333;
-	  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-	  z-index: 5;
-	}
-
-
-	/* --- Floating Support Box --- */
-	#supportBox {
-	  position: absolute;
-	  bottom: 20px;
-	  left: 50%;
-	  transform: translateX(-50%);
-	  background: #1976d2;
-	  border-radius: 10px;
-	  padding: 8px 16px;
-	  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-	  z-index: 5;
-	  display: flex;
-	  align-items: center;
-	  justify-content: center;
-	  gap: 14px;
-	}
-
-	#supportBox a {
-	  color: #fff;
-	  font-size: 1.4rem;
-	  transition: transform 0.2s, color 0.2s;
-	}
-
-	#supportBox a:hover {
-	  color: #ffeb3b;
-	  transform: scale(1.2);
-	}
-
-
-    /* --- Legend --- */
+    /* --- Conflict Activity Monitor Panel --- */
     #legend {
-	  position: absolute;
-	  top: 80px;
-	  left: 10px;
-	  background: rgba(255,255,255,0.95);
-	  border-radius: 6px;
-	  padding: 10px;
-	  width: 260px;
-	  font-family: Arial, sans-serif;
-	  font-size: 13px;
-	  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-	  z-index: 5;
-	  max-height: 80vh;          /* limit to 80% of viewport height */
-	  overflow-y: auto;          /* make it scrollable if too tall */
-	  overflow-x: hidden;
-	  transition: transform 0.3s ease, opacity 0.3s ease;
-	  scrollbar-width: thin;     /* Firefox */
-	  scrollbar-color: #888 #f1f1f1;
-	}
-
-	/* Chrome / Edge scrollbar styling */
-	#legend::-webkit-scrollbar {
-	  width: 8px;
-	}
-	#legend::-webkit-scrollbar-track {
-	  background: #f1f1f1;
-	  border-radius: 4px;
-	}
-	#legend::-webkit-scrollbar-thumb {
-	  background: #888;
-	  border-radius: 4px;
-	}
-	#legend::-webkit-scrollbar-thumb:hover {
-	  background: #555;
-	}
-
-	#legend h3 {
-	  margin: 0 0 8px;
-	  font-size: 14px;
-	  display: flex;
-	  justify-content: space-between;
-	  align-items: center;
-	  font-weight: bold;
-	}
-
+      position: absolute;
+      top: 20px;
+      left: 10px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 6px;
+      padding: 10px;
+      width: 280px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 5;
+      max-height: 80vh;
+      overflow-y: auto;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
     #legend.hidden {
-      transform: translateX(-260px);
+      transform: translateX(-320px);
       opacity: 0;
       pointer-events: none;
     }
@@ -132,311 +35,301 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      font-weight: bold;
     }
     #legend ul {
       list-style: none;
-      margin: 0;
-      padding: 0;
+      margin: 0; padding: 0;
     }
     #legend li {
       padding: 4px 0;
       cursor: pointer;
       color: #1976d2;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #legend li img {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 4px;
     }
     #legend li:hover { text-decoration: underline; }
+
+    /* Hide button */
     #toggleLegend {
       background: #1976d2;
       color: #fff;
       border: none;
       border-radius: 4px;
-      padding: 2px 6px;
+      padding: 3px 8px;
       cursor: pointer;
       font-size: 12px;
+      margin-left: 8px;
+      transition: background 0.3s ease;
     }
+    #toggleLegend:hover { background: #1254a1; }
 
-    /* --- Floating "Show Legend" button --- */
+    /* Floating Show button */
     #showLegendBtn {
       position: absolute;
-      top: 90px;
+      top: 20px;
       left: 10px;
       background: #1976d2;
       color: #fff;
       border: none;
       border-radius: 4px;
-      padding: 6px 10px;
+      padding: 8px 10px;
       cursor: pointer;
       font-size: 13px;
       font-family: Arial, sans-serif;
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
       z-index: 6;
       display: none;
+      transition: background 0.3s ease;
+    }
+    #showLegendBtn:hover { background: #1254a1; }
+
+    /* --- Floating Support Box --- */
+    #supportBox {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1976d2;
+      border-radius: 10px;
+      padding: 8px 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    #supportBox a {
+      color: #fff;
+      font-size: 1.4rem;
+      transition: transform 0.2s, color 0.2s;
+    }
+    #supportBox a:hover {
+      color: #ffeb3b;
+      transform: scale(1.2);
     }
 
-    /* === Support Styling === */
-    section {
-      text-align: center;
-      padding: 40px 20px;
-      max-width: 700px;
-      margin: auto;
+    /* --- Live Indicator --- */
+    #refresh {
+      position: absolute;
+      bottom: 60px;
+      left: 20px;
+      background: #1976d2;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      z-index: 5;
+      cursor: default;
     }
-    h2 { font-size: 1.8rem; margin-bottom: 10px; color: #f0f0f0; }
-    .icon-btn {
-      display: inline-block;
-      margin: 10px;
-      padding: 14px;
-      border-radius: 50%;
-      color: white;
-      font-size: 1.3rem;
-      transition: 0.3s;
-    }
-    .icon-btn:hover { opacity: 0.8; }
 
-    .instagram {
-      background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%,
-                                  #fd5949 45%, #d6249f 60%, #285AEB 90%);
+    /* --- Version Box (bottom-left) --- */
+    #versionBoxBottomLeft {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(255,255,255,0.85);
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: #333;
+      font-family: Arial, sans-serif;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 5;
     }
-    .patreon { background: #ff424d; }
-    .bmac { background: #ffdd00; color: black; }
+
+    /* Auto-hide panel on small screens */
+    @media (max-width: 768px) {
+      #legend {
+        transform: translateX(-320px);
+        opacity: 0;
+        pointer-events: none;
+      }
+      #showLegendBtn {
+        display: block;
+      }
+    }
   </style>
 
-  <!-- Font Awesome (safe updated CDN link) -->
-	<link rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
-      crossorigin="anonymous" referrerpolicy="no-referrer" />
-
-
-  <!-- Firebase -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
-  <!-- Google Maps -->
-  <script
-    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&libraries=marker&callback=initMap&loading=async"
-    async defer
-  ></script>
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
 </head>
 
 <body>
   <div id="map"></div>
 
-  <!-- Legend panel -->
+  <!-- Conflict Activity Monitor -->
   <div id="legend">
     <h3>
-      Activity Monitor
-      <button id="toggleLegend" title="Hide Legend">Hide</button>
+      Conflict Activity Monitor
+      <button id="toggleLegend" title="Hide Panel">Hide</button>
     </h3>
     <ul id="markerList"></ul>
   </div>
 
-  <!-- Floating "Show Legend" button -->
-  <button id="showLegendBtn" title="Show Legend">Show Legend</button>
+  <!-- Floating "Show Panel" button -->
+  <button id="showLegendBtn" title="Show Conflict Activity Monitor">Show Conflict Activity Monitor</button>
 
-  <!-- Version + Sync -->
-  <div id="versionBox">Version: loading…</div>
-  <button id="refresh" class="idle" title="Sync Now">Last sync: --:--:--</button>
+  <!-- Social links -->
+  <div id="supportBox">
+    <a href="https://x.com/AltaiNewsRadio" target="_blank" title="Twitter / X"><i class="fab fa-twitter"></i></a>
+    <a href="https://t.me/altainewsradio" target="_blank" title="Telegram"><i class="fab fa-telegram-plane"></i></a>
+    <a href="https://www.instagram.com/altainewsradio/" target="_blank" title="Instagram"><i class="fab fa-instagram"></i></a>
+    <a href="https://patreon.com/AltaiNewsRadio" target="_blank" title="Patreon"><i class="fab fa-patreon"></i></a>
+    <a href="https://buymeacoffee.com/altainewsradio" target="_blank" title="Buy Me a Coffee"><i class="fas fa-mug-hot"></i></a>
+  </div>
 
-<!-- Floating Support Box -->
-<div id="supportBox">
-  <a href="https://www.instagram.com/altainewsradio/" target="_blank" title="Instagram">
-    <i class="fab fa-instagram"></i>
-  </a>
-  <a href="https://patreon.com/AltaiNewsRadio?utm_medium=unknown&utm_source=join_link&utm_campaign=creatorshare_creator&utm_content=copyLink" target="_blank" title="Patreon">
-    <i class="fab fa-patreon"></i>
-  </a>
-  <a href="https://buymeacoffee.com/altainewsradio" target="_blank" title="Buy Me a Coffee">
-    <i class="fas fa-mug-hot"></i>
-  </a>
-</div>
+  <!-- Bottom-left indicators -->
+  <button id="refresh" disabled>Live Sync Active</button>
+  <div id="versionBoxBottomLeft">Version: loading…</div>
 
   <script type="module">
-    // --- Firebase config ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
     const firebaseConfig = {
       apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
       authDomain: "anrtestmap.firebaseapp.com",
       databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
       projectId: "anrtestmap",
-      storageBucket: "anrtestmap.appspot.com",
+      storageBucket: "anrtestmap.firebasestorage.app",
       messagingSenderId: "1096990161954",
       appId: "1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
     };
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
 
-    let map, markers = [], openInfoWindow = null;
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    let map;
+    const markers = {};
 
-    function formatTime(date = new Date()) {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-
-    function initMap() {
+    window.initMap = () => {
       map = new google.maps.Map(document.getElementById("map"), {
-        center: { lat: 20, lng: 0 },
-        zoom: 2,
+        center: { lat: 30, lng: 0 },
+        zoom: 3,
         streetViewControl: false,
         fullscreenControl: true,
-        mapTypeControl: true,
-        mapTypeControlOptions: {
-          position: google.maps.ControlPosition.TOP_LEFT
-        }
+        mapTypeControl: false,
       });
 
-      document.getElementById("refresh").onclick = triggerSync;
-      document.getElementById("toggleLegend").onclick = hideLegend;
-      document.getElementById("showLegendBtn").onclick = showLegend;
+      const featuresRef = ref(db, "features");
+      onValue(featuresRef, (snapshot) => {
+        const data = snapshot.val() || {};
+        renderMarkers(data);
+        updateLegend(data);
+      });
 
-      loadMarkers();
-      setInterval(triggerSync, 120000);
       showVersion();
-    }
+    };
 
-    async function triggerSync() {
-      const button = document.getElementById("refresh");
-      button.disabled = true;
-      button.className = "idle";
-      button.textContent = "Syncing…";
+    function renderMarkers(data) {
+      for (const id in markers) {
+        if (!data[id]) {
+          markers[id].setMap(null);
+          delete markers[id];
+        }
+      }
 
-      try {
-        const res = await fetch("https://us-central1-anrtestmap.cloudfunctions.net/publicSyncFromMyMaps");
-        await res.text();
+      for (const [id, item] of Object.entries(data)) {
+        const [lng, lat] = item.geometry.coordinates;
+        const pos = { lat, lng };
 
-        button.className = "success";
-        button.textContent = "Sync Successful!";
-        await loadMarkers(false);
+        if (!markers[id]) {
+          const marker = new google.maps.Marker({
+            position: pos,
+            map,
+            title: item.properties.title,
+          });
 
-        setTimeout(() => {
-          button.className = "idle";
-          button.textContent = `Last sync: ${formatTime()}`;
-          button.disabled = false;
-        }, 2000);
-      } catch (e) {
-        console.error("❌ Sync failed:", e);
-        button.className = "fail";
-        button.textContent = "Sync Failed!";
-        setTimeout(() => {
-          button.className = "idle";
-          button.textContent = `Last sync: ${formatTime()}`;
-          button.disabled = false;
-        }, 2500);
+          const infoContent = `
+            <div style="max-width:260px;font-family:Arial,sans-serif;">
+              <h3 style="margin:0 0 6px;font-size:15px;">${item.properties.title}</h3>
+              ${item.properties.image ? 
+                `<img src="${item.properties.image}" style="max-width:100%;border-radius:4px;margin-bottom:6px;">` : ""
+              }
+              <div style="font-size:13px;color:#444;">${item.properties.description || ""}</div>
+            </div>
+          `;
+          const info = new google.maps.InfoWindow({ content: infoContent });
+          marker.addListener("click", () => info.open(map, marker));
+          markers[id] = marker;
+        } else {
+          markers[id].setPosition(pos);
+        }
       }
     }
 
-    async function loadMarkers(resetView = true) {
-      const snap = await db.ref("/features").once("value");
-      const data = snap.val();
-      if (!data) return;
-
-      markers.forEach(m => m.setMap(null));
-      markers = [];
-
-      const items = Object.values(data);
-      const bounds = new google.maps.LatLngBounds();
-
-      items.forEach(item => {
-        const coords = item.geometry?.coordinates;
-        if (!coords || coords.length < 2) return;
-        const [lng, lat] = coords;
-        const title = item.properties?.title || "Untitled";
-        const desc = item.properties?.description || "";
-
-        const marker = new google.maps.Marker({
-          position: { lat, lng },
-          title,
-          icon: {
-            url: "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
-            scaledSize: new google.maps.Size(28, 28)
-          },
-          map
-        });
-
-		marker.createdAt = item.properties?.createdAt || 0;
-
-
-        const info = new google.maps.InfoWindow({
-          content: `<div style="max-width:240px;font-family:Arial,sans-serif;">
-                      <h3 style="margin:0 0 6px;font-size:15px;">${title}</h3>
-                      <div style="font-size:13px;color:#444;">${desc}</div>
-                    </div>`
-        });
-
-        marker.addListener("click", () => {
-          if (openInfoWindow) openInfoWindow.close();
-          info.open(map, marker);
-          openInfoWindow = info;
-        });
-
-        markers.push(marker);
-        bounds.extend({ lat, lng });
-      });
-
-      if (resetView && !bounds.isEmpty()) map.fitBounds(bounds);
-      updateLegend();
-    }
-
-    function hideLegend() {
-      document.getElementById("legend").classList.add("hidden");
-      document.getElementById("showLegendBtn").style.display = "block";
-    }
-    function showLegend() {
-      document.getElementById("legend").classList.remove("hidden");
-      document.getElementById("showLegendBtn").style.display = "none";
-    }
-
-    function updateLegend() {
-	  const listContainer = document.getElementById("markerList");
-	  listContainer.innerHTML = "";
-
-	  // Sort markers by creation time descending (newest first)
-	  const sortedMarkers = [...markers].sort((a, b) => {
-		const aTime = a.createdAt || 0;
-		const bTime = b.createdAt || 0;
-		return bTime - aTime;
-	  });
-
-	  sortedMarkers.forEach((marker) => {
-		const li = document.createElement("li");
-		li.textContent = marker.getTitle();
-		li.onclick = () => {
-		  map.panTo(marker.getPosition());
-		  map.setZoom(6);
-		  google.maps.event.trigger(marker, "click");
-		};
-		listContainer.appendChild(li);
-	  });
-	}
-
-
-    const VERSION_URL = '/version.json';
-    let currentVersion = null;
-
-    async function checkVersion() {
-      try {
-        const res = await fetch(VERSION_URL + '?cacheBust=' + Date.now());
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!currentVersion) {
-          currentVersion = data.version;
-          return;
+    function updateLegend(data) {
+      const list = document.getElementById("markerList");
+      list.innerHTML = "";
+      const sorted = Object.entries(data)
+        .sort(([, a], [, b]) => (b.properties.createdAt || 0) - (a.properties.createdAt || 0));
+      for (const [id, item] of sorted) {
+        const li = document.createElement("li");
+        if (item.properties.image) {
+          const img = document.createElement("img");
+          img.src = item.properties.image;
+          li.appendChild(img);
         }
-        if (data.version !== currentVersion) location.reload(true);
-      } catch (err) { console.warn('Version check failed', err); }
+        const title = document.createElement("span");
+        title.textContent = item.properties.title;
+        li.appendChild(title);
+        li.onclick = () => {
+          const [lng, lat] = item.geometry.coordinates;
+          map.panTo({ lat, lng });
+          map.setZoom(6);
+          google.maps.event.trigger(markers[id], "click");
+        };
+        list.appendChild(li);
+      }
     }
-    setInterval(checkVersion, 60000);
-    checkVersion();
 
     async function showVersion() {
       try {
-        const res = await fetch(VERSION_URL + '?cacheBust=' + Date.now());
+        const res = await fetch('/version.json?cacheBust=' + Date.now());
+        if (!res.ok) throw new Error('no version file');
         const data = await res.json();
-        document.getElementById('versionBox').textContent = `Version: ${data.version}`;
-      } catch {
-        document.getElementById('versionBox').textContent = 'Version: unknown';
+        document.getElementById('versionBoxBottomLeft').textContent = `Version: ${data.version}`;
+      } catch (err) {
+        document.getElementById('versionBoxBottomLeft').textContent = 'Version: unknown';
       }
     }
 
-    window.initMap = initMap;
+    // Hide / Show functionality
+    document.addEventListener("DOMContentLoaded", () => {
+      const legend = document.getElementById("legend");
+      const showBtn = document.getElementById("showLegendBtn");
+      const toggleBtn = document.getElementById("toggleLegend");
+
+      toggleBtn.addEventListener("click", () => {
+        legend.classList.add("hidden");
+        showBtn.style.display = "block";
+      });
+
+      showBtn.addEventListener("click", () => {
+        legend.classList.remove("hidden");
+        showBtn.style.display = "none";
+      });
+    });
   </script>
+
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap" async defer></script>
 </body>
 </html>
+
+
+
 
 
 
