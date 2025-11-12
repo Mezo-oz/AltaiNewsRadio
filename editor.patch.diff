@@ -1,0 +1,26 @@
+--- public/editor.html
++++ public/editor.html (patched)
+@@ -35,6 +35,7 @@
+   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+ import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}
+   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
++import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
+ import {getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll}
+   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+ 
+@@ -48,8 +49,13 @@
+   appId:"1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
+ };
+ 
+-const app=initializeApp(firebaseConfig);
+-const db=getDatabase(app);
++\1
++// Initialize App Check (replace with your production reCAPTCHA v3 site key)
++self.FIREBASE_APPCHECK_DEBUG_TOKEN = false; // set true only in local dev
++const appCheck = initializeAppCheck(app, {
++  provider: new ReCaptchaV3Provider('RECAPTCHA_V3_SITE_KEY'),
++  isTokenAutoRefreshEnabled: true
++});
+ const auth=getAuth(app);
+ const storage=getStorage(app);
+ 
