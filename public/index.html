@@ -1,385 +1,204 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Altai News Radio – Live Conflict Map</title>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Altai News Radio – Live Conflict Map</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-  <style>
-    html, body {
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      font-family: "Proxima Nova", "Nunito", sans-serif;
-    }
-    #map { height: 100%; width: 100%; }
-
-    /* === News Ticker === */
-    #newsTicker {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 160px);
-      max-width: 1200px;
-      height: 30px;
-      background: #1976d2;
-      color: #fff;
-      font-size: 14px;
-      font-family: "Proxima Nova", "Nunito", sans-serif;
-      overflow: hidden;
-      white-space: nowrap;
-      border-radius: 6px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      padding-left: 12px;
-    }
-    #tickerContent {
-      display: inline-block;
-      padding-left: 100%;
-      animation: scrollTicker 35s linear infinite;
-    }
-    #newsTicker:hover #tickerContent { animation-play-state: paused; opacity: 0.9; }
-    @keyframes scrollTicker {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
-    }
-
-    /* === Sidebar / Legend === */
-    #legend {
-      position: absolute;
-      top: 50px;
-      left: 10px;
-      background: rgba(255,255,255,0.95);
-      border-radius: 6px;
-      padding: 10px;
-      width: 280px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      z-index: 5;
-      max-height: 80vh;
-      overflow-y: auto;
-      transition: transform 0.3s ease, opacity 0.3s ease;
-    }
-    #legend.hidden {
-      transform: translateX(-320px);
-      opacity: 0;
-      pointer-events: none;
-    }
-    #legend h3 {
-      margin: 0 0 8px;
-      font-size: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: bold;
-    }
-    #legend ul { list-style: none; margin: 0; padding: 0; }
-    #legend li {
-      padding: 4px 0;
-      cursor: pointer;
-      color: #1976d2;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    #legend li img {
-      width: 40px; height: 40px; object-fit: cover; border-radius: 4px;
-    }
-    #legend li:hover { text-decoration: underline; }
-
-    #toggleLegend, #showLegendBtn {
-      background: #1976d2;
-      color: #fff;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background 0.3s ease;
-    }
-    #toggleLegend:hover, #showLegendBtn:hover { background: #1254a1; }
-
-    #toggleLegend {
-      padding: 3px 8px;
-      font-size: 12px;
-      margin-left: 8px;
-    }
-    #showLegendBtn {
-      position: absolute;
-      top: 50px;
-      left: 10px;
-      padding: 8px 10px;
-      font-size: 13px;
-      font-family: "Proxima Nova", "Nunito", sans-serif;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      z-index: 6;
-      display: none;
-    }
-
-    /* === InfoWindow styling === */
-    .infoWindowContent {
-      background: #fff;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-      padding: 10px 12px;
-      color: #222;
-      max-width: 280px;
-    }
-    .infoWindowContent h3 {
-      margin: 0 0 6px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #1976d2;
-    }
-    .infoWindowContent img {
-      border-radius: 6px;
-      margin-bottom: 6px;
-      max-width: 100%;
-    }
-
-    /* === Support Box === */
-    #supportBox {
-      position: absolute;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #1976d2;
-      border-radius: 10px;
-      padding: 8px 16px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-      z-index: 5;
-      display: flex;
-      gap: 14px;
-    }
-    #supportBox a {
-      color: #fff; font-size: 1.4rem;
-      transition: transform 0.2s, color 0.2s;
-    }
-    #supportBox a:hover { color: #ffeb3b; transform: scale(1.2); }
-
-    #refresh {
-      position: absolute;
-      bottom: 60px;
-      left: 20px;
-      background: #1976d2;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 14px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-      z-index: 5;
-      cursor: default;
-    }
-
-    #versionBoxBottomLeft {
-      position: absolute;
-      bottom: 20px;
-      left: 20px;
-      background: rgba(255,255,255,0.85);
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 13px;
-      color: #333;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      z-index: 5;
-    }
-
-    @media (max-width: 768px) {
-      #legend { transform: translateX(-320px); opacity: 0; pointer-events: none; }
-      #showLegendBtn { display: block; }
-      #newsTicker { width: 95%; top: 8px; font-size: 12px; }
-    }
-  </style>
-
-  <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
+<style>
+html,body{height:100%;margin:0;padding:0;font-family:"Proxima Nova","Nunito",sans-serif;}
+#map{height:100%;width:100%;}
+#newsTicker{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:calc(100% - 160px);
+max-width:1200px;height:30px;background:#1976d2;color:#fff;font-size:14px;overflow:hidden;white-space:nowrap;
+border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:10;display:flex;align-items:center;padding-left:12px;}
+#tickerContent{display:inline-block;padding-left:100%;animation:scrollTicker 35s linear infinite;}
+#newsTicker:hover #tickerContent{animation-play-state:paused;opacity:0.9;}
+@keyframes scrollTicker{0%{transform:translateX(0);}100%{transform:translateX(-100%);}}
+#legend{position:absolute;top:50px;left:10px;background:rgba(255,255,255,0.95);border-radius:6px;padding:10px;
+width:280px;box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:5;max-height:80vh;overflow-y:auto;transition:transform .3s ease,opacity .3s ease;}
+#legend.hidden{transform:translateX(-320px);opacity:0;pointer-events:none;}
+#legend h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;}
+#legend ul{list-style:none;margin:0;padding:0;}
+#legend li{padding:4px 0;cursor:pointer;color:#1976d2;display:flex;align-items:center;gap:6px;}
+#legend li img{width:40px;height:40px;object-fit:cover;border-radius:4px;}
+#legend li:hover{text-decoration:underline;}
+#toggleLegend,#showLegendBtn{background:#1976d2;color:#fff;border:none;border-radius:4px;cursor:pointer;transition:background .3s ease;}
+#toggleLegend:hover,#showLegendBtn:hover{background:#1254a1;}
+#toggleLegend{padding:3px 8px;font-size:12px;margin-left:8px;}
+#showLegendBtn{position:absolute;top:50px;left:10px;padding:8px 10px;font-size:13px;
+box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:6;display:none;}
+.infoWindowContent{background:#fff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.25);padding:10px 12px;color:#222;max-width:280px;}
+.infoWindowContent h3{margin:0 0 6px;font-size:15px;font-weight:600;color:#1976d2;}
+.infoWindowContent img{border-radius:6px;margin-bottom:6px;max-width:100%;}
+#supportBox{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#1976d2;border-radius:10px;padding:8px 16px;
+box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:5;display:flex;gap:14px;}
+#supportBox a{color:#fff;font-size:1.4rem;transition:transform .2s,color .2s;}
+#supportBox a:hover{color:#ffeb3b;transform:scale(1.2);}
+#refresh{position:absolute;bottom:60px;left:20px;background:#1976d2;color:#fff;border:none;border-radius:8px;
+padding:8px 16px;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:5;cursor:default;}
+#versionBoxBottomLeft{position:absolute;bottom:20px;left:20px;background:rgba(255,255,255,0.85);border:1px solid #ccc;border-radius:6px;
+padding:6px 10px;font-size:13px;color:#333;box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:5;}
+@media(max-width:768px){#legend{transform:translateX(-320px);opacity:0;pointer-events:none;}
+#showLegendBtn{display:block;}#newsTicker{width:95%;top:8px;font-size:12px;}}
+</style>
 </head>
 
 <body>
-  <div id="newsTicker"><div id="tickerContent">Loading latest updates...</div></div>
-  <div id="map"></div>
+<div id="newsTicker"><div id="tickerContent">Loading latest updates...</div></div>
+<div id="map"></div>
 
-  <div id="legend">
-    <h3>Conflict Activity Monitor <button id="toggleLegend">Hide</button></h3>
-    <ul id="markerList"></ul>
-  </div>
-  <button id="showLegendBtn">Show Conflict Activity Monitor</button>
+<div id="legend">
+<h3>Conflict Activity Monitor <button id="toggleLegend">Hide</button></h3>
+<ul id="markerList"></ul>
+</div>
+<button id="showLegendBtn">Show Conflict Activity Monitor</button>
 
-  <div id="supportBox">
-    <a href="https://x.com/AltaiNewsRadio" target="_blank"><i class="fab fa-twitter"></i></a>
-    <a href="https://t.me/altainewsradio" target="_blank"><i class="fab fa-telegram-plane"></i></a>
-    <a href="https://www.instagram.com/altainewsradio/" target="_blank"><i class="fab fa-instagram"></i></a>
-    <a href="https://patreon.com/AltaiNewsRadio" target="_blank"><i class="fab fa-patreon"></i></a>
-    <a href="https://buymeacoffee.com/altainewsradio" target="_blank"><i class="fas fa-mug-hot"></i></a>
-  </div>
+<div id="supportBox">
+  <a href="https://x.com/AltaiNewsRadio" target="_blank"><i class="fab fa-twitter"></i></a>
+  <a href="https://t.me/altainewsradio" target="_blank"><i class="fab fa-telegram-plane"></i></a>
+  <a href="https://www.instagram.com/altainewsradio/" target="_blank"><i class="fab fa-instagram"></i></a>
+  <a href="https://patreon.com/AltaiNewsRadio" target="_blank"><i class="fab fa-patreon"></i></a>
+  <a href="https://buymeacoffee.com/altainewsradio" target="_blank"><i class="fas fa-mug-hot"></i></a>
+</div>
 
-  <button id="refresh" disabled>Live Sync Active</button>
-  <div id="versionBoxBottomLeft">Version: loading…</div>
+<button id="refresh" disabled>Live Sync Active</button>
+<div id="versionBoxBottomLeft">Version: loading…</div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getDatabase,ref,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
-      authDomain: "anrtestmap.firebaseapp.com",
-      databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
-      projectId: "anrtestmap",
-      storageBucket: "anrtestmap.firebasestorage.app",
-      messagingSenderId: "1096990161954",
-      appId: "1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
+const firebaseConfig={
+  apiKey:"AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
+  authDomain:"anrtestmap.firebaseapp.com",
+  databaseURL:"https://anrtestmap-default-rtdb.firebaseio.com",
+  projectId:"anrtestmap",
+  storageBucket:"anrtestmap.firebasestorage.app",
+  messagingSenderId:"1096990161954",
+  appId:"1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
+};
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+let map;const markers={};
+
+window.initMap=()=>{
+  map=new google.maps.Map(document.getElementById("map"),{
+    center:{lat:30,lng:0},
+    zoom:3,
+    streetViewControl:false,
+    fullscreenControl:true,
+    mapTypeControl:false
+  });
+  const featuresRef=ref(db,"features");
+  onValue(featuresRef,(snapshot)=>{
+    const data=snapshot.val()||{};
+    renderMarkers(data);
+    updateLegend(data);
+    updateTicker(data);
+    document.getElementById("refresh").textContent="Live Sync Active";
+  });
+  showVersion();
+};
+
+function renderMarkers(data){
+  for(const id in markers){if(!data[id]){markers[id].setMap(null);delete markers[id];}}
+  for(const [id,item] of Object.entries(data)){
+    const [lng,lat]=item.geometry.coordinates;
+    const pos={lat,lng};
+    const iconUrl=item.properties.style?.iconUrl||
+      "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fexplosion.png?alt=media&token=4ed57d2c-0117-48b4-a96a-2ab25aa53547";
+    if(!markers[id]){
+      const marker=new google.maps.Marker({
+        position:pos,
+        map,
+        title:item.properties.title,
+        icon:{url:iconUrl,scaledSize:new google.maps.Size(38,38)}
+      });
+      const info=document.createElement("div");
+      info.classList.add("infoWindowContent");
+      let mediaHtml="";
+      if(item.properties.image){
+        mediaHtml=`<img src="${item.properties.image}" loading="lazy" style="width:100%;border-radius:6px;">`;
+      }
+      info.innerHTML=`
+        <h3>${item.properties.title}</h3>
+        ${mediaHtml}
+        <div style="font-size:13px;color:#444;">${item.properties.description||""}</div>`;
+      const iw=new google.maps.InfoWindow({content:info});
+      marker.addListener("click",()=>{iw.open(map,marker);});
+      markers[id]=marker;
+    }
+  }
+}
+
+function updateLegend(data){
+  const list=document.getElementById("markerList");
+  list.innerHTML="";
+  const sorted=Object.entries(data).sort(([,a],[,b])=>(b.properties.createdAt||0)-(a.properties.createdAt||0));
+  for(const [id,item] of sorted){
+    const li=document.createElement("li");
+    if(item.properties.image){
+      const img=document.createElement("img");
+      img.src=item.properties.image;
+      img.loading="lazy";
+      li.appendChild(img);
+    }
+    const span=document.createElement("span");
+    span.textContent=item.properties.title;
+    li.appendChild(span);
+    li.onclick=()=>{
+      const [lng,lat]=item.geometry.coordinates;
+      map.panTo({lat,lng});
+      map.setZoom(6);
+      google.maps.event.trigger(markers[id],"click");
     };
+    list.appendChild(li);
+  }
+}
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    let map;
-    const markers = {};
+function updateTicker(data){
+  const titles=Object.values(data).map(i=>i.properties?.title).filter(Boolean);
+  const tickerText=["Altai News Radio Live Map:",...titles].join(" — ");
+  const ticker=document.getElementById("tickerContent");
+  ticker.textContent=tickerText;
+  ticker.style.animation="none";
+  void ticker.offsetWidth;
+  ticker.style.animation="scrollTicker 35s linear infinite";
+}
 
-    window.initMap = () => {
-      map = new google.maps.Map(document.getElementById("map"), {
-        center: { lat: 30, lng: 0 },
-        zoom: 3,
-        streetViewControl: false,
-        fullscreenControl: true,
-        mapTypeControl: false,
-      });
+async function showVersion(){
+  try{
+    const res=await fetch('/version.json?cacheBust='+Date.now());
+    if(!res.ok)throw new Error('no version file');
+    const data=await res.json();
+    document.getElementById('versionBoxBottomLeft').textContent=`Version: ${data.version}`;
+  }catch{
+    document.getElementById('versionBoxBottomLeft').textContent='Version: unknown';
+  }
+}
 
-      const featuresRef = ref(db, "features");
-      onValue(featuresRef, (snapshot) => {
-        const data = snapshot.val() || {};
-        renderMarkers(data);
-        updateLegend(data);
-        updateTicker(data);
-      });
-
-      showVersion();
-    };
-
-    function renderMarkers(data) {
-      if (!window.activeInfoWindow) window.activeInfoWindow = null;
-      if (!window.activeMarker) window.activeMarker = null;
-
-      for (const id in markers) {
-        if (!data[id]) {
-          markers[id].setMap(null);
-          delete markers[id];
-        }
-      }
-
-      for (const [id, item] of Object.entries(data)) {
-        const [lng, lat] = item.geometry.coordinates;
-        const pos = { lat, lng };
-
-        if (!markers[id]) {
-          const marker = new google.maps.Marker({
-            position: pos,
-            map,
-            title: item.properties.title,
-            animation: google.maps.Animation.DROP,
-          });
-
-          const infoContent = document.createElement("div");
-          infoContent.classList.add("infoWindowContent");
-          infoContent.innerHTML = `
-            <h3>${item.properties.title}</h3>
-            ${item.properties.image ? `<img src="${item.properties.image}">` : ""}
-            <div style="font-size:13px;color:#444;">${item.properties.description || ""}</div>
-          `;
-
-          const infoWindow = new google.maps.InfoWindow({ content: infoContent });
-
-          marker.addListener("click", () => {
-            if (window.activeMarker === marker) {
-              infoWindow.close();
-              window.activeMarker = null;
-              window.activeInfoWindow = null;
-              return;
-            }
-            if (window.activeInfoWindow) window.activeInfoWindow.close();
-            infoWindow.open(map, marker);
-            window.activeInfoWindow = infoWindow;
-            window.activeMarker = marker;
-          });
-
-          google.maps.event.addListener(infoWindow, "closeclick", () => {
-            window.activeInfoWindow = null;
-            window.activeMarker = null;
-          });
-
-          markers[id] = marker;
-        }
-      }
-    }
-
-    function updateLegend(data) {
-      const list = document.getElementById("markerList");
-      list.innerHTML = "";
-      const sorted = Object.entries(data)
-        .sort(([, a], [, b]) => (b.properties.createdAt || 0) - (a.properties.createdAt || 0));
-      for (const [id, item] of sorted) {
-        const li = document.createElement("li");
-        if (item.properties.image) {
-          const img = document.createElement("img");
-          img.src = item.properties.image;
-          li.appendChild(img);
-        }
-        const title = document.createElement("span");
-        title.textContent = item.properties.title;
-        li.appendChild(title);
-        li.onclick = () => {
-          const [lng, lat] = item.geometry.coordinates;
-          map.panTo({ lat, lng });
-          map.setZoom(6);
-          google.maps.event.trigger(markers[id], "click");
-        };
-        list.appendChild(li);
-      }
-    }
-
-    function updateTicker(data) {
-      const titles = Object.values(data).map(i => i.properties?.title).filter(Boolean);
-      const tickerText = ["Altai News Radio Live Map:", ...titles].join(" — ");
-      const tickerContent = document.getElementById("tickerContent");
-      tickerContent.textContent = tickerText;
-      tickerContent.style.animation = "none";
-      void tickerContent.offsetWidth;
-      tickerContent.style.animation = "scrollTicker 35s linear infinite";
-    }
-
-    async function showVersion() {
-      try {
-        const res = await fetch('/version.json?cacheBust=' + Date.now());
-        if (!res.ok) throw new Error('no version file');
-        const data = await res.json();
-        document.getElementById('versionBoxBottomLeft').textContent = `Version: ${data.version}`;
-      } catch {
-        document.getElementById('versionBoxBottomLeft').textContent = 'Version: unknown';
-      }
-    }
-
-    document.addEventListener("DOMContentLoaded", () => {
-      const legend = document.getElementById("legend");
-      const showBtn = document.getElementById("showLegendBtn");
-      const toggleBtn = document.getElementById("toggleLegend");
-      toggleBtn.addEventListener("click", () => {
-        legend.classList.add("hidden");
-        showBtn.style.display = "block";
-      });
-      showBtn.addEventListener("click", () => {
-        legend.classList.remove("hidden");
-        showBtn.style.display = "none";
-      });
-    });
-  </script>
-
-  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap" async defer></script>
+document.addEventListener("DOMContentLoaded",()=>{
+  const legend=document.getElementById("legend");
+  const showBtn=document.getElementById("showLegendBtn");
+  const toggleBtn=document.getElementById("toggleLegend");
+  toggleBtn.addEventListener("click",()=>{legend.classList.add("hidden");showBtn.style.display="block";});
+  showBtn.addEventListener("click",()=>{legend.classList.remove("hidden");showBtn.style.display="none";});
+});
+</script>
+<script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap"></script>
 </body>
 </html>
+
+
+
+
+
+
+
+
 
 
 

@@ -1,293 +1,319 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Altai News Radio – Map Editor (Admin)</title>
-  <style>
-    html, body {height:100%;margin:0;padding:0;font-family:"Proxima Nova",Arial,sans-serif;}
-    #map {height:100%;width:100%;display:none;}
-    #loginBox {
-      display:flex;flex-direction:column;align-items:center;justify-content:center;
-      height:100vh;background:#f5f5f5;
-    }
-    input,button,textarea {
-      padding:10px;margin:5px;border-radius:6px;border:1px solid #ccc;
-      width:220px;font-size:14px;
-    }
-    button {background:#1976d2;color:#fff;border:none;cursor:pointer;}
-    button:hover {background:#42a5f5;}
-    #logoutBtn {position:absolute;top:10px;right:10px;z-index:5;display:none;}
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Altai News Radio – Map Editor (WebP)</title>
+<style>
+html,body{height:100%;margin:0;padding:0;font-family:"Proxima Nova",Arial,sans-serif;}
+#map{height:100%;width:100%;display:none;}
+#loginBox{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#f5f5f5;}
+input,button,textarea,select{padding:10px;margin:5px;border-radius:6px;border:1px solid #ccc;width:220px;font-size:14px;}
+button{background:#1976d2;color:#fff;border:none;cursor:pointer;}
+button:hover{background:#42a5f5;}
+#logoutBtn{position:absolute;top:10px;right:10px;z-index:5;display:none;}
+#attribution{position:absolute;bottom:10px;right:10px;font-size:11px;background:rgba(255,255,255,0.8);
+padding:4px 8px;border-radius:6px;z-index:999;color:#333;}
+</style>
 </head>
-
 <body>
-  <div id="loginBox">
-    <h2>Admin Login</h2>
-    <input type="email" id="email" placeholder="Email" />
-    <input type="password" id="password" placeholder="Password" />
-    <button id="loginBtn">Sign In</button>
-  </div>
+<div id="loginBox">
+  <h2>Admin Login</h2>
+  <input type="email" id="email" placeholder="Email"/>
+  <input type="password" id="password" placeholder="Password"/>
+  <button id="loginBtn">Sign In</button>
+</div>
+<div id="map"></div>
+<button id="logoutBtn">Logout</button>
+<div id="attribution">
+  Map Data © Google — Icons © <a href="https://mapicons.mapsmarker.com" target="_blank">Map Icons Collection</a> / Icons8 (CC BY)
+</div>
 
-  <div id="map"></div>
-  <button id="logoutBtn">Logout</button>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getDatabase,ref,set,onValue,remove,update}
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll}
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, listAll } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+const firebaseConfig={
+  apiKey:"AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
+  authDomain:"anrtestmap.firebaseapp.com",
+  databaseURL:"https://anrtestmap-default-rtdb.firebaseio.com",
+  projectId:"anrtestmap",
+  storageBucket:"anrtestmap.firebasestorage.app",
+  messagingSenderId:"1096990161954",
+  appId:"1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
+};
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
-      authDomain: "anrtestmap.firebaseapp.com",
-      databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
-      projectId: "anrtestmap",
-      storageBucket: "anrtestmap.firebasestorage.app",
-      messagingSenderId: "1096990161954",
-      appId: "1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
-    };
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+const auth=getAuth(app);
+const storage=getStorage(app);
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const auth = getAuth(app);
-    const storage = getStorage(app);
+let map,tempLatLng=null,editingKey=null;
+const markers={};
 
-    let map, tempLatLng = null, editingKey = null;
-    const markers = {};
+// === Auth ===
+onAuthStateChanged(auth,user=>{
+  if(user){loginBox.style.display="none";mapDiv.style.display="block";logoutBtn.style.display="block";initMap();}
+  else{loginBox.style.display="flex";mapDiv.style.display="none";logoutBtn.style.display="none";}
+});
+const loginBox=document.getElementById("loginBox");
+const mapDiv=document.getElementById("map");
+const logoutBtn=document.getElementById("logoutBtn");
+loginBtn.onclick=async()=>{
+  try{
+    await signInWithEmailAndPassword(auth,email.value.trim(),password.value.trim());
+  }catch(e){
+    alert("Login failed: "+e.message);
+  }
+};
+logoutBtn.onclick=async()=>{await signOut(auth);};
 
-    // === AUTHENTICATION ===
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        document.getElementById("loginBox").style.display = "none";
-        document.getElementById("map").style.display = "block";
-        document.getElementById("logoutBtn").style.display = "block";
-        initMap();
-      } else {
-        document.getElementById("loginBox").style.display = "flex";
-        document.getElementById("map").style.display = "none";
-        document.getElementById("logoutBtn").style.display = "none";
-      }
-    });
+// === Map ===
+function initMap(){
+  map=new google.maps.Map(mapDiv,{center:{lat:30,lng:0},zoom:3,streetViewControl:false,mapTypeControl:false});
+  onValue(ref(db,"features"),snap=>renderMarkers(snap.val()||{}));
+  map.addListener("click",e=>{tempLatLng=e.latLng;editingKey=null;openFormSidebar();});
+}
+window.initMap=initMap;
 
-    document.getElementById("loginBtn").onclick = async () => {
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value.trim();
-      try { await signInWithEmailAndPassword(auth, email, password); }
-      catch (err) { alert("Login failed: " + err.message); }
-    };
-    document.getElementById("logoutBtn").onclick = async () => { await signOut(auth); };
-
-    // === MAP INITIALIZATION ===
-    function initMap() {
-      map = new google.maps.Map(document.getElementById("map"), {
-        center: { lat: 30, lng: 0 },
-        zoom: 3,
-        streetViewControl: false,
-        mapTypeControl: false,
+// === Render markers ===
+function renderMarkers(data){
+  for(const id in markers)
+    if(!data[id]){markers[id].setMap(null);delete markers[id];}
+  for(const [key,f] of Object.entries(data)){
+    const [lng,lat]=f.geometry.coordinates;
+    const pos={lat,lng};
+    const iconUrl=f.properties.style?.iconUrl||
+      "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fexplosion.png?alt=media&token=4ed57d2c-0117-48b4-a96a-2ab25aa53547";
+    if(!markers[key]){
+      const m=new google.maps.Marker({
+        position:pos,map,title:f.properties.title,draggable:false,
+        icon:{url:iconUrl,scaledSize:new google.maps.Size(38,38)}
       });
-
-      const featuresRef = ref(db, "features");
-      onValue(featuresRef, (snapshot) => {
-        const data = snapshot.val() || {};
-        renderMarkers(data);
-      });
-
-      map.addListener("click", (e) => {
-        tempLatLng = e.latLng;
-        editingKey = null;
-        openFormSidebar();
-      });
-    }
-    window.initMap = initMap;
-
-    // === RENDER EXISTING MARKERS ===
-    function renderMarkers(data) {
-      for (const id in markers) {
-        if (!data[id]) { markers[id].setMap(null); delete markers[id]; }
-      }
-
-      for (const [key, feature] of Object.entries(data)) {
-        const [lng, lat] = feature.geometry.coordinates;
-        const pos = { lat, lng };
-
-        if (!markers[key]) {
-          const marker = new google.maps.Marker({
-            position: pos,
-            map,
-            title: feature.properties.title,
-            draggable: false, // 🔹 now default off
-          });
-
-          marker.addListener("click", () => {
-            editingKey = key;
-            tempLatLng = marker.getPosition();
-            openFormSidebar(feature);
-            // Enable drag ONLY when editing
-            marker.setDraggable(true);
-
-            // When dragging stops, update Firebase
-            google.maps.event.addListenerOnce(marker, "dragend", async (e) => {
-              const newLat = e.latLng.lat();
-              const newLng = e.latLng.lng();
-              try {
-                await update(ref(db, "features/" + key + "/geometry"), { coordinates: [newLng, newLat] });
-                showToast(`📍 “${feature.properties.title}” moved.`);
-              } catch (err) { alert("Error updating position: " + err.message); }
-              marker.setDraggable(false); // disable again after move
-            });
-          });
-
-          markers[key] = marker;
-        } else {
-          const currentPos = markers[key].getPosition();
-          if (currentPos.lat() !== pos.lat || currentPos.lng() !== pos.lng) {
-            markers[key].setPosition(pos);
-          }
-        }
-      }
-    }
-
-    // === SIDEBAR FORM ===
-    const sidebar = document.createElement("div");
-    sidebar.innerHTML = `
-      <div id="markerForm" style="
-        position:absolute;top:10px;left:10px;background:white;
-        padding:10px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.3);
-        width:260px;z-index:10;display:none;font-family:'Proxima Nova',Arial,sans-serif;">
-        <h3 id="formTitle" style="margin-top:0;">Add Marker</h3>
-        <input id="titleInput" type="text" placeholder="Title" style="width:100%;margin-bottom:6px;">
-        <textarea id="descInput" placeholder="Description" style="width:100%;height:60px;margin-bottom:6px;"></textarea>
-        <input type="file" id="fileInput" accept="image/*,image/gif" style="margin-bottom:6px;">
-        <button id="loadMediaBtn" style="background:#eee;width:100%;border:none;padding:6px;margin-bottom:6px;border-radius:4px;">Choose from Existing Media</button>
-        <div id="mediaGallery" style="display:none;max-height:200px;overflow-y:auto;margin-bottom:6px;border:1px solid #ccc;padding:4px;border-radius:4px;"></div>
-        <img id="previewImg" src="" style="max-width:100%;display:none;margin-bottom:6px;">
-        <button id="saveMarkerBtn" style="background:#1976d2;color:white;width:100%;border:none;padding:8px;border-radius:4px;">Save Marker</button>
-        <button id="deleteMarkerBtn" style="background:#d32f2f;color:white;width:100%;border:none;padding:8px;border-radius:4px;display:none;">Delete Marker</button>
-        <button id="cancelBtn" style="margin-top:6px;width:100%;border:none;padding:8px;border-radius:4px;background:#ccc;">Cancel</button>
-      </div>`;
-    document.body.appendChild(sidebar);
-
-    const form = document.getElementById("markerForm");
-    const fileInput = document.getElementById("fileInput");
-    const previewImg = document.getElementById("previewImg");
-    const mediaGallery = document.getElementById("mediaGallery");
-    const formTitle = document.getElementById("formTitle");
-    const deleteBtn = document.getElementById("deleteMarkerBtn");
-
-    function openFormSidebar(feature = null) {
-      form.style.display = "block";
-      mediaGallery.style.display = "none";
-      document.getElementById("titleInput").value = feature ? feature.properties.title : "";
-      document.getElementById("descInput").value = feature ? feature.properties.description : "";
-      previewImg.src = feature?.properties.image || "";
-      previewImg.style.display = feature?.properties.image ? "block" : "none";
-      formTitle.textContent = feature ? "Edit Marker" : "Add Marker";
-      deleteBtn.style.display = feature ? "block" : "none";
-    }
-
-    document.getElementById("cancelBtn").onclick = () => {
-      form.style.display = "none";
-      tempLatLng = null;
-      // Turn off dragging if active
-      if (editingKey && markers[editingKey]) markers[editingKey].setDraggable(false);
-    };
-
-    fileInput.onchange = (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = () => { previewImg.src = reader.result; previewImg.style.display = "block"; };
-        reader.readAsDataURL(file);
-      }
-    };
-
-    document.getElementById("loadMediaBtn").onclick = async () => {
-      mediaGallery.style.display = "block";
-      mediaGallery.innerHTML = "<p>Loading...</p>";
-      try {
-        const listRef = storageRef(storage, "media/");
-        const res = await listAll(listRef);
-        const urls = await Promise.all(res.items.map((item) => getDownloadURL(item)));
-        mediaGallery.innerHTML = "";
-        urls.forEach((url) => {
-          const img = document.createElement("img");
-          img.src = url; img.style.width="70px"; img.style.margin="4px"; img.style.cursor="pointer";
-          img.onclick = () => {
-            previewImg.src = url;
-            previewImg.style.display = "block";
-            mediaGallery.style.display = "none";
-            mediaGallery.dataset.selectedUrl = url;
-          };
-          mediaGallery.appendChild(img);
+      m.addListener("click",()=>{
+        editingKey=key;tempLatLng=m.getPosition();
+        openFormSidebar(f);
+        m.setDraggable(true);
+        google.maps.event.addListenerOnce(m,"dragend",async e=>{
+          try{
+            await update(ref(db,"features/"+key+"/geometry"),
+              {coordinates:[e.latLng.lng(),e.latLng.lat()]});
+            showToast("📍 Marker moved.");
+          }catch(err){alert(err.message);}
+          m.setDraggable(false);
         });
-      } catch (err) { mediaGallery.innerHTML = `<p style="color:red;">${err.message}</p>`; }
-    };
-
-    // === SAVE / DELETE ===
-    document.getElementById("saveMarkerBtn").onclick = async () => {
-      const title = document.getElementById("titleInput").value.trim();
-      const desc = document.getElementById("descInput").value.trim();
-      const file = fileInput.files[0];
-      const selectedUrl = mediaGallery.dataset.selectedUrl || "";
-      if (!tempLatLng || !title) { alert("Click on the map and enter a title."); return; }
-
-      let imageUrl = previewImg.src || "";
-      if (selectedUrl) imageUrl = selectedUrl;
-      else if (file) {
-        try {
-          const path = `media/${Date.now()}-${file.name}`;
-          const fileRef = storageRef(storage, path);
-          await uploadBytes(fileRef, file);
-          imageUrl = await getDownloadURL(fileRef);
-        } catch (err) { alert("Upload failed: " + err.message); return; }
-      }
-
-      const safeKey = editingKey || title.toLowerCase().replace(/\s+/g, "_").replace(/[^\w-]/g, "").substring(0, 80);
-      const feature = {
-        geometry: { coordinates: [tempLatLng.lng(), tempLatLng.lat()] },
-        properties: { title, description: desc, image: imageUrl, createdAt: Date.now() },
-      };
-
-      try { await set(ref(db, "features/" + safeKey), feature); showToast("✅ Marker saved."); }
-      catch (err) { alert("Error saving: " + err.message); }
-
-      form.style.display = "none";
-      tempLatLng = null;
-      if (editingKey && markers[editingKey]) markers[editingKey].setDraggable(false);
-      editingKey = null;
-    };
-
-    deleteBtn.onclick = async () => {
-      if (editingKey && confirm("Delete this marker?")) {
-        try {
-          await remove(ref(db, "features/" + editingKey));
-          showToast("🗑️ Marker deleted.");
-          form.style.display = "none";
-          if (markers[editingKey]) markers[editingKey].setDraggable(false);
-          editingKey = null;
-        } catch (err) { alert("Error deleting: " + err.message); }
-      }
-    };
-
-    // === TOAST ===
-    function showToast(msg) {
-      const toast = document.createElement("div");
-      toast.textContent = msg;
-      Object.assign(toast.style, {
-        position: "absolute", bottom: "30px", left: "50%", transform: "translateX(-50%)",
-        background: "#1976d2", color: "#fff", padding: "8px 16px",
-        borderRadius: "8px", boxShadow: "0 2px 6px rgba(0,0,0,0.4)",
-        zIndex: 9999, fontSize: "14px"
       });
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 2500);
+      markers[key]=m;
     }
-  </script>
+  }
+}
 
-  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap" async defer></script>
+// === Sidebar form ===
+const sidebar=document.createElement("div");
+sidebar.innerHTML=`
+<div id="markerForm" style="position:absolute;top:10px;left:10px;background:#fff;
+padding:10px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.3);
+width:260px;z-index:10;display:none;">
+<h3 id="formTitle">Add Marker</h3>
+<input id="titleInput" placeholder="Title"/>
+<textarea id="descInput" placeholder="Description" style="height:60px;"></textarea>
+<label style="font-size:13px;">Marker Icon:</label>
+<select id="iconSelect" style="width:100%;margin-bottom:6px;">
+  <option value="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fexplosion.png?alt=media&token=4ed57d2c-0117-48b4-a96a-2ab25aa53547">💥 Blast</option>
+  <option value="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fcaution.png?alt=media&token=cb259ad3-6319-4bb2-b2ac-955a86071ccf">⚠️ Alert</option>
+  <option value="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fairplane.png?alt=media&token=49a49b0f-25ff-4cc2-a2c3-5e8db57922ef">✈️ Aircraft</option>
+  <option value="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fdeath.png?alt=media&token=3c017de5-ac22-42d4-b677-72e079c34521">☠️ Death</option>
+  <option value="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fcrossed_swords.png?alt=media&token=120ffecd-c2b7-48a7-a728-9ed4492452ae">⚔️ Fighting</option>
+  <option value="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fmarker.png?alt=media&token=dfcfbc33-05ca-4c4f-817f-f18b3b2db34c">📍 Marker</option>
+  <option value="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fnewspaper.png?alt=media&token=eb2b0018-10b6-4934-9614-1ddb120cab7b">📰 News</option>
+</select>
+<label style="font-size:13px;">Upload Image or WebP:</label>
+<input type="file" id="fileInput" accept="image/*" style="margin-bottom:6px;">
+<button id="loadMediaBtn" style="background:#eee;width:100%;border:none;padding:6px;margin-bottom:6px;border-radius:4px;">Choose from Existing Media</button>
+<div id="mediaGallery" style="
+  display:none;
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:80vw;
+  height:80vh;
+  overflow:auto;
+  background:#fff;
+  border:2px solid #1976d2;
+  padding:10px;
+  border-radius:8px;
+  box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  z-index:999999;"></div>
+<img id="previewImg" style="max-width:100%;display:none;margin-bottom:6px;border-radius:4px;">
+<button id="saveMarkerBtn" style="background:#1976d2;color:#fff;width:100%;padding:8px;border-radius:4px;">Save Marker</button>
+<button id="deleteMarkerBtn" style="background:#d32f2f;color:#fff;width:100%;padding:8px;border-radius:4px;display:none;">Delete Marker</button>
+<button id="cancelBtn" style="margin-top:6px;width:100%;padding:8px;border-radius:4px;background:#ccc;">Cancel</button>
+</div>`;
+document.body.appendChild(sidebar);
+
+// Delay attaching event handlers until DOM elements exist
+setTimeout(() => {
+
+  const form=document.getElementById("markerForm");
+  const iconSelect=document.getElementById("iconSelect");
+  const fileInput=document.getElementById("fileInput");
+  const previewImg=document.getElementById("previewImg");
+  const deleteBtn=document.getElementById("deleteMarkerBtn");
+
+  function openFormSidebar(f=null){
+    form.style.display="block";
+    titleInput.value=f?f.properties.title:"";
+    descInput.value=f?f.properties.description:"";
+    iconSelect.value=f?.properties.style?.iconUrl||iconSelect.options[0].value;
+    deleteBtn.style.display=f?"block":"none";
+    previewImg.style.display="none";
+    if(f?.properties.image){previewImg.src=f.properties.image;previewImg.style.display="block";}
+  }
+  window.openFormSidebar=openFormSidebar;
+  cancelBtn.onclick=()=>{form.style.display="none";tempLatLng=null;};
+
+  fileInput.onchange=(e)=>{
+    const f=e.target.files[0];if(!f)return;
+    previewImg.src=URL.createObjectURL(f);
+    previewImg.style.display="block";
+  };
+
+  // === Load Existing Media ===
+  const loadMediaBtn=document.getElementById("loadMediaBtn");
+  loadMediaBtn.onclick=async()=>{
+    const gallery=document.getElementById("mediaGallery");
+    gallery.style.display="block";
+    gallery.innerHTML="<p>Loading...</p>";
+
+    console.log("🟡 Listing /media/ folder...");
+    try{
+      const listRef=storageRef(storage,"media/");
+      const res=await listAll(listRef);
+      console.log("✅ Items returned:",res.items.length);
+      const urls=await Promise.all(res.items.map(async(i)=>{
+        const url=await getDownloadURL(i);
+        console.log("📄",i.fullPath,"→",url);
+        return url;
+      }));
+
+      console.log("🧩 Looping through URLs:",urls.length);
+      gallery.innerHTML="";
+      urls.forEach((u,i)=>{
+        try{
+          if(!u.match(/\.(png|jpg|jpeg|webp)(\?|$)/i)){
+            console.log(`⏩ Skipping non-image: ${u}`);
+            return;
+          }
+          const img=document.createElement("img");
+          img.src=u;
+          img.loading="lazy";
+          img.style.display="inline-block";
+          img.style.background="#ddd";
+          img.style.width="100px";
+          img.style.height="100px";
+          img.style.margin="6px";
+          img.style.cursor="pointer";
+          img.style.borderRadius="6px";
+          img.style.objectFit="cover";
+          img.onclick=()=>{
+            previewImg.src=u;
+            previewImg.style.display="block";
+            gallery.style.display="none";
+            gallery.dataset.selectedUrl=u;
+          };
+          gallery.appendChild(img);
+        }catch(err){
+          console.error("❌ Error creating image for",u,err);
+        }
+      });
+    }catch(e){
+      console.error("❌ Error loading media:",e);
+      gallery.innerHTML=`<p style="color:red;">${e.message}</p>`;
+    }
+  };
+
+  // === Save marker (no duplicate uploads) ===
+  saveMarkerBtn.onclick=async()=>{
+    const title=titleInput.value.trim();
+    const desc=descInput.value.trim();
+    const iconUrl=iconSelect.value;
+    const f=fileInput.files[0];
+    const gallery=document.getElementById("mediaGallery");
+    const sel=gallery.dataset.selectedUrl||"";
+    if(!tempLatLng||!title){alert("Click the map and enter a title.");return;}
+    let imageUrl="";
+    if(sel) imageUrl=sel;
+    else if(f){
+      const path=`media/${f.name}`; // same file name; no duplicates
+      const fileRef=storageRef(storage,path);
+      try{
+        // check if file already exists
+        try{
+          const existingUrl=await getDownloadURL(fileRef);
+          console.log("⏩ File exists, skipping upload:",f.name);
+          imageUrl=existingUrl;
+        }catch{
+          console.log("⬆️ Uploading new file:",f.name);
+          await uploadBytes(fileRef,f);
+          imageUrl=await getDownloadURL(fileRef);
+        }
+      }catch(e){alert(e.message);return;}
+    }
+    const key=editingKey||title.toLowerCase().replace(/\s+/g,"_").replace(/[^\w-]/g,"").substring(0,80);
+    const feature={
+      geometry:{coordinates:[tempLatLng.lng(),tempLatLng.lat()]},
+      properties:{title,description:desc,image:imageUrl,createdAt:Date.now(),style:{iconUrl}}
+    };
+    await set(ref(db,"features/"+key),feature);
+    showToast("✅ Marker saved.");
+    form.style.display="none";tempLatLng=null;editingKey=null;
+  };
+
+  // === Delete marker ===
+  deleteBtn.onclick=async()=>{
+    if(editingKey&&confirm("Delete this marker?")){
+      try{await remove(ref(db,"features/"+editingKey));showToast("🗑️ Deleted.");}
+      catch(e){alert(e.message);}
+      form.style.display="none";editingKey=null;
+    }
+  };
+
+  function showToast(msg){
+    const t=document.createElement("div");
+    t.textContent=msg;
+    Object.assign(t.style,{position:"absolute",bottom:"30px",left:"50%",transform:"translateX(-50%)",
+      background:"#1976d2",color:"#fff",padding:"8px 16px",borderRadius:"8px",
+      boxShadow:"0 2px 6px rgba(0,0,0,0.4)",zIndex:9999,fontSize:"14px"});
+    document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
+  }
+
+},200); // end timeout
+</script>
+<script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap"></script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
