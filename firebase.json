@@ -8,60 +8,6 @@
     ],
     "headers": [
       {
-        "source": "/version.json",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
-        ]
-      },
-      {
-        "source": "/index.html",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
-        ]
-      },
-      {
-        "source": "/editor.html",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
-        ]
-      },
-      {
-        "source": "/**/*.js",
-        "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-        ]
-      },
-      {
-        "source": "/**/*.css",
-        "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-        ]
-      },
-      {
-        "source": "/**/*.png",
-        "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-        ]
-      },
-      {
-        "source": "/**/*.jpg",
-        "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-        ]
-      },
-      {
-        "source": "/**/*.mp4",
-        "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-        ]
-      },
-      {
-        "source": "/**/*.webm",
-        "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-        ]
-      },
-      {
         "source": "**",
         "headers": [
           { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
@@ -71,28 +17,19 @@
           { "key": "Permissions-Policy", "value": "geolocation=(), camera=(), microphone=()" },
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googleapis.com https://maps.googleapis.com 'unsafe-inline'; connect-src 'self' https://*.firebaseio.com https://firebasestorage.googleapis.com https://maps.googleapis.com https://www.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://firebasestorage.googleapis.com; style-src 'self' 'unsafe-inline'; frame-src https://*.google.com https://*.firebaseapp.com"
+            "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googleapis.com https://maps.googleapis.com https://maps.gstatic.com https://www.google.com https://www.recaptcha.net https://cdn.jsdelivr.net https://*.firebaseio.com 'unsafe-inline'; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://firebasestorage.googleapis.com https://maps.googleapis.com https://www.googleapis.com https://www.google.com https://www.recaptcha.net https://content-firebaseappcheck.googleapis.com; img-src 'self' data: https://*.googleapis.com https://maps.googleapis.com https://maps.gstatic.com https://*.googleusercontent.com https://firebasestorage.googleapis.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; frame-src https://*.google.com https://*.firebaseapp.com https://www.recaptcha.net https://*.firebaseio.com;"
           }
         ]
       }
     ]
-  },
-  "functions": [
-    {
-      "source": "functions",
-      "codebase": "default",
-      "disallowLegacyRuntimeConfig": true,
-      "ignore": [
-        "node_modules",
-        ".git",
-        "firebase-debug.log",
-        "firebase-debug.*.log",
-        "*.local"
-      ],
-      "predeploy": [
-        "npm --prefix \"$RESOURCE_DIR\" run lint"
-      ]
-    }
-  ]
+  }
 }
+
+
+
+
+
+
+
+
 
