@@ -5,6 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0" />
 <title>Altai News Radio – Live Conflict Map</title>
 
+<!-- Basic SEO -->
+<meta name="description" content="Altai News Radio – Live Conflict Map tracking global activity in real time." />
+<meta name="keywords" content="Altai News Radio, live map, geopolitics, conflicts, global news" />
+<meta name="author" content="Altai News Radio" />
+
+<!-- Open Graph (for social media previews) -->
+<meta property="og:title" content="Altai News Radio – Live Conflict Map" />
+<meta property="og:description" content="Track real-time conflict updates, events, and media worldwide on Altai News Radio." />
+<meta property="og:image" content="https://altainewsrad.io/favicon.png" />
+<meta property="og:url" content="https://altainewsrad.io" />
+<meta property="og:type" content="website" />
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Altai News Radio – Live Conflict Map" />
+<meta name="twitter:description" content="Real-time conflict tracking and global geopolitical updates." />
+<meta name="twitter:image" content="https://altainewsrad.io/favicon.png" />
+
 <link rel="icon" href="/favicon.ico" type="image/x-icon" />
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -157,6 +175,22 @@ document.addEventListener("DOMContentLoaded",()=>{
 });
 
 window.addEventListener("load",()=>{ if(window.google&&google.maps) initMap(); });
+
+// === Version display ===
+function showVersion() {
+  fetch("/version.json")
+    .then(res => res.json())
+    .then(data => {
+      const box = document.getElementById("versionBoxBottomLeft");
+      box.textContent = "Version: " + data.version;
+    })
+    .catch(err => {
+      console.error("Version fetch error:", err);
+      document.getElementById("versionBoxBottomLeft").textContent = "Version: unavailable";
+    });
+}
+showVersion();
+
 </script>
 </body>
 </html>
