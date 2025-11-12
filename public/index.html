@@ -5,19 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0" />
 <title>Altai News Radio – Live Conflict Map</title>
 
-<!-- Basic SEO -->
 <meta name="description" content="Altai News Radio – Live Conflict Map tracking global activity in real time." />
 <meta name="keywords" content="Altai News Radio, live map, geopolitics, conflicts, global news" />
 <meta name="author" content="Altai News Radio" />
 
-<!-- Open Graph (for social media previews) -->
 <meta property="og:title" content="Altai News Radio – Live Conflict Map" />
 <meta property="og:description" content="Track real-time conflict updates, events, and media worldwide on Altai News Radio." />
 <meta property="og:image" content="https://altainewsrad.io/favicon.png" />
 <meta property="og:url" content="https://altainewsrad.io" />
 <meta property="og:type" content="website" />
 
-<!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Altai News Radio – Live Conflict Map" />
 <meta name="twitter:description" content="Real-time conflict tracking and global geopolitical updates." />
@@ -43,7 +40,8 @@ box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:5;max-height:80vh;overflow-y:auto;t
 #legend li{padding:4px 0;cursor:pointer;color:#1976d2;display:flex;align-items:center;gap:6px;}
 #legend li img{width:40px;height:40px;object-fit:cover;border-radius:4px;}
 #toggleLegend,#showLegendBtn{background:#1976d2;color:#fff;border:none;border-radius:4px;cursor:pointer;}
-#showLegendBtn{position:absolute;top:50px;left:10px;padding:8px 10px;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:6;display:none;}
+#showLegendBtn{position:absolute;top:50px;left:10px;padding:8px 10px;font-size:13px;
+box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:6;display:none;}
 #supportBox{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#1976d2;border-radius:10px;
 padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:5;display:flex;gap:14px;}
 #supportBox a{color:#fff;font-size:1.4rem;transition:transform .2s,color .2s;}
@@ -51,7 +49,8 @@ padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:5;display:flex;gap
 #refresh{position:absolute;bottom:60px;left:20px;background:#1976d2;color:#fff;border:none;border-radius:8px;
 padding:8px 16px;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:5;}
 #versionBoxBottomLeft{position:absolute;bottom:20px;left:20px;background:rgba(255,255,255,0.85);
-border:1px solid #ccc;border-radius:6px;padding:6px 10px;font-size:13px;color:#333;box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:5;}
+border:1px solid #ccc;border-radius:6px;padding:6px 10px;font-size:13px;color:#333;
+box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:5;}
 @keyframes scrollTicker{0%{transform:translateX(0);}100%{transform:translateX(-100%);}}
 </style>
 </head>
@@ -114,31 +113,61 @@ function initMap() {
   });
 }
 
-function renderMarkers(data){
-  for(const id in markers){ if(!data[id]){ markers[id].setMap(null); delete markers[id]; } }
-  for(const [id,item] of Object.entries(data)){
-    const [lng,lat]=item.geometry.coordinates;
-    const pos={lat,lng};
-    const iconUrl=item.properties.style?.iconUrl ||
-      "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fexplosion.png?alt=media";
-    if(!markers[id]){
-      const m=new google.maps.Marker({
-        position:pos,map,title:item.properties.title,
-        icon:{url:iconUrl,scaledSize:new google.maps.Size(38,38)}
+// === Use local /icons/ ===
+function renderMarkers(data) {
+  for (const id in markers) {
+    if (!data[id]) { markers[id].setMap(null); delete markers[id]; }
+  }
+
+  const iconMap = {
+    "atomic-bomb": "/icons/icons8-atomic-bomb-50.png",
+    "battle": "/icons/icons8-battle-50.png",
+    "battleship": "/icons/icons8-battleship-50.png",
+    "explosion": "/icons/icons8-explosion-50.png",
+    "fighter-jet": "/icons/icons8-fighter-jet-50.png",
+    "headline": "/icons/icons8-headline-50.png",
+    "ifv": "/icons/icons8-ifv-50.png",
+    "killing": "/icons/icons8-killing-50.png",
+    "missile": "/icons/icons8-missile-50.png",
+    "plane": "/icons/icons8-plane-50.png",
+    "poison": "/icons/icons8-poison-50.png",
+    "tank": "/icons/icons8-tank-50.png",
+    "terrorists": "/icons/icons8-terrorists-50.png",
+    "visit": "/icons/icons8-visit-50.png"
+  };
+
+  for (const [id, item] of Object.entries(data)) {
+    const [lng, lat] = item.geometry.coordinates;
+    const pos = { lat, lng };
+
+    // Get icon name stored in DB or fallback
+    const iconName = item.properties?.style?.iconUrl || "explosion";
+    const iconUrl = iconMap[iconName] || "/icons/icons8-explosion-50.png";
+
+    if (!markers[id]) {
+      const m = new google.maps.Marker({
+        position: pos,
+        map,
+        title: item.properties.title,
+        icon: { url: iconUrl, scaledSize: new google.maps.Size(38, 38) }
       });
-      m.addListener("click",()=>{
-        const div=document.createElement("div");
+      m.addListener("click", () => {
+        const div = document.createElement("div");
         div.classList.add("infoWindowContent");
-        const img=item.properties.image?`<img src='${item.properties.image}' loading='lazy'>`:"";
-        div.innerHTML=`<h3>${item.properties.title}</h3>${img}<div>${item.properties.description||""}</div>`;
+        const img = item.properties.image ? `<img src='${item.properties.image}' loading='lazy'>` : "";
+        div.innerHTML = `<h3>${item.properties.title}</h3>${img}<div>${item.properties.description || ""}</div>`;
         infoWindow.setContent(div);
-        infoWindow.open(map,m);
+        infoWindow.open(map, m);
       });
-      markers[id]=m;
+      markers[id] = m;
     }
   }
-  if(markerCluster) markerCluster.clearMarkers();
-  markerCluster=new markerClusterer.MarkerClusterer({markers:Object.values(markers),map});
+
+  if (markerCluster) markerCluster.clearMarkers();
+  markerCluster = new markerClusterer.MarkerClusterer({
+    markers: Object.values(markers),
+    map
+  });
 }
 
 function updateLegend(data){
@@ -176,24 +205,19 @@ document.addEventListener("DOMContentLoaded",()=>{
 
 window.addEventListener("load",()=>{ if(window.google&&google.maps) initMap(); });
 
-// === Version display ===
 function showVersion() {
   fetch("/version.json")
     .then(res => res.json())
     .then(data => {
-      const box = document.getElementById("versionBoxBottomLeft");
-      box.textContent = "Version: " + data.version;
+      document.getElementById("versionBoxBottomLeft").textContent = "Version: " + data.version;
     })
-    .catch(err => {
-      console.error("Version fetch error:", err);
-      document.getElementById("versionBoxBottomLeft").textContent = "Version: unavailable";
-    });
+    .catch(() => document.getElementById("versionBoxBottomLeft").textContent = "Version: unavailable");
 }
 showVersion();
-
 </script>
 </body>
 </html>
+
 
 
 

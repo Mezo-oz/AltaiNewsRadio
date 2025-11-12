@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="robots" content="noindex, nofollow">
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Altai News Radio – Map Editor</title>
 <style>
 html,body{height:100%;margin:0;padding:0;font-family:"Proxima Nova",Arial,sans-serif;}
@@ -13,6 +12,13 @@ input,button,textarea,select{padding:10px;margin:5px;border-radius:6px;border:1p
 button{background:#1976d2;color:#fff;border:none;cursor:pointer;}
 button:hover{background:#42a5f5;}
 #logoutBtn{position:absolute;top:10px;right:10px;z-index:5;display:none;}
+#sidebar{position:absolute;top:10px;left:10px;background:#fff;padding:10px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.3);
+width:280px;z-index:10;display:none;overflow:auto;max-height:90vh;}
+#sidebar img{max-width:100%;margin-top:6px;border-radius:6px;}
+#mediaGallery{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+width:80vw;height:80vh;overflow:auto;background:#fff;border:2px solid #1976d2;border-radius:8px;
+box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
+#mediaGallery img{width:100px;height:100px;object-fit:cover;margin:6px;cursor:pointer;border-radius:6px;}
 </style>
 </head>
 <body>
@@ -25,77 +31,213 @@ button:hover{background:#42a5f5;}
 <div id="map"></div>
 <button id="logoutBtn">Logout</button>
 
+<div id="sidebar">
+  <h3 id="formTitle">Add Marker</h3>
+  <input id="titleInput" placeholder="Title"/>
+  <textarea id="descInput" placeholder="Description" style="height:60px;"></textarea>
+  <label style="font-size:13px;">Marker Icon:</label>
+  <select id="iconSelect" style="width:100%;margin-bottom:6px;">
+  <option value="atomic-bomb">☢️ Atomic Bomb</option>
+  <option value="battle">⚔️ Battle</option>
+  <option value="battleship">🚢 Battleship</option>
+  <option value="explosion">💥 Explosion</option>
+  <option value="fighter-jet">✈️ Fighter Jet</option>
+  <option value="headline">📰 Headline</option>
+  <option value="ifv">🚙 IFV</option>
+  <option value="killing">⚰️ Killing</option>
+  <option value="missile">🚀 Missile</option>
+  <option value="plane">🛩️ Plane</option>
+  <option value="poison">☠️ Poison</option>
+  <option value="tank">🪖 Tank</option>
+  <option value="terrorists">🎯 Terrorists</option>
+  <option value="visit">📍 Visit</option>
+</select>
+  <label style="font-size:13px;">Upload Image/WebP:</label>
+  <input type="file" id="fileInput" accept="image/*" style="margin-bottom:6px;">
+  <button id="loadMediaBtn" style="background:#eee;width:100%;border:none;padding:6px;margin-bottom:6px;border-radius:4px;color:#000;">Choose from Existing Media</button>
+  <img id="previewImg" style="display:none;">
+  <button id="saveMarkerBtn" style="background:#1976d2;color:#fff;width:100%;padding:8px;border-radius:4px;">Save Marker</button>
+  <button id="deleteMarkerBtn" style="background:#d32f2f;color:#fff;width:100%;padding:8px;border-radius:4px;display:none;">Delete Marker</button>
+  <button id="cancelBtn" style="margin-top:6px;width:100%;padding:8px;border-radius:4px;background:#ccc;">Cancel</button>
+</div>
+
+<div id="mediaGallery"></div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL, listAll } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-const config={
-  apiKey:"AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
-  authDomain:"anrtestmap.firebaseapp.com",
-  databaseURL:"https://anrtestmap-default-rtdb.firebaseio.com",
-  projectId:"anrtestmap",
-  storageBucket:"anrtestmap.firebasestorage.app",
-  messagingSenderId:"1096990161954",
-  appId:"1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
+const config = {
+  apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
+  authDomain: "anrtestmap.firebaseapp.com",
+  databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+  projectId: "anrtestmap",
+  storageBucket: "anrtestmap.firebasestorage.app",
+  messagingSenderId: "1096990161954",
+  appId: "1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
 };
 
-const app=initializeApp(config);
-const db=getDatabase(app);
-const auth=getAuth(app);
-const storage=getStorage(app);
+const app = initializeApp(config);
+const db = getDatabase(app);
+const auth = getAuth(app);
+const storage = getStorage(app);
 
-let map,temp=null,editingKey=null;
-const markers={};
+let map, tempLatLng = null, editingKey = null;
+const markers = {};
 
-onAuthStateChanged(auth,u=>{
-  const login=document.getElementById("loginBox");
-  const mapDiv=document.getElementById("map");
-  const logout=document.getElementById("logoutBtn");
-  if(u){login.style.display="none";mapDiv.style.display="block";logout.style.display="block";initMap();}
-  else{login.style.display="flex";mapDiv.style.display="none";logout.style.display="none";}
+onAuthStateChanged(auth, user => {
+  if (user) {
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("map").style.display = "block";
+    document.getElementById("logoutBtn").style.display = "block";
+    initMap();
+  } else {
+    document.getElementById("loginBox").style.display = "flex";
+    document.getElementById("map").style.display = "none";
+    document.getElementById("logoutBtn").style.display = "none";
+  }
 });
 
-document.getElementById("loginBtn").onclick=async()=>{
-  try{await signInWithEmailAndPassword(auth,email.value.trim(),password.value.trim());}
-  catch(e){alert("Login failed: "+e.message);}
+document.getElementById("loginBtn").onclick = async () => {
+  try {
+    await signInWithEmailAndPassword(auth, email.value.trim(), password.value.trim());
+  } catch (e) {
+    alert("Login failed: " + e.message);
+  }
 };
-document.getElementById("logoutBtn").onclick=async()=>await signOut(auth);
+document.getElementById("logoutBtn").onclick = async () => await signOut(auth);
 
-function initMap(){
-  map=new google.maps.Map(document.getElementById("map"),{center:{lat:30,lng:0},zoom:3});
-  onValue(ref(db,"features"),s=>renderMarkers(s.val()||{}));
-  map.addListener("click",e=>{temp=e.latLng;editingKey=null;openForm();});
+function initMap() {
+  map = new google.maps.Map(document.getElementById("map"), { center: { lat: 30, lng: 0 }, zoom: 3 });
+  onValue(ref(db, "features"), s => renderMarkers(s.val() || {}));
+  map.addListener("click", e => { tempLatLng = e.latLng; editingKey = null; openSidebar(); });
 }
-window.initMap=initMap;
+window.initMap = initMap;
 
-function renderMarkers(data){
-  for(const id in markers)if(!data[id]){markers[id].setMap(null);delete markers[id];}
-  for(const [k,f] of Object.entries(data)){
-    const [lng,lat]=f.geometry.coordinates;
-    const pos={lat,lng};
-    const icon=f.properties.style?.iconUrl||"https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2Fexplosion.png?alt=media";
-    if(!markers[k]){
-      const m=new google.maps.Marker({position:pos,map,title:f.properties.title,icon:{url:icon,scaledSize:new google.maps.Size(38,38)}});
-      m.addListener("click",()=>{editingKey=k;temp=m.getPosition();openForm(f);});
-      markers[k]=m;
+function renderMarkers(data) {
+  for (const id in markers) if (!data[id]) { markers[id].setMap(null); delete markers[id]; }
+
+  const iconMap = {
+    "atomic-bomb": "/icons/icons8-atomic-bomb-50.png",
+    "battle": "/icons/icons8-battle-50.png",
+    "battleship": "/icons/icons8-battleship-50.png",
+    "explosion": "/icons/icons8-explosion-50.png",
+    "fighter-jet": "/icons/icons8-fighter-jet-50.png",
+    "headline": "/icons/icons8-headline-50.png",
+    "ifv": "/icons/icons8-ifv-50.png",
+    "killing": "/icons/icons8-killing-50.png",
+    "missile": "/icons/icons8-missile-50.png",
+    "plane": "/icons/icons8-plane-50.png",
+    "poison": "/icons/icons8-poison-50.png",
+    "tank": "/icons/icons8-tank-50.png",
+    "terrorists": "/icons/icons8-terrorists-50.png",
+    "visit": "/icons/icons8-visit-50.png"
+  };
+
+  for (const [key, f] of Object.entries(data)) {
+    const [lng, lat] = f.geometry.coordinates;
+    const pos = { lat, lng };
+    const iconName = f.properties?.style?.iconUrl || "explosion";
+    const iconUrl = iconMap[iconName] || "/icons/icons8-explosion-50.png";
+
+    if (!markers[key]) {
+      const m = new google.maps.Marker({
+        position: pos,
+        map,
+        title: f.properties.title,
+        icon: { url: iconUrl, scaledSize: new google.maps.Size(38, 38) }
+      });
+      m.addListener("click", () => { editingKey = key; tempLatLng = m.getPosition(); openSidebar(f); });
+      markers[key] = m;
     }
   }
 }
 
-function openForm(f=null){
-  const t=prompt("Title",f?.properties.title||"");
-  if(!t)return;
-  const d=prompt("Description",f?.properties.description||"");
-  const feature={geometry:{coordinates:[temp.lng(),temp.lat()]},properties:{title:t,description:d,createdAt:Date.now()}};
-  set(ref(db,"features/"+(editingKey||t.toLowerCase().replace(/\s+/g,"_"))),feature);
+// === Sidebar functions ===
+function openSidebar(f = null) {
+  const sb = document.getElementById("sidebar");
+  sb.style.display = "block";
+  document.getElementById("formTitle").textContent = f ? "Edit Marker" : "Add Marker";
+  document.getElementById("titleInput").value = f?.properties.title || "";
+  document.getElementById("descInput").value = f?.properties.description || "";
+  document.getElementById("iconSelect").value = f?.properties.style?.iconUrl || "marker";
+  document.getElementById("deleteMarkerBtn").style.display = f ? "block" : "none";
+  document.getElementById("previewImg").style.display = f?.properties.image ? "block" : "none";
+  if (f?.properties.image) document.getElementById("previewImg").src = f.properties.image;
 }
+
+document.getElementById("cancelBtn").onclick = () => {
+  document.getElementById("sidebar").style.display = "none";
+  tempLatLng = null;
+  editingKey = null;
+};
+
+document.getElementById("saveMarkerBtn").onclick = async () => {
+  const title = titleInput.value.trim();
+  if (!tempLatLng || !title) { alert("Click map and enter title"); return; }
+  const desc = descInput.value.trim();
+  const iconName = iconSelect.value;
+  const f = fileInput.files[0];
+  const gallery = document.getElementById("mediaGallery");
+  const sel = gallery.dataset.selectedUrl || "";
+  let imageUrl = "";
+  if (sel) imageUrl = sel;
+  else if (f) {
+    const path = `media/${auth.currentUser?.uid || 'anon'}/${Date.now()}_${f.name}`;
+    const fileRef = sRef(storage, path);
+    await uploadBytes(fileRef, f);
+    imageUrl = await getDownloadURL(fileRef);
+  }
+  const key = editingKey || title.toLowerCase().replace(/\s+/g, "_").replace(/[^\w-]/g, "").substring(0, 80);
+  const feature = {
+    geometry: { coordinates: [tempLatLng.lng(), tempLatLng.lat()] },
+    properties: { title, description: desc, image: imageUrl, createdAt: Date.now(), style: { iconUrl: iconName } }
+  };
+  await set(ref(db, "features/" + key), feature);
+  document.getElementById("sidebar").style.display = "none";
+};
+
+document.getElementById("deleteMarkerBtn").onclick = async () => {
+  if (editingKey && confirm("Delete this marker?")) {
+    await remove(ref(db, "features/" + editingKey));
+    document.getElementById("sidebar").style.display = "none";
+  }
+};
+
+// === Media gallery ===
+document.getElementById("loadMediaBtn").onclick = async () => {
+  const g = document.getElementById("mediaGallery");
+  g.style.display = "block"; g.innerHTML = "<p>Loading...</p>";
+  try {
+    const listRef = sRef(storage, "media/");
+    const res = await listAll(listRef);
+    const urls = await Promise.all(res.items.map(i => getDownloadURL(i)));
+    g.innerHTML = "";
+    urls.forEach(u => {
+      if (!u.match(/\.(png|jpg|jpeg|webp)(\?|$)/i)) return;
+      const img = document.createElement("img");
+      img.src = u;
+      img.onclick = () => {
+        document.getElementById("previewImg").src = u;
+        document.getElementById("previewImg").style.display = "block";
+        g.style.display = "none";
+        g.dataset.selectedUrl = u;
+      };
+      g.appendChild(img);
+    });
+  } catch (e) {
+    g.innerHTML = `<p style='color:red;'>${e.message}</p>`;
+  }
+};
 </script>
 
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap" async defer></script>
 </body>
 </html>
+
+
 
 
 
