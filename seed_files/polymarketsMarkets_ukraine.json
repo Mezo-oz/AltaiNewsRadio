@@ -1,0 +1,37 @@
+{
+  "ukraine": {
+    "kharkiv_capture_2026": {
+      "marketId": "kharkiv_capture_2026",
+      "question": "Will Russia capture Kharkiv by December 31, 2026?",
+      "category": "Geopolitics",
+      "yesPrice": 0.41,
+      "noPrice": 0.59,
+      "volume": 2750000,
+      "url": "https://polymarket.com/event/kharkiv-capture-2026",
+      "endDate": 1798742400000,
+      "lastUpdated": 1732000010000
+    },
+    "crimea_control_2025": {
+      "marketId": "crimea_control_2025",
+      "question": "Will Ukraine control Crimea by the end of 2025?",
+      "category": "Geopolitics",
+      "yesPrice": 0.12,
+      "noPrice": 0.88,
+      "volume": 3200000,
+      "url": "https://polymarket.com/event/crimea-2025",
+      "endDate": 1767225600000,
+      "lastUpdated": 1732000020000
+    },
+    "nato_ukraine_2026": {
+      "marketId": "nato_ukraine_2026",
+      "question": "Will Ukraine receive NATO membership by 2026?",
+      "category": "Geopolitics",
+      "yesPrice": 0.23,
+      "noPrice": 0.77,
+      "volume": 1900000,
+      "url": "https://polymarket.com/event/nato-ukraine-2026",
+      "endDate": 1798742400000,
+      "lastUpdated": 1732000030000
+    }
+  }
+}

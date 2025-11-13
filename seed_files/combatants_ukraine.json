@@ -1,0 +1,20 @@
+{
+  "ukraine": {
+    "ukraine_state": {
+      "name": "Ukraine",
+      "side": "Ukraine",
+      "type": "state",
+      "shortDescription": "Defending against Russian invasion; relies heavily on Western support, drones, and precision strikes.",
+      "flagImageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fukraine.png?alt=media",
+      "primaryColor": "#0057b8"
+    },
+    "russia_state": {
+      "name": "Russian Federation",
+      "side": "Russia",
+      "type": "state",
+      "shortDescription": "Conducting offensive operations along multiple axes, employing massed artillery and drone wave assaults.",
+      "flagImageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Frussia.png?alt=media",
+      "primaryColor": "#cc0000"
+    }
+  }
+}

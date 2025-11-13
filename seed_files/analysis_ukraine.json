@@ -1,0 +1,38 @@
+{
+  "ukraine": {
+    "kharkiv_capture_2026": {
+      "analysis001": {
+        "title": "Russian Forces Increase Pressure on Kharkiv Axis",
+        "body": "Russian artillery and mechanized elements have intensified operations near Lyptsi and Vovchansk. Ukrainian defensive positions remain intact but are increasingly strained as rotations slow.",
+        "author": "Altai News Radio",
+        "tags": ["frontline", "military", "kharkiv"],
+        "createdAt": 1732100000000
+      },
+      "analysis002": {
+        "title": "Ukrainian Drone Strikes Expand in Belgorod Region",
+        "body": "Ukrainian UAV operations have increased across Russian border settlements, hitting fuel depots and rear-area logistics. These strikes aim to disrupt cross-border assault preparations.",
+        "author": "Altai News Radio",
+        "tags": ["drones", "belgorod", "strike"],
+        "createdAt": 1732110000000
+      }
+    },
+    "crimea_control_2025": {
+      "analysis001": {
+        "title": "Crimean Supply Routes Under Pressure",
+        "body": "Strikes on the Kerch Strait Bridge and Russian naval assets continue to degrade logistics feeding Russian units in Crimea. Russian air defense remains strong, but gaps are emerging.",
+        "author": "Altai News Radio",
+        "tags": ["crimea", "logistics", "naval"],
+        "createdAt": 1732120000000
+      }
+    },
+    "nato_ukraine_2026": {
+      "analysis001": {
+        "title": "Diplomatic Momentum Builds for NATO Pathway",
+        "body": "Several European states have signaled increasing support for a defined pathway to NATO integration. However, consensus remains fragmented as long as active conflict persists.",
+        "author": "Altai News Radio",
+        "tags": ["diplomacy", "nato"],
+        "createdAt": 1732130000000
+      }
+    }
+  }
+}

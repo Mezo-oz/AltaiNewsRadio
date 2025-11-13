@@ -1,0 +1,20 @@
+{
+  "israel": {
+    "israel_state": {
+      "name": "Israel",
+      "side": "Israel",
+      "type": "state",
+      "shortDescription": "A regional military power conducting large-scale operations in Gaza and maintaining a readiness posture on the northern front.",
+      "flagImageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fisrael.png?alt=media",
+      "primaryColor": "#0038b8"
+    },
+    "hamas": {
+      "name": "Hamas",
+      "side": "Gaza",
+      "type": "non-state",
+      "shortDescription": "Gaza-based militant organization engaged in conflict with the IDF; decentralized leadership structure.",
+      "flagImageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fgaza.png?alt=media",
+      "primaryColor": "#009900"
+    }
+  }
+}

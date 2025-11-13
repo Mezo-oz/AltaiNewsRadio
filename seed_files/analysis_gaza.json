@@ -1,0 +1,38 @@
+{
+  "gaza": {
+    "gaza_ceasefire_2025": {
+      "analysis001": {
+        "title": "Talks Stall as Disagreements Over Guarantees Persist",
+        "body": "Negotiators cite disputes over international monitoring mechanisms and phased withdrawal timetables. Egypt continues to pressure both sides for incremental commitments.",
+        "author": "Altai News Radio",
+        "tags": ["ceasefire", "diplomacy", "egypt"],
+        "createdAt": 1732410000000
+      }
+    },
+    "hostage_exchange_2024": {
+      "analysis001": {
+        "title": "Signals Suggest Movement in Hostage Negotiations",
+        "body": "Both Israeli and Hamas intermediaries report improving conditions for a partial exchange involving women and elderly captives.",
+        "author": "Altai News Radio",
+        "tags": ["hostages", "negotiation"],
+        "createdAt": 1732410500000
+      },
+      "analysis002": {
+        "title": "Pressure from International Partners Increasing",
+        "body": "Qatar and the U.S. have reportedly intensified diplomatic pressure to secure a breakthrough before year-end.",
+        "author": "Altai News Radio",
+        "tags": ["diplomacy", "us", "qatar"],
+        "createdAt": 1732411000000
+      }
+    },
+    "rafah_control_2025": {
+      "analysis001": {
+        "title": "IDF Operations Continue in Rafah Tunnels",
+        "body": "Israeli units are expanding tunnel clearing operations near the Egyptian border, targeting logistical nodes and suspected command shelters.",
+        "author": "Altai News Radio",
+        "tags": ["idf", "rafah", "tunnels"],
+        "createdAt": 1732412000000
+      }
+    }
+  }
+}

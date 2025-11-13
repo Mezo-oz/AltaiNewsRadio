@@ -1,0 +1,20 @@
+{
+  "china": {
+    "china_state": {
+      "name": "People's Republic of China",
+      "side": "China",
+      "type": "state",
+      "shortDescription": "A major global military and economic power expanding influence across the Pacific and Asia.",
+      "flagImageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fchina.png?alt=media",
+      "primaryColor": "#cc0000"
+    },
+    "taiwan": {
+      "name": "Taiwan (ROC)",
+      "side": "Taiwan",
+      "type": "state",
+      "shortDescription": "Self-governed democratic island supported by Western security guarantees.",
+      "flagImageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Ftaiwan.png?alt=media",
+      "primaryColor": "#000099"
+    }
+  }
+}

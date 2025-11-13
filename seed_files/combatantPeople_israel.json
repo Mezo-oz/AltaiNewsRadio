@@ -1,0 +1,32 @@
+{
+  "israel": {
+    "israel_state": {
+      "netanyahu": {
+        "name": "Benjamin Netanyahu",
+        "role": "Prime Minister",
+        "bio": "Key political decision-maker navigating domestic pressure, coalition dynamics, and wartime strategy.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fnetanyahu.jpg?alt=media"
+      },
+      "katz": {
+        "name": "Israel Katz",
+        "role": "Minister of Foreign Affairs",
+        "bio": "Responsible for managing international diplomatic messaging surrounding the Gaza conflict.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fkatz.jpg?alt=media"
+      },
+      "naftali": {
+        "name": "Naftali Bennett",
+        "role": "Former Prime Minister",
+        "bio": "Influential political figure within Israeli security discourse and public commentary.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fnaftali.jpg?alt=media"
+      }
+    },
+    "hamas": {
+      "hamas_committee": {
+        "name": "Hamas Leadership Committee",
+        "role": "Collective command",
+        "bio": "Hamas operates with a combination of political bureau, military wings, and decentralized command elements.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fhamas.png?alt=media"
+      }
+    }
+  }
+}

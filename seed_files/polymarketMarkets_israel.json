@@ -1,0 +1,37 @@
+{
+  "israel": {
+    "ceasefire_2025": {
+      "marketId": "ceasefire_2025",
+      "question": "Will Israel and Hamas reach a ceasefire agreement by 2025?",
+      "category": "Geopolitics",
+      "yesPrice": 0.34,
+      "noPrice": 0.66,
+      "volume": 4100000,
+      "url": "https://polymarket.com/event/israel-hamas-ceasefire-2025",
+      "endDate": 1767225600000,
+      "lastUpdated": 1732200010000
+    },
+    "northern_front_2024": {
+      "marketId": "northern_front_2024",
+      "question": "Will a full-scale Israel–Hezbollah conflict break out before 2024 ends?",
+      "category": "Geopolitics",
+      "yesPrice": 0.27,
+      "noPrice": 0.73,
+      "volume": 3800000,
+      "url": "https://polymarket.com/event/israel-hezbollah-2024",
+      "endDate": 1735689600000,
+      "lastUpdated": 1732200020000
+    },
+    "idf_gaza_control_2025": {
+      "marketId": "idf_gaza_control_2025",
+      "question": "Will the IDF maintain full operational control over Gaza through 2025?",
+      "category": "Geopolitics",
+      "yesPrice": 0.52,
+      "noPrice": 0.48,
+      "volume": 2600000,
+      "url": "https://polymarket.com/event/idf-gaza-2025",
+      "endDate": 1767225600000,
+      "lastUpdated": 1732200030000
+    }
+  }
+}

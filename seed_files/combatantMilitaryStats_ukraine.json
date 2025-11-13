@@ -1,0 +1,26 @@
+{
+  "ukraine": {
+    "ukraine_state": {
+      "activePersonnel": 255000,
+      "reservePersonnel": 900000,
+      "equipmentSummary": [
+        { "type": "tank", "count": 300 },
+        { "type": "IFV/APC", "count": 600 },
+        { "type": "artillery", "count": "Western supplied; HIMARS, M777, CAESAR" },
+        { "type": "air defense", "count": "Patriot, IRIS-T, NASAMS" }
+      ],
+      "notes": "Ukraine continues to rely heavily on precision strike systems and drone warfare innovations."
+    },
+    "russia_state": {
+      "activePersonnel": 1010000,
+      "reservePersonnel": 2300000,
+      "equipmentSummary": [
+        { "type": "tank", "count": 2000 },
+        { "type": "IFV/APC", "count": 5000 },
+        { "type": "artillery", "count": "High concentration of tube and rocket artillery" },
+        { "type": "drones", "count": "Significant domestic production (Shahed-derivatives, Lancet)" }
+      ],
+      "notes": "Russian formations maintain numerical advantage but suffer from logistics strain and manpower rotation issues."
+    }
+  }
+}

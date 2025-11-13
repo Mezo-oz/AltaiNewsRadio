@@ -1,0 +1,20 @@
+{
+  "gaza": {
+    "hamas": {
+      "hamas_committee": {
+        "name": "Hamas Leadership Committee",
+        "role": "Collective Command",
+        "bio": "Hamas employs a decentralized leadership model distributed between Gaza, Lebanon, Qatar, and covert networks. The political bureau and military wing share strategic decision-making.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fhamas.png?alt=media"
+      }
+    },
+    "israel_state": {
+      "netanyahu": {
+        "name": "Benjamin Netanyahu",
+        "role": "Prime Minister of Israel",
+        "bio": "Primary Israeli decision-maker directing military operations and international engagement during the Gaza conflict.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fnetanyahu.jpg?alt=media"
+      }
+    }
+  }
+}

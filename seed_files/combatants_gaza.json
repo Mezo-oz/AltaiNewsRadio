@@ -1,0 +1,20 @@
+{
+  "gaza": {
+    "hamas": {
+      "name": "Hamas",
+      "side": "Gaza",
+      "type": "non-state",
+      "shortDescription": "A Gaza-based militant organization with a decentralized leadership structure and extensive tunnel networks.",
+      "flagImageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fgaza.png?alt=media",
+      "primaryColor": "#009900"
+    },
+    "israel_state": {
+      "name": "Israel",
+      "side": "Israel",
+      "type": "state",
+      "shortDescription": "IDF forces conduct sustained operations across Gaza, focusing on tunnel interdiction and urban clearance.",
+      "flagImageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fisrael.png?alt=media",
+      "primaryColor": "#0038b8"
+    }
+  }
+}

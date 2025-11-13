@@ -1,0 +1,24 @@
+{
+  "gaza": {
+    "hamas": {
+      "activePersonnel": 20000,
+      "reservePersonnel": 15000,
+      "equipmentSummary": [
+        { "type": "rockets", "count": "Several thousand; inventory degraded but active production continues" },
+        { "type": "tunnels", "count": "Extensive underground infrastructure" },
+        { "type": "drones", "count": "Limited reconnaissance and explosive UAVs" }
+      ],
+      "notes": "Hamas relies on asymmetric tactics, fortified urban zones, and subterranean networks to offset conventional disadvantages."
+    },
+    "israel_state": {
+      "activePersonnel": 170000,
+      "reservePersonnel": 465000,
+      "equipmentSummary": [
+        { "type": "armored vehicles", "count": "Merkava tanks and Namer APCs" },
+        { "type": "air assets", "count": "F-35I, F-16I, Hermes UAVs" },
+        { "type": "artillery", "count": "Self-propelled howitzers, precision-guided systems" }
+      ],
+      "notes": "IDF maintains operational control across much of Gaza and continues target-focused strikes on logistical and command nodes."
+    }
+  }
+}

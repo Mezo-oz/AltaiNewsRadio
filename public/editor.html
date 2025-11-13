@@ -4,6 +4,31 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Altai News Radio – Map Editor</title>
+
+<!-- ===== PERFORMANCE OPTIMIZATION ===== -->
+<!-- Preconnect: faster DNS/TLS handshake for critical assets -->
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://maps.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://altainewsrad.io" crossorigin>
+
+<!-- Preload: fonts and first-used icons -->
+<link rel="preload" href="/icons/icons8-explosion-50.png" as="image">
+<link rel="preload" href="/icons/icons8-battle-50.png" as="image">
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" as="style">
+
+<!-- Robots: ensure search engines ignore this admin page -->
+<meta name="robots" content="noindex, nofollow" />
+
+<!-- Favicon -->
+<link rel="icon" href="/favicon.ico" type="image/x-icon" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
 <style>
 html,body{height:100%;margin:0;padding:0;font-family:"Proxima Nova",Arial,sans-serif;}
 #map{height:100%;width:100%;display:none;}

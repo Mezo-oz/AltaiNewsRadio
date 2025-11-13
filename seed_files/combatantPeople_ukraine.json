@@ -1,0 +1,44 @@
+{
+  "ukraine": {
+    "ukraine_state": {
+      "zelenskyy": {
+        "name": "Volodymyr Zelenskyy",
+        "role": "President of Ukraine",
+        "bio": "President since 2019; central figure in international coordination and wartime leadership.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fzelenskyy.jpg?alt=media"
+      },
+      "budanov": {
+        "name": "Kyrylo Budanov",
+        "role": "Chief of Defence Intelligence",
+        "bio": "Known for deep-strike planning and shaping operations against Russian logistics hubs.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fbudanov.jpg?alt=media"
+      },
+      "syrskyi": {
+        "name": "Oleksandr Syrskyi",
+        "role": "Commander-in-Chief",
+        "bio": "Responsible for frontline operational command across multiple Ukrainian axes.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fsyrskyi.jpg?alt=media"
+      }
+    },
+    "russia_state": {
+      "putin": {
+        "name": "Vladimir Putin",
+        "role": "President of Russia",
+        "bio": "Ultimate decision-maker for Russian strategic posture and military operations.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fputin.jpg?alt=media"
+      },
+      "gerasimov": {
+        "name": "Valery Gerasimov",
+        "role": "Chief of the General Staff",
+        "bio": "Overseeing Russian advances and drone-mass tactics across eastern Ukraine.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fgerasimov.jpg?alt=media"
+      },
+      "shoigu": {
+        "name": "Sergei Shoigu",
+        "role": "Former Minister of Defence",
+        "bio": "Remains a key political figure influencing Russian military policy.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fshoigu.jpg?alt=media"
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "gaza": {
+    "gaza_ceasefire_2025": {
+      "marketId": "gaza_ceasefire_2025",
+      "question": "Will a permanent Gaza ceasefire agreement be reached by 2025?",
+      "category": "Geopolitics",
+      "yesPrice": 0.31,
+      "noPrice": 0.69,
+      "volume": 5200000,
+      "url": "https://polymarket.com/event/gaza-ceasefire-2025",
+      "endDate": 1767225600000,
+      "lastUpdated": 1732400010000
+    },
+    "hostage_exchange_2024": {
+      "marketId": "hostage_exchange_2024",
+      "question": "Will a major hostage exchange occur before 2024 ends?",
+      "category": "Geopolitics",
+      "yesPrice": 0.57,
+      "noPrice": 0.43,
+      "volume": 3400000,
+      "url": "https://polymarket.com/event/gaza-hostage-exchange",
+      "endDate": 1735689600000,
+      "lastUpdated": 1732400020000
+    },
+    "rafah_control_2025": {
+      "marketId": "rafah_control_2025",
+      "question": "Will the IDF maintain control of Rafah through 2025?",
+      "category": "Geopolitics",
+      "yesPrice": 0.62,
+      "noPrice": 0.38,
+      "volume": 2100000,
+      "url": "https://polymarket.com/event/rafah-2025",
+      "endDate": 1767225600000,
+      "lastUpdated": 1732400030000
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "israel": {
+    "israel_state": {
+      "activePersonnel": 170000,
+      "reservePersonnel": 465000,
+      "equipmentSummary": [
+        { "type": "tank", "count": 1600 },
+        { "type": "IFV/APC", "count": 6500 },
+        { "type": "artillery", "count": "Robust self-propelled fleet, precision-guided systems" },
+        { "type": "air force", "count": "F-35I, F-16I, extensive UAV fleet" }
+      ],
+      "notes": "The IDF maintains a high-readiness force posture on both southern and northern fronts."
+    },
+    "hamas": {
+      "activePersonnel": 25000,
+      "reservePersonnel": 20000,
+      "equipmentSummary": [
+        { "type": "rockets", "count": "Several thousand remaining in stockpiles" },
+        { "type": "tunnels", "count": "Extensive subterranean networks" },
+        { "type": "drones", "count": "Limited reconnaissance and attack drones" }
+      ],
+      "notes": "Hamas operates with irregular asymmetric capabilities focused on urban combat and tunnel systems."
+    }
+  }
+}

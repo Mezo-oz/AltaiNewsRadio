@@ -1,0 +1,38 @@
+{
+  "israel": {
+    "ceasefire_2025": {
+      "analysis001": {
+        "title": "Negotiations Slow as Mediators Press for Broader Terms",
+        "body": "Egyptian and Qatari mediators report difficulty bridging gaps over prisoner exchanges, border security, and international monitoring systems.",
+        "author": "Altai News Radio",
+        "tags": ["diplomacy", "ceasefire"],
+        "createdAt": 1732300000000
+      }
+    },
+    "northern_front_2024": {
+      "analysis001": {
+        "title": "Hezbollah Activity Along Border Intensifies",
+        "body": "Cross-border rocket fire and drone incursions have increased, but both sides appear to be avoiding the escalatory thresholds that would trigger an all-out war.",
+        "author": "Altai News Radio",
+        "tags": ["hezbollah", "northern front"],
+        "createdAt": 1732300500000
+      },
+      "analysis002": {
+        "title": "IDF Reinforces Northern Divisions",
+        "body": "The IDF has shifted armored and infantry brigades northward, preparing contingency plans for rapid offensive action should deterrence fail.",
+        "author": "Altai News Radio",
+        "tags": ["idf", "military"],
+        "createdAt": 1732301000000
+      }
+    },
+    "idf_gaza_control_2025": {
+      "analysis001": {
+        "title": "Urban Operations Continue in Gaza",
+        "body": "IDF battalions continue clearing operations in Khan Younis and Rafah gateways, focusing on tunnel network reduction and intelligence collection.",
+        "author": "Altai News Radio",
+        "tags": ["gaza", "idf"],
+        "createdAt": 1732302000000
+      }
+    }
+  }
+}

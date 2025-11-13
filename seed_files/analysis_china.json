@@ -1,0 +1,38 @@
+{
+  "china": {
+    "taiwan_invasion_2026": {
+      "analysis001": {
+        "title": "PLA Amphibious Drills Increase in Frequency",
+        "body": "Satellite imagery confirms expanded PLA Navy landing craft activity near Fujian. Analysts believe China is practicing multi-vector approaches rather than preparing for imminent invasion.",
+        "author": "Altai News Radio",
+        "tags": ["taiwan", "pla", "amphibious"],
+        "createdAt": 1732510000000
+      },
+      "analysis002": {
+        "title": "U.S. and Japan Strengthen Joint Posture",
+        "body": "Bilateral exercises indicate rising readiness to counter regional instability and reinforce Taiwan’s defensive depth.",
+        "author": "Altai News Radio",
+        "tags": ["us", "japan", "security"],
+        "createdAt": 1732510500000
+      }
+    },
+    "south_china_sea_clash_2025": {
+      "analysis001": {
+        "title": "Maritime Confrontations Continue Near Second Thomas Shoal",
+        "body": "Chinese Coast Guard vessels have expanded patrol patterns, increasing blockade pressure on Philippine resupply missions.",
+        "author": "Altai News Radio",
+        "tags": ["south china sea", "philippines", "coast guard"],
+        "createdAt": 1732511000000
+      }
+    },
+    "xi_fourth_term_2027": {
+      "analysis001": {
+        "title": "Political Consolidation Remains Strong",
+        "body": "Internal CCP dynamics suggest minimal opposition to Xi’s continued leadership, backed by military loyalty and economic priorities.",
+        "author": "Altai News Radio",
+        "tags": ["ccp", "leadership", "politics"],
+        "createdAt": 1732512000000
+      }
+    }
+  }
+}

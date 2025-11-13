@@ -1,0 +1,25 @@
+{
+  "china": {
+    "china_state": {
+      "activePersonnel": 2000000,
+      "reservePersonnel": 510000000,
+      "equipmentSummary": [
+        { "type": "tank", "count": 3300 },
+        { "type": "naval vessels", "count": "355+ ships, world's largest navy by hull count" },
+        { "type": "air force", "count": "J-20, J-10C, H-6N strategic bombers" },
+        { "type": "ballistic missiles", "count": "DF-series, hypersonic glide vehicles" }
+      ],
+      "notes": "China's rapid modernization emphasizes carrier groups, missile forces, and anti-access/area denial (A2/AD) capabilities."
+    },
+    "taiwan": {
+      "activePersonnel": 170000,
+      "reservePersonnel": 1500000,
+      "equipmentSummary": [
+        { "type": "fighters", "count": "F-16V, Mirage 2000, domestic IDF jets" },
+        { "type": "naval vessels", "count": "Surface combatants, submarines, and fast-attack craft" },
+        { "type": "missiles", "count": "Patriot PAC-3, Sky Bow III air defenses" }
+      ],
+      "notes": "Taiwan maintains a defensive strategy designed around asymmetric denial tactics against larger PLA forces."
+    }
+  }
+}

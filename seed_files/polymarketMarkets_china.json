@@ -1,0 +1,37 @@
+{
+  "china": {
+    "taiwan_invasion_2026": {
+      "marketId": "taiwan_invasion_2026",
+      "question": "Will China invade Taiwan before 2026?",
+      "category": "Geopolitics",
+      "yesPrice": 0.18,
+      "noPrice": 0.82,
+      "volume": 6900000,
+      "url": "https://polymarket.com/event/china-taiwan-invasion-2026",
+      "endDate": 1798742400000,
+      "lastUpdated": 1732500010000
+    },
+    "south_china_sea_clash_2025": {
+      "marketId": "south_china_sea_clash_2025",
+      "question": "Will China and the Philippines engage in a major naval clash by 2025?",
+      "category": "Geopolitics",
+      "yesPrice": 0.47,
+      "noPrice": 0.53,
+      "volume": 4300000,
+      "url": "https://polymarket.com/event/south-china-sea-2025",
+      "endDate": 1767225600000,
+      "lastUpdated": 1732500020000
+    },
+    "xi_fourth_term_2027": {
+      "marketId": "xi_fourth_term_2027",
+      "question": "Will Xi Jinping retain leadership through 2027?",
+      "category": "Geopolitics",
+      "yesPrice": 0.92,
+      "noPrice": 0.08,
+      "volume": 5100000,
+      "url": "https://polymarket.com/event/xi-leadership-2027",
+      "endDate": 1820275200000,
+      "lastUpdated": 1732500030000
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "china": {
+    "china_state": {
+      "xi_jinping": {
+        "name": "Xi Jinping",
+        "role": "President of China",
+        "bio": "China's paramount leader, directing strategic military modernization, foreign policy, and regional posture.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fxi_jinping.jpg?alt=media"
+      },
+      "li_qiang": {
+        "name": "Li Qiang",
+        "role": "Premier of China",
+        "bio": "Oversees China’s economic planning and domestic governance as part of the Politburo Standing Committee.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fli_qiang.jpg?alt=media"
+      },
+      "youxia": {
+        "name": "Zhang Youxia",
+        "role": "Vice Chairman, Central Military Commission",
+        "bio": "Key figure in PLA modernization, trusted by Xi for high-level military reform and operational preparedness.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fyouxia.jpg?alt=media"
+      }
+    },
+    "taiwan": {
+      "gyu": {
+        "name": "Gen. G.Y. Yu",
+        "role": "Senior Taiwanese Military Commander",
+        "bio": "Prominent Taiwanese defense official leading modernization efforts and joint preparedness with Western partners.",
+        "imageUrl": "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fleaders%2Fgyu.jpg?alt=media"
+      }
+    }
+  }
+}
