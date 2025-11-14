@@ -5,20 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Altai News Radio – Map Editor</title>
 
-<!-- ===== PERFORMANCE OPTIMIZATION ===== -->
-<!-- Preconnect: faster DNS/TLS handshake for critical assets -->
+<!-- Performance + fonts -->
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://maps.googleapis.com" crossorigin>
-<link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://altainewsrad.io" crossorigin>
-
-<!-- Preload: fonts and first-used icons -->
 <link rel="preload" href="/icons/icons8-explosion-50.png" as="image">
 <link rel="preload" href="/icons/icons8-battle-50.png" as="image">
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" as="style">
 
-<!-- Robots: ensure search engines ignore this admin page -->
+<!-- Robots -->
 <meta name="robots" content="noindex, nofollow" />
 
 <!-- Favicon -->
@@ -29,8 +24,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
+<!-- MapLibre CSS -->
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+
 <style>
-html,body{height:100%;margin:0;padding:0;font-family:"Proxima Nova",Arial,sans-serif;}
+html,body{height:100%;margin:0;padding:0;font-family:"Proxima Nova","Nunito",sans-serif;}
 #map{height:100%;width:100%;display:none;}
 #loginBox{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#f5f5f5;}
 input,button,textarea,select{padding:10px;margin:5px;border-radius:6px;border:1px solid #ccc;width:220px;font-size:14px;}
@@ -44,6 +42,13 @@ width:280px;z-index:10;display:none;overflow:auto;max-height:90vh;}
 width:80vw;height:80vh;overflow:auto;background:#fff;border:2px solid #1976d2;border-radius:8px;
 box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
 #mediaGallery img{width:100px;height:100px;object-fit:cover;margin:6px;cursor:pointer;border-radius:6px;}
+.marker-icon {
+  width: 38px;
+  height: 38px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
 </style>
 </head>
 <body>
@@ -53,6 +58,7 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
   <input type="password" id="password" placeholder="Password"/>
   <button id="loginBtn">Sign In</button>
 </div>
+
 <div id="map"></div>
 <button id="logoutBtn">Logout</button>
 
@@ -62,23 +68,23 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
   <textarea id="descInput" placeholder="Description" style="height:60px;"></textarea>
   <label style="font-size:13px;">Marker Icon:</label>
   <select id="iconSelect" style="width:100%;margin-bottom:6px;">
-  <option value="atomic-bomb">☢️ Atomic Bomb</option>
-  <option value="battle">⚔️ Battle</option>
-  <option value="battleship">🚢 Battleship</option>
-  <option value="explosion">💥 Explosion</option>
-  <option value="fighter-jet">✈️ Fighter Jet</option>
-  <option value="headline">📰 Headline</option>
-  <option value="ifv">🚙 IFV</option>
-  <option value="killing">⚰️ Killing</option>
-  <option value="missile">🚀 Missile</option>
-  <option value="plane">🛩️ Plane</option>
-  <option value="poison">☠️ Poison</option>
-  <option value="tank">🪖 Tank</option>
-  <option value="terrorists">🎯 Terrorists</option>
-  <option value="visit">📍 Visit</option>
-</select>
+    <option value="atomic-bomb">☢️ Atomic Bomb</option>
+    <option value="battle">⚔️ Battle</option>
+    <option value="battleship">🚢 Battleship</option>
+    <option value="explosion">💥 Explosion</option>
+    <option value="fighter-jet">✈️ Fighter Jet</option>
+    <option value="headline">📰 Headline</option>
+    <option value="ifv">🚙 IFV</option>
+    <option value="killing">⚰️ Killing</option>
+    <option value="missile">🚀 Missile</option>
+    <option value="plane">🛩️ Plane</option>
+    <option value="poison">☠️ Poison</option>
+    <option value="tank">🪖 Tank</option>
+    <option value="terrorists">🎯 Terrorists</option>
+    <option value="visit">📍 Visit</option>
+  </select>
   <label style="font-size:13px;">Upload Image/WebP:</label>
-  <input type="file" id="fileInput" accept="image/*" style="margin-bottom:6px;">
+  <input type="file" id="fileInput" accept="image/*,video/mp4" style="margin-bottom:6px;">
   <button id="loadMediaBtn" style="background:#eee;width:100%;border:none;padding:6px;margin-bottom:6px;border-radius:4px;color:#000;">Choose from Existing Media</button>
   <img id="previewImg" style="display:none;">
   <button id="saveMarkerBtn" style="background:#1976d2;color:#fff;width:100%;padding:8px;border-radius:4px;">Save Marker</button>
@@ -87,6 +93,9 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
 </div>
 
 <div id="mediaGallery"></div>
+
+<!-- MapLibre JS -->
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -109,8 +118,42 @@ const db = getDatabase(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
 
-let map, tempLatLng = null, editingKey = null;
+// MapTiler / MapLibre
+const MAPTILER_KEY = "tfPab5Yj3w7DadMPDfAj"; // TODO: replace
+const LIGHT_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`;
+
+let map, tempLngLat = null, editingKey = null;
 const markers = {};
+
+function createMarkerElement(iconUrl) {
+  const el = document.createElement("div");
+  el.className = "marker-icon";
+  el.style.backgroundImage = `url(${iconUrl})`;
+  return el;
+}
+
+function initMap() {
+  map = new maplibregl.Map({
+    container: "map",
+    style: LIGHT_STYLE,
+    center: [0, 30],
+    zoom: 3
+  });
+
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "bottom-right");
+
+  map.on("load", () => {
+    // Load existing features
+    onValue(ref(db, "features"), s => renderMarkers(s.val() || {}));
+
+    // Click to place/edit marker
+    map.on("click", e => {
+      tempLngLat = e.lngLat;
+      editingKey = null;
+      openSidebar();
+    });
+  });
+}
 
 onAuthStateChanged(auth, user => {
   if (user) {
@@ -134,15 +177,14 @@ document.getElementById("loginBtn").onclick = async () => {
 };
 document.getElementById("logoutBtn").onclick = async () => await signOut(auth);
 
-function initMap() {
-  map = new google.maps.Map(document.getElementById("map"), { center: { lat: 30, lng: 0 }, zoom: 3 });
-  onValue(ref(db, "features"), s => renderMarkers(s.val() || {}));
-  map.addListener("click", e => { tempLatLng = e.latLng; editingKey = null; openSidebar(); });
-}
-window.initMap = initMap;
-
 function renderMarkers(data) {
-  for (const id in markers) if (!data[id]) { markers[id].setMap(null); delete markers[id]; }
+  // Remove missing
+  for (const id in markers) {
+    if (!data[id]) {
+      markers[id].remove();
+      delete markers[id];
+    }
+  }
 
   const iconMap = {
     "atomic-bomb": "/icons/icons8-atomic-bomb-50.png",
@@ -162,20 +204,29 @@ function renderMarkers(data) {
   };
 
   for (const [key, f] of Object.entries(data)) {
+    if (!f || !f.geometry || !f.geometry.coordinates) continue;
     const [lng, lat] = f.geometry.coordinates;
-    const pos = { lat, lng };
+    const pos = [lng, lat];
+
     const iconName = f.properties?.style?.iconUrl || "explosion";
     const iconUrl = iconMap[iconName] || "/icons/icons8-explosion-50.png";
 
     if (!markers[key]) {
-      const m = new google.maps.Marker({
-        position: pos,
-        map,
-        title: f.properties.title,
-        icon: { url: iconUrl, scaledSize: new google.maps.Size(38, 38) }
+      const el = createMarkerElement(iconUrl);
+      const marker = new maplibregl.Marker({ element: el })
+        .setLngLat(pos)
+        .addTo(map);
+
+      el.addEventListener("click", e => {
+        e.stopPropagation();
+        editingKey = key;
+        tempLngLat = { lng, lat };
+        openSidebar(f);
       });
-      m.addListener("click", () => { editingKey = key; tempLatLng = m.getPosition(); openSidebar(f); });
-      markers[key] = m;
+
+      markers[key] = marker;
+    } else {
+      markers[key].setLngLat(pos);
     }
   }
 }
@@ -187,38 +238,43 @@ function openSidebar(f = null) {
   document.getElementById("formTitle").textContent = f ? "Edit Marker" : "Add Marker";
   document.getElementById("titleInput").value = f?.properties.title || "";
   document.getElementById("descInput").value = f?.properties.description || "";
-  document.getElementById("iconSelect").value = f?.properties.style?.iconUrl || "marker";
+  document.getElementById("iconSelect").value = f?.properties.style?.iconUrl || "explosion";
   document.getElementById("deleteMarkerBtn").style.display = f ? "block" : "none";
   document.getElementById("previewImg").style.display = f?.properties.image ? "block" : "none";
   if (f?.properties.image) document.getElementById("previewImg").src = f.properties.image;
+  // clear gallery selection
+  const g = document.getElementById("mediaGallery");
+  g.dataset.selectedUrl = "";
 }
 
 document.getElementById("cancelBtn").onclick = () => {
   document.getElementById("sidebar").style.display = "none";
-  tempLatLng = null;
+  tempLngLat = null;
   editingKey = null;
 };
 
 document.getElementById("saveMarkerBtn").onclick = async () => {
   const title = titleInput.value.trim();
-  if (!tempLatLng || !title) { alert("Click map and enter title"); return; }
+  if (!tempLngLat || !title) { alert("Click map and enter title"); return; }
   const desc = descInput.value.trim();
   const iconName = iconSelect.value;
-  const f = fileInput.files[0];
+  const file = fileInput.files[0];
   const gallery = document.getElementById("mediaGallery");
   const sel = gallery.dataset.selectedUrl || "";
-  let imageUrl = "";
-  if (sel) imageUrl = sel;
-  else if (f) {
-    const path = `media/${auth.currentUser?.uid || 'anon'}/${Date.now()}_${f.name}`;
+  let mediaUrl = "";
+
+  if (sel) mediaUrl = sel;
+  else if (file) {
+    const path = `media/${auth.currentUser?.uid || 'anon'}/${Date.now()}_${file.name}`;
     const fileRef = sRef(storage, path);
-    await uploadBytes(fileRef, f);
-    imageUrl = await getDownloadURL(fileRef);
+    await uploadBytes(fileRef, file);
+    mediaUrl = await getDownloadURL(fileRef);
   }
+
   const key = editingKey || title.toLowerCase().replace(/\s+/g, "_").replace(/[^\w-]/g, "").substring(0, 80);
   const feature = {
-    geometry: { coordinates: [tempLatLng.lng(), tempLatLng.lat()] },
-    properties: { title, description: desc, image: imageUrl, createdAt: Date.now(), style: { iconUrl: iconName } }
+    geometry: { coordinates: [tempLngLat.lng, tempLngLat.lat] },
+    properties: { title, description: desc, image: mediaUrl, createdAt: Date.now(), style: { iconUrl: iconName } }
   };
   await set(ref(db, "features/" + key), feature);
   document.getElementById("sidebar").style.display = "none";
@@ -241,7 +297,6 @@ document.getElementById("loadMediaBtn").onclick = async () => {
     const urls = await Promise.all(res.items.map(i => getDownloadURL(i)));
     g.innerHTML = "";
     urls.forEach(u => {
-      if (!u.match(/\.(png|jpg|jpeg|webp)(\?|$)/i)) return;
       const img = document.createElement("img");
       img.src = u;
       img.onclick = () => {
@@ -257,10 +312,9 @@ document.getElementById("loadMediaBtn").onclick = async () => {
   }
 };
 </script>
-
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw&callback=initMap" async defer></script>
 </body>
 </html>
+
 
 
 

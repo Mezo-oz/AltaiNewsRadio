@@ -6,7 +6,6 @@
 <title>Altai News Radio – Live Conflict Map</title>
 
 <!-- ===== PERFORMANCE OPTIMIZATION ===== -->
-<!-- Preconnect: faster DNS/TLS for critical CDNs -->
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://maps.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
@@ -44,6 +43,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
+<!-- MapLibre CSS -->
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+
 <style>
 
 /************************************
@@ -58,6 +60,11 @@ html,body{
 }
 
 #map{height:100%;width:100%;}
+
+/* MapLibre container fix to sit under overlays */
+.maplibregl-control-container {
+  z-index: 4;
+}
 
 /************************************
   TICKER
@@ -78,7 +85,6 @@ html,body{
 /************************************
   CONFLICT ACTIVITY MONITOR (LEFT PANEL)
 ************************************/
-/* Conflict Activity Monitor panel */
 #legend{
   position:absolute;
   top:50px;
@@ -93,11 +99,10 @@ html,body{
   z-index:5;
   max-height:80vh;
   overflow-y:auto;
-  overflow-x:hidden;  /* no horizontal scrollbar */
+  overflow-x:hidden;
   font-size:15px;
 }
 
-/* Header row: title left, button right */
 #legend h3{
   display:flex;
   align-items:center;
@@ -115,12 +120,10 @@ html,body{
 
 #legend.hidden{transform:translateX(-320px);opacity:0;pointer-events:none;}
 
-/* Make sure the Hide button floats right, not mid-row */
 #legend #toggleLegend {
   margin-left: auto !important;
 }
 
-/* Fix spacing on marker list */
 #markerList {
   margin-top: 10px;
 }
@@ -188,8 +191,7 @@ html,body{
   z-index:9999;
 }
 
-#polymarketHeader h3
-{
+#polymarketHeader h3{
   margin:0;
   display:flex;
   justify-content:space-between;
@@ -198,6 +200,7 @@ html,body{
   font-weight:700;
   color:white;
 }
+
 /************************************
   PANEL BUTTONS
 ************************************/
@@ -215,7 +218,6 @@ html,body{
 #panelControls button:hover{
   background:#e3f2fd;
 }
-
 
 /************************************
   REGION TABS
@@ -372,6 +374,7 @@ html,body{
   padding:6px 10px;font-size:13px;color:#333;
   box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:5;
 }
+
 /*******************************************
  PREMIUM ALTÁI NEWS RADIO UI — GRADIENT THEME
 ********************************************/
@@ -409,7 +412,6 @@ html,body{
   font-weight: 700;
   margin-bottom: 10px;
 }
-
 
 /***********************************
  REGION TABS WITH FLAG ICONS
@@ -502,6 +504,62 @@ html,body{
   border-radius:12px;
   margin-top:16px;
   border:1px solid rgba(255,255,255,0.20);
+}
+
+/* Territory Control box */
+#territoryContainer {
+  margin-top: 12px;
+  background: rgba(255,255,255,0.12);
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.18);
+}
+
+#territoryStatsBox {
+  font-size: 12px;
+}
+
+.territory-row {
+  margin-bottom: 8px;
+}
+
+.territory-row-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+.territory-bar {
+  height: 6px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.16);
+  overflow: hidden;
+}
+
+.territory-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+/* Toggle label */
+#territoryOverlayToggleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+
+#territoryOverlayToggleRow input {
+  cursor: pointer;
+}
+
+/* Slightly dim text in dark mode but still readable */
+body.dark-mode #territoryContainer {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.14);
 }
 
 /***********************************
@@ -620,7 +678,6 @@ body.dark-mode .toggle-slider::after {
   transform: translateY(-1px);
 }
 
-
 #panelControls {
   display: flex;
   align-items: center;
@@ -650,7 +707,48 @@ body.dark-mode .toggle-slider::after {
 
 /* Ensure gold buttons show blue text even inside Polymarket panel */
 #polymarketPanel .gold-button {
-  color: #1565c0 !important;   /* blue text */
+  color: #1565c0 !important;
+}
+
+/* MapLibre marker element */
+.marker-icon {
+  width: 38px;
+  height: 38px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Territory overlay "bubble" markers */
+.territory-bubble {
+  border-radius: 50%;
+  opacity: 0.28;
+}
+
+/* Fix: show pointer cursor when hovering over markers */
+.marker-icon:hover {
+  cursor: pointer;
+}
+
+/* Also ensure marker container acts clickable */
+.maplibregl-marker {
+  cursor: pointer !important;
+}
+
+/* Force ALL MapLibre UI elements to use Proxima Nova */
+.maplibregl-popup,
+.maplibregl-popup * ,
+.maplibregl-marker,
+.maplibregl-ctrl,
+.maplibregl-ctrl * {
+    font-family: "Proxima Nova","Nunito",sans-serif !important;
+}
+
+.infoWindowContent {
+    font-family: "Proxima Nova","Nunito",sans-serif !important;
+}
+.infoWindowContent h3 {
+    font-family: "Proxima Nova","Nunito",sans-serif !important;
 }
 
 </style>
@@ -669,8 +767,6 @@ body.dark-mode .toggle-slider::after {
   <ul id="markerList"></ul>
 </div>
 
-  <ul id="markerList"></ul>
-</div>
 <button id="showLegendBtn" class="gold-button">Show Conflict Activity Monitor</button>
 
 <!-- Polymarket Intelligence Panel -->
@@ -783,7 +879,18 @@ body.dark-mode .toggle-slider::after {
     <h4>Combatant Stats</h4>
     <div id="combatantStats"></div>
   </div>
+
+  <!-- Territory Control (Ukraine) -->
+  <div id="territoryContainer">
+    <h4>Territory Control</h4>
+    <div id="territoryStatsBox"></div>
+    <label id="territoryOverlayToggleRow">
+      <input type="checkbox" id="territoryOverlayToggle" />
+      <span>Show territory overlay on map (Ukraine)</span>
+    </label>
+  </div>
 </div>
+
 <button id="showPanelBtn" class="gold-button">Show Polymarket Panel</button>
 
 <div id="supportBox">
@@ -797,8 +904,8 @@ body.dark-mode .toggle-slider::after {
 <button id="refresh" disabled>Live Sync Active</button>
 <div id="versionBoxBottomLeft">Version: loading…</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@googlemaps/markerclusterer@2.6.2/dist/index.min.js"></script>
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw" defer></script>
+<!-- MapLibre JS -->
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -821,39 +928,66 @@ const app = initializeApp(firebaseConfig);
 const db  = getDatabase(app);
 
 /* =========================
-   Map & Marker Logic
+   MapLibre + MapTiler Styles
+   ========================= */
+const MAPTILER_KEY = "tfPab5Yj3w7DadMPDfAj"; // TODO: replace with your real key
+
+const LIGHT_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`;
+const DARK_STYLE  = `https://api.maptiler.com/maps/dataviz-dark/style.json?key=${MAPTILER_KEY}`;
+
+function getMapStyleUrl() {
+  const isDark = document.body.classList.contains("dark-mode");
+  return isDark ? DARK_STYLE : LIGHT_STYLE;
+}
+
+/* =========================
+   Map & Marker Logic (MapLibre)
    ========================= */
 let map;
 let markers = {};
-let infoWindow;
-let markerCluster;
+let territoryOverlays = [];
+let activePopup = null;
+
+function createMarkerElement(iconUrl) {
+  const el = document.createElement("div");
+  el.className = "marker-icon";
+  el.style.backgroundImage = `url(${iconUrl})`;
+  return el;
+}
 
 function initMap() {
-  map = new google.maps.Map(document.getElementById("map"), {
-    center: { lat: 30, lng: 0 },
-    zoom: 3,
-    streetViewControl: false,
-    fullscreenControl: true,
-    mapTypeControl: false
+  map = new maplibregl.Map({
+    container: "map",
+    style: getMapStyleUrl(),
+    center: [0, 30], // lng, lat
+    zoom: 3
   });
 
-  infoWindow = new google.maps.InfoWindow();
+map.on("click", () => {
+    if (activePopup) {
+        activePopup.remove();
+        activePopup = null;
+    }
+});
 
-  const featuresRef = ref(db, "features");
-  onValue(featuresRef, snap => {
-    const data = snap.val() || {};
-    renderMarkers(data);
-    updateLegend(data);
-    updateTicker(data);
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "bottom-right");
+
+  map.on("load", () => {
+    const featuresRef = ref(db, "features");
+    onValue(featuresRef, snap => {
+      const data = snap.val() || {};
+      renderMarkers(data);
+      updateLegend(data);
+      updateTicker(data);
+    });
   });
 }
 
-// Use local /icons/ folder
 function renderMarkers(data) {
-  // Remove markers no longer in data
+  // Remove markers that no longer exist
   for (const id in markers) {
     if (!data[id]) {
-      markers[id].setMap(null);
+      markers[id].marker.remove();
       delete markers[id];
     }
   }
@@ -879,52 +1013,61 @@ function renderMarkers(data) {
     if (!item || !item.geometry || !item.geometry.coordinates) continue;
 
     const [lng, lat] = item.geometry.coordinates;
-    const pos = { lat, lng };
+    const pos = [lng, lat];
 
     const iconName = item.properties?.style?.iconUrl || "explosion";
     const iconUrl = iconMap[iconName] || "/icons/icons8-explosion-50.png";
 
     if (!markers[id]) {
-      const m = new google.maps.Marker({
-        position: pos,
-        map,
-        title: item.properties?.title || "",
-        icon: { url: iconUrl, scaledSize: new google.maps.Size(38, 38) }
-      });
+      const el = createMarkerElement(iconUrl);
 
-      m.addListener("click", () => {
-        // If this marker is already open, close it
-        if (infoWindow.getMap() && infoWindow.anchor === m) {
-          infoWindow.close();
-          return;
-        }
-
-        const div = document.createElement("div");
-        div.classList.add("infoWindowContent");
+      const popupHtml = (() => {
         const imgHtml = item.properties?.image
-          ? `<img src="${item.properties.image}" loading="lazy">`
+          ? `<img src="${item.properties.image}" loading="lazy" style="max-width:220px;border-radius:6px;margin-top:6px;">`
           : "";
         const title = item.properties?.title || "Untitled";
         const desc  = item.properties?.description || "";
+        return `<div class="infoWindowContent">
+                  <h3 style="margin:0 0 4px 0;font-size:14px;">${title}</h3>
+                  ${imgHtml}
+                  <div style="margin-top:4px;font-size:12px;white-space:pre-wrap;">${desc}</div>
+                </div>`;
+      })();
 
-        div.innerHTML = `<h3>${title}</h3>${imgHtml}<div>${desc}</div>`;
-        infoWindow.setContent(div);
-        infoWindow.open(map, m);
-      });
+      const popup = new maplibregl.Popup({
+        closeButton: true,
+        closeOnClick: false,
+        maxWidth: "260px"
+      }).setHTML(popupHtml);
 
-      markers[id] = m;
+      el.addEventListener("click", e => {
+    e.stopPropagation();
+
+    // Close previous popup if it's not this popup
+    if (activePopup && activePopup !== popup) {
+        activePopup.remove();
+    }
+
+    // Toggle behavior
+    if (activePopup === popup) {
+        popup.remove();
+        activePopup = null;
     } else {
-      markers[id].setPosition(pos);
+        popup.setLngLat(pos).addTo(map);
+        activePopup = popup;
+    }
+});
+
+      const marker = new maplibregl.Marker({ element: el })
+        .setLngLat(pos)
+        .addTo(map);
+
+      markers[id] = { marker, popup, popupOpenRef: () => popupOpen, setPopupOpen: v => (popupOpen = v), position: pos };
+    } else {
+      markers[id].marker.setLngLat(pos);
+      markers[id].position = pos;
     }
   }
-
-  if (markerCluster) {
-    markerCluster.clearMarkers();
-  }
-  markerCluster = new markerClusterer.MarkerClusterer({
-    markers: Object.values(markers),
-    map
-  });
 }
 
 function updateLegend(data) {
@@ -955,12 +1098,20 @@ function updateLegend(data) {
     li.appendChild(span);
 
     li.onclick = () => {
-      if (!item.geometry || !item.geometry.coordinates) return;
+      if (!item.geometry || !item.geometry.coordinates || !map) return;
       const [lng, lat] = item.geometry.coordinates;
-      map.panTo({ lat, lng });
-      map.setZoom(6);
-      if (markers[id]) {
-        google.maps.event.trigger(markers[id], "click");
+      map.flyTo({ center: [lng, lat], zoom: 6 });
+      const markerEntry = markers[id];
+      if (markerEntry) {
+        const { popup, position, popupOpenRef, setPopupOpen } = markerEntry;
+        const isOpen = popupOpenRef();
+        if (isOpen) {
+          popup.remove();
+          setPopupOpen(false);
+        } else {
+          popup.setLngLat(position).addTo(map);
+          setPopupOpen(true);
+        }
       }
     };
 
@@ -993,6 +1144,9 @@ const combatantStatsEl = document.getElementById("combatantStats");
 let currentRegionId = "ukraine";
 let currentMarketId = null;
 
+// NEW: territory control globals
+let currentTerritoryStats = null;
+
 // region coordinates for map panning
 const regionCoords = {
   ukraine:          { lat: 49.0, lng: 32.0,  zoom: 6  },
@@ -1010,10 +1164,6 @@ const regionCoords = {
   venezuela:        { lat: 7.0,  lng: -66.0, zoom: 6  }
 };
 
-/**
- * Central function: called when a region is selected.
- * Loads Top Markets, Analysis (per market), and Combatant Stats.
- */
 function loadRegionData(regionId) {
   currentRegionId = regionId;
   currentMarketId = null;
@@ -1030,9 +1180,8 @@ function loadRegionData(regionId) {
 
   loadRegionMarkets(regionId);
   loadRegionCombatants(regionId);
+  loadTerritoryStats(regionId);
 }
-
-/* ---------- Top Markets (Firebase: /polymarketMarkets/{regionId}) ---------- */
 
 function loadRegionMarkets(regionId) {
   if (!marketListEl) return;
@@ -1044,7 +1193,7 @@ function loadRegionMarkets(regionId) {
       const val = snap.val() || {};
       const markets = Object.entries(val)
         .map(([marketId, m]) => ({ marketId, ...m }))
-        .filter(m => !m.category || m.category === "Geopolitics") // keep geo markets (or all if no category)
+        .filter(m => !m.category || m.category === "Geopolitics")
         .sort((a, b) => (b.volume || 0) - (a.volume || 0))
         .slice(0, 5);
 
@@ -1091,7 +1240,6 @@ function loadRegionMarkets(regionId) {
         marketListEl.appendChild(li);
       });
 
-      // Auto-select first market
       const first = markets[0];
       if (first) {
         currentMarketId = first.marketId;
@@ -1140,8 +1288,6 @@ function renderMarketHeader(market) {
 
   analysisMainEl.innerHTML = headerHtml + `<div id="analysisFeed"></div>`;
 }
-
-/* ---------- Analysis Feed (Firebase: /analysis/{regionId}/{marketId}) ---------- */
 
 function loadMarketAnalysis(regionId, marketId) {
   const feedEl =
@@ -1206,8 +1352,6 @@ function loadMarketAnalysis(regionId, marketId) {
       feedEl.innerHTML = `<p style="color:red;">Error loading analysis: ${err.message}</p>`;
     });
 }
-
-/* ---------- Combatant Stats (Firebase: /combatants etc.) ---------- */
 
 function loadRegionCombatants(regionId) {
   if (!combatantStatsEl) return;
@@ -1281,7 +1425,6 @@ function loadRegionCombatants(regionId) {
 
       combatantStatsEl.appendChild(list);
 
-      // auto-select first combatant
       const first = entries[0];
       if (first) {
         showCombatantDetail(regionId, first.combatantId, first);
@@ -1337,6 +1480,96 @@ function showCombatantDetail(regionId, combatantId, combatant) {
 
   loadCombatantPeople(regionId, combatantId);
   loadCombatantMilitary(regionId, combatantId);
+}
+
+function loadTerritoryStats(regionId) {
+  const box = document.getElementById("territoryStatsBox");
+  const toggle = document.getElementById("territoryOverlayToggle");
+
+  if (!box) return;
+
+  if (regionId !== "ukraine") {
+    box.innerHTML = "<p style='font-size:11px;'>Territory data not available for this region.</p>";
+    currentTerritoryStats = null;
+    if (toggle) toggle.checked = false;
+    clearTerritoryOverlays();
+    return;
+  }
+
+  box.innerHTML = "<p style='font-size:11px;'>Loading territory control…</p>";
+
+  const statsRef = ref(db, "territoryStats/ukraine/current");
+  get(statsRef)
+    .then(snap => {
+      const stats = snap.val();
+      if (!stats) {
+        box.innerHTML = "<p style='font-size:11px;'>No territory stats configured yet.</p>";
+        currentTerritoryStats = null;
+        clearTerritoryOverlays();
+        return;
+      }
+      currentTerritoryStats = stats;
+      renderTerritoryBox(stats);
+
+      if (toggle && toggle.checked) {
+        drawTerritoryOverlays("ukraine", stats);
+      } else {
+        clearTerritoryOverlays();
+      }
+    })
+    .catch(err => {
+      box.innerHTML = `<p style='font-size:11px;color:#ffb3b3;'>Error loading territory stats: ${err.message}</p>`;
+      currentTerritoryStats = null;
+      clearTerritoryOverlays();
+    });
+}
+
+function renderTerritoryBox(stats) {
+  const box = document.getElementById("territoryStatsBox");
+  if (!box) return;
+
+  const fmtKm2 = v =>
+    v != null ? Number(v).toLocaleString("en-US", { maximumFractionDigits: 3 }) + " km²" : "—";
+  const fmtPct = v =>
+    v != null ? Number(v).toFixed(2) + "%" : "—";
+
+  const rows = [
+    { key: "occupiedAfter2022", label: "Occupied after Feb 24, 2022", color: "#ff4d4d" },
+    { key: "occupiedBefore2022", label: "Occupied before Feb 24, 2022", color: "#b347ff" },
+    { key: "liberated", label: "Liberated", color: "#4caf50" },
+    { key: "unknown", label: "Unknown", color: "#b0bec5" },
+    { key: "totalOccupied", label: "Total temporarily occupied", color: "#ff6b6b" }
+  ];
+
+  box.innerHTML = rows
+    .map(row => {
+      const node = stats[row.key] || {};
+      const km2 = node.km2;
+      const percent = node.percent;
+      const width = percent != null ? Math.max(2, Math.min(100, percent)) : 0;
+
+      return `
+        <div class="territory-row">
+          <div class="territory-row-label">
+            <span>${row.label}</span>
+            <span>${fmtKm2(km2)} · ${fmtPct(percent)}</span>
+          </div>
+          <div class="territory-bar">
+            <div class="territory-bar-fill" style="width:${width}%;background:${row.color};"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  if (stats.lastUpdated) {
+    const dt = new Date(stats.lastUpdated);
+    box.innerHTML += `
+      <div style="font-size:11px;margin-top:4px;opacity:0.8;">
+        Source: DeepState UA (figures). Last updated ${dt.toLocaleDateString()}
+      </div>
+    `;
+  }
 }
 
 function loadCombatantPeople(regionId, combatantId) {
@@ -1456,6 +1689,79 @@ function loadCombatantMilitary(regionId, combatantId) {
 }
 
 /* =========================
+   Territory Overlays (MapLibre markers)
+   ========================= */
+
+function clearTerritoryOverlays() {
+  territoryOverlays.forEach(m => m.remove());
+  territoryOverlays = [];
+}
+
+function drawTerritoryOverlays(regionId, stats) {
+  if (!map || regionId !== "ukraine" || !stats) return;
+
+  clearTerritoryOverlays();
+
+  const base = regionCoords[regionId] || { lat: 49.0, lng: 32.0 };
+
+  function radiusPxFromKm2(km2) {
+    if (!km2 || km2 <= 0) return 0;
+    // simple visual scaling; tweak factor as needed
+    return Math.sqrt(km2) * 0.5;
+  }
+
+  const layers = [
+    {
+      key: "occupiedAfter2022",
+      label: "Occupied after Feb 24, 2022",
+      color: "#ff4d4d",
+      center: { lat: base.lat + 1.0, lng: base.lng + 1.0 }
+    },
+    {
+      key: "occupiedBefore2022",
+      label: "Occupied before Feb 24, 2022",
+      color: "#b347ff",
+      center: { lat: base.lat + 1.3, lng: base.lng - 1.2 }
+    },
+    {
+      key: "liberated",
+      label: "Liberated",
+      color: "#4caf50",
+      center: { lat: base.lat - 0.6, lng: base.lng + 0.6 }
+    },
+    {
+      key: "unknown",
+      label: "Unknown",
+      color: "#b0bec5",
+      center: { lat: base.lat - 1.2, lng: base.lng - 1.0 }
+    }
+  ];
+
+  layers.forEach(layer => {
+    const node = stats[layer.key];
+    if (!node || node.km2 == null) return;
+
+    const km2 = Number(node.km2);
+    if (!km2 || km2 <= 0) return;
+
+    const radiusPx = radiusPxFromKm2(km2);
+    if (!radiusPx) return;
+
+    const el = document.createElement("div");
+    el.className = "territory-bubble";
+    el.style.width = `${radiusPx * 2}px`;
+    el.style.height = `${radiusPx * 2}px`;
+    el.style.background = layer.color;
+
+    const marker = new maplibregl.Marker({ element: el })
+      .setLngLat([layer.center.lng, layer.center.lat])
+      .addTo(map);
+
+    territoryOverlays.push(marker);
+  });
+}
+
+/* =========================
    DOM Ready: Panel & Tabs
    ========================= */
 
@@ -1511,12 +1817,28 @@ document.addEventListener("DOMContentLoaded", () => {
       const regionKey = btn.dataset.region;
       const r = regionCoords[regionKey];
       if (r && map) {
-        map.panTo({ lat: r.lat, lng: r.lng });
-        map.setZoom(r.zoom);
+        map.flyTo({ center: [r.lng, r.lat], zoom: r.zoom });
       }
       loadRegionData(regionKey);
     });
   });
+
+  // Territory overlay toggle
+  const territoryToggle = document.getElementById("territoryOverlayToggle");
+  if (territoryToggle) {
+    territoryToggle.addEventListener("change", () => {
+      if (!currentTerritoryStats || currentRegionId !== "ukraine") {
+        clearTerritoryOverlays();
+        territoryToggle.checked = false;
+        return;
+      }
+      if (territoryToggle.checked) {
+        drawTerritoryOverlays("ukraine", currentTerritoryStats);
+      } else {
+        clearTerritoryOverlays();
+      }
+    });
+  }
 
   // Load default region (Ukraine)
   loadRegionData("ukraine");
@@ -1527,9 +1849,7 @@ document.addEventListener("DOMContentLoaded", () => {
    ========================= */
 
 window.addEventListener("load", () => {
-  if (window.google && google.maps) {
-    initMap();
-  }
+  initMap();
 });
 
 function showVersion() {
@@ -1552,13 +1872,19 @@ showVersion();
 
 // DARK MODE TOGGLE
 const toggleSlider = document.getElementById("toggleSlider");
-toggleSlider.addEventListener("click", () => {
-  document.body.classList.toggle("dark-mode");
-});
+if (toggleSlider) {
+  toggleSlider.addEventListener("click", () => {
+    document.body.classList.toggle("dark-mode");
+    if (map) {
+      map.setStyle(getMapStyleUrl());
+    }
+  });
+}
 
 </script>
 </body>
 </html>
+
 
 
 
