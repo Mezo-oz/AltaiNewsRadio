@@ -65,7 +65,11 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
 <div id="sidebar">
   <h3 id="formTitle">Add Marker</h3>
   <input id="titleInput" placeholder="Title"/>
+
+  <div id="ttlInfo" style="font-size:11px;color:#555;margin-bottom:4px;"></div>
+
   <textarea id="descInput" placeholder="Description" style="height:60px;"></textarea>
+
   <label style="font-size:13px;">Marker Icon:</label>
   <select id="iconSelect" style="width:100%;margin-bottom:6px;">
     <option value="atomic-bomb">☢️ Atomic Bomb</option>
@@ -90,7 +94,24 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
   <button id="saveMarkerBtn" style="background:#1976d2;color:#fff;width:100%;padding:8px;border-radius:4px;">Save Marker</button>
   <button id="deleteMarkerBtn" style="background:#d32f2f;color:#fff;width:100%;padding:8px;border-radius:4px;display:none;">Delete Marker</button>
   <button id="cancelBtn" style="margin-top:6px;width:100%;padding:8px;border-radius:4px;background:#ccc;">Cancel</button>
+
+  <hr style="margin:10px 0;border:none;border-top:1px solid #ddd;">
+
+  <h4 style="margin:6px 0 4px;font-size:14px;">Territory Polygon Tools</h4>
+  <button id="startPolygonBtn" style="width:100%;padding:6px;border-radius:4px;background:#1565c0;color:#fff;margin-top:4px;">
+    Start Polygon Mode
+  </button>
+  <button id="undoPointBtn" style="width:100%;padding:6px;border-radius:4px;background:#f7c948;color:#1565c0;margin-top:4px;">
+    Undo Last Point
+  </button>
+  <button id="savePolygonBtn" style="width:100%;padding:6px;border-radius:4px;background:#2e7d32;color:#fff;margin-top:4px;">
+    Save Polygon (Ukraine – Seized)
+  </button>
+  <button id="cancelPolygonBtn" style="width:100%;padding:6px;border-radius:4px;background:#ccc;color:#000;margin-top:4px;">
+    Cancel Polygon Mode
+  </button>
 </div>
+
 
 <div id="mediaGallery"></div>
 
@@ -102,6 +123,38 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL, listAll } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+// Auto-delete markers older than 7 days
+const MARKER_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 1 week
+
+// Format TTL for display in the editor
+function formatTTL(remainingMs) {
+  if (remainingMs <= 0) return "Expired";
+
+  const totalSeconds = Math.floor(remainingMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+}
+
+function cleanupOldMarkers(data) {
+  const now = Date.now();
+
+  for (const [id, item] of Object.entries(data)) {
+    const createdAt = item?.properties?.createdAt;
+    if (!createdAt) continue;
+
+    if (now - createdAt > MARKER_TTL_MS) {
+      remove(ref(db, "features/" + id))
+        .then(() => console.log("Deleted expired marker:", id))
+        .catch(err => console.error("Error deleting expired marker:", err));
+    }
+  }
+}
 
 const config = {
   apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
@@ -125,6 +178,63 @@ const LIGHT_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${M
 let map, tempLngLat = null, editingKey = null;
 const markers = {};
 
+function clearPolygonPreview() {
+  if (!map) return;
+  if (map.getLayer("polygon-preview")) map.removeLayer("polygon-preview");
+  if (map.getSource("polygon-preview")) map.removeSource("polygon-preview");
+  polygonPreviewActive = false;
+}
+
+function drawPolygonPreview() {
+  if (!map) return;
+  clearPolygonPreview();
+
+  if (polygonPoints.length === 0) return;
+
+  const isPolygon = polygonPoints.length >= 3;
+  const geom =
+    isPolygon
+      ? {
+          type: "Polygon",
+          coordinates: [[...polygonPoints, polygonPoints[0]]]
+        }
+      : {
+          type: "LineString",
+          coordinates: polygonPoints
+        };
+
+  map.addSource("polygon-preview", {
+    type: "geojson",
+    data: {
+      type: "Feature",
+      geometry: geom
+    }
+  });
+
+  map.addLayer({
+    id: "polygon-preview",
+    type: isPolygon ? "fill" : "line",
+    source: "polygon-preview",
+    paint: isPolygon
+      ? {
+          "fill-color": "#ff4d4d",
+          "fill-opacity": 0.3,
+          "fill-outline-color": "#ff4d4d"
+        }
+      : {
+          "line-color": "#ff4d4d",
+          "line-width": 2
+        }
+  });
+
+  polygonPreviewActive = true;
+}
+
+// Polygon drawing state
+let polygonMode = false;
+let polygonPoints = [];      // array of [lng, lat]
+let polygonPreviewActive = false;
+
 function createMarkerElement(iconUrl) {
   const el = document.createElement("div");
   el.className = "marker-icon";
@@ -144,10 +254,23 @@ function initMap() {
 
   map.on("load", () => {
     // Load existing features
-    onValue(ref(db, "features"), s => renderMarkers(s.val() || {}));
+    onValue(ref(db, "features"), s => {
+  const data = s.val() || {};
+  cleanupOldMarkers(data);
+  renderMarkers(data);
+});
 
     // Click to place/edit marker
+        // Click to place/edit marker OR append polygon point
     map.on("click", e => {
+      if (polygonMode) {
+        // add polygon vertex
+        polygonPoints.push([e.lngLat.lng, e.lngLat.lat]);
+        drawPolygonPreview();
+        return;
+      }
+
+      // normal marker editing
       tempLngLat = e.lngLat;
       editingKey = null;
       openSidebar();
@@ -242,6 +365,18 @@ function openSidebar(f = null) {
   document.getElementById("deleteMarkerBtn").style.display = f ? "block" : "none";
   document.getElementById("previewImg").style.display = f?.properties.image ? "block" : "none";
   if (f?.properties.image) document.getElementById("previewImg").src = f.properties.image;
+
+  // TTL info
+  const ttlEl = document.getElementById("ttlInfo");
+  if (f && f.properties && f.properties.createdAt) {
+    const createdAt = f.properties.createdAt;
+    const remaining = MARKER_TTL_MS - (Date.now() - createdAt);
+    const ttlString = formatTTL(remaining);
+    ttlEl.textContent = `TTL: ${ttlString} (auto-deletes after 7 days)`;
+  } else {
+    ttlEl.textContent = "TTL: New marker (7 days from creation)";
+  }
+
   // clear gallery selection
   const g = document.getElementById("mediaGallery");
   g.dataset.selectedUrl = "";
@@ -311,6 +446,73 @@ document.getElementById("loadMediaBtn").onclick = async () => {
     g.innerHTML = `<p style='color:red;'>${e.message}</p>`;
   }
 };
+
+// === Polygon tool buttons ===
+const startPolygonBtn  = document.getElementById("startPolygonBtn");
+const undoPointBtn     = document.getElementById("undoPointBtn");
+const savePolygonBtn   = document.getElementById("savePolygonBtn");
+const cancelPolygonBtn = document.getElementById("cancelPolygonBtn");
+
+if (startPolygonBtn) {
+  startPolygonBtn.onclick = () => {
+    polygonMode = true;
+    polygonPoints = [];
+    clearPolygonPreview();
+    alert("Polygon mode ON: click on the map to add vertices for the seized territory polygon (Ukraine).");
+  };
+}
+
+if (undoPointBtn) {
+  undoPointBtn.onclick = () => {
+    if (!polygonMode || polygonPoints.length === 0) return;
+    polygonPoints.pop();
+    drawPolygonPreview();
+  };
+}
+
+if (cancelPolygonBtn) {
+  cancelPolygonBtn.onclick = () => {
+    polygonMode = false;
+    polygonPoints = [];
+    clearPolygonPreview();
+  };
+}
+
+if (savePolygonBtn) {
+  savePolygonBtn.onclick = async () => {
+    if (!polygonMode || polygonPoints.length < 3) {
+      alert("Polygon requires at least 3 points.");
+      return;
+    }
+
+    // Close ring
+    const finalCoords = [...polygonPoints];
+    const first = finalCoords[0];
+    const last  = finalCoords[finalCoords.length - 1];
+    if (first[0] !== last[0] || first[1] !== last[1]) {
+      finalCoords.push(first);
+    }
+
+    const polyData = {
+      coordinates: finalCoords,
+      updatedAt: Date.now()
+    };
+
+    try {
+      await set(ref(db, "territoryPolygons/ukraine/seized"), polyData);
+      alert("Seized territory polygon saved to Firebase (territoryPolygons/ukraine/seized).");
+    } catch (err) {
+      console.error(err);
+      alert("Error saving polygon: " + err.message);
+      return;
+    }
+
+    polygonMode = false;
+    polygonPoints = [];
+    clearPolygonPreview();
+  };
+}
+
 </script>
 </body>
 </html>

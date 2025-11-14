@@ -19,7 +19,7 @@
 
 <!-- Basic SEO -->
 <meta name="description" content="Altai News Radio – Live Conflict Map tracking global activity in real time." />
-<meta name="keywords" content="Altai News Radio, live map, geopolitics, conflicts, global news" />
+<meta name="keywords" content="Altai News Radio, live map, geopolitics, conflicts, global news, Polymarket" />
 <meta name="author" content="Altai News Radio" />
 
 <!-- Open Graph -->
@@ -69,14 +69,83 @@ html,body{
 /************************************
   TICKER
 ************************************/
-#newsTicker{
-  position:absolute;top:10px;left:50%;transform:translateX(-50%);
-  width:calc(100% - 160px);
-  max-width:1200px;height:30px;
-  background:#1976d2;color:#fff;font-size:14px;
-  overflow:hidden;white-space:nowrap;
-  border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,0.3);
-  z-index:10;display:flex;align-items:center;padding-left:12px;
+#newsTicker {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50%;
+  max-width: 600px;
+  height: 34px;
+  background: rgba(25,118,210,0.95);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: white;
+  z-index: 10;
+  overflow: hidden;
+}
+
+#tickerInner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ticker-label.anr {
+  background: #ffffff;
+  color: #1565c0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ticker-label.anr {
+  background: #ffffff;
+  color: #1565c0;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+
+.ticker-headline {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-grow: 1;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.ticker-btn {
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 8px;
+  display: none;
+}
+
+@media (min-width: 700px) {
+  .ticker-btn {
+    display: block;
+  }
 }
 #tickerContent{display:inline-block;padding-left:100%;animation:scrollTicker 35s linear infinite;}
 
@@ -756,7 +825,16 @@ body.dark-mode .toggle-slider::after {
 </head>
 
 <body>
-<div id="newsTicker"><div id="tickerContent">Loading latest updates…</div></div>
+<div id="newsTicker">
+  <div id="tickerInner">
+    <span id="tickerLabel" class="ticker-label">LIVE</span>
+    <span id="tickerHeadline" class="ticker-headline">Loading latest updates…</span>
+
+    <button id="tickerPrev" class="ticker-btn">&#10094;</button>
+    <button id="tickerNext" class="ticker-btn">&#10095;</button>
+  </div>
+</div>
+
 <div id="map"></div>
 
 <div id="legend">
@@ -774,7 +852,7 @@ body.dark-mode .toggle-slider::after {
  <div id="polymarketHeader">
 
   <h3>
-    <span>Polymarket Intelligence</span>
+    <span>Polymarket Intelligence Platform</span>
     <span id="panelControls">
       <button id="expandPanel" class="gold-button">Expand</button>
       <button id="togglePanel" class="gold-button">Hide</button>
@@ -809,11 +887,6 @@ body.dark-mode .toggle-slider::after {
     <button class="region-tab" data-region="china">
       <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fchina.png?alt=media" class="tab-flag">
       China
-    </button>
-
-    <button class="region-tab" data-region="russia">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Frussia.png?alt=media" class="tab-flag">
-      Russia
     </button>
 
     <button class="region-tab" data-region="thailand_cambodia">
@@ -909,7 +982,48 @@ body.dark-mode .toggle-slider::after {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, onValue, get, remove } 
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// Auto-delete markers older than 7 days
+const MARKER_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 1 week
+
+// Format TTL for UI display
+function formatTTL(remainingMs) {
+  if (remainingMs <= 0) return "Expired";
+
+  const totalSeconds = Math.floor(remainingMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+}
+
+function cleanupOldMarkers(data) {
+  const now = Date.now();
+
+  for (const [id, item] of Object.entries(data)) {
+    const createdAt = item?.properties?.createdAt;
+    if (!createdAt) continue;
+
+    if (now - createdAt > MARKER_TTL_MS) {
+      remove(ref(db, "features/" + id))
+        .then(() => console.log("Deleted expired marker:", id))
+        .catch(err => console.error("Error deleting expired marker:", err));
+    }
+  }
+}
+
+// LIVE cleanup every minute
+setInterval(() => {
+  get(ref(db, "features")).then(snap => {
+    const data = snap.val() || {};
+    cleanupOldMarkers(data);
+  });
+}, 60 * 1000); // every 60 seconds
 
 /* =========================
    Firebase Configuration
@@ -926,6 +1040,15 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db  = getDatabase(app);
+
+// Military gradient colors for heatmaps
+const MILITARY_GRADIENT = [
+  "#5f0f40", // deep purple
+  "#9e2a2f", // dark red
+  "#cc3930", // red
+  "#e85f5c", // coral red
+  "#f6aa1c", // yellow-ish for hotspots
+];
 
 /* =========================
    MapLibre + MapTiler Styles
@@ -976,6 +1099,7 @@ map.on("click", () => {
     const featuresRef = ref(db, "features");
     onValue(featuresRef, snap => {
       const data = snap.val() || {};
+      cleanupOldMarkers(data);
       renderMarkers(data);
       updateLegend(data);
       updateTicker(data);
@@ -986,11 +1110,12 @@ map.on("click", () => {
 function renderMarkers(data) {
   // Remove markers that no longer exist
   for (const id in markers) {
-    if (!data[id]) {
-      markers[id].marker.remove();
-      delete markers[id];
-    }
+  if (!data[id]) {
+    try { markers[id].popup?.remove(); } catch(e) {}
+    try { markers[id].marker?.remove(); } catch(e) {}
+    delete markers[id];
   }
+}
 
   const iconMap = {
     "atomic-bomb": "/icons/icons8-atomic-bomb-50.png",
@@ -1021,18 +1146,21 @@ function renderMarkers(data) {
     if (!markers[id]) {
       const el = createMarkerElement(iconUrl);
 
-      const popupHtml = (() => {
-        const imgHtml = item.properties?.image
-          ? `<img src="${item.properties.image}" loading="lazy" style="max-width:220px;border-radius:6px;margin-top:6px;">`
-          : "";
-        const title = item.properties?.title || "Untitled";
-        const desc  = item.properties?.description || "";
-        return `<div class="infoWindowContent">
-                  <h3 style="margin:0 0 4px 0;font-size:14px;">${title}</h3>
-                  ${imgHtml}
-                  <div style="margin-top:4px;font-size:12px;white-space:pre-wrap;">${desc}</div>
-                </div>`;
-      })();
+const popupHtml = (() => {
+  const imgHtml = item.properties?.image
+    ? `<img src="${item.properties.image}" loading="lazy" style="max-width:220px;border-radius:6px;margin-top:6px;">`
+    : "";
+  const title = item.properties?.title ?? "Untitled";
+  const desc  = item.properties?.description ?? "";
+
+  return `<div class="infoWindowContent">
+            <h3 style="margin:0 0 4px 0;font-size:14px;">${title}</h3>
+            ${imgHtml}
+            <div style="margin-top:4px;font-size:12px;white-space:pre-wrap;">
+              ${desc}
+            </div>
+          </div>`;
+})();
 
       const popup = new maplibregl.Popup({
         closeButton: true,
@@ -1086,6 +1214,7 @@ function updateLegend(data) {
 
     const li = document.createElement("li");
 
+    // Show image preview if exists
     if (item.properties.image) {
       const img = document.createElement("img");
       img.src = item.properties.image;
@@ -1093,14 +1222,18 @@ function updateLegend(data) {
       li.appendChild(img);
     }
 
+    // Title text
     const span = document.createElement("span");
-    span.textContent = item.properties.title || "Untitled";
+    span.textContent = item.properties?.title ?? "Untitled";
     li.appendChild(span);
 
+    // Clicking a legend item zooms map to marker
     li.onclick = () => {
       if (!item.geometry || !item.geometry.coordinates || !map) return;
+
       const [lng, lat] = item.geometry.coordinates;
       map.flyTo({ center: [lng, lat], zoom: 6 });
+
       const markerEntry = markers[id];
       if (markerEntry) {
         const { popup, position, popupOpenRef, setPopupOpen } = markerEntry;
@@ -1119,16 +1252,62 @@ function updateLegend(data) {
   }
 }
 
+
+/* =========================
+   PREMIUM ANR TICKER (always shows "⚡ ANR")
+   ========================= */
+
+let tickerIndex = 0;
+let tickerItems = [];
+
 function updateTicker(data) {
-  const titles = Object.values(data)
-    .map(i => i?.properties?.title)
-    .filter(Boolean);
+  tickerItems = Object.values(data)
+    .map(item => item?.properties?.title || "(No title)")
+    .reverse(); // newest first
 
-  const ticker = document.getElementById("tickerContent");
-  if (!ticker) return;
+  if (tickerItems.length === 0) {
+    setTicker("(No headlines)");
+    return;
+  }
 
-  ticker.textContent = ["Altai News Radio Live Map:", ...titles].join(" — ");
+  tickerIndex = 0;
+  rotateTicker();
 }
+
+function setTicker(headline) {
+  const lbl = document.getElementById("tickerLabel");
+  const hd = document.getElementById("tickerHeadline");
+
+  // Always ANR label
+  lbl.className = "ticker-label anr";
+  lbl.innerHTML = `⚡ ANR`;
+
+  // Smooth fade transition
+  hd.style.opacity = 0;
+  setTimeout(() => {
+    hd.textContent = headline;
+    hd.style.opacity = 1;
+  }, 150);
+}
+
+function rotateTicker() {
+  if (tickerItems.length === 0) return;
+  const headline = tickerItems[tickerIndex];
+  setTicker(headline);
+
+  tickerIndex = (tickerIndex + 1) % tickerItems.length;
+}
+
+// Auto-rotate every 6 seconds
+setInterval(() => rotateTicker(), 6000);
+
+// Manual controls
+document.getElementById("tickerNext").onclick = () => rotateTicker();
+document.getElementById("tickerPrev").onclick = () => {
+  tickerIndex = (tickerIndex - 2 + tickerItems.length) % tickerItems.length;
+  rotateTicker();
+};
+
 
 /* =========================
    Polymarket Intelligence Panel
@@ -1489,12 +1668,14 @@ function loadTerritoryStats(regionId) {
   if (!box) return;
 
   if (regionId !== "ukraine") {
-    box.innerHTML = "<p style='font-size:11px;'>Territory data not available for this region.</p>";
-    currentTerritoryStats = null;
-    if (toggle) toggle.checked = false;
-    clearTerritoryOverlays();
-    return;
-  }
+  document.getElementById("territoryContainer").style.display = "none";
+  clearTerritoryOverlays();
+  currentTerritoryStats = null;
+  if (toggle) toggle.checked = false;
+  return;
+} else {
+  document.getElementById("territoryContainer").style.display = "block";
+}
 
   box.innerHTML = "<p style='font-size:11px;'>Loading territory control…</p>";
 
@@ -1693,72 +1874,66 @@ function loadCombatantMilitary(regionId, combatantId) {
    ========================= */
 
 function clearTerritoryOverlays() {
-  territoryOverlays.forEach(m => m.remove());
+  territoryOverlays.forEach(obj => {
+    if (map.getLayer(obj.layerId)) map.removeLayer(obj.layerId);
+    if (map.getSource(obj.sourceId)) map.removeSource(obj.sourceId);
+  });
   territoryOverlays = [];
 }
 
-function drawTerritoryOverlays(regionId, stats) {
-  if (!map || regionId !== "ukraine" || !stats) return;
+// Load polygon drawn in editor (Firebase: territoryPolygons/ukraine/seized)
+// and render it as a filled "seized territory" overlay.
+async function drawTerritoryOverlays(regionId, stats) {
+  if (!map || regionId !== "ukraine") return;
 
   clearTerritoryOverlays();
 
-  const base = regionCoords[regionId] || { lat: 49.0, lng: 32.0 };
+  try {
+    const snap = await get(ref(db, "territoryPolygons/ukraine/seized"));
+    const polyData = snap.val();
 
-  function radiusPxFromKm2(km2) {
-    if (!km2 || km2 <= 0) return 0;
-    // simple visual scaling; tweak factor as needed
-    return Math.sqrt(km2) * 0.5;
-  }
-
-  const layers = [
-    {
-      key: "occupiedAfter2022",
-      label: "Occupied after Feb 24, 2022",
-      color: "#ff4d4d",
-      center: { lat: base.lat + 1.0, lng: base.lng + 1.0 }
-    },
-    {
-      key: "occupiedBefore2022",
-      label: "Occupied before Feb 24, 2022",
-      color: "#b347ff",
-      center: { lat: base.lat + 1.3, lng: base.lng - 1.2 }
-    },
-    {
-      key: "liberated",
-      label: "Liberated",
-      color: "#4caf50",
-      center: { lat: base.lat - 0.6, lng: base.lng + 0.6 }
-    },
-    {
-      key: "unknown",
-      label: "Unknown",
-      color: "#b0bec5",
-      center: { lat: base.lat - 1.2, lng: base.lng - 1.0 }
+    if (!polyData || !Array.isArray(polyData.coordinates) || polyData.coordinates.length < 3) {
+      console.warn("No valid seized polygon data found at territoryPolygons/ukraine/seized");
+      return;
     }
-  ];
 
-  layers.forEach(layer => {
-    const node = stats[layer.key];
-    if (!node || node.km2 == null) return;
+    // Ensure closed ring
+    const coords = [...polyData.coordinates];
+    const first = coords[0];
+    const last  = coords[coords.length - 1];
+    if (first[0] !== last[0] || first[1] !== last[1]) {
+      coords.push(first);
+    }
 
-    const km2 = Number(node.km2);
-    if (!km2 || km2 <= 0) return;
+    const sourceId = "territory-seized";
+    const layerId  = "territory-seized-fill";
 
-    const radiusPx = radiusPxFromKm2(km2);
-    if (!radiusPx) return;
+    map.addSource(sourceId, {
+      type: "geojson",
+      data: {
+        type: "Feature",
+        geometry: {
+          type: "Polygon",
+          coordinates: [coords]
+        }
+      }
+    });
 
-    const el = document.createElement("div");
-    el.className = "territory-bubble";
-    el.style.width = `${radiusPx * 2}px`;
-    el.style.height = `${radiusPx * 2}px`;
-    el.style.background = layer.color;
+    map.addLayer({
+  id: layerId,
+  type: "fill-extrusion",
+  source: sourceId,
+  paint: {
+    "fill-extrusion-color": "#ff4d4d",
+    "fill-extrusion-height": 1,
+    "fill-extrusion-opacity": 0.25
+  }
+});
 
-    const marker = new maplibregl.Marker({ element: el })
-      .setLngLat([layer.center.lng, layer.center.lat])
-      .addTo(map);
-
-    territoryOverlays.push(marker);
-  });
+    territoryOverlays.push({ sourceId, layerId });
+  } catch (err) {
+    console.error("Error loading seized polygon:", err);
+  }
 }
 
 /* =========================
