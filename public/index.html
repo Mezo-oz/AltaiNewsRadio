@@ -19,7 +19,7 @@
 
 <!-- Basic SEO -->
 <meta name="description" content="Altai News Radio – Live Conflict Map tracking global activity in real time." />
-<meta name="keywords" content="Altai News Radio, live map, geopolitics, conflicts, global news, Polymarket" />
+<meta name="keywords" content="Altai News Radio, live map, geopolitics, conflicts, global news" />
 <meta name="author" content="Altai News Radio" />
 
 <!-- Open Graph -->
@@ -47,7 +47,6 @@
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
 
 <style>
-
 /************************************
   GLOBAL BASE STYLES
 ************************************/
@@ -67,97 +66,102 @@ html,body{
 }
 
 /************************************
-  TICKER
+  ANR LEFT SIDEBAR
 ************************************/
-#newsTicker {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 50%;
-  max-width: 600px;
-  height: 34px;
-  background: rgba(25,118,210,0.95);
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+#anrSidebar {
+  position:absolute;
+  top:50%;
+  left:10px;
+  transform:translateY(-50%);
+  width: 64px;                          /* slim like support bar */
+  background:#1976d2;
+  backdrop-filter: blur(4px);
+  border-radius:12px;
+  padding:12px 6px;
+  z-index:12;
+  box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+}
+
+.sidebar-logo pre {
+  margin:0;
+  font-family:"Courier New",monospace;
+  font-size:12px;            /* larger */
+  line-height:1.2;
+  color:#e3f2fd;
+  text-align:center;
+}
+
+.sidebar-menu {
+  display:flex;
+  flex-direction:column;
+  gap:6px;                          /* smaller gap */
+  margin-top:6px;
+}
+/* Sidebar item wrapper */
+.sidebar-item {
+  position: relative;
   display: flex;
   align-items: center;
-  padding: 0 12px;
-  color: white;
-  z-index: 10;
-  overflow: hidden;
-}
-
-#tickerInner {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  gap: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.ticker-label.anr {
-  background: #ffffff;
-  color: #1565c0;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.ticker-label.anr {
-  background: #ffffff;
-  color: #1565c0;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-
-.ticker-headline {
-  font-size: 14px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-grow: 1;
-  opacity: 0;
-  transition: opacity 0.5s ease;
-}
-
-.ticker-btn {
-  background: transparent;
-  border: none;
-  color: white;
-  font-size: 18px;
   cursor: pointer;
-  padding: 4px 8px;
-  display: none;
 }
 
-@media (min-width: 700px) {
-  .ticker-btn {
-    display: block;
-  }
+/* Icon buttons */
+.sidebar-icon {
+  background: none !important;     /* no button background */
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer;
+  color: white;                    /* default white like socials */
+  font-size: 20px;                 /* icon size */
+  transition: color .2s, transform .2s;
 }
-#tickerContent{display:inline-block;padding-left:100%;animation:scrollTicker 35s linear infinite;}
 
-@keyframes scrollTicker{0%{transform:translateX(0);}100%{transform:translateX(-100%);}}
+.sidebar-icon:hover,
+.sidebar-icon.active {
+  color: #ffcf4d !important;       /* gold on hover, like socials */
+  transform: scale(1.25);          /* same hover scale as socials */
+}
+
+/* Tooltip bubble */
+.sidebar-tooltip {
+  position: absolute;
+  left: 40px;
+  white-space: nowrap;
+
+  /* New readable tooltip style */
+  background: rgba(30, 136, 229, 0.92);   /* bright readable blue */
+  color: white;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+
+  backdrop-filter: blur(4px);
+
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-5px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.sidebar-item:hover .sidebar-tooltip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
 
 /************************************
   CONFLICT ACTIVITY MONITOR (LEFT PANEL)
 ************************************/
 #legend{
   position:absolute;
-  top:50px;
-  left:10px;
+  top:20px;
+  left:68px; /* shifted to the right of sidebar */
   width:300px;
   background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%);
   color:white;
@@ -165,11 +169,19 @@ html,body{
   padding:16px;
   box-sizing:border-box;
   box-shadow:0 4px 20px rgba(0,0,0,0.35);
-  z-index:5;
+  z-index:7;
   max-height:80vh;
   overflow-y:auto;
   overflow-x:hidden;
   font-size:15px;
+  transform:translateX(-360px); /* hidden by default */
+  transition:transform 0.25s ease, opacity 0.25s ease;
+  opacity:0;
+}
+
+#legend.open {
+  transform:translateX(0);
+  opacity:1;
 }
 
 #legend h3{
@@ -185,12 +197,6 @@ html,body{
   font-size:16px;
   font-weight:700;
   line-height:1.2;
-}
-
-#legend.hidden{transform:translateX(-320px);opacity:0;pointer-events:none;}
-
-#legend #toggleLegend {
-  margin-left: auto !important;
 }
 
 #markerList {
@@ -215,24 +221,13 @@ html,body{
   width:40px;height:40px;object-fit:cover;border-radius:4px;
 }
 
-#toggleLegend,#showLegendBtn{
-  background:#1976d2;color:#fff;border:none;border-radius:6px;cursor:pointer;
-}
-
-#showLegendBtn{
-  position:absolute;top:50px;left:10px;
-  padding:8px 10px;font-size:13px;
-  box-shadow:0 2px 6px rgba(0,0,0,0.3);
-  z-index:6;display:none;
-}
-
 /************************************
   POLYMARKET INTELLIGENCE PANEL (RIGHT PANEL)
 ************************************/
 #polymarketPanel{
   position:absolute;
-  top:50px;
-  right:10px;
+  top:20px;
+  right:20px;
   width:320px;
   background:#1976d2;
   color:white;
@@ -241,23 +236,15 @@ html,body{
   z-index:7;
   overflow-y:auto;
   max-height:90vh;
-  transition:all .3s ease;
-  transform-origin:right center;
+  transition:transform 0.25s ease, opacity 0.25s ease;
+  transform:translateX(360px); /* hidden by default (off to the right) */
+  opacity:0;
   font-size:15px;
 }
 
-#polymarketPanel.hidden{
-  transform:translateX(350px);
-  opacity:0;
-  pointer-events:none;
-}
-
-#polymarketPanel.expanded{
-  width:90vw;
-  right:10px;
-  left:auto;
-  max-height:90vh;
-  z-index:9999;
+#polymarketPanel.open {
+  transform:translateX(0);
+  opacity:1;
 }
 
 #polymarketHeader h3{
@@ -410,17 +397,10 @@ html,body{
 /************************************
   SUPPORT + OTHER BUTTONS
 ************************************/
-#showPanelBtn{
-  position:absolute;top:50px;right:10px;
-  background:#1976d2;color:#fff;border:none;border-radius:6px;
-  padding:8px 12px;font-size:13px;cursor:pointer;
-  box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:6;
-}
-
 #supportBox{
   position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
   background:#1976d2;border-radius:10px;
-  padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:5;
+  padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:9;
   display:flex;gap:14px;
 }
 #supportBox a{
@@ -431,17 +411,18 @@ html,body{
 }
 
 #refresh{
-  position:absolute;bottom:60px;left:20px;
+  position:absolute;bottom:60px;left:68px; /* shifted slightly right to clear sidebar */
   background:#1976d2;color:#fff;border:none;border-radius:8px;
-  padding:8px 16px;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:5;
+  padding:8px 16px;font-size:14px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:12;
 }
 
 #versionBoxBottomLeft{
-  position:absolute;bottom:20px;left:20px;
+  position:absolute;bottom:20px;left:68px; /* shifted slightly right to clear sidebar */
   background:rgba(255,255,255,0.85);
   border:1px solid #ccc;border-radius:6px;
   padding:6px 10px;font-size:13px;color:#333;
-  box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:5;
+  box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:12;
 }
 
 /*******************************************
@@ -449,37 +430,28 @@ html,body{
 ********************************************/
 
 /* Gradient backgrounds for panels */
-.panel-gradient {
-  background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%) !important;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255,255,255,0.15);
-  box-shadow: 0 4px 20px rgba(0,0,0,0.35);
-}
-
-/***********************************
- POLYMARKET + LEGEND PANEL OVERRIDE
-***********************************/
+.panel-gradient,
 #legend,
 #polymarketPanel {
-  background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%);
+  background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%) !important;
   color:#fff !important;
-  border-radius:14px;
+  border-radius:16px;
   padding:16px !important;
   font-size:16px !important;
-  border:1px solid rgba(255,255,255,0.15);
-  box-shadow:0 4px 20px rgba(0,0,0,0.35);
-  backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,0.22);
+  box-shadow:0 4px 25px rgba(0,0,0,0.35);
+  backdrop-filter:blur(10px);
 }
 
 /* Headers */
 #legend h3,
 #polymarketPanel h3,
 #polymarketPanel h4 {
-  color: white !important;
-  font-size: 19px;
-  letter-spacing: 0.3px;
-  font-weight: 700;
-  margin-bottom: 10px;
+  color:white !important;
+  font-size:19px;
+  letter-spacing:0.3px;
+  font-weight:700;
+  margin-bottom:10px;
 }
 
 /***********************************
@@ -516,15 +488,15 @@ html,body{
  PREMIUM MARKET CARDS
 ***********************************/
 #marketList li {
-  padding: 14px;
-  font-size: 15px;
-  background: rgba(255,255,255,0.16);
-  border-radius: 12px;
-  line-height: 1.4;
-  margin-bottom: 12px;
+  padding:14px;
+  font-size:15px;
+  background:rgba(255,255,255,0.16);
+  border-radius:12px;
+  line-height:1.4;
+  margin-bottom:12px;
 }
 #marketList li:hover {
-  background: rgba(255,255,255,0.20);
+  background:rgba(255,255,255,0.20);
 }
 
 #marketList li.active {
@@ -537,11 +509,11 @@ html,body{
  PREMIUM ANALYSIS FEED
 ***********************************/
 #analysisFeed > div {
-  background: rgba(255,255,255,0.12);
-  padding: 14px;
-  border-radius: 12px;
-  margin-bottom: 12px;
-  border: 1px solid rgba(255,255,255,0.18);
+  background:rgba(255,255,255,0.12);
+  padding:14px;
+  border-radius:12px;
+  margin-bottom:12px;
+  border:1px solid rgba(255,255,255,0.18);
 }
 
 #analysisFeed > div:hover {
@@ -552,19 +524,19 @@ html,body{
  PREMIUM COMBATANT CARDS
 ***********************************/
 .combatant-card {
-  width: calc(50% - 8px);
-  background: rgba(255,255,255,0.14) !important;
-  padding: 14px !important;
-  border-radius: 14px !important;
-  border: 1px solid rgba(255,255,255,0.22) !important;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  transition: 0.2s ease;
+  width:calc(50% - 8px);
+  background:rgba(255,255,255,0.14) !important;
+  padding:14px !important;
+  border-radius:14px !important;
+  border:1px solid rgba(255,255,255,0.22) !important;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  transition:0.2s ease;
 }
 .combatant-card:hover {
-  background: rgba(255,255,255,0.20) !important;
-  transform: scale(1.03);
+  background:rgba(255,255,255,0.20) !important;
+  transform:scale(1.03);
 }
 
 #combatantDetail {
@@ -577,58 +549,38 @@ html,body{
 
 /* Territory Control box */
 #territoryContainer {
-  margin-top: 12px;
-  background: rgba(255,255,255,0.12);
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255,255,255,0.18);
+  margin-top:12px;
+  background:rgba(255,255,255,0.12);
+  padding:12px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,0.18);
 }
 
 #territoryStatsBox {
-  font-size: 12px;
+  font-size:12px;
 }
 
 .territory-row {
-  margin-bottom: 8px;
+  margin-bottom:8px;
 }
 
 .territory-row-label {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 3px;
-  font-size: 12px;
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:3px;
+  font-size:12px;
 }
 
 .territory-bar {
-  height: 6px;
-  border-radius: 4px;
-  background: rgba(255,255,255,0.16);
-  overflow: hidden;
+  height:6px;
+  border-radius:4px;
+  background:rgba(255,255,255,0.16);
+  overflow:hidden;
 }
 
 .territory-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-}
-
-/* Toggle label */
-#territoryOverlayToggleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  margin-top: 10px;
-  cursor: pointer;
-}
-
-#territoryOverlayToggleRow input {
-  cursor: pointer;
-}
-
-/* Slightly dim text in dark mode but still readable */
-body.dark-mode #territoryContainer {
-  background: rgba(255,255,255,0.07);
-  border-color: rgba(255,255,255,0.14);
+  height:100%;
+  border-radius:4px;
 }
 
 /***********************************
@@ -699,109 +651,41 @@ body.dark-mode .toggle-slider::after {
 
 /* Fix all grey inline text used in analysis/market cards */
 #polymarketPanel * {
-  color: white !important;
+  color:white !important;
 }
 
 /* Restore blue text only for active tabs and active market card */
 #regionTabs button.active {
-  color: #1976d2 !important;
+  color:#1976d2 !important;
 }
 #marketList li.active,
 #marketList li.active div {
-  color: #1976d2 !important;
+  color:#1976d2 !important;
 }
 
 /* Allow combatant secondary text to be lighter instead of grey */
 .combatant-card div,
 #combatantDetail div {
-  color: white !important;
-}
-
-/* Premium gradient panel effect */
-#legend,
-#polymarketPanel {
-  background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%) !important;
-  border: 1px solid rgba(255,255,255,0.22);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 4px 25px rgba(0,0,0,0.35);
-  border-radius: 16px;
-}
-
-/*******************************************
-  GOLD BUTTONS (for header controls)
-*******************************************/
-.gold-button {
-  background: #f7c948 !important;
-  color: #1565c0 !important;
-  border: none !important;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background .2s ease, transform .1s ease;
-}
-
-.gold-button:hover {
-  background: #ffcf4d !important;
-  transform: translateY(-1px);
-}
-
-#panelControls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Fix header layout in Conflict Activity Monitor */
-#legend h3 {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  width: 100% !important;
-  padding: 0 !important;
-  margin: 0 0 12px 0 !important;
-  overflow: visible !important;
-}
-
-/* Fix Hide button alignment */
-#legend #toggleLegend {
-  margin-left: auto !important;
-}
-
-/* Prevent horizontal scrollbar */
-#legend {
-  overflow-x: hidden !important;
-}
-
-/* Ensure gold buttons show blue text even inside Polymarket panel */
-#polymarketPanel .gold-button {
-  color: #1565c0 !important;
+  color:white !important;
 }
 
 /* MapLibre marker element */
 .marker-icon {
-  width: 38px;
-  height: 38px;
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-}
-
-/* Territory overlay "bubble" markers */
-.territory-bubble {
-  border-radius: 50%;
-  opacity: 0.28;
+  width:38px;
+  height:38px;
+  background-size:contain;
+  background-repeat:no-repeat;
+  background-position:center;
 }
 
 /* Fix: show pointer cursor when hovering over markers */
 .marker-icon:hover {
-  cursor: pointer;
+  cursor:pointer;
 }
 
 /* Also ensure marker container acts clickable */
 .maplibregl-marker {
-  cursor: pointer !important;
+  cursor:pointer !important;
 }
 
 /* Force ALL MapLibre UI elements to use Proxima Nova */
@@ -810,52 +694,69 @@ body.dark-mode .toggle-slider::after {
 .maplibregl-marker,
 .maplibregl-ctrl,
 .maplibregl-ctrl * {
-    font-family: "Proxima Nova","Nunito",sans-serif !important;
+    font-family:"Proxima Nova","Nunito",sans-serif !important;
 }
 
 .infoWindowContent {
-    font-family: "Proxima Nova","Nunito",sans-serif !important;
+    font-family:"Proxima Nova","Nunito",sans-serif !important;
 }
 .infoWindowContent h3 {
-    font-family: "Proxima Nova","Nunito",sans-serif !important;
+    font-family:"Proxima Nova","Nunito",sans-serif !important;
 }
-
 </style>
 
 </head>
-
 <body>
-<div id="newsTicker">
-  <div id="tickerInner">
-    <span id="tickerLabel" class="ticker-label">LIVE</span>
-    <span id="tickerHeadline" class="ticker-headline">Loading latest updates…</span>
+<!-- Left Sidebar -->
+<div id="anrSidebar">
+  <div class="sidebar-logo">
+    <pre>
+ALTÁI
+NEWS
+RADIO
+    </pre>
+  </div>
 
-    <button id="tickerPrev" class="ticker-btn">&#10094;</button>
-    <button id="tickerNext" class="ticker-btn">&#10095;</button>
+<div class="sidebar-menu">
+
+  <!-- Global Updates -->
+<div class="sidebar-item" data-panel="updates">
+  <i class="fas fa-bell sidebar-icon"></i>
+  <div class="sidebar-tooltip">Global Updates</div>
+</div>
+
+
+  <!-- Polymarket Intelligence Platform -->
+<div class="sidebar-item" data-panel="polymarket">
+  <i class="fas fa-lightbulb sidebar-icon"></i>
+  <div class="sidebar-tooltip">Polymarket Intelligence Platform</div>
+</div>
+
+
   </div>
 </div>
 
 <div id="map"></div>
 
+<!-- Conflict Activity Monitor (Updates) -->
 <div id="legend">
   <h3>
     <span>Conflict Activity Monitor</span>
-    <button id="toggleLegend" class="gold-button">Hide</button>
+    <div>
+      <button id="legendClose" class="gold-button" style="margin-left:8px;">X</button>
+    </div>
   </h3>
   <ul id="markerList"></ul>
 </div>
 
-<button id="showLegendBtn" class="gold-button">Show Conflict Activity Monitor</button>
-
-<!-- Polymarket Intelligence Panel -->
-<div id="polymarketPanel" class="hidden">
+<!-- Polymarket Intelligence Platform -->
+<div id="polymarketPanel">
  <div id="polymarketHeader">
-
   <h3>
     <span>Polymarket Intelligence Platform</span>
     <span id="panelControls">
       <button id="expandPanel" class="gold-button">Expand</button>
-      <button id="togglePanel" class="gold-button">Hide</button>
+      <button id="togglePanel" class="gold-button">X</button>
     </span>
   </h3>
 
@@ -889,6 +790,8 @@ body.dark-mode .toggle-slider::after {
       China
     </button>
 
+    <!-- Russia removed per your request -->
+
     <button class="region-tab" data-region="thailand_cambodia">
       <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fthailand.png?alt=media" class="tab-flag">
       Thailand/Cambodia
@@ -899,7 +802,6 @@ body.dark-mode .toggle-slider::after {
       Venezuela
     </button>
 
-    <!-- Middle East placeholder flag — replace when ready -->
     <button class="region-tab" data-region="middle_east">
       <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fmiddle_east.png?alt=media" class="tab-flag">
       Middle East
@@ -953,18 +855,12 @@ body.dark-mode .toggle-slider::after {
     <div id="combatantStats"></div>
   </div>
 
-  <!-- Territory Control (Ukraine) -->
+  <!-- Territory Control (Ukraine; overlay toggle removed) -->
   <div id="territoryContainer">
     <h4>Territory Control</h4>
     <div id="territoryStatsBox"></div>
-    <label id="territoryOverlayToggleRow">
-      <input type="checkbox" id="territoryOverlayToggle" />
-      <span>Show territory overlay on map (Ukraine)</span>
-    </label>
   </div>
 </div>
-
-<button id="showPanelBtn" class="gold-button">Show Polymarket Panel</button>
 
 <div id="supportBox">
   <a href="https://x.com/AltaiNewsRadio" target="_blank"><i class="fab fa-twitter"></i></a>
@@ -982,48 +878,7 @@ body.dark-mode .toggle-slider::after {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onValue, get, remove } 
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-// Auto-delete markers older than 7 days
-const MARKER_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 1 week
-
-// Format TTL for UI display
-function formatTTL(remainingMs) {
-  if (remainingMs <= 0) return "Expired";
-
-  const totalSeconds = Math.floor(remainingMs / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
-}
-
-function cleanupOldMarkers(data) {
-  const now = Date.now();
-
-  for (const [id, item] of Object.entries(data)) {
-    const createdAt = item?.properties?.createdAt;
-    if (!createdAt) continue;
-
-    if (now - createdAt > MARKER_TTL_MS) {
-      remove(ref(db, "features/" + id))
-        .then(() => console.log("Deleted expired marker:", id))
-        .catch(err => console.error("Error deleting expired marker:", err));
-    }
-  }
-}
-
-// LIVE cleanup every minute
-setInterval(() => {
-  get(ref(db, "features")).then(snap => {
-    const data = snap.val() || {};
-    cleanupOldMarkers(data);
-  });
-}, 60 * 1000); // every 60 seconds
+import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 /* =========================
    Firebase Configuration
@@ -1041,20 +896,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db  = getDatabase(app);
 
-// Military gradient colors for heatmaps
-const MILITARY_GRADIENT = [
-  "#5f0f40", // deep purple
-  "#9e2a2f", // dark red
-  "#cc3930", // red
-  "#e85f5c", // coral red
-  "#f6aa1c", // yellow-ish for hotspots
-];
-
-/* =========================
-   MapLibre + MapTiler Styles
-   ========================= */
-const MAPTILER_KEY = "tfPab5Yj3w7DadMPDfAj"; // TODO: replace with your real key
-
+// Map styles
+const MAPTILER_KEY = "tfPab5Yj3w7DadMPDfAj";
 const LIGHT_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`;
 const DARK_STYLE  = `https://api.maptiler.com/maps/dataviz-dark/style.json?key=${MAPTILER_KEY}`;
 
@@ -1068,7 +911,6 @@ function getMapStyleUrl() {
    ========================= */
 let map;
 let markers = {};
-let territoryOverlays = [];
 let activePopup = null;
 
 function createMarkerElement(iconUrl) {
@@ -1082,16 +924,16 @@ function initMap() {
   map = new maplibregl.Map({
     container: "map",
     style: getMapStyleUrl(),
-    center: [0, 30], // lng, lat
+    center: [0, 30],
     zoom: 3
   });
 
-map.on("click", () => {
+  map.on("click", () => {
     if (activePopup) {
-        activePopup.remove();
-        activePopup = null;
+      activePopup.remove();
+      activePopup = null;
     }
-});
+  });
 
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "bottom-right");
 
@@ -1099,7 +941,6 @@ map.on("click", () => {
     const featuresRef = ref(db, "features");
     onValue(featuresRef, snap => {
       const data = snap.val() || {};
-      cleanupOldMarkers(data);
       renderMarkers(data);
       updateLegend(data);
       updateTicker(data);
@@ -1110,12 +951,12 @@ map.on("click", () => {
 function renderMarkers(data) {
   // Remove markers that no longer exist
   for (const id in markers) {
-  if (!data[id]) {
-    try { markers[id].popup?.remove(); } catch(e) {}
-    try { markers[id].marker?.remove(); } catch(e) {}
-    delete markers[id];
+    if (!data[id]) {
+      markers[id].marker.remove();
+      markers[id].popup?.remove();
+      delete markers[id];
+    }
   }
-}
 
   const iconMap = {
     "atomic-bomb": "/icons/icons8-atomic-bomb-50.png",
@@ -1146,21 +987,18 @@ function renderMarkers(data) {
     if (!markers[id]) {
       const el = createMarkerElement(iconUrl);
 
-const popupHtml = (() => {
-  const imgHtml = item.properties?.image
-    ? `<img src="${item.properties.image}" loading="lazy" style="max-width:220px;border-radius:6px;margin-top:6px;">`
-    : "";
-  const title = item.properties?.title ?? "Untitled";
-  const desc  = item.properties?.description ?? "";
-
-  return `<div class="infoWindowContent">
-            <h3 style="margin:0 0 4px 0;font-size:14px;">${title}</h3>
-            ${imgHtml}
-            <div style="margin-top:4px;font-size:12px;white-space:pre-wrap;">
-              ${desc}
-            </div>
-          </div>`;
-})();
+      const popupHtml = (() => {
+        const imgHtml = item.properties?.image
+          ? `<img src="${item.properties.image}" loading="lazy" style="max-width:220px;border-radius:6px;margin-top:6px;">`
+          : "";
+        const title = item.properties?.title || "Untitled";
+        const desc  = item.properties?.description || "";
+        return `<div class="infoWindowContent">
+                  <h3 style="margin:0 0 4px 0;font-size:14px;">${title}</h3>
+                  ${imgHtml}
+                  <div style="margin-top:4px;font-size:12px;white-space:pre-wrap;">${desc}</div>
+                </div>`;
+      })();
 
       const popup = new maplibregl.Popup({
         closeButton: true,
@@ -1169,28 +1007,22 @@ const popupHtml = (() => {
       }).setHTML(popupHtml);
 
       el.addEventListener("click", e => {
-    e.stopPropagation();
-
-    // Close previous popup if it's not this popup
-    if (activePopup && activePopup !== popup) {
-        activePopup.remove();
-    }
-
-    // Toggle behavior
-    if (activePopup === popup) {
-        popup.remove();
-        activePopup = null;
-    } else {
-        popup.setLngLat(pos).addTo(map);
-        activePopup = popup;
-    }
-});
+        e.stopPropagation();
+        if (activePopup && activePopup !== popup) activePopup.remove();
+        if (activePopup === popup) {
+          popup.remove();
+          activePopup = null;
+        } else {
+          popup.setLngLat(pos).addTo(map);
+          activePopup = popup;
+        }
+      });
 
       const marker = new maplibregl.Marker({ element: el })
         .setLngLat(pos)
         .addTo(map);
 
-      markers[id] = { marker, popup, popupOpenRef: () => popupOpen, setPopupOpen: v => (popupOpen = v), position: pos };
+      markers[id] = { marker, popup, position: pos };
     } else {
       markers[id].marker.setLngLat(pos);
       markers[id].position = pos;
@@ -1214,7 +1046,6 @@ function updateLegend(data) {
 
     const li = document.createElement("li");
 
-    // Show image preview if exists
     if (item.properties.image) {
       const img = document.createElement("img");
       img.src = item.properties.image;
@@ -1222,29 +1053,26 @@ function updateLegend(data) {
       li.appendChild(img);
     }
 
-    // Title text
     const span = document.createElement("span");
-    span.textContent = item.properties?.title ?? "Untitled";
+    span.textContent = item.properties.title || "Untitled";
     li.appendChild(span);
 
-    // Clicking a legend item zooms map to marker
     li.onclick = () => {
       if (!item.geometry || !item.geometry.coordinates || !map) return;
-
       const [lng, lat] = item.geometry.coordinates;
       map.flyTo({ center: [lng, lat], zoom: 6 });
 
-      const markerEntry = markers[id];
-      if (markerEntry) {
-        const { popup, position, popupOpenRef, setPopupOpen } = markerEntry;
-        const isOpen = popupOpenRef();
-        if (isOpen) {
-          popup.remove();
-          setPopupOpen(false);
-        } else {
-          popup.setLngLat(position).addTo(map);
-          setPopupOpen(true);
-        }
+      const entry = markers[id];
+      if (!entry) return;
+      const { popup, position } = entry;
+
+      if (activePopup && activePopup !== popup) activePopup.remove();
+      if (activePopup === popup) {
+        popup.remove();
+        activePopup = null;
+      } else {
+        popup.setLngLat(position).addTo(map);
+        activePopup = popup;
       }
     };
 
@@ -1252,81 +1080,23 @@ function updateLegend(data) {
   }
 }
 
-
-/* =========================
-   PREMIUM ANR TICKER (always shows "⚡ ANR")
-   ========================= */
-
-let tickerIndex = 0;
-let tickerItems = [];
-
 function updateTicker(data) {
-  tickerItems = Object.values(data)
-    .map(item => item?.properties?.title || "(No title)")
-    .reverse(); // newest first
-
-  if (tickerItems.length === 0) {
-    setTicker("(No headlines)");
-    return;
-  }
-
-  tickerIndex = 0;
-  rotateTicker();
+  // ticker removed – no-op
 }
-
-function setTicker(headline) {
-  const lbl = document.getElementById("tickerLabel");
-  const hd = document.getElementById("tickerHeadline");
-
-  // Always ANR label
-  lbl.className = "ticker-label anr";
-  lbl.innerHTML = `⚡ ANR`;
-
-  // Smooth fade transition
-  hd.style.opacity = 0;
-  setTimeout(() => {
-    hd.textContent = headline;
-    hd.style.opacity = 1;
-  }, 150);
-}
-
-function rotateTicker() {
-  if (tickerItems.length === 0) return;
-  const headline = tickerItems[tickerIndex];
-  setTicker(headline);
-
-  tickerIndex = (tickerIndex + 1) % tickerItems.length;
-}
-
-// Auto-rotate every 6 seconds
-setInterval(() => rotateTicker(), 6000);
-
-// Manual controls
-document.getElementById("tickerNext").onclick = () => rotateTicker();
-document.getElementById("tickerPrev").onclick = () => {
-  tickerIndex = (tickerIndex - 2 + tickerItems.length) % tickerItems.length;
-  rotateTicker();
-};
-
 
 /* =========================
    Polymarket Intelligence Panel
    ========================= */
 
-// DOM elements
 const marketListEl     = document.getElementById("marketList");
-const analysisContainerEl = document.getElementById("analysisContainer");
 const analysisMainEl   = document.getElementById("generalAnalysis");
 const combatantStatsEl = document.getElementById("combatantStats");
 
-// Keeps track of user selection
 let currentRegionId = "ukraine";
 let currentMarketId = null;
-
-// NEW: territory control globals
 let currentTerritoryStats = null;
 
-// region coordinates for map panning
+// region coords for auto-pan
 const regionCoords = {
   ukraine:          { lat: 49.0, lng: 32.0,  zoom: 6  },
   gaza:             { lat: 31.4, lng: 34.3,  zoom: 10 },
@@ -1663,19 +1433,13 @@ function showCombatantDetail(regionId, combatantId, combatant) {
 
 function loadTerritoryStats(regionId) {
   const box = document.getElementById("territoryStatsBox");
-  const toggle = document.getElementById("territoryOverlayToggle");
-
   if (!box) return;
 
   if (regionId !== "ukraine") {
-  document.getElementById("territoryContainer").style.display = "none";
-  clearTerritoryOverlays();
-  currentTerritoryStats = null;
-  if (toggle) toggle.checked = false;
-  return;
-} else {
-  document.getElementById("territoryContainer").style.display = "block";
-}
+    box.innerHTML = "<p style='font-size:11px;'>Territory data not available for this region.</p>";
+    currentTerritoryStats = null;
+    return;
+  }
 
   box.innerHTML = "<p style='font-size:11px;'>Loading territory control…</p>";
 
@@ -1686,22 +1450,14 @@ function loadTerritoryStats(regionId) {
       if (!stats) {
         box.innerHTML = "<p style='font-size:11px;'>No territory stats configured yet.</p>";
         currentTerritoryStats = null;
-        clearTerritoryOverlays();
         return;
       }
       currentTerritoryStats = stats;
       renderTerritoryBox(stats);
-
-      if (toggle && toggle.checked) {
-        drawTerritoryOverlays("ukraine", stats);
-      } else {
-        clearTerritoryOverlays();
-      }
     })
     .catch(err => {
       box.innerHTML = `<p style='font-size:11px;color:#ffb3b3;'>Error loading territory stats: ${err.message}</p>`;
       currentTerritoryStats = null;
-      clearTerritoryOverlays();
     });
 }
 
@@ -1870,119 +1626,92 @@ function loadCombatantMilitary(regionId, combatantId) {
 }
 
 /* =========================
-   Territory Overlays (MapLibre markers)
-   ========================= */
-
-function clearTerritoryOverlays() {
-  territoryOverlays.forEach(obj => {
-    if (map.getLayer(obj.layerId)) map.removeLayer(obj.layerId);
-    if (map.getSource(obj.sourceId)) map.removeSource(obj.sourceId);
-  });
-  territoryOverlays = [];
-}
-
-// Load polygon drawn in editor (Firebase: territoryPolygons/ukraine/seized)
-// and render it as a filled "seized territory" overlay.
-async function drawTerritoryOverlays(regionId, stats) {
-  if (!map || regionId !== "ukraine") return;
-
-  clearTerritoryOverlays();
-
-  try {
-    const snap = await get(ref(db, "territoryPolygons/ukraine/seized"));
-    const polyData = snap.val();
-
-    if (!polyData || !Array.isArray(polyData.coordinates) || polyData.coordinates.length < 3) {
-      console.warn("No valid seized polygon data found at territoryPolygons/ukraine/seized");
-      return;
-    }
-
-    // Ensure closed ring
-    const coords = [...polyData.coordinates];
-    const first = coords[0];
-    const last  = coords[coords.length - 1];
-    if (first[0] !== last[0] || first[1] !== last[1]) {
-      coords.push(first);
-    }
-
-    const sourceId = "territory-seized";
-    const layerId  = "territory-seized-fill";
-
-    map.addSource(sourceId, {
-      type: "geojson",
-      data: {
-        type: "Feature",
-        geometry: {
-          type: "Polygon",
-          coordinates: [coords]
-        }
-      }
-    });
-
-    map.addLayer({
-  id: layerId,
-  type: "fill-extrusion",
-  source: sourceId,
-  paint: {
-    "fill-extrusion-color": "#ff4d4d",
-    "fill-extrusion-height": 1,
-    "fill-extrusion-opacity": 0.25
-  }
-});
-
-    territoryOverlays.push({ sourceId, layerId });
-  } catch (err) {
-    console.error("Error loading seized polygon:", err);
-  }
-}
-
-/* =========================
-   DOM Ready: Panel & Tabs
+   DOM + SIDEBAR / PANEL BEHAVIOR
    ========================= */
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Conflict Activity Monitor show/hide
-  const legendEl = document.getElementById("legend");
-  const toggleLegendBtn = document.getElementById("toggleLegend");
-  const showLegendBtn = document.getElementById("showLegendBtn");
+const legendEl = document.getElementById("legend");
+const polyPanel = document.getElementById("polymarketPanel");
+const sidebarItems = document.querySelectorAll(".sidebar-item");
+const legendCloseBtn = document.getElementById("legendClose");
+const togglePanelBtn  = document.getElementById("togglePanel");
+const expandPanelBtn  = document.getElementById("expandPanel");
 
-  if (toggleLegendBtn && legendEl && showLegendBtn) {
-    toggleLegendBtn.onclick = () => {
-      legendEl.classList.add("hidden");
-      showLegendBtn.style.display = "block";
-    };
-    showLegendBtn.onclick = () => {
-      legendEl.classList.remove("hidden");
-      showLegendBtn.style.display = "none";
-    };
-  }
+// Close both at start
+legendEl.classList.remove("open");
+polyPanel.classList.remove("open");
 
-  // Polymarket panel controls
-  const showPanelBtn = document.getElementById("showPanelBtn");
-  const panel        = document.getElementById("polymarketPanel");
-  const togglePanel  = document.getElementById("togglePanel");
-  const expandPanel  = document.getElementById("expandPanel");
+// Helper to clear all icon highlights
+function clearActiveIcons() {
+  sidebarItems.forEach(item => item.classList.remove("active"));
+}
 
-  if (showPanelBtn && panel && togglePanel && expandPanel) {
-    showPanelBtn.onclick = () => {
-      panel.classList.remove("hidden");
-      showPanelBtn.style.display = "none";
-    };
+// Sidebar click logic
+sidebarItems.forEach(item => {
+  item.addEventListener("click", () => {
 
-    togglePanel.onclick = () => {
-      panel.classList.add("hidden");
-      showPanelBtn.style.display = "block";
-    };
+    const panel = item.dataset.panel;
 
-    expandPanel.onclick = () => {
-      panel.classList.toggle("expanded");
-      expandPanel.textContent = panel.classList.contains("expanded")
-        ? "Collapse"
-        : "Expand";
-    };
-  }
+    if (panel === "updates") {
+      const isOpen = legendEl.classList.contains("open");
 
-  // Region tabs behavior
+      if (isOpen) {
+        legendEl.classList.remove("open");
+        item.classList.remove("active");
+      } else {
+        polyPanel.classList.remove("open");
+        legendEl.classList.add("open");
+
+        clearActiveIcons();
+        item.classList.add("active");
+      }
+    }
+
+    if (panel === "polymarket") {
+      const isOpen = polyPanel.classList.contains("open");
+
+      if (isOpen) {
+        polyPanel.classList.remove("open");
+        item.classList.remove("active");
+      } else {
+        legendEl.classList.remove("open");
+        polyPanel.classList.add("open");
+
+        clearActiveIcons();
+        item.classList.add("active");
+      }
+    }
+
+  });
+});
+
+// X button — close left panel
+if (legendCloseBtn) {
+  legendCloseBtn.addEventListener("click", () => {
+    legendEl.classList.remove("open");
+    clearActiveIcons();
+  });
+}
+
+// X button — close right panel
+if (togglePanelBtn) {
+  togglePanelBtn.addEventListener("click", () => {
+    polyPanel.classList.remove("open");
+    clearActiveIcons();
+  });
+}
+
+// Expand/collapse Polymarket panel
+if (expandPanelBtn) {
+  expandPanelBtn.addEventListener("click", () => {
+    polyPanel.classList.toggle("expanded");
+    expandPanelBtn.textContent = polyPanel.classList.contains("expanded")
+      ? "Collapse"
+      : "Expand";
+  });
+}
+
+  // Region tabs
   const tabs = document.querySelectorAll(".region-tab");
   tabs.forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1998,19 +1727,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Territory overlay toggle
-  const territoryToggle = document.getElementById("territoryOverlayToggle");
-  if (territoryToggle) {
-    territoryToggle.addEventListener("change", () => {
-      if (!currentTerritoryStats || currentRegionId !== "ukraine") {
-        clearTerritoryOverlays();
-        territoryToggle.checked = false;
-        return;
-      }
-      if (territoryToggle.checked) {
-        drawTerritoryOverlays("ukraine", currentTerritoryStats);
-      } else {
-        clearTerritoryOverlays();
+  // DARK MODE TOGGLE
+  const toggleSlider = document.getElementById("toggleSlider");
+  if (toggleSlider) {
+    toggleSlider.addEventListener("click", () => {
+      document.body.classList.toggle("dark-mode");
+      if (map) {
+        map.setStyle(getMapStyleUrl());
       }
     });
   }
@@ -2044,118 +1767,6 @@ function showVersion() {
     });
 }
 showVersion();
-
-// DARK MODE TOGGLE
-const toggleSlider = document.getElementById("toggleSlider");
-if (toggleSlider) {
-  toggleSlider.addEventListener("click", () => {
-    document.body.classList.toggle("dark-mode");
-    if (map) {
-      map.setStyle(getMapStyleUrl());
-    }
-  });
-}
-
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
