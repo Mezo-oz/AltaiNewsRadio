@@ -65,6 +65,24 @@ html,body{
   z-index: 4;
 }
 
+/* ===== Notification Badge on Sidebar Icons ===== */
+.sidebar-item {
+    position: relative;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 12px;
+    height: 12px;
+    background: #ff3b3b;   /* bright red */
+    border-radius: 50%;
+    border: 2px solid #1976d2;  /* match sidebar blue border */
+    display: none;             /* hidden until needed */
+    pointer-events: none;
+}
+
 /************************************
   ANR LEFT SIDEBAR
 ************************************/
@@ -154,6 +172,116 @@ html,body{
   transform: translateX(0);
 }
 
+/* Perfect spacing for icons */
+.sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;              /* ← balanced spacing */
+  align-items: center;
+}
+
+/* Matching socials icons (no button bubble) */
+.sidebar-item {
+  position: relative;
+  cursor: pointer;
+}
+
+.sidebar-icon {
+  font-size: 20px;
+  color: white;
+  transition: color .2s, transform .2s;
+}
+
+.sidebar-item:hover .sidebar-icon,
+.sidebar-item.active .sidebar-icon {
+  color: #ffcf4d;
+  transform: scale(1.25);
+}
+
+/* Sync Button Base */
+.sync-button {
+  position: absolute;
+  bottom: 60px;
+  left: 20px;
+  background: #1976d2;         /* blue */
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 14px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.3s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+/* Hover effect */
+.sync-button:hover {
+  transform: scale(1.05);
+}
+
+/* Syncing Active State */
+.sync-active {
+  background: #2e7d32 !important; /* green */
+  color: #e8f5e9 !important;
+}
+
+/* Optional spinning animation */
+.sync-spinning {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Live Sync container (no button style) */
+#liveSyncContainer {
+  position: absolute;
+  bottom: 60px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  background: rgba(25,118,210,0.85);  /* Blue glassy chip */
+  color: white;
+  padding: 6px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+}
+
+#liveSyncContainer:hover {
+  transform: scale(1.05);
+  background: rgba(33,150,243,0.9);
+}
+
+/* Green active state */
+#liveSyncContainer.sync-active {
+  background: rgba(46,125,50,0.9); /* Green */
+}
+
+/* Spinning animation */
+.sync-spinning {
+  display: inline-block;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Timestamp styling */
+#syncTimestamp {
+  font-size: 12px;
+  opacity: 0.8;
+}
 
 /************************************
   CONFLICT ACTIVITY MONITOR (LEFT PANEL)
@@ -423,6 +551,35 @@ html,body{
   border:1px solid #ccc;border-radius:6px;
   padding:6px 10px;font-size:13px;color:#333;
   box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:12;
+}
+
+#polymarketPanel #panelControls button {
+  background: #f7c948 !important;
+  color: #1565c0 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 4px 12px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+#polymarketPanel #panelControls button:hover {
+  background: #ffcf4d !important;
+  transform: translateY(-1px);
+}
+
+#polymarketPanel #panelControls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+#polymarketPanel.expanded {
+  width: 80vw;       /* wider */
+  max-width: none;
+  right: 20px;       /* keep anchored on right */
 }
 
 /*******************************************
@@ -703,12 +860,70 @@ body.dark-mode .toggle-slider::after {
 .infoWindowContent h3 {
     font-family:"Proxima Nova","Nunito",sans-serif !important;
 }
+
+/* ======== TOP SLIDING SEARCH BAR ======== */
+#topSearchBar {
+  position: absolute;
+  top: -60px;                  /* hidden above screen */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300px;
+  background: rgba(30,136,229,0.95);
+  backdrop-filter: blur(6px);
+  padding: 8px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+  z-index: 20;
+  transition: top 0.3s ease;
+}
+
+#topSearchBar.open {
+  top: 20px;                   /* slide into view */
+}
+
+#topSearchInput {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  background: rgba(255,255,255,0.2);
+  color: white;
+}
+
+#topSearchInput::placeholder {
+  color: #e3f2fd;
+}
+
+#topSearchResults {
+  background: rgba(25,118,210,0.95);
+  border-radius: 6px;
+  margin-top: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  display: none;
+}
+
+#topSearchResults div {
+  padding: 6px 8px;
+  font-size: 13px;
+  cursor: pointer;
+  color: white;
+}
+
+#topSearchResults div:hover {
+  background: rgba(255,255,255,0.15);
+}
+
 </style>
 
 </head>
 <body>
 <!-- Left Sidebar -->
 <div id="anrSidebar">
+
+  <!-- ASCII Logo -->
   <div class="sidebar-logo">
     <pre>
 ALTÁI
@@ -717,26 +932,42 @@ RADIO
     </pre>
   </div>
 
-<div class="sidebar-menu">
+  <!-- ICON MENU -->
+  <div class="sidebar-menu">
 
-  <!-- Global Updates -->
-<div class="sidebar-item" data-panel="updates">
-  <i class="fas fa-bell sidebar-icon"></i>
-  <div class="sidebar-tooltip">Global Updates</div>
-</div>
+    <!-- SEARCH -->
+    <div class="sidebar-item" data-panel="search">
+      <i class="fas fa-search sidebar-icon"></i>
+      <div class="sidebar-tooltip">Search Map</div>
+    </div>
+
+    <!-- Updates -->
+    <div class="sidebar-item" data-panel="updates">
+      <i class="fas fa-bell sidebar-icon"></i>
+
+      <!-- 🔴 Red Notification Dot -->
+      <div id="updatesBadge" class="notification-badge"></div>
+
+      <div class="sidebar-tooltip">Global Updates</div>
+    </div>
 
 
-  <!-- Polymarket Intelligence Platform -->
-<div class="sidebar-item" data-panel="polymarket">
-  <i class="fas fa-lightbulb sidebar-icon"></i>
-  <div class="sidebar-tooltip">Polymarket Intelligence Platform</div>
-</div>
-
+    <!-- Polymarket Platform -->
+    <div class="sidebar-item" data-panel="polymarket">
+      <i class="fas fa-lightbulb sidebar-icon"></i>
+      <div class="sidebar-tooltip">Polymarket Intelligence Platform</div>
+    </div>
 
   </div>
 </div>
 
 <div id="map"></div>
+
+<!-- SLIDING TOP SEARCH BAR -->
+<div id="topSearchBar">
+  <input id="topSearchInput" type="text" placeholder="Search cities or countries…" autocomplete="off">
+  <div id="topSearchResults"></div>
+</div>
 
 <!-- Conflict Activity Monitor (Updates) -->
 <div id="legend">
@@ -749,118 +980,130 @@ RADIO
   <ul id="markerList"></ul>
 </div>
 
-<!-- Polymarket Intelligence Platform -->
-<div id="polymarketPanel">
- <div id="polymarketHeader">
-  <h3>
-    <span>Polymarket Intelligence Platform</span>
-    <span id="panelControls">
-      <button id="expandPanel" class="gold-button">Expand</button>
-      <button id="togglePanel" class="gold-button">X</button>
-    </span>
-  </h3>
+<!-- ================================
+     POLYMARKET INTELLIGENCE PANEL
+=================================== -->
+<div id="polymarketPanel" class="hidden">
 
-  <!-- Dark/Light Mode Toggle -->
-  <div id="modeToggle">
-    <span>☀️</span>
-    <div class="toggle-slider" id="toggleSlider"></div>
-    <span>🌙</span>
-  </div>
+  <!-- Header -->
+  <div id="polymarketHeader">
+    <h3>
+      <span>Polymarket Intelligence Platform</span>
 
-  <!-- Region Tabs -->
-  <div id="regionTabs">
+      <!-- X (close) above Expand -->
+      <span id="panelControls">
+        <button id="togglePanel" class="gold-button">X</button>
+        <button id="expandPanel" class="gold-button">Expand</button>
+      </span>
+    </h3>
 
-    <button class="region-tab active" data-region="ukraine">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fukraine.png?alt=media" class="tab-flag">
-      Ukraine
-    </button>
+    <!-- Dark/Light Toggle -->
+    <div id="modeToggle">
+      <span>☀️</span>
+      <div class="toggle-slider" id="toggleSlider"></div>
+      <span>🌙</span>
+    </div>
 
-    <button class="region-tab" data-region="gaza">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fgaza.png?alt=media" class="tab-flag">
-      Gaza
-    </button>
+    <!-- Region Tabs -->
+    <div id="regionTabs">
 
-    <button class="region-tab" data-region="israel">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fisrael.png?alt=media" class="tab-flag">
-      Israel
-    </button>
+      <button class="region-tab active" data-region="ukraine">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fukraine.png?alt=media" class="tab-flag">
+        Ukraine
+      </button>
 
-    <button class="region-tab" data-region="china">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fchina.png?alt=media" class="tab-flag">
-      China
-    </button>
+      <button class="region-tab" data-region="gaza">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fgaza.png?alt=media" class="tab-flag">
+        Gaza
+      </button>
 
-    <!-- Russia removed per your request -->
+      <button class="region-tab" data-region="israel">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fisrael.png?alt=media" class="tab-flag">
+        Israel
+      </button>
 
-    <button class="region-tab" data-region="thailand_cambodia">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fthailand.png?alt=media" class="tab-flag">
-      Thailand/Cambodia
-    </button>
+      <button class="region-tab" data-region="china">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fchina.png?alt=media" class="tab-flag">
+        China
+      </button>
 
-    <button class="region-tab" data-region="venezuela">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fvenezuela.png?alt=media" class="tab-flag">
-      Venezuela
-    </button>
+      <button class="region-tab" data-region="thailand_cambodia">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fthailand.png?alt=media" class="tab-flag">
+        Thailand/Cambodia
+      </button>
 
-    <button class="region-tab" data-region="middle_east">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fmiddle_east.png?alt=media" class="tab-flag">
-      Middle East
-    </button>
+      <button class="region-tab" data-region="venezuela">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fvenezuela.png?alt=media" class="tab-flag">
+        Venezuela
+      </button>
 
-    <button class="region-tab" data-region="india_pakistan">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Findia.png?alt=media" class="tab-flag">
-      India–Pakistan
-    </button>
+      <button class="region-tab" data-region="middle_east">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fmiddle_east.png?alt=media" class="tab-flag">
+        Middle East
+      </button>
 
-    <button class="region-tab" data-region="iran">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Firan.png?alt=media" class="tab-flag">
-      Iran
-    </button>
+      <button class="region-tab" data-region="india_pakistan">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Findia.png?alt=media" class="tab-flag">
+        India–Pakistan
+      </button>
 
-    <button class="region-tab" data-region="south_korea">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fsouth_korea.png?alt=media" class="tab-flag">
-      South Korea
-    </button>
+      <button class="region-tab" data-region="iran">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Firan.png?alt=media" class="tab-flag">
+        Iran
+      </button>
 
-    <button class="region-tab" data-region="yemen">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fyemen.png?alt=media" class="tab-flag">
-      Yemen
-    </button>
+      <button class="region-tab" data-region="south_korea">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fsouth_korea.png?alt=media" class="tab-flag">
+        South Korea
+      </button>
 
-    <button class="region-tab" data-region="syria">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fsyria.png?alt=media" class="tab-flag">
-      Syria
-    </button>
+      <button class="region-tab" data-region="yemen">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fyemen.png?alt=media" class="tab-flag">
+        Yemen
+      </button>
 
-    <button class="region-tab" data-region="turkey">
-      <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fturkey.png?alt=media" class="tab-flag">
-      Turkey
-    </button>
+      <button class="region-tab" data-region="syria">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fsyria.png?alt=media" class="tab-flag">
+        Syria
+      </button>
 
-  </div>
-</div>
+      <button class="region-tab" data-region="turkey">
+        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fturkey.png?alt=media" class="tab-flag">
+        Turkey
+      </button>
 
+    </div> <!-- end regionTabs -->
+
+  </div> <!-- end polymarketHeader -->
+
+
+  <!-- TOP MARKETS -->
   <div id="marketContainer">
     <h4>Top Markets</h4>
     <ul id="marketList"></ul>
   </div>
 
+  <!-- ANALYSIS -->
   <div id="analysisContainer">
     <h4>Analysis</h4>
     <div id="generalAnalysis"></div>
   </div>
 
+  <!-- COMBATANT STATS -->
   <div id="combatantContainer">
     <h4>Combatant Stats</h4>
     <div id="combatantStats"></div>
   </div>
 
-  <!-- Territory Control (Ukraine; overlay toggle removed) -->
+  <!-- TERRITORY CONTROL (Ukraine only) -->
   <div id="territoryContainer">
     <h4>Territory Control</h4>
     <div id="territoryStatsBox"></div>
+    <!-- Removed toggle button per your request -->
   </div>
+
 </div>
+<!-- END POLYMARKET PANEL -->
 
 <div id="supportBox">
   <a href="https://x.com/AltaiNewsRadio" target="_blank"><i class="fab fa-twitter"></i></a>
@@ -870,7 +1113,13 @@ RADIO
   <a href="https://buymeacoffee.com/altainewsradio" target="_blank"><i class="fas fa-mug-hot"></i></a>
 </div>
 
-<button id="refresh" disabled>Live Sync Active</button>
+<div id="liveSyncContainer">
+  <span id="syncIcon">🔄</span>
+  <span id="syncText">Live Sync</span>
+  <span id="syncTimestamp">—</span>
+</div>
+
+
 <div id="versionBoxBottomLeft">Version: loading…</div>
 
 <!-- MapLibre JS -->
@@ -879,6 +1128,9 @@ RADIO
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+let lastSeenTimestamp = Number(localStorage.getItem("lastSeenUpdates") || 0);
+let notificationPending = false;
 
 /* =========================
    Firebase Configuration
@@ -944,6 +1196,8 @@ function initMap() {
       renderMarkers(data);
       updateLegend(data);
       updateTicker(data);
+
+      checkForNewUpdates(data); 
     });
   });
 }
@@ -1285,9 +1539,9 @@ function loadMarketAnalysis(regionId, marketId) {
             ${item.title || "(No title)"}
           </div>
           <div style="font-size:11px;color:#555;margin:2px 0;">
-            ${item.author || "Altai News Radio"}
-            ${dateStr ? " · " + dateStr : ""}
+            ${dateStr}
           </div>
+
           <div style="font-size:12px;margin-top:4px;white-space:pre-wrap;">
             ${item.body || ""}
           </div>
@@ -1624,6 +1878,32 @@ function loadCombatantMilitary(regionId, combatantId) {
       container.innerHTML = "";
     });
 }
+/* ========== UPDATE NOTIFICATION BADGE ========== */
+
+const updatesBadge = document.getElementById("updatesBadge");
+
+function checkForNewUpdates(data) {
+  let newest = 0;
+
+  for (const item of Object.values(data)) {
+    const t = item?.properties?.createdAt || 0;
+    if (t > newest) newest = t;
+  }
+
+  // If there's a newer update than lastSeen, show badge
+  if (newest > lastSeenTimestamp) {
+    updatesBadge.style.display = "block";   // show red dot
+    notificationPending = true;
+  }
+}
+
+// When user opens "Updates" panel, clear badge
+function userOpenedUpdatesPanel() {
+  updatesBadge.style.display = "none";
+  notificationPending = false;
+  lastSeenTimestamp = Date.now();
+  localStorage.setItem("lastSeenUpdates", lastSeenTimestamp);
+}
 
 /* =========================
    DOM + SIDEBAR / PANEL BEHAVIOR
@@ -1654,7 +1934,7 @@ sidebarItems.forEach(item => {
 
     if (panel === "updates") {
       const isOpen = legendEl.classList.contains("open");
-
+    
       if (isOpen) {
         legendEl.classList.remove("open");
         item.classList.remove("active");
@@ -1664,6 +1944,8 @@ sidebarItems.forEach(item => {
 
         clearActiveIcons();
         item.classList.add("active");
+
+        userOpenedUpdatesPanel();   // 🔴 CLEAR NOTIFICATION
       }
     }
 
@@ -1683,6 +1965,157 @@ sidebarItems.forEach(item => {
     }
 
   });
+});
+
+// =======================
+// LIVE SYNC STATUS LOGIC
+// =======================
+const liveSync = document.getElementById("liveSyncContainer");
+const syncIcon = document.getElementById("syncIcon");
+const syncText = document.getElementById("syncText");
+const syncTimestamp = document.getElementById("syncTimestamp");
+
+let lastSync = null;
+
+function updateTimestamp() {
+  if (!lastSync) {
+    syncTimestamp.textContent = "–";
+    return;
+  }
+
+  const diffMs = Date.now() - lastSync;
+  const diffMin = Math.floor(diffMs / 60000);
+
+  if (diffMin < 1) syncTimestamp.textContent = "(just now)";
+  else if (diffMin === 1) syncTimestamp.textContent = "(1 min ago)";
+  else syncTimestamp.textContent = `(${diffMin} min ago)`;
+}
+
+function startSyncAnimation() {
+  liveSync.classList.add("sync-active");
+  syncIcon.classList.add("sync-spinning");
+  syncText.textContent = "Syncing…";
+}
+
+function stopSyncAnimation() {
+  liveSync.classList.remove("sync-active");
+  syncIcon.classList.remove("sync-spinning");
+  syncText.textContent = "Live Sync";
+
+  lastSync = Date.now();
+  updateTimestamp();
+}
+
+// Manual click sync
+liveSync.addEventListener("click", () => {
+  startSyncAnimation();
+
+  const featuresRef = ref(db, "features");
+  get(featuresRef).then(snap => {
+    const data = snap.val() || {};
+
+    renderMarkers(data);
+    updateLegend(data);
+    updateTicker(data);
+
+    setTimeout(stopSyncAnimation, 500);
+  });
+});
+
+// Auto-sync when Firebase pushes new data
+const featuresRef = ref(db, "features");
+onValue(featuresRef, snap => {
+  startSyncAnimation();
+
+  const data = snap.val() || {};
+  renderMarkers(data);
+  updateLegend(data);
+  updateTicker(data);
+
+  setTimeout(stopSyncAnimation, 400);
+});
+
+// ====== SEARCH ICON LOGIC ======
+
+const searchSidebarItem = document.querySelector('.sidebar-item[data-panel="search"]');
+const topSearchBar = document.getElementById("topSearchBar");
+const topSearchInput = document.getElementById("topSearchInput");
+const topSearchResults = document.getElementById("topSearchResults");
+
+searchSidebarItem.addEventListener("click", () => {
+
+  const isOpen = topSearchBar.classList.contains("open");
+
+  if (isOpen) {
+    // close
+    topSearchBar.classList.remove("open");
+    searchSidebarItem.classList.remove("active");
+  } else {
+    // close the other panels
+    legendEl.classList.remove("open");
+    polyPanel.classList.remove("open");
+    clearActiveIcons();
+
+    // activate search icon
+    searchSidebarItem.classList.add("active");
+
+    // show the search bar
+    topSearchBar.classList.add("open");
+    topSearchInput.focus();
+  }
+});
+
+// ====== GEOCODING SEARCH (MAPTILER) ======
+let topSearchTimeout = null;
+
+topSearchInput.addEventListener("input", () => {
+  clearTimeout(topSearchTimeout);
+
+  const q = topSearchInput.value.trim();
+  if (q.length < 2) {
+    topSearchResults.style.display = "none";
+    return;
+  }
+
+  // debounce
+  topSearchTimeout = setTimeout(() => {
+    fetch(`https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${MAPTILER_KEY}`)
+      .then(r => r.json())
+      .then(data => {
+        topSearchResults.innerHTML = "";
+
+        if (!data.features?.length) {
+          topSearchResults.style.display = "none";
+          return;
+        }
+
+        data.features.slice(0, 7).forEach(f => {
+          const name = f.place_name || f.text;
+          const [lng, lat] = f.center;
+
+          const div = document.createElement("div");
+          div.textContent = name;
+
+          div.addEventListener("click", () => {
+            map.flyTo({ center: [lng, lat], zoom: 8 });
+            topSearchResults.style.display = "none";
+            topSearchInput.value = "";
+          });
+
+          topSearchResults.appendChild(div);
+        });
+
+        topSearchResults.style.display = "block";
+      });
+  }, 300);
+});
+
+// Close search bar when clicking outside
+document.addEventListener("click", (e) => {
+  if (!topSearchBar.contains(e.target) && !searchSidebarItem.contains(e.target)) {
+    topSearchBar.classList.remove("open");
+    searchSidebarItem.classList.remove("active");
+  }
 });
 
 // X button — close left panel

@@ -49,6 +49,76 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
   background-repeat: no-repeat;
   background-position: center;
 }
+
+/* ===== EDITOR SLIDING SEARCH BAR ===== */
+#editorSearchBar {
+  display: none;
+  position: fixed;                   /* ← FIXED SO IT FLOATS ABOVE EVERYTHING */
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300px;
+  background: rgba(30,136,229,0.95);
+  padding: 8px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+  z-index: 9999;                     /* ← ALWAYS VISIBLE */
+  transition: top 0.3s ease;
+}
+
+#editorSearchBar.open {
+  top: 20px;                      /* slide-in position */
+}
+
+#editorSearchInput {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: none;
+  outline: none;
+  background: rgba(255,255,255,0.2);
+  color: white;
+}
+
+#editorSearchInput::placeholder {
+  color: #e3f2fd;
+}
+
+#editorSearchResults {
+  background: rgba(25,118,210,0.95);
+  border-radius: 6px;
+  margin-top: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  display: none;
+}
+
+#editorSearchResults div {
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: white;
+}
+
+#editorSearchResults div:hover {
+  background: rgba(255,255,255,0.15);
+}
+
+/* Search icon styling */
+.editor-search-btn {
+  cursor: pointer;
+  font-size: 20px;
+  color: white;
+  padding: 4px;
+  margin-bottom: 10px;
+  transition: color .2s, transform .2s;
+}
+
+.editor-search-btn:hover {
+  color: #ffcf4d;
+  transform: scale(1.2);
+}
+
 </style>
 </head>
 <body>
@@ -62,11 +132,21 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
 <div id="map"></div>
 <button id="logoutBtn">Logout</button>
 
+<!-- SLIDING SEARCH BAR FOR EDITOR -->
+<div id="editorSearchBar">
+  <input id="editorSearchInput" type="text" placeholder="Search cities or countries…" autocomplete="off">
+  <div id="editorSearchResults"></div>
+</div>
+
 <div id="sidebar">
   <h3 id="formTitle">Add Marker</h3>
   <input id="titleInput" placeholder="Title"/>
 
   <div id="ttlInfo" style="font-size:11px;color:#555;margin-bottom:4px;"></div>
+
+  <div class="editor-search-btn">
+    <i class="fas fa-search"></i>
+  </div>
 
   <textarea id="descInput" placeholder="Description" style="height:60px;"></textarea>
 
@@ -111,7 +191,6 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
   <button id="cancelPolygonBtn" style="width:100%;padding:6px;border-radius:4px;background:#ccc;color:#000;margin-top:4px;">
     Cancel Polygon Mode
   </button>
-</div>
 --> 
 
 <div id="mediaGallery"></div>
@@ -261,6 +340,14 @@ function initMap() {
   renderMarkers(data);
 });
 
+// Close dropdown on outside click
+document.addEventListener("click", e => {
+  if (!editorSearchBar.contains(e.target) &&
+      !editorSearchBtn.contains(e.target)) {
+    editorSearchResults.style.display = "none";
+  }
+});
+
     // Click to place/edit marker
         // Click to place/edit marker OR append polygon point
     map.on("click", e => {
@@ -285,7 +372,80 @@ onAuthStateChanged(auth, user => {
     document.getElementById("map").style.display = "block";
     document.getElementById("logoutBtn").style.display = "block";
     initMap();
-  } else {
+    
+    document.getElementById("editorSearchBar").style.display = "block";
+    // ====== ENABLE SEARCH AFTER MAP + DOM ARE READY ======
+setTimeout(() => {
+  const editorSearchBtn = document.querySelector(".editor-search-btn");
+  const editorSearchBar = document.getElementById("editorSearchBar");
+  const editorSearchInput = document.getElementById("editorSearchInput");
+  const editorSearchResults = document.getElementById("editorSearchResults");
+
+  editorSearchBtn.addEventListener("click", () => {
+    const isOpen = editorSearchBar.classList.contains("open");
+    if (isOpen) {
+      editorSearchBar.classList.remove("open");
+    } else {
+      editorSearchBar.classList.add("open");
+      editorSearchInput.focus();
+    }
+  });
+
+  // autocomplete logic
+  let editorSearchTimeout = null;
+  editorSearchInput.addEventListener("input", () => {
+    clearTimeout(editorSearchTimeout);
+
+    const q = editorSearchInput.value.trim();
+    if (q.length < 2) {
+      editorSearchResults.style.display = "none";
+      return;
+    }
+
+    editorSearchTimeout = setTimeout(() => {
+      fetch(`https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${MAPTILER_KEY}`)
+        .then(r => r.json())
+        .then(data => {
+          editorSearchResults.innerHTML = "";
+
+          if (!data.features?.length) {
+            editorSearchResults.style.display = "none";
+            return;
+          }
+
+          data.features.slice(0, 7).forEach(f => {
+            const name = f.place_name || f.text;
+            const [lng, lat] = f.center;
+
+            const div = document.createElement("div");
+            div.textContent = name;
+            div.addEventListener("click", () => {
+              map.flyTo({ center: [lng, lat], zoom: 8 });
+              editorSearchInput.value = "";
+              editorSearchResults.style.display = "none";
+            });
+
+            editorSearchResults.appendChild(div);
+          });
+
+          editorSearchResults.style.display = "block";
+        });
+    }, 250);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!editorSearchBar.contains(e.target) &&
+        !editorSearchBtn.contains(e.target)) {
+      editorSearchResults.style.display = "none";
+    }
+  });
+
+}, 300); 
+
+// delay ensures DOM + map are ready
+  }
+  
+  else {
     document.getElementById("loginBox").style.display = "flex";
     document.getElementById("map").style.display = "none";
     document.getElementById("logoutBtn").style.display = "none";
