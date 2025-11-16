@@ -364,8 +364,8 @@ html,body{
   z-index:7;
   overflow-y:auto;
   max-height:90vh;
-  transition:transform 0.25s ease, opacity 0.25s ease;
-  transform:translateX(360px); /* hidden by default (off to the right) */
+  transition: transform 0.30s ease, width 0.30s ease;
+  transform: translateX(100%); /* hidden by default (off to the right) */
   opacity:0;
   font-size:15px;
 }
@@ -373,6 +373,13 @@ html,body{
 #polymarketPanel.open {
   transform:translateX(0);
   opacity:1;
+}
+
+/* Smooth expand width */
+#polymarketPanel.expanded {
+  width: 80vw; 
+  max-width: 900px;
+  transition: transform 0.30s ease, width 0.30s ease;
 }
 
 #polymarketHeader h3{
@@ -1950,19 +1957,24 @@ sidebarItems.forEach(item => {
     }
 
     if (panel === "polymarket") {
-      const isOpen = polyPanel.classList.contains("open");
+    const pmOpen = polyPanel.classList.contains("open");
 
-      if (isOpen) {
+    if (pmOpen) {
+        // collapse
         polyPanel.classList.remove("open");
+        polyPanel.classList.remove("expanded");
         item.classList.remove("active");
-      } else {
+    } else {
+        // open
         legendEl.classList.remove("open");
+
         polyPanel.classList.add("open");
+        polyPanel.classList.remove("expanded");
 
         clearActiveIcons();
         item.classList.add("active");
-      }
     }
+}
 
   });
 });
@@ -2130,6 +2142,7 @@ if (legendCloseBtn) {
 if (togglePanelBtn) {
   togglePanelBtn.addEventListener("click", () => {
     polyPanel.classList.remove("open");
+    polyPanel.classList.remove("expanded");
     clearActiveIcons();
   });
 }
