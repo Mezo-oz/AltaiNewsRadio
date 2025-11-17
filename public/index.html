@@ -65,11 +65,6 @@ html,body{
   z-index: 4;
 }
 
-/* ===== Notification Badge on Sidebar Icons ===== */
-.sidebar-item {
-    position: relative;
-}
-
 .notification-badge {
     position: absolute;
     top: -4px;
@@ -82,6 +77,15 @@ html,body{
     display: none;             /* hidden until needed */
     pointer-events: none;
 }
+
+/* === Polymarket Highlight (works in light + dark mode) === */
+/* Highlight for selected market (list + header) */
+.polymarket-highlight {
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.25);
+}
+
 
 /************************************
   ANR LEFT SIDEBAR
@@ -113,30 +117,12 @@ html,body{
   text-align:center;
 }
 
-.sidebar-menu {
-  display:flex;
-  flex-direction:column;
-  gap:6px;                          /* smaller gap */
-  margin-top:6px;
-}
 /* Sidebar item wrapper */
 .sidebar-item {
   position: relative;
   display: flex;
   align-items: center;
   cursor: pointer;
-}
-
-/* Icon buttons */
-.sidebar-icon {
-  background: none !important;     /* no button background */
-  border: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  cursor: pointer;
-  color: white;                    /* default white like socials */
-  font-size: 20px;                 /* icon size */
-  transition: color .2s, transform .2s;
 }
 
 .sidebar-icon:hover,
@@ -226,11 +212,6 @@ html,body{
 .sync-active {
   background: #2e7d32 !important; /* green */
   color: #e8f5e9 !important;
-}
-
-/* Optional spinning animation */
-.sync-spinning {
-  animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
@@ -465,11 +446,6 @@ html,body{
 #marketList li:hover{
   background:rgba(255,255,255,0.25);
 }
-#marketList li.active{
-  background:white !important;
-  color:#1976d2 !important;
-  font-weight:700;
-}
 
 /************************************
   ANALYSIS SECTION
@@ -488,30 +464,6 @@ html,body{
 }
 #analysisFeed > div:last-child{
   border-bottom:none;
-}
-
-/************************************
-  COMBATANT CARDS
-************************************/
-.combatant-card{
-  background:rgba(255,255,255,0.15) !important;
-  color:white !important;
-  border:1px solid rgba(255,255,255,0.25);
-  border-radius:10px !important;
-  padding:10px !important;
-  display:flex;
-  align-items:center;
-  gap:10px;
-  width:calc(50% - 8px);
-  cursor:pointer;
-  transition:background .2s ease, transform .1s ease;
-}
-.combatant-card:hover{
-  background:rgba(255,255,255,0.25) !important;
-  transform:scale(1.02);
-}
-.combatant-card div{
-  color:white !important;
 }
 
 /************************************
@@ -593,20 +545,6 @@ html,body{
  PREMIUM ALTÁI NEWS RADIO UI — GRADIENT THEME
 ********************************************/
 
-/* Gradient backgrounds for panels */
-.panel-gradient,
-#legend,
-#polymarketPanel {
-  background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%) !important;
-  color:#fff !important;
-  border-radius:16px;
-  padding:16px !important;
-  font-size:16px !important;
-  border:1px solid rgba(255,255,255,0.22);
-  box-shadow:0 4px 25px rgba(0,0,0,0.35);
-  backdrop-filter:blur(10px);
-}
-
 /* Headers */
 #legend h3,
 #polymarketPanel h3,
@@ -661,12 +599,6 @@ html,body{
 }
 #marketList li:hover {
   background:rgba(255,255,255,0.20);
-}
-
-#marketList li.active {
-  background:white !important;
-  color:#1976d2 !important;
-  font-weight:700;
 }
 
 /***********************************
@@ -813,17 +745,8 @@ body.dark-mode .toggle-slider::after {
   left:22px;
 }
 
-/* Fix all grey inline text used in analysis/market cards */
-#polymarketPanel * {
-  color:white !important;
-}
-
 /* Restore blue text only for active tabs and active market card */
 #regionTabs button.active {
-  color:#1976d2 !important;
-}
-#marketList li.active,
-#marketList li.active div {
   color:#1976d2 !important;
 }
 
@@ -921,6 +844,75 @@ body.dark-mode .toggle-slider::after {
 
 #topSearchResults div:hover {
   background: rgba(255,255,255,0.15);
+}
+
+/* FINAL FIX – MAKE HIGHLIGHT OVERRIDE ALL DARK MODE RULES */
+body.dark-mode .polymarket-highlight {
+  background: #3b4048 !important;  /* clearly lighter */
+  color: white !important;
+  border: 1px solid rgba(255,255,255,0.25) !important;
+}
+
+body.light-mode .polymarket-highlight {
+  background: white !important;
+  color: #0a3d62 !important;
+  border: 1px solid rgba(0,0,0,0.15);
+}
+
+body.light-mode .polymarket-highlight,
+body.light-mode .polymarket-highlight * {
+  color: #003366 !important;
+}
+
+/* === FINAL TEXT COLOR OVERRIDE FOR HIGHLIGHTED MARKET === */
+
+/* Light (default) theme: highlighted text blue */
+body:not(.dark-mode) #marketList li.polymarket-highlight,
+body:not(.dark-mode) #marketList li.polymarket-highlight * {
+  color: #003366 !important;  /* deep blue text */
+}
+
+/* Dark theme: keep highlighted text white */
+body.dark-mode #marketList li.polymarket-highlight,
+body.dark-mode #marketList li.polymarket-highlight * {
+  color: #ffffff !important;
+}
+
+/* Header highlight text colors */
+body:not(.dark-mode) .polymarket-highlight,
+body:not(.dark-mode) .polymarket-highlight * {
+  color: #003366 !important;
+}
+
+body.dark-mode .polymarket-highlight,
+body.dark-mode .polymarket-highlight * {
+  color: #ffffff !important;
+}
+
+/* --- Fix Search Button Text Color Inside Highlighted Market --- */
+body:not(.dark-mode) #marketList li.polymarket-highlight a.search-btn,
+body:not(.dark-mode) #marketList li.polymarket-highlight a.search-btn * {
+  color: white !important;
+}
+
+/* Ensure Search button stays white even in light-mode highlight */
+body:not(.dark-mode) .search-btn,
+body:not(.dark-mode) .search-btn * {
+  color: white !important;
+}
+
+/* REAL FIX — force highlight to override dark-mode card reset */
+body.dark-mode #marketList li.polymarket-highlight {
+  background: #3b4048 !important;     /* clear lighter highlight */
+  color: white !important;
+  border: 1px solid rgba(255,255,255,0.45) !important;
+  box-shadow: 0 0 8px rgba(255,255,255,0.25);
+}
+
+body:not(.dark-mode) #marketList li.polymarket-highlight {
+  background: #cfe2ff !important;
+  color: #003366 !important;
+  border: 2px solid #90c2ff !important;
 }
 
 </style>
@@ -1356,6 +1348,7 @@ const combatantStatsEl = document.getElementById("combatantStats");
 let currentRegionId = "ukraine";
 let currentMarketId = null;
 let currentTerritoryStats = null;
+let selectedMarketSlug = null;
 
 // region coords for auto-pan
 const regionCoords = {
@@ -1396,6 +1389,8 @@ function loadRegionData(regionId) {
 function loadRegionMarkets(regionId) {
   if (!marketListEl) return;
 
+  selectedMarketSlug = null; // reset selection when region changes
+
   const marketsRef = ref(db, `polymarketMarkets/${regionId}`);
 
   get(marketsRef)
@@ -1403,45 +1398,74 @@ function loadRegionMarkets(regionId) {
       const val = snap.val() || {};
       const markets = Object.entries(val)
         .map(([marketId, m]) => ({ marketId, ...m }))
-        .filter(m => !m.category || m.category === "Geopolitics")
         .sort((a, b) => (b.volume || 0) - (a.volume || 0))
         .slice(0, 5);
 
       if (!markets.length) {
-        marketListEl.innerHTML = "<li>No markets found for this region yet.</li>";
+        marketListEl.innerHTML = "<li>No markets found for this region.</li>";
         return;
       }
 
+      // Default select first market
+      selectedMarketSlug = markets[0].slug;
+
       marketListEl.innerHTML = "";
+
       markets.forEach(market => {
         const li = document.createElement("li");
         li.classList.add("market-item");
         li.dataset.marketId = market.marketId;
 
-        const yesPrice = market.yesPrice != null
-          ? `${(market.yesPrice * 100).toFixed(1)}¢`
-          : "—";
-        const noPrice = market.noPrice != null
-          ? `${(market.noPrice * 100).toFixed(1)}¢`
-          : "—";
+        // Highlight selected item
+        if (market.slug === selectedMarketSlug) {
+          li.classList.add("polymarket-highlight");
+        }
+
+        const searchUrl =
+          "https://polymarket.com/search?q=" +
+          encodeURIComponent(market.question || "");
 
         li.innerHTML = `
-          <div style="font-weight:600; font-size:13px;">${market.question || "(No question)"}</div>
-          <div style="font-size:11px; margin-top:2px;">
-            <span>Yes: ${yesPrice}</span> · <span>No: ${noPrice}</span>
+          <div style="font-weight:700; font-size:14px; line-height:1.3;">
+            ${market.question}
           </div>
-          <div style="font-size:10px; color:#555; margin-top:2px;">
+
+          <div style="font-size:11px; opacity:0.9; margin-top:3px;">
             Vol: ${Intl.NumberFormat().format(market.volume || 0)}
-            ${market.lastUpdated ? " · Updated " + new Date(market.lastUpdated).toLocaleString() : ""}
+          </div>
+
+          <div style="margin-top:6px;">
+            <a href="${searchUrl}" target="_blank" class="search-btn"
+            style="
+              background: #1565c0;
+              color: white;
+              padding: 4px 8px;
+              border-radius: 4px;
+              font-size: 12px;
+              font-weight: 700;
+              display: inline-block;
+              text-decoration: none;
+              border: 1px solid rgba(0,0,0,0.15);
+              box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            ">
+            Search on Polymarket →
+          </a>
           </div>
         `;
 
+        // CLICK HANDLER – update selected slug and re-render highlight
         li.addEventListener("click", () => {
-          document.querySelectorAll("#marketList li").forEach(el =>
-            el.classList.remove("active")
-          );
-          li.classList.add("active");
+          selectedMarketSlug = market.slug;
 
+          // remove previous highlights
+          document.querySelectorAll("#marketList li").forEach(el =>
+            el.classList.remove("polymarket-highlight")
+          );
+
+          // highlight clicked
+          li.classList.add("polymarket-highlight");
+
+          // update main header + analysis
           currentMarketId = market.marketId;
           renderMarketHeader(market);
           loadMarketAnalysis(regionId, market.marketId);
@@ -1450,13 +1474,11 @@ function loadRegionMarkets(regionId) {
         marketListEl.appendChild(li);
       });
 
+      // Auto-load first market into header
       const first = markets[0];
       if (first) {
-        currentMarketId = first.marketId;
         renderMarketHeader(first);
         loadMarketAnalysis(regionId, first.marketId);
-        const firstLi = marketListEl.querySelector("li");
-        if (firstLi) firstLi.classList.add("active");
       }
     })
     .catch(err => {
@@ -1467,32 +1489,73 @@ function loadRegionMarkets(regionId) {
 function renderMarketHeader(market) {
   if (!analysisMainEl) return;
 
+  // A — SEARCH LINK (100% reliable)
+  const searchUrl =
+    "https://polymarket.com/search?q=" +
+    encodeURIComponent(market.question || "");
+
+  // B — BEST GUESS DIRECT EVENT URL
+  let bestGuessUrl = null;
+
+  // Prefer the first market slug
+  if (market.marketSlugs && market.marketSlugs.length > 0) {
+    bestGuessUrl = `https://polymarket.com/event/${market.marketSlugs[0]}`;
+  }
+
+  // Fallback — generate a safe slug from question (pure guess)
+  if (!bestGuessUrl) {
+    const fallbackSlug = String(market.question || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .trim();
+    bestGuessUrl = `https://polymarket.com/event/${fallbackSlug}`;
+  }
+
+  // Price labels
   const yesPrice = market.yesPrice != null
     ? `${(market.yesPrice * 100).toFixed(1)}¢`
     : "—";
+
   const noPrice = market.noPrice != null
     ? `${(market.noPrice * 100).toFixed(1)}¢`
     : "—";
 
   const headerHtml = `
-    <div style="border-bottom:1px solid #ddd;padding-bottom:4px;margin-bottom:6px;">
-      <div style="font-weight:600;font-size:13px;">${market.question || "(No question)"}</div>
-      <div style="font-size:11px;margin-top:2px;">
+    <div class="polymarket-highlight">
+      <div style="font-weight:700;font-size:15px;">
+        ${market.question || "(No question)"}
+      </div>
+
+      <div style="font-size:12px;margin-top:2px;">
         Yes: ${yesPrice} · No: ${noPrice}
       </div>
-      <div style="font-size:10px;color:#555;margin-top:2px;">
+
+      <div style="font-size:11px;opacity:0.8;margin-top:2px;">
         Vol: ${Intl.NumberFormat().format(market.volume || 0)}
-        ${market.endDate ? " · Ends " + new Date(market.endDate).toLocaleString() : ""}
+        ${market.endDate ? " · Ends " + new Date(market.endDate).toLocaleDateString() : ""}
       </div>
-      ${
-        market.url
-          ? `<div style="margin-top:3px;">
-               <a href="${market.url}" target="_blank" style="font-size:11px;color:#1976d2;">
-                 Open on Polymarket →
-               </a>
-             </div>`
-          : ""
-      }
+
+      <div style="margin-top:8px;">
+          <a href="${searchUrl}" target="_blank" class="search-btn"
+            style="
+              background:#0d47a1;
+              color:white;
+              padding:6px 10px;
+              border-radius:4px;
+              font-size:13px;
+              font-weight:700;
+              display:inline-block;
+              text-decoration:none;
+              border:1px solid rgba(0,0,0,0.2);
+              box-shadow:0 1px 2px rgba(0,0,0,0.25);
+              margin-top:4px;
+            ">
+              Search on Polymarket →
+          </a>
+        </div>
+
     </div>
   `;
 
