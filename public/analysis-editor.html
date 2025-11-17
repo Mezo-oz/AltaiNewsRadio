@@ -374,6 +374,17 @@ RADIO
             </div>
           </div>
 
+          <div class="row">
+            <div>
+              <label class="field-label">Stance</label>
+              <select id="analysisStance">
+                <option value="neutral">Neutral</option>
+                <option value="yes">Supports YES</option>
+                <option value="no">Supports NO</option>
+              </select>
+            </div>
+          </div>
+
           <label class="field-label">Body</label>
           <div id="quillWrapper">
             <div id="analysisQuill"></div>
@@ -597,16 +608,22 @@ RADIO
       titleInput.value = entry.title || "";
       tagsInput.value  = Array.isArray(entry.tags) ? entry.tags.join(", ") : (entry.tags || "");
       quill.root.innerHTML = entry.body || "";
+
+      const stanceSelect = document.getElementById("analysisStance");
+      stanceSelect.value = entry.stance || "neutral";   // ← ADD THIS
+
       deleteBtn.disabled = false;
     }
 
     function clearEditor() {
-      selectedAnalysisId = null;
-      titleInput.value = "";
-      tagsInput.value  = "";
-      quill.root.innerHTML = "";
-      deleteBtn.disabled = true;
-    }
+    selectedAnalysisId = null;
+    titleInput.value = "";
+    tagsInput.value  = "";
+    quill.root.innerHTML = "";
+    document.getElementById("analysisStance").value = "neutral";  // ← ADD THIS
+    deleteBtn.disabled = true;
+  }
+
 
     /************ Buttons: New / Save / Delete ************/
     newBtn.addEventListener("click", () => {
@@ -638,10 +655,13 @@ RADIO
         existing = analysisCache[analysisId] || null;
       }
 
+      const stance = document.getElementById("analysisStance").value || "neutral";
+
       const entry = {
         title,
         body: bodyHtml,
         tags,
+        stance,                     // ← ADD THIS
         createdAt: existing?.createdAt || now,
         updatedAt: now
       };

@@ -1,13 +1,4 @@
-/*****************************************************************************************
- *  Altai News Radio – FINAL Polymarket Integration (Gamma-based, Region Keywords, Option C)
- *  Features:
- *   - Uses Gamma /events?closed=false
- *   - Strong “geopolitics anchor” filter (no irrelevant markets)
- *   - Region classification via /polymarketRegionKeywords
- *   - Stores marketSlugs (no URL guessing: UI uses Search)
- *   - Writes per-region (safe for RTDB)
- *   - Includes cleanup + imageProxy functions
- *****************************************************************************************/
+// functions/index.js
 
 const { onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
@@ -41,13 +32,19 @@ exports.cleanupOldMedia = onSchedule(
     timeZone: "UTC",
   },
   async () => {
+    logger.info("Starting weekly media cleanup…");
+
     const bucket = storage.bucket();
     const [files] = await bucket.getFiles({ prefix: "media/" });
+
     const now = Date.now();
     const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
+    let deleteCount = 0;
+
     for (const file of files) {
       const name = file.name;
+
       if (name.endsWith("/")) continue;
       if (name.toLowerCase().endsWith(".mp4")) continue;
       if (name.split("/").length > 2) continue;
@@ -56,9 +53,18 @@ exports.cleanupOldMedia = onSchedule(
       try {
         const [metadata] = await file.getMetadata();
         const updated = new Date(metadata.updated).getTime();
-        if (now - updated > MAX_AGE_MS) await file.delete();
-      } catch {}
+
+        if (now - updated > MAX_AGE_MS) {
+          await file.delete();
+          deleteCount++;
+          logger.info(`Deleted old media: ${name}`);
+        }
+      } catch (err) {
+        logger.error(`Error checking ${name}:`, err);
+      }
     }
+
+    logger.info(`Cleanup complete. Deleted ${deleteCount} file(s).`);
   }
 );
 
@@ -66,13 +72,19 @@ exports.cleanupOldMedia = onSchedule(
    MANUAL MEDIA CLEANUP
    ============================================================ */
 exports.cleanupOldMedia_manual = onRequest(async (req, res) => {
+  logger.info("Manual cleanup trigger received…");
+
   const bucket = storage.bucket();
   const [files] = await bucket.getFiles({ prefix: "media/" });
+
   const now = Date.now();
   const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
+  let deleteCount = 0;
+
   for (const file of files) {
     const name = file.name;
+
     if (name.endsWith("/")) continue;
     if (name.toLowerCase().endsWith(".mp4")) continue;
     if (name.split("/").length > 2) continue;
@@ -81,11 +93,20 @@ exports.cleanupOldMedia_manual = onRequest(async (req, res) => {
     try {
       const [metadata] = await file.getMetadata();
       const updated = new Date(metadata.updated).getTime();
-      if (now - updated > MAX_AGE_MS) await file.delete();
-    } catch {}
+
+      if (now - updated > MAX_AGE_MS) {
+        await file.delete();
+        deleteCount++;
+        logger.info(`Deleted old media: ${name}`);
+      }
+    } catch (err) {
+      logger.error(`Error checking ${name}:`, err);
+    }
   }
 
-  res.send("Manual cleanup complete.");
+  const msg = `Manual cleanup complete. Deleted ${deleteCount} file(s).`;
+  logger.info(msg);
+  res.status(200).send(msg);
 });
 
 /* ============================================================
@@ -94,226 +115,328 @@ exports.cleanupOldMedia_manual = onRequest(async (req, res) => {
 exports.imageProxy = onRequest(async (req, res) => {
   try {
     const url =
-      req.query.url ||
-      (req.body && req.body.url);
+      (req.query.url && String(req.query.url)) ||
+      (req.body && req.body.url && String(req.body.url));
 
-    if (!url) return res.status(400).send("Missing url");
+    if (!url) {
+      res.status(400).send("Missing 'url' parameter.");
+      return;
+    }
 
-    const r = await fetch(url);
-    if (!r.ok) return res.status(r.status).send("Fetch failed");
+    logger.info("Proxying image:", url);
 
-    res.set("Content-Type", r.headers.get("content-type") || "image/jpeg");
-    res.set("Cache-Control", "public,max-age=3600");
-    res.send(Buffer.from(await r.arrayBuffer()));
+    const response = await fetch(url);
+    if (!response.ok) {
+      logger.error(`Image fetch failed: ${response.status} ${response.statusText}`);
+      res.status(response.status).send(`Failed: ${response.statusText}`);
+      return;
+    }
+
+    const ct = response.headers.get("content-type") || "image/jpeg";
+    res.set("Content-Type", ct);
+    res.set("Cache-Control", "public, max-age=3600");
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    res.status(200).send(buffer);
   } catch (err) {
-    res.status(500).send("Proxy error");
+    logger.error("imageProxy error:", err);
+    res.status(500).send("Internal Server Error");
   }
 });
 
 /* ============================================================
-   POLYMARKET IMPORTER – Clean, Search-based links (OPTION C)
+   REGION CLASSIFIER — KEYWORD FALLBACK
    ============================================================ */
+function classifyRegionFallback(question) {
+  const q = (question || "").toLowerCase();
 
-const GAMMA_BASE = "https://gamma-api.polymarket.com";
-
-const GEO_ANCHORS = [
-  "attack","strike","border","ceasefire","military","missile",
-  "airstrike","drone","shelling","invasion","occupation","frontline",
-  "troops","clashes","conflict","rocket","rockets","houthi","hezbollah",
-  "idf","hamas","gaza","rafah","hostilities","raid","bombardment",
-  "evacuate","evacuation"
-];
-
-const DEFAULT_REGION_KEYWORDS = {
-  ukraine: ["ukraine","kyiv","kiev","crimea","kharkiv","donetsk","luhansk"],
-  gaza: ["gaza","rafah","hamas"],
-  israel: ["israel","idf","jerusalem","netanyahu"],
-  iran: ["iran","tehran","irgc"],
-  middle_east: [
-    "saudi arabia","saudi","iraq","jordan","gulf",
-    "persian gulf","red sea","suez","suez canal"
-  ],
-  china: ["china","taiwan","beijing","pla","taipei"],
-  india_pakistan: ["india","pakistan","kashmir"],
-  thailand_cambodia: ["thailand","cambodia","bangkok","phnom"],
-  venezuela: ["venezuela","maduro","caracas"],
-  south_korea: ["south korea","north korea","seoul","pyongyang"],
-  yemen: ["yemen","houthi","houthis"],
-  syria: ["syria","damascus","aleppo"],
-  turkey: ["turkey","ankara","erdogan"],
-  mexico: ["mexico","cartel","cartels"],
-  armenia_azerbaijan: ["armenia","azerbaijan","nagorno","karabakh"]
-};
-
-// Helper for regex escaping
-function escapeRegex(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-// Gamma GET helper
-async function gammaGetJson(query) {
-  const res = await fetch(GAMMA_BASE + query);
-  if (!res.ok) {
-    const t = await res.text();
-    throw new Error(`Gamma error ${res.status}: ${t}`);
-  }
-  return res.json();
-}
-
-// Load or seed region keywords
-async function loadRegionKeywords() {
-  const ref = db.ref("polymarketRegionKeywords");
-  const snap = await ref.get();
-
-  if (snap.exists()) return snap.val();
-
-  await ref.set(DEFAULT_REGION_KEYWORDS);
-  return DEFAULT_REGION_KEYWORDS;
-}
-
-// Classifier
-function classifyEvent(event, regionKeywords) {
-  const t = (event.title || "").toLowerCase();
-  const d = (event.description || "").toLowerCase();
-  const sl = (event.slug || "").toLowerCase();
-
-  const tags = Array.isArray(event.tags)
-    ? event.tags.map(t => (t.label || t.slug || "").toLowerCase()).join(" ")
-    : "";
-  const cats = Array.isArray(event.categories)
-    ? event.categories.map(c => (c.label || c.slug || "").toLowerCase()).join(" ")
-    : "";
-
-  const full = [t, d, sl, tags, cats].join(" ");
-
-  // must pass geopolitics anchor
-  let geo = false;
-  for (const a of GEO_ANCHORS) {
-    const re = new RegExp(`\\b${escapeRegex(a)}\\b`, "i");
-    if (re.test(full)) {
-      geo = true;
-      break;
-    }
-  }
-  if (!geo) return null;
-
-  // region match
-  for (const [region, kws] of Object.entries(regionKeywords)) {
-    for (const kw of kws) {
-      const re = new RegExp(`\\b${escapeRegex(kw.toLowerCase())}\\b`, "i");
-      if (re.test(full)) return region;
-    }
-  }
+  if (/ukraine|kyiv|kiev|donetsk|luhansk|crimea|dnipro|odesa|odessa|kharkiv/.test(q)) return "ukraine";
+  if (/gaza|rafah|hamas/.test(q)) return "gaza";
+  if (/israel|tel aviv|idf|jerusalem|netanyahu/.test(q)) return "israel";
+  if (/china|taiwan|beijing|pla|taipei|strait/.test(q)) return "china";
+  if (/thailand|cambodia|bangkok|phnom penh/.test(q)) return "thailand_cambodia";
+  if (/venezuela|maduro|caracas/.test(q)) return "venezuela";
+  if (/middle east|saudi|iraq|jordan|gulf/.test(q)) return "middle_east";
+  if (/india|pakistan|kashmir|delhi|islamabad/.test(q)) return "india_pakistan";
+  if (/iran|tehran|irgc/.test(q)) return "iran";
+  if (/korea|seoul|pyongyang/.test(q)) return "south_korea";
+  if (/yemen|houthi|aden|bab el-mandeb/.test(q)) return "yemen";
+  if (/syria|damascus|aleppo/.test(q)) return "syria";
+  if (/turkey|ankara|erdogan/.test(q)) return "turkey";
 
   return null;
 }
 
-// Build simplified event record
-function buildEventRecord(event, region) {
-  const title = event.title || event.slug || "";
-  const eventSlug = event.slug || event.id;
+/* ============================================================
+   REGION CLASSIFIER — OPTION C
+   (Category hints + fallback)
+   ============================================================ */
+function inferRegionFromMarket(market) {
+  const question = market.question || market.title || "";
 
-  const marketSlugs =
-    Array.isArray(event.markets)
-      ? event.markets.map(m => m.slug).filter(Boolean)
-      : [];
-
-  const endDate =
-    event.endDate ||
-    event.endTime ||
-    event.end_date ||
-    event.end_time ||
-    null;
-
-  const volume =
-    event.volume ||
-    event.volume_num ||
-    event.volume24h ||
-    event.liquidity ||
-    0;
-
-  return {
-    category: "Geopolitics",
-    region,
-    question: title,
-    slug: eventSlug,
-    gammaEventId: event.id,
-    endDate: endDate || null,
-    lastUpdated: Date.now(),
-    volume,
-    marketSlugs
-  };
-}
-
-// MAIN IMPORTER
-async function fetchAndStorePolymarketMarkets_Gamma() {
-  logger.info("Gamma importer starting…");
-
-  const regionKeywords = await loadRegionKeywords();
-  const byRegion = {};
-
-  let offset = 0;
-  const limit = 200;
-
-  while (true) {
-    const events = await gammaGetJson(`/events?closed=false&limit=${limit}&offset=${offset}`);
-    if (!Array.isArray(events) || events.length === 0) break;
-
-    for (const ev of events) {
-      const region = classifyEvent(ev, regionKeywords);
-      if (!region) continue;
-
-      const rec = buildEventRecord(ev, region);
-      if (!rec) continue;
-
-      if (!byRegion[region]) byRegion[region] = {};
-      byRegion[region][rec.slug] = rec;
-    }
-
-    if (events.length < limit) break;
-    offset += limit;
-  }
-
-  const root = db.ref("polymarketMarkets");
-  await root.set(null);
-
-  for (const [region, items] of Object.entries(byRegion)) {
-    await root.child(region).set(items);
-  }
-
-  logger.info("Gamma importer finished.");
+  // Gamma has "category" and sometimes subcategory in related event objects.
+  // We mainly rely on question text for now.
+  return classifyRegionFallback(question);
 }
 
 /* ============================================================
-   TRIGGERS
+   GAMMA MARKETS API (OFFICIAL)
    ============================================================ */
 
+const GAMMA_MARKETS_URL = "https://gamma-api.polymarket.com/markets";
+
+/**
+ * Fetch one page of markets from Gamma API.
+ */
+async function fetchGammaMarketsPage(offset, limit = 500) {
+  const url = `${GAMMA_MARKETS_URL}?closed=false&limit=${limit}&offset=${offset}`;
+  logger.info(`Fetching Gamma markets page: ${url}`);
+
+  const res = await fetch(url);
+  if (!res.ok) {
+    const text = await res.text();
+    logger.error("Gamma markets API failed:", res.status, text);
+    throw new Error(`Gamma markets API error ${res.status}`);
+  }
+
+  const data = await res.json();
+  if (!Array.isArray(data)) {
+    logger.warn("Gamma /markets response is not an array, got:", typeof data);
+    return [];
+  }
+  return data;
+}
+
+/**
+ * Build our internal market record from a Gamma market object.
+ */
+function buildPolymarketRecordFromGamma(m) {
+  const question = m.question || "";
+  const slug = m.slug || "";
+  if (!slug || !question) return null;
+
+  const url = `https://polymarket.com/event/${slug}`;
+
+  const endDateIso = m.endDateIso || m.endDate || null;
+  const endDate = endDateIso ? Date.parse(endDateIso) || null : null;
+
+  const volume =
+    m.volumeNum ??
+    m.volume ??
+    0;
+
+  // Outcomes/outcomePrices may be JSON strings or arrays depending on Gamma config.
+  let outcomes = [];
+  try {
+    let names = m.outcomes;
+    let prices = m.outcomePrices;
+
+    if (typeof names === "string") {
+      try { names = JSON.parse(names); } catch (_) {}
+    }
+    if (typeof prices === "string") {
+      try { prices = JSON.parse(prices); } catch (_) {}
+    }
+
+    if (Array.isArray(names)) {
+      outcomes = names.map((name, idx) => ({
+        name,
+        price: Array.isArray(prices) ? prices[idx] ?? null : null,
+      }));
+    }
+  } catch (err) {
+    logger.warn("Error parsing outcomes/outcomePrices for", slug, err);
+  }
+
+  return {
+    category: m.category || "Geopolitics",
+    question,
+    slug,
+    url,
+    endDate,
+    lastUpdated: Date.now(),
+    volume,
+    active: m.active === true && m.closed !== true,
+    closed: !!m.closed,
+    outcomes,
+  };
+}
+
+/**
+ * MAIN IMPORTER — FINAL VERSION (Gamma API + nested event.title)
+ */
+async function fetchAndStorePolymarketMarkets_Gamma() {
+  logger.info("Starting Gamma geopolitics importer (final version)…");
+
+  const byRegion = {};
+  const pageSize = 500;
+  let offset = 0;
+
+  while (true) {
+    const markets = await fetchGammaMarketsPage(offset, pageSize);
+    if (!markets.length) break;
+
+    logger.info(`Processing ${markets.length} markets from offset ${offset}…`);
+
+    for (const m of markets) {
+      // Extract nested event title
+      // Extract nested event title
+const event = Array.isArray(m.events) && m.events.length > 0 ? m.events[0] : null;
+const title = event?.title || m.slug || "";
+const titleLower = title.toLowerCase();
+
+    // 1️⃣ SPORTS BLACKLIST — safe, geopolitics-friendly
+    const isSports =
+      // FIFA Friendlies pattern: fif-AAA-BBB-YYYY-MM-DD
+      /\bfif-[a-z]{3}-[a-z]{3}-\d{4}-\d{2}-\d{2}\b/.test(titleLower) ||
+
+      // Generic sports/fifa/league terms
+      /\bfifa\b/.test(titleLower) ||
+      /\buefa\b/.test(titleLower) ||
+      /\bconcacaf\b/.test(titleLower) ||
+      /\bconmebol\b/.test(titleLower) ||
+      /\bnba\b/.test(titleLower) ||
+      /\bnfl\b/.test(titleLower) ||
+      /\bnhl\b/.test(titleLower) ||
+      /\bmlb\b/.test(titleLower) ||
+      /\bmls\b/.test(titleLower) ||
+      /\bncaa\b/.test(titleLower) ||
+      /\bpremier league\b/.test(titleLower) ||
+      /\bchampions league\b/.test(titleLower) ||
+      /\bbundesliga\b/.test(titleLower) ||
+      /\bla liga\b/.test(titleLower) ||
+      /\bserie a\b/.test(titleLower) ||
+
+      // Sports-specific vocabulary (NEVER used in geopolitics)
+      /\bfixture\b/.test(titleLower) ||
+      /\bodds\b/.test(titleLower) ||
+      /\bspread\b/.test(titleLower) ||
+      /\bmoneyline\b/.test(titleLower) ||
+      /\bover\/under\b/.test(titleLower) ||
+      // "draw" used ONLY in sports as "tie"
+      /\bdraw\b/.test(titleLower) ||
+
+      // International sports match patterns (Qatar VS Canada etc.)
+      /\bvs [a-z]{3}\b/.test(titleLower) ||
+      /\bvs\b/.test(titleLower);
+
+    // Skip sports markets entirely
+    if (isSports) continue;
+
+
+    // 2️⃣ GEOPOLITICS DETECTOR — strict & safe
+    const isGeopolitics =
+      /\bukraine\b/.test(titleLower) ||
+      /\brussia\b/.test(titleLower) ||
+      /\bgaza\b/.test(titleLower) ||
+      /\bisrael\b/.test(titleLower) ||
+      /\bhamas\b/.test(titleLower) ||
+      /\biran\b/.test(titleLower) ||
+      /\btaiwan\b/.test(titleLower) ||
+      /\bchina\b/.test(titleLower) ||
+      /\bvenezuela\b/.test(titleLower) ||
+      /\bcambodia\b/.test(titleLower) ||
+      /\bthailand\b/.test(titleLower) ||
+      /\bpakistan\b/.test(titleLower) ||
+      /\bindia\b/.test(titleLower) ||
+      /\byemen\b/.test(titleLower) ||
+      /\bsyria\b/.test(titleLower) ||
+      /\bkorea\b/.test(titleLower) ||
+      /\bjerusalem\b/.test(titleLower) ||
+      /\bcrimea\b/.test(titleLower) ||
+      /\bkharkiv\b/.test(titleLower) ||
+      /\bdonetsk\b/.test(titleLower) ||
+      /\brafah\b/.test(titleLower) ||
+      /\bmiddle east\b/.test(titleLower);
+
+    if (!isGeopolitics) continue;
+
+      // Infer region
+      const region = classifyRegionFallback(title);
+      if (!region) continue;
+
+      // Build record combining root + event
+      const record = {
+        category: "Geopolitics",
+        question: title,
+        slug: m.slug,
+        url: `https://polymarket.com/event/${m.slug}`,
+        endDate: m.endDateIso ? Date.parse(m.endDateIso) || null : null,
+        lastUpdated: Date.now(),
+        volume: Number(m.volume) || 0,
+        outcomes: (() => {
+          let names = m.outcomes;
+          let prices = m.outcomePrices;
+
+          try {
+            if (typeof names === "string") names = JSON.parse(names);
+            if (typeof prices === "string") prices = JSON.parse(prices);
+          } catch (_) {}
+
+          if (Array.isArray(names)) {
+            return names.map((name, idx) => ({
+              name,
+              price: Array.isArray(prices) ? prices[idx] ?? null : null,
+            }));
+          }
+          return [];
+        })(),
+        image: event?.image || null,
+        eventDate: event?.eventDate || null,
+      };
+
+      if (!record.slug) continue;
+
+      // Store into region bucket
+      if (!byRegion[region]) byRegion[region] = {};
+      byRegion[region][record.slug] = record;
+    }
+
+    if (markets.length < pageSize) break;
+    offset += pageSize;
+  }
+
+  logger.info("Finished processing Gamma markets. Regions found:", Object.keys(byRegion));
+
+  // Overwrite DB
+  await db.ref("polymarketMarkets").set(byRegion);
+
+  logger.info("Gamma geopolitics import complete (final version).");
+}
+
+/* ============================================================
+   SCHEDULED IMPORT (every 30 minutes)
+   ============================================================ */
 exports.refreshPolymarketMarkets = onSchedule(
   {
     schedule: "every 30 minutes",
     timeZone: "UTC",
     memory: "512MiB",
-    timeoutSeconds: 300,
+    timeoutSeconds: 180,
   },
   async () => {
     try {
       await fetchAndStorePolymarketMarkets_Gamma();
     } catch (err) {
-      logger.error("Scheduled importer failed:", err);
+      logger.error("Scheduled Polymarket Gamma importer failed:", err);
     }
   }
 );
 
+/* ============================================================
+   MANUAL IMPORT ENDPOINT
+   ============================================================ */
 exports.refreshPolymarketMarkets_manual = onRequest(
   {
     memory: "512MiB",
-    timeoutSeconds: 300,
+    timeoutSeconds: 180,
   },
   async (req, res) => {
     try {
       await fetchAndStorePolymarketMarkets_Gamma();
-      res.send("Geopolitics markets refreshed (search-based URLs).");
+      res.status(200).send("Geopolitics markets refreshed from Gamma API.");
     } catch (err) {
+      logger.error("Manual Polymarket Gamma importer failed:", err);
       res.status(500).send("Error: " + err.message);
     }
   }

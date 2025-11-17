@@ -86,6 +86,46 @@ html,body{
   box-shadow: 0 3px 6px rgba(0,0,0,0.25);
 }
 
+.confidence-wrapper {
+  margin-top: 8px;
+}
+
+.confidence-label {
+  font-size: 12px;
+  margin-bottom: 4px;
+  opacity: 0.85;
+}
+
+.confidence-bar {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.12);
+}
+
+.confidence-yes-fill {
+  height: 100%;
+  background: #2ecc71; /* Green YES */
+  transition: width 0.35s ease;
+}
+
+.confidence-no-fill {
+  height: 100%;
+  background: #e74c3c; /* Red NO */
+  position: absolute;
+  right: 0;
+  top: 0;
+  transition: width 0.35s ease;
+}
+
+.confidence-percent {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 4px;
+  text-align: left;
+}
 
 /************************************
   ANR LEFT SIDEBAR
@@ -356,11 +396,73 @@ html,body{
   opacity:1;
 }
 
-/* Smooth expand width */
+/* === ADAPTIVE EXPANDED MODE (DESKTOP / TABLET / MOBILE) === */
 #polymarketPanel.expanded {
-  width: 80vw; 
-  max-width: 900px;
+  width: 65vw;                 /* desktop default */
+  max-width: 1100px;
+  right: 20px;
   transition: transform 0.30s ease, width 0.30s ease;
+}
+
+/* Tablet (~≤ 1024px) → a bit wider */
+@media (max-width: 1024px) {
+  #polymarketPanel.expanded {
+    width: 80vw;
+    max-width: none;
+  }
+}
+
+/* Mobile (~≤ 768px) → full-width drawer */
+@media (max-width: 768px) {
+  #polymarketPanel,
+  #polymarketPanel.expanded {
+    width: 100vw;
+    right: 0;
+    border-radius: 0 0 0 0;   /* optional: edge-to-edge */
+  }
+}
+
+/* Desktop-wide analytics layout when expanded */
+@media (min-width: 1025px) {
+  #polymarketPanel.expanded {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr); /* markets | analysis */
+    grid-auto-rows: auto;
+    column-gap: 18px;
+    row-gap: 12px;
+    padding: 18px 22px; /* nice internal spacing */
+    box-sizing: border-box;
+  }
+
+  /* Header spans full width */
+  #polymarketHeader {
+    grid-column: 1 / -1;
+  }
+
+  /* Left column: markets + territory */
+  #marketContainer {
+    grid-column: 1;
+  }
+  #territoryContainer {
+    grid-column: 1;
+  }
+
+  /* Right column: analysis + combatants */
+  #analysisContainer {
+    grid-column: 2;
+  }
+  #combatantContainer {
+    grid-column: 2;
+  }
+}
+
+/* On smaller screens, fall back to normal stacked layout */
+@media (max-width: 1024px) {
+  #polymarketPanel.expanded {
+    display: block;
+    padding: 16px 18px;
+    box-sizing: border-box;
+  }
 }
 
 #polymarketHeader h3{
@@ -371,6 +473,56 @@ html,body{
   font-size:18px;
   font-weight:700;
   color:white;
+}
+
+/* Make both states feel less cramped left/right */
+#polymarketPanel {
+  padding: 14px 18px;
+  box-sizing: border-box;
+}
+
+/* Header spacing */
+#polymarketHeader h3 {
+  padding: 0 4px !important;       /* subtle spacing left/right */
+  margin-bottom: 14px !important;
+}
+
+/* X + Expand buttons column */
+#panelControls {
+  margin-right: 4px !important;    /* space away from edge */
+}
+
+/* Region tabs block */
+#regionTabs {
+  padding: 4px 2px !important;     /* internal space */
+  margin-top: 14px !important;
+}
+
+/* Each region tab */
+#regionTabs button {
+  padding: 7px 14px !important;    /* ← more breathing room */
+  border-radius: 10px !important;
+  font-size: 14px;
+}
+
+/* Top Markets container */
+#marketContainer {
+  padding: 0 2px !important;
+  margin-top: 14px !important;
+}
+
+/* Individual market card spacing */
+#marketList li {
+  padding: 16px 14px !important;
+  margin-bottom: 14px !important;
+}
+
+/* Analysis and stats sections */
+#analysisContainer,
+#combatantContainer,
+#territoryContainer {
+  padding: 4px 2px !important;
+  margin-top: 16px !important;
 }
 
 /************************************
@@ -915,6 +1067,127 @@ body:not(.dark-mode) #marketList li.polymarket-highlight {
   border: 2px solid #90c2ff !important;
 }
 
+/* === Volume & Price Badges === */
+.market-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-right: 6px;
+  color: white;
+  background: rgba(255,255,255,0.2);
+}
+
+/* === YES / NO selector bar === */
+.vote-bar {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.vote-btn {
+  flex: 1;
+  padding: 6px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .2s, transform .1s;
+  user-select: none;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+
+.vote-btn:hover {
+  transform: scale(1.04);
+}
+
+/* YES state */
+.vote-yes-active {
+  background: #2ecc71 !important;   /* green */
+  color: white !important;
+}
+
+/* NO state */
+.vote-no-active {
+  background: #e74c3c !important;   /* red */
+  color: white !important;
+}
+
+/* Analysis stance badges */
+.stance-badge {
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  display: inline-block;
+}
+
+.stance-badge.yes {
+  color: #2ecc71; /* green */
+}
+
+.stance-badge.no {
+  color: #e74c3c; /* red */
+}
+
+.stance-badge.neutral {
+  color: #95a5a6; /* grey */
+}
+
+/* Fallback no-analysis message */
+.no-analysis-message {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+/* Base YES/NO button */
+.vote-btn {
+  flex: 1;
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.18s ease, transform 0.1s ease;
+}
+
+/* YES default */
+.vote-yes {
+  background: rgba(46, 204, 113, 0.25); /* light green */
+  color: #145a32; /* dark green text */
+}
+
+/* YES selected */
+.vote-yes-active {
+  background: rgba(46, 204, 113, 0.85) !important; /* deep green */
+  color: white !important;
+}
+
+/* NO default */
+.vote-no {
+  background: rgba(231, 76, 60, 0.25); /* light red */
+  color: #7b241c; /* dark red text */
+}
+
+/* NO selected */
+.vote-no-active {
+  background: rgba(231, 76, 60, 0.85) !important; /* deep red */
+  color: white !important;
+}
+
+/* Click animation */
+.vote-btn:active {
+  transform: scale(0.97);
+}
+
 </style>
 
 </head>
@@ -1130,6 +1403,11 @@ import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebase
 
 let lastSeenTimestamp = Number(localStorage.getItem("lastSeenUpdates") || 0);
 let notificationPending = false;
+let userVotes = JSON.parse(localStorage.getItem("userVotes") || "{}");
+
+function saveVotes() {
+  localStorage.setItem("userVotes", JSON.stringify(userVotes));
+}
 
 /* =========================
    Firebase Configuration
@@ -1425,33 +1703,107 @@ function loadRegionMarkets(regionId) {
           "https://polymarket.com/search?q=" +
           encodeURIComponent(market.question || "");
 
-        li.innerHTML = `
-          <div style="font-weight:700; font-size:14px; line-height:1.3;">
-            ${market.question}
-          </div>
+       // Extract prices properly
+        const yes = market.outcomes?.[0]?.price ?? null;
+        const no  = market.outcomes?.[1]?.price ?? null;
 
-          <div style="font-size:11px; opacity:0.9; margin-top:3px;">
-            Vol: ${Intl.NumberFormat().format(market.volume || 0)}
-          </div>
+        // Confidence label (Polymarket style)
+        const confidence = yes !== null ? Math.round(yes * 100) : null;
 
-          <div style="margin-top:6px;">
-            <a href="${searchUrl}" target="_blank" class="search-btn"
-            style="
-              background: #1565c0;
-              color: white;
-              padding: 4px 8px;
-              border-radius: 4px;
-              font-size: 12px;
-              font-weight: 700;
-              display: inline-block;
-              text-decoration: none;
-              border: 1px solid rgba(0,0,0,0.15);
-              box-shadow: 0 1px 2px rgba(0,0,0,0.2);
-            ">
+        let confidenceLabel = "";
+        if (confidence !== null) {
+          if (confidence > 60)
+            confidenceLabel = `<span style="color:#2ecc71;font-weight:700;">${confidence}% YES</span>`;
+          else if (confidence < 40)
+            confidenceLabel = `<span style="color:#e74c3c;font-weight:700;">${100 - confidence}% NO</span>`;
+          else
+            confidenceLabel = `<span style="color:#f1c40f;font-weight:700;">${confidence}% Tie</span>`;
+        }
+
+        // Confidence meter bar % values
+        let yesPct = yes !== null ? Math.round(yes * 100) : 0;
+        let noPct  = no  !== null ? Math.round(no * 100) : (100 - yesPct);
+
+        // Prevent rounding overflow
+        if (yesPct + noPct > 100) noPct = 100 - yesPct;
+
+        // Retrieve stored vote
+        const saved = userVotes[market.slug] || null;
+
+        // Safely formatted cents
+        const yesCents = yes !== null ? (yes * 100).toFixed(1) : "—";
+        const noCents  = no  !== null ? (no  * 100).toFixed(1) : "—";
+
+
+      li.innerHTML = `
+        <div style="font-weight:700; font-size:14px; line-height:1.3;">
+  ${market.question}
+      </div>
+
+      <div style="margin-top:6px;font-size:12px;">
+        Confidence: ${confidenceLabel}
+      </div>
+
+      <div style="margin-top:6px;">
+        <span class="market-badge">Vol: ${Intl.NumberFormat().format(market.volume || 0)}</span>
+        <span class="market-badge">Yes: ${yesCents}¢</span>
+        <span class="market-badge">No: ${noCents}¢</span>
+      </div>
+
+      <div class="confidence-wrapper">
+        <div class="confidence-label">Confidence</div>
+
+        <div class="confidence-bar">
+          <div class="confidence-yes-fill" style="width:${yesPct}%;"></div>
+          <div class="confidence-no-fill" style="width:${noPct}%;"></div>
+        </div>
+
+        <div class="confidence-percent">
+          ${yesPct}% YES &nbsp;&nbsp; ${noPct}% NO
+        </div>
+      </div>
+
+        <div class="vote-bar" data-slug="${market.slug}">
+          <div class="vote-btn vote-yes ${saved === 'yes' ? 'vote-yes-active' : ''}">YES</div>
+          <div class="vote-btn vote-no ${saved === 'no' ? 'vote-no-active' : ''}">NO</div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <a href="${searchUrl}" target="_blank" class="search-btn"
+            style="background:#1565c0;color:white;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:700;display:inline-block;text-decoration:none;">
             Search on Polymarket →
           </a>
-          </div>
-        `;
+        </div>
+      `;
+
+          // YES/NO click logic
+          const voteBar = li.querySelector(".vote-bar");
+          const yesBtn  = voteBar.querySelector(".vote-yes");
+          const noBtn   = voteBar.querySelector(".vote-no");
+
+          yesBtn.addEventListener("click", () => {
+            if (userVotes[market.slug] === "yes") {
+              delete userVotes[market.slug];        // toggle off
+              yesBtn.classList.remove("vote-yes-active");
+            } else {
+              userVotes[market.slug] = "yes";
+              yesBtn.classList.add("vote-yes-active");
+              noBtn.classList.remove("vote-no-active");
+            }
+            saveVotes();
+          });
+
+          noBtn.addEventListener("click", () => {
+            if (userVotes[market.slug] === "no") {
+              delete userVotes[market.slug];        // toggle off
+              noBtn.classList.remove("vote-no-active");
+            } else {
+              userVotes[market.slug] = "no";
+              noBtn.classList.add("vote-no-active");
+              yesBtn.classList.remove("vote-yes-active");
+            }
+            saveVotes();
+          });
 
         // CLICK HANDLER – update selected slug and re-render highlight
         li.addEventListener("click", () => {
@@ -1489,6 +1841,18 @@ function loadRegionMarkets(regionId) {
 function renderMarketHeader(market) {
   if (!analysisMainEl) return;
 
+  // Extract YES and NO prices
+  const yes = market.outcomes?.[0]?.price ?? null;
+  const no  = market.outcomes?.[1]?.price ?? null;
+
+  // Compute confidence %
+  const yesPctCalc = yes !== null ? Math.round(yes * 100) : 0;
+  const noPctCalc  = no  !== null ? Math.round(no * 100) : (100 - yesPctCalc);
+
+  // Prevent rounding overflow
+  const yesPct = yesPctCalc;
+  const noPct  = yesPctCalc + noPctCalc > 100 ? 100 - yesPctCalc : noPctCalc;
+
   // A — SEARCH LINK (100% reliable)
   const searchUrl =
     "https://polymarket.com/search?q=" +
@@ -1514,13 +1878,8 @@ function renderMarketHeader(market) {
   }
 
   // Price labels
-  const yesPrice = market.yesPrice != null
-    ? `${(market.yesPrice * 100).toFixed(1)}¢`
-    : "—";
-
-  const noPrice = market.noPrice != null
-    ? `${(market.noPrice * 100).toFixed(1)}¢`
-    : "—";
+  const yesCents = yes !== null ? (yes * 100).toFixed(1) : "—";
+  const noCents  = no  !== null ? (no * 100).toFixed(1)  : "—";
 
   const headerHtml = `
     <div class="polymarket-highlight">
@@ -1529,12 +1888,29 @@ function renderMarketHeader(market) {
       </div>
 
       <div style="font-size:12px;margin-top:2px;">
-        Yes: ${yesPrice} · No: ${noPrice}
+        Yes: ${yesCents}¢ · No: ${noCents}¢
       </div>
 
+      <div class="vote-bar" data-slug="${market.slug}">
+        <div class="vote-btn vote-yes ${userVotes[market.slug] === 'yes' ? 'vote-yes-active' : ''}">YES</div>
+        <div class="vote-btn vote-no ${userVotes[market.slug] === 'no' ? 'vote-no-active' : ''}">NO</div>
+      </div>
       <div style="font-size:11px;opacity:0.8;margin-top:2px;">
         Vol: ${Intl.NumberFormat().format(market.volume || 0)}
         ${market.endDate ? " · Ends " + new Date(market.endDate).toLocaleDateString() : ""}
+      </div>
+
+      <div class="confidence-wrapper" style="margin-top:14px;">
+        <div class="confidence-label" style="font-size:14px;">Confidence</div>
+
+        <div class="confidence-bar" style="height:12px;">
+          <div class="confidence-yes-fill" style="width:${yesPct}%;"></div>
+          <div class="confidence-no-fill" style="width:${noPct}%;"></div>
+        </div>
+
+        <div class="confidence-percent" style="font-size:13px;">
+          ${yesPct}% YES &nbsp;&nbsp; ${noPct}% NO
+        </div>
       </div>
 
       <div style="margin-top:8px;">
@@ -1578,14 +1954,41 @@ function loadMarketAnalysis(regionId, marketId) {
         .map(([analysisId, a]) => ({ analysisId, ...a }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
+      // If empty
       if (!items.length) {
         feedEl.innerHTML =
           "<p>No analysis entries yet for this market.</p>";
         return;
       }
 
+      // Get stored vote for this market
+      const userVote =
+        (userVotes && userVotes[marketId]) ? userVotes[marketId] : null;
+
+      // FILTER by stance
+      let filtered;
+
+      if (userVote === "yes") {
+        filtered = items.filter(i => i.stance === "yes");
+      } else if (userVote === "no") {
+        filtered = items.filter(i => i.stance === "no");
+      } else {
+        filtered = items; // no vote → show everything
+      }
+
+      // If user selected YES or NO but we found no matching analysis
+      if ((userVote === "yes" || userVote === "no") && filtered.length === 0) {
+        feedEl.innerHTML = `
+          <div class="no-analysis-message">
+            ANR has not observed any indicators supporting this yet.
+          </div>
+        `;
+        return;
+      }
+
+      // Render items
       feedEl.innerHTML = "";
-      items.forEach(item => {
+      filtered.forEach(item => {
         const div = document.createElement("div");
         div.style.borderBottom = "1px solid #eee";
         div.style.padding = "6px 0";
@@ -1604,12 +2007,20 @@ function loadMarketAnalysis(regionId, marketId) {
                 .join("")
             : "";
 
+        // Add stance badge (yes/no/neutral)
+        const stance =
+          item.stance === "yes"
+            ? `<span class="stance-badge yes">Supports YES</span>`
+            : item.stance === "no"
+            ? `<span class="stance-badge no">Supports NO</span>`
+            : `<span class="stance-badge neutral">Neutral</span>`;
+
         div.innerHTML = `
           <div style="font-weight:600;font-size:13px;">
             ${item.title || "(No title)"}
           </div>
           <div style="font-size:11px;color:#555;margin:2px 0;">
-            ${dateStr}
+            ${dateStr} &nbsp; ${stance}
           </div>
 
           <div style="font-size:12px;margin-top:4px;white-space:pre-wrap;">
