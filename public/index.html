@@ -86,6 +86,20 @@ html,body{
   box-shadow: 0 3px 6px rgba(0,0,0,0.25);
 }
 
+.polymarket-icon {
+  width: 22px;
+  height: 22px;
+  filter: brightness(1); 
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+/* Hover + active = gold glow */
+.sidebar-item:hover .polymarket-icon,
+.sidebar-item.active .polymarket-icon {
+  transform: scale(1.25);
+  filter: brightness(0) saturate(100%) invert(79%) sepia(60%) saturate(774%) hue-rotate(357deg) brightness(109%) contrast(103%);
+}
+
 .confidence-wrapper {
   margin-top: 8px;
 }
@@ -569,6 +583,31 @@ html,body{
 #combatantDetail h5{
   color:white;
   margin-bottom:6px;
+}
+
+/* --- Combatant Tabs (fixed highlight colors) --- */
+.combatant-tab {
+  padding: 6px 16px;
+  background: rgba(255,255,255,0.22);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: white !important;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+/* ACTIVE TAB — white background, blue text */
+.combatant-tab.active {
+  background: white !important;
+  color: #1565c0 !important;   /* deep ANR blue */
+  border: 1px solid rgba(0,0,0,0.15);
+}
+
+/* HOVER STATE */
+.combatant-tab:hover:not(.active) {
+  background: rgba(255,255,255,0.35);
 }
 
 /* Territory Control box */
@@ -1153,6 +1192,23 @@ body:not(.dark-mode) #marketList li.polymarket-highlight {
   transform: scale(0.97);
 }
 
+/* ============================================
+   FINAL FIX FOR TAB COLORS (OVERVIEW / COMPARE)
+   ============================================ */
+#combatantTabs .combatant-tab {
+  color: white !important;
+}
+
+#combatantTabs .combatant-tab.active {
+  background: white !important;
+  color: #1565c0 !important;   /* ANR blue */
+}
+
+/* Dark mode override (forces blue text even in dark theme) */
+body.dark-mode #combatantTabs .combatant-tab.active {
+  color: #1976d2 !important;   /* slightly brighter for dark mode */
+}
+
 </style>
 
 </head>
@@ -1191,7 +1247,7 @@ RADIO
 
     <!-- Polymarket Platform -->
     <div class="sidebar-item" data-panel="polymarket">
-      <i class="fas fa-lightbulb sidebar-icon"></i>
+      <img src="/icons/polymarket.png" class="sidebar-icon polymarket-icon">
       <div class="sidebar-tooltip">Polymarket Intelligence Platform</div>
     </div>
 
@@ -1301,11 +1357,6 @@ RADIO
       <button class="region-tab" data-region="syria">
         <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fsyria.png?alt=media" class="tab-flag">
         Syria
-      </button>
-
-      <button class="region-tab" data-region="turkey">
-        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fturkey.png?alt=media" class="tab-flag">
-        Turkey
       </button>
 
     </div> <!-- end regionTabs -->
@@ -2116,43 +2167,221 @@ function loadRegionCombatants(regionId) {
     });
 }
 
+async function drawComparison(regionId, combatantId) {
+  const container = document.getElementById("comparisonContent");
+  if (!container) return;
+
+  container.innerHTML = "<p style='font-size:12px;'>Loading comparison…</p>";
+
+  try {
+    // Load military stats for region
+    const statsSnap = await get(ref(db, `combatantMilitaryStats/${regionId}`));
+    const allStats = statsSnap.val() || {};
+
+    const selfStats = allStats[combatantId];
+    const otherId = Object.keys(allStats).find(id => id !== combatantId);
+    const otherStats = allStats[otherId];
+
+    if (!selfStats || !otherStats) {
+      container.innerHTML = "<p>No comparison data available.</p>";
+      return;
+    }
+
+    // Load combatant names + flags
+    const combatantsSnap = await get(ref(db, `combatants/${regionId}`));
+    const allCombatants = combatantsSnap.val() || {};
+
+    const selfMeta = allCombatants[combatantId] || {};
+    const otherMeta = allCombatants[otherId] || {};
+
+    const selfName = selfMeta.name || combatantId;
+    const otherName = otherMeta.name || otherId;
+
+    const selfFlag = await resolveFlagUrl(selfMeta.flagImageUrl);
+    const otherFlag = await resolveFlagUrl(otherMeta.flagImageUrl);
+
+    // === START HTML OUTPUT ===
+    let html = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${selfFlag ? `<img src="${selfFlag}" style="width:20px;height:20px;border-radius:3px;">` : ""}
+          <strong>${selfName}</strong>
+        </div>
+        <span style="opacity:0.7;">vs</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${otherFlag ? `<img src="${otherFlag}" style="width:20px;height:20px;border-radius:3px;">` : ""}
+          <strong>${otherName}</strong>
+        </div>
+      </div>
+    `;
+
+    // == KEYS TO COMPARE ==
+    const fields = [
+      { key: "activePersonnel", label: "Active personnel", icon: "icon-activePersonnel.png" },
+      { key: "reservePersonnel", label: "Reserve personnel", icon: "icon-reservePersonnel.png" },
+      { key: "tanks", label: "Tanks", path: "equipment", icon: "icon-tanks.png" },
+      { key: "artillery", label: "Artillery", path: "equipment", icon: "icon-artillery.png" },
+      { key: "fighters", label: "Fighter aircraft", path: "equipment", icon: "icon-fighters.png" }
+    ];
+
+    // Helper to read values safely
+    const getVal = (obj, key, path) => {
+      if (!obj) return 0;
+      if (path === "equipment") return obj.equipment?.[key] || 0;
+      return obj[key] || 0;
+    };
+
+    // Build each comparison row
+    fields.forEach(f => {
+      const a = getVal(selfStats, f.key, f.path);
+      const b = getVal(otherStats, f.key, f.path);
+
+      const total = Math.max(a + b, 1);
+      const aPct = (a / total) * 100;
+      const bPct = (b / total) * 100;
+
+      // Row
+      html += `
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:4px;">
+            <img src="/icons/${f.icon}" style="width:14px;height:14px;opacity:0.9;">
+            ${f.label}
+          </div>
+
+          <div style="display:flex;gap:6px;align-items:center;margin:6px 0;">
+
+          <!-- LEFT BAR (reverse direction) -->
+          <div style="
+            flex:1;
+            background:#0b4d88;
+            height:12px;
+            border-radius:6px;
+            overflow:hidden;
+            direction: rtl;
+          ">
+            <div style="
+              width:${aPct}%;
+              height:12px;
+              background:#4ab3ff;
+              border-radius:6px;
+              transition:width 0.6s ease;
+            "></div>
+          </div>
+
+          <!-- RIGHT BAR -->
+          <div style="
+            flex:1;
+            background:#8a6400;
+            height:12px;
+            border-radius:6px;
+            overflow:hidden;
+          ">
+            <div style="
+              width:${bPct}%;
+              height:12px;
+              background:#ffd86b;
+              border-radius:6px;
+              transition:width 0.6s ease;
+            "></div>
+          </div>
+
+        </div>
+
+          <div style="font-size:12px;color:white;margin-top:4px;font-weight:500;">
+            ${a.toLocaleString()} vs ${b.toLocaleString()}
+          </div>
+        </div>
+      `;
+    });
+
+    container.innerHTML = html;
+
+  } catch (err) {
+    console.error("Comparison error", err);
+    container.innerHTML = "<p>Error loading comparison.</p>";
+  }
+}
+
 async function showCombatantDetail(regionId, combatantId, combatant) {
   if (!combatantStatsEl) return;
 
+  // Create or find the container
   let detail = document.getElementById("combatantDetail");
   if (!detail) {
     detail = document.createElement("div");
     detail.id = "combatantDetail";
-    detail.style.marginTop = "8px";
+    detail.style.marginTop = "12px";
     combatantStatsEl.appendChild(detail);
   }
 
-  // Get resolved flag URL
+  // Resolve flag
   const flagUrl = await resolveFlagUrl(combatant.flagImageUrl);
 
+  // Inject Tabs + empty content wrapper
   detail.innerHTML = `
-    <div style="border-top:1px solid #ddd;margin-top:6px;padding-top:6px;">
-      <div style="display:flex;align-items:center;">
-        ${flagUrl ? `<img src="${flagUrl}" style="width:40px;height:40px;border-radius:4px;object-fit:cover;margin-right:8px;">` : ""}
-        <div>
-          <div style="font-size:14px;font-weight:700;">
-            ${combatant.name || "Unknown"}
-          </div>
-          <div style="font-size:11px;color:#555;">
-            ${combatant.type || ""}${combatant.side ? " · " + combatant.side : ""}
-          </div>
-        </div>
-      </div>
-      <div style="font-size:12px;margin-top:4px;white-space:pre-wrap;">
-        ${combatant.shortDescription || ""}
-      </div>
-      <div id="combatantPeople"></div>
-      <div id="combatantMilitary"></div>
+    <div id="combatantTabs" style="display:flex; gap:12px; margin-bottom:12px;">
+      <div class="combatant-tab active" data-tab="overview">Overview</div>
+      <div class="combatant-tab" data-tab="compare">Compare</div>
     </div>
+    <div id="combatantContent"></div>
   `;
 
-  loadCombatantPeople(regionId, combatantId);
-  loadCombatantMilitary(regionId, combatantId);
+  const contentEl = document.getElementById("combatantContent");
+
+  // ---- OVERVIEW RENDER ----
+  function renderOverview() {
+    contentEl.innerHTML = `
+      <div style="border-top:1px solid #ddd;padding-top:6px;">
+        <div style="display:flex;align-items:center;">
+          ${flagUrl ? `<img src="${flagUrl}" style="width:40px;height:40px;border-radius:4px;margin-right:8px;">` : ""}
+          <div>
+            <div style="font-size:14px;font-weight:700;">${combatant.name || "Unknown"}</div>
+            <div style="font-size:11px;color:#bbb;">${combatant.type || ""}${combatant.side ? " · " + combatant.side : ""}</div>
+          </div>
+        </div>
+
+        <div style="font-size:12px;margin-top:8px;white-space:pre-wrap;">
+          ${combatant.shortDescription || ""}
+        </div>
+
+        <div id="combatantPeople"></div>
+        <div id="combatantMilitary"></div>
+      </div>
+    `;
+
+    loadCombatantPeople(regionId, combatantId);
+    loadCombatantMilitary(regionId, combatantId);
+  }
+
+  // ---- COMPARE RENDER ----
+  function renderCompare() {
+    contentEl.innerHTML = `
+      <div style="margin-top:6px;">
+        <div style="font-size:14px;font-weight:700;margin-bottom:10px;">Force Comparison</div>
+        <div id="comparisonContent">Loading…</div>
+      </div>
+    `;
+    drawComparison(regionId, combatantId);
+  }
+
+  // Default load = Overview
+  renderOverview();
+
+  // ---- TAB CLICK LOGIC ----
+  const tabOverview = detail.querySelector('.combatant-tab[data-tab="overview"]');
+  const tabCompare  = detail.querySelector('.combatant-tab[data-tab="compare"]');
+
+  tabOverview.onclick = () => {
+    tabOverview.classList.add("active");
+    tabCompare.classList.remove("active");
+    renderOverview();
+  };
+
+  tabCompare.onclick = () => {
+    tabCompare.classList.add("active");
+    tabOverview.classList.remove("active");
+    renderCompare();
+  };
 }
 
 
