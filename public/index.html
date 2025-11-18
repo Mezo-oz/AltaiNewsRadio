@@ -275,6 +275,11 @@ html,body{
   font-size: 14px;
 }
 
+#liveSyncContainer,
+#liveSyncContainer * {
+  cursor: pointer !important;
+  user-select: none !important;
+}
 
 #liveSyncContainer:hover {
   transform: scale(1.05);
@@ -615,6 +620,12 @@ html,body{
   border:1px solid #ccc;border-radius:6px;
   padding:6px 10px;font-size:13px;color:#333;
   box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:12;
+}
+
+#versionBoxBottomLeft,
+#versionBoxBottomLeft * {
+  cursor: default !important;
+  user-select: none !important;
 }
 
 #polymarketPanel #panelControls button {
@@ -1264,7 +1275,6 @@ RADIO
       </button>
 
       <button class="region-tab" data-region="middle_east">
-        <img src="https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/media%2Fflags%2Fmiddle_east.png?alt=media" class="tab-flag">
         Middle East
       </button>
 
@@ -1378,6 +1388,22 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db  = getDatabase(app);
+
+import { getStorage, ref as storageRef, getDownloadURL }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+const storage = getStorage(app);
+
+async function resolveFlagUrl(path) {
+  if (!path || path.trim() === "") return null;
+  try {
+    const imgRef = storageRef(storage, path);
+    return await getDownloadURL(imgRef);
+  } catch (err) {
+    console.warn("Missing flag:", path, err);
+    return null;
+  }
+}
 
 // Map styles
 const MAPTILER_KEY = "tfPab5Yj3w7DadMPDfAj";
@@ -2023,7 +2049,7 @@ function loadRegionCombatants(regionId) {
       list.style.flexWrap = "wrap";
       list.style.gap = "8px";
 
-      entries.forEach(c => {
+      entries.forEach(async c => {
         const card = document.createElement("div");
         card.classList.add("combatant-card");
         card.dataset.combatantId = c.combatantId;
@@ -2039,14 +2065,17 @@ function loadRegionCombatants(regionId) {
 
         const color = c.primaryColor || "#1976d2";
 
+        const flagUrl = await resolveFlagUrl(c.flagImageUrl);
+
         card.innerHTML = `
           <div style="width:32px;height:32px;border-radius:50%;overflow:hidden;margin-right:6px;border:2px solid ${color};flex-shrink:0;">
             ${
-              c.flagImageUrl
-                ? `<img src="${c.flagImageUrl}" style="width:100%;height:100%;object-fit:cover;">`
+              flagUrl
+                ? `<img src="${flagUrl}" style="width:100%;height:100%;object-fit:cover;">`
                 : ""
             }
           </div>
+
           <div style="flex:1;">
             <div style="font-size:13px;font-weight:600;">
               ${c.name || "Unknown"}
@@ -2087,7 +2116,7 @@ function loadRegionCombatants(regionId) {
     });
 }
 
-function showCombatantDetail(regionId, combatantId, combatant) {
+async function showCombatantDetail(regionId, combatantId, combatant) {
   if (!combatantStatsEl) return;
 
   let detail = document.getElementById("combatantDetail");
@@ -2098,14 +2127,13 @@ function showCombatantDetail(regionId, combatantId, combatant) {
     combatantStatsEl.appendChild(detail);
   }
 
+  // Get resolved flag URL
+  const flagUrl = await resolveFlagUrl(combatant.flagImageUrl);
+
   detail.innerHTML = `
     <div style="border-top:1px solid #ddd;margin-top:6px;padding-top:6px;">
       <div style="display:flex;align-items:center;">
-        ${
-          combatant.flagImageUrl
-            ? `<img src="${combatant.flagImageUrl}" style="width:40px;height:40px;border-radius:4px;object-fit:cover;margin-right:8px;">`
-            : ""
-        }
+        ${flagUrl ? `<img src="${flagUrl}" style="width:40px;height:40px;border-radius:4px;object-fit:cover;margin-right:8px;">` : ""}
         <div>
           <div style="font-size:14px;font-weight:700;">
             ${combatant.name || "Unknown"}
@@ -2156,30 +2184,33 @@ function loadCombatantPeople(regionId, combatantId) {
       container.innerHTML =
         '<h5 style="font-size:12px;margin:6px 0 4px;">Key People</h5>';
 
-      people.forEach(p => {
-        const row = document.createElement("div");
-        row.style.display = "flex";
-        row.style.alignItems = "center";
-        row.style.marginBottom = "4px";
+      people.forEach(async p => {           // ← MAKE CALLBACK ASYNC
+  const row = document.createElement("div");
+  row.style.display = "flex";
+  row.style.alignItems = "center";
+  row.style.marginBottom = "4px";
 
-        row.innerHTML = `
-          ${
-            p.imageUrl
-              ? `<img src="${p.imageUrl}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:6px;">`
-              : ""
-          }
-          <div>
-            <div style="font-size:12px;font-weight:600;">
-              ${p.name || "Unknown"}
-            </div>
-            <div style="font-size:11px;color:#555;">
-              ${p.role || ""}
-            </div>
-          </div>
-        `;
+  // ⭐ Resolve Firebase Storage path
+  const resolvedImage = await resolveFlagUrl(p.imageUrl);
 
-        container.appendChild(row);
-      });
+  row.innerHTML = `
+    ${
+      resolvedImage
+        ? `<img src="${resolvedImage}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:6px;">`
+        : ""
+    }
+    <div>
+      <div style="font-size:12px;font-weight:600;">
+        ${p.name || "Unknown"}
+      </div>
+      <div style="font-size:11px;color:#555;">
+        ${p.role || ""}
+      </div>
+    </div>
+  `;
+
+  container.appendChild(row);
+});
     })
     .catch(() => {
       container.innerHTML = "";

@@ -232,6 +232,11 @@ import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL, listAll } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
+// Send token when accessing the admin area
+fetch(location.pathname, {
+  headers: { Authorization: "Bearer " + sessionStorage.getItem("authToken") }
+});
+
 // Auto-delete markers older than 7 days
 const MARKER_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 1 week
 
@@ -418,6 +423,10 @@ setTimeout(() => {
       editorSearchInput.focus();
     }
   });
+
+user.getIdToken().then(token => {
+  sessionStorage.setItem("authToken", token);
+});
 
   // autocomplete logic
   let editorSearchTimeout = null;

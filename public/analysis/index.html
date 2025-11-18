@@ -468,6 +468,12 @@ RADIO
     import { getDatabase, ref, get, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
+    // Send token when accessing the admin area
+    fetch(location.pathname, {
+      headers: { Authorization: "Bearer " + sessionStorage.getItem("authToken") }
+    });
+
+
     // Same config as your main site
     const firebaseConfig = {
       apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
@@ -603,6 +609,11 @@ async function loadTerritoryStatsEditor() {
         alert("Login failed: " + err.message);
       }
     });
+
+user.getIdToken().then(token => {
+  sessionStorage.setItem("authToken", token);
+});
+
 
     logoutBtn.addEventListener("click", async () => {
       await signOut(auth);

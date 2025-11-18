@@ -446,6 +446,46 @@ exports.refreshPolymarketMarkets_manual = onRequest(
 );
 
 /* ============================================================
+   AUTH GATE FOR LOCKING /editor AND /analysis
+   ============================================================ */
+const path = require("path");
+
+// Ensure admin initialized once
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+
+exports.authGate = onRequest(async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : null;
+
+    if (!token) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const decoded = await admin.auth().verifyIdToken(token).catch(() => null);
+    if (!decoded) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    // Determine which admin page is being accessed
+    const folder = req.path.startsWith("/editor") ? "editor" : "analysis";
+
+    // Serve index.html from the correct folder
+    return res.sendFile("index.html", {
+      root: path.join(__dirname, "../public", folder)
+    });
+
+  } catch (err) {
+    console.error("authGate error:", err);
+    return res.status(401).send("Unauthorized");
+  }
+});
+
+/* ============================================================
    DEEPSTATE STATS PROXY (CORS SAFE)
    ============================================================ */
 /* ============================================================
@@ -544,5 +584,3 @@ exports.deepStateProxy = onRequest(async (req, res) => {
     });
   }
 });
-
-

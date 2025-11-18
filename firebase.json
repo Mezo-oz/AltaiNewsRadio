@@ -10,24 +10,54 @@
             "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.gstatic.com https://www.googleapis.com https://maps.googleapis.com https://maps.gstatic.com https://www.recaptcha.net https://*.firebaseio.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: https://firebasestorage.googleapis.com https://*.firebasestorage.app https://api.maptiler.com https://*.firebaseio.com https://altainewsrad.io; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://firebasestorage.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://api.maptiler.com https://deepstatemap.live https://xn--80aaldmctac5aadm8a1c.xn--p1ai; frame-src 'self' https://*.firebaseio.com; child-src 'self' https://*.firebaseio.com blob:; worker-src 'self' blob:; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;"
           }
         ]
+      },
+      {
+        "source": "/editor/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-store" },
+          { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+        ]
+      },
+      {
+        "source": "/analysis/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-store" },
+          { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/editor/**",
+        "function": "authGate"
+      },
+      {
+        "source": "/analysis/**",
+        "function": "authGate"
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
       }
     ]
   },
   "functions": [
-  {
-    "source": "functions",
-    "codebase": "default",
-    "serviceAccount": "default",
-    "runtime": "nodejs22",
-    "ignore": [
-      "node_modules",
-      ".git",
-      "firebase-debug.log",
-      "firebase-debug.*.log",
-      "*.local"
-    ]
-  }
-]
+    {
+      "source": "functions",
+      "codebase": "default",
+      "serviceAccount": "default",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ]
 }
+
+
 
 
