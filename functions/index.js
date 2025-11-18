@@ -426,6 +426,9 @@ exports.refreshPolymarketMarkets = onSchedule(
 /* ============================================================
    MANUAL IMPORT ENDPOINT
    ============================================================ */
+/* ============================================================
+   MANUAL IMPORT ENDPOINT
+   ============================================================ */
 exports.refreshPolymarketMarkets_manual = onRequest(
   {
     memory: "512MiB",
@@ -441,3 +444,105 @@ exports.refreshPolymarketMarkets_manual = onRequest(
     }
   }
 );
+
+/* ============================================================
+   DEEPSTATE STATS PROXY (CORS SAFE)
+   ============================================================ */
+/* ============================================================
+   DEEPSTATE SCRAPER PROXY (FINAL WORKING VERSION)
+   ============================================================ */
+/* ============================================================
+   DEEPSTATE TERRITORY AREA CALCULATION (FINAL VERSION)
+   ============================================================ */
+
+const fetch = require("node-fetch");
+const turf = require("@turf/turf");
+const TOTAL_UKRAINE_KM2 = 603628; // DeepState reference total area
+
+exports.deepStateProxy = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+
+  try {
+    // Fetch DeepState polygon layers
+    const url = "https://deepstatemap.live/api/territory";
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("DeepState responded with HTTP " + response.status);
+    }
+
+    const layers = await response.json();
+
+    // DeepState shapes:
+    // layers[0] = occupied areas (before + after 2022)
+    // layers[1] = liberated
+    // layers[2] = maybe unknown (not always present)
+
+    let occupiedTotal = 0;
+    let liberatedTotal = 0;
+    let unknownTotal = 0;
+
+    if (layers[0]) {
+      occupiedTotal = turf.area(layers[0]) / 1_000_000; // km²
+    }
+    if (layers[1]) {
+      liberatedTotal = turf.area(layers[1]) / 1_000_000;
+    }
+    if (layers[2]) {
+      unknownTotal = turf.area(layers[2]) / 1_000_000;
+    }
+
+    // DeepState does NOT distinguish before/after Feb 2022 anymore
+    // But your UI expects both. We approximate:
+    //
+    // - "occupiedBefore" is territory Russia held prior to Feb 2022 (Crimea + Donbas)
+    //   = roughly 43,000 km² (stable baseline)
+    //
+    // - "occupiedAfter" = occupiedTotal - baseline
+
+    const BASELINE_BEFORE_2022 = 43000; // Crimea + LDNR regions
+
+    const occupiedBefore = BASELINE_BEFORE_2022;
+    const occupiedAfter = Math.max(occupiedTotal - BASELINE_BEFORE_2022, 0);
+
+    const totalOccupied = occupiedBefore + occupiedAfter;
+
+    function pct(v) {
+      return Number(((v / TOTAL_UKRAINE_KM2) * 100).toFixed(2));
+    }
+
+    const result = {
+      occupiedAfterFeb2022: {
+        km2: Math.round(occupiedAfter),
+        percent: pct(occupiedAfter)
+      },
+      occupiedBeforeFeb2022: {
+        km2: Math.round(occupiedBefore),
+        percent: pct(occupiedBefore)
+      },
+      liberated: {
+        km2: Math.round(liberatedTotal),
+        percent: pct(liberatedTotal)
+      },
+      unknown: {
+        km2: Math.round(unknownTotal),
+        percent: pct(unknownTotal)
+      },
+      totalTemporarilyOccupied: {
+        km2: Math.round(totalOccupied),
+        percent: pct(totalOccupied)
+      }
+    };
+
+    return res.status(200).json(result);
+
+  } catch (err) {
+    console.error("DeepState Proxy Error:", err);
+    return res.status(500).json({
+      error: "Failed to compute DeepState stats",
+      details: String(err)
+    });
+  }
+});
+
+

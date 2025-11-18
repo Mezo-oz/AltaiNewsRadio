@@ -139,6 +139,34 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
 </div>
 
 <div id="sidebar">
+  <!-- LOCATION SEARCH BAR -->
+<input 
+  id="locationSearch" 
+  type="text" 
+  placeholder="Search location…" 
+  style="
+    width: 100%;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+  "
+/>
+<div id="searchSuggestions" 
+  style="
+    position: relative;
+    background: white;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    max-height: 200px;
+    overflow-y: auto;
+    display: none;
+    margin-bottom: 10px;
+    z-index: 10;
+  "
+></div>
+  
   <h3 id="formTitle">Add Marker</h3>
   <input id="titleInput" placeholder="Title"/>
 
@@ -673,6 +701,75 @@ if (savePolygonBtn) {
     clearPolygonPreview();
   };
 }
+
+const searchInput = document.getElementById("locationSearch");
+const searchSuggestions = document.getElementById("searchSuggestions");
+
+searchInput.addEventListener("input", async () => {
+  const q = searchInput.value.trim();
+  if (!q) {
+    searchSuggestions.style.display = "none";
+    return;
+  }
+
+  // MapTiler Geocoding API (uses your existing key)
+  const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${MAPTILER_KEY}`;
+
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (!data.features || data.features.length === 0) {
+      searchSuggestions.innerHTML = "<div style='padding:6px;'>No results found</div>";
+      searchSuggestions.style.display = "block";
+      return;
+    }
+
+    // Build suggestions list
+    searchSuggestions.innerHTML = data.features
+      .map(f => `
+        <div class="suggestion"
+             data-lng="${f.center[0]}"
+             data-lat="${f.center[1]}"
+             style="padding:8px; cursor:pointer; border-bottom:1px solid #eee;">
+          <strong>${f.text}</strong><br>
+          <span style="font-size:12px; opacity:0.7;">${f.place_name}</span>
+        </div>
+      `)
+      .join("");
+
+    searchSuggestions.style.display = "block";
+
+    // Click handler for suggestions
+    document.querySelectorAll(".suggestion").forEach(el => {
+      el.onclick = () => {
+        const lng = parseFloat(el.dataset.lng);
+        const lat = parseFloat(el.dataset.lat);
+
+        map.flyTo({
+          center: [lng, lat],
+          zoom: 11,
+          speed: 1.2
+        });
+
+        searchSuggestions.style.display = "none";
+      };
+    });
+
+  } catch (err) {
+    console.error("Geocoding error:", err);
+    searchSuggestions.innerHTML = "<div style='padding:6px;'>Error contacting MapTiler</div>";
+    searchSuggestions.style.display = "block";
+  }
+});
+
+// Hide dropdown on outside click
+document.addEventListener("click", (e) => {
+  if (!searchInput.contains(e.target) &&
+      !searchSuggestions.contains(e.target)) {
+    searchSuggestions.style.display = "none";
+  }
+});
 
 </script>
 </body>

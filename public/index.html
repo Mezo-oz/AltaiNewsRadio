@@ -264,18 +264,17 @@ html,body{
   position: absolute;
   bottom: 60px;
   left: 20px;
+  background: rgba(25,118,210,0.85);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 10px;
+  z-index: 12;
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  background: rgba(25,118,210,0.85);  /* Blue glassy chip */
-  color: white;
-  padding: 6px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
 }
+
 
 #liveSyncContainer:hover {
   transform: scale(1.05);
@@ -373,98 +372,43 @@ html,body{
 /************************************
   POLYMARKET INTELLIGENCE PANEL (RIGHT PANEL)
 ************************************/
-#polymarketPanel{
+
+/************************************
+  POLYMARKET INTELLIGENCE PANEL (RIGHT PANEL)
+************************************/
+
+/* Base closed state: slid off-screen to the right */
+#polymarketPanel {
   position:absolute;
   top:20px;
   right:20px;
-  width:320px;
-  background:#1976d2;
+  width:360px;                 /* collapsed width */
+  max-height:90vh;
+  background:#1976d2;          /* solid blue panel */
   color:white;
   border-radius:12px;
   box-shadow:0 2px 6px rgba(0,0,0,0.4);
   z-index:7;
   overflow-y:auto;
-  max-height:90vh;
-  transition: transform 0.30s ease, width 0.30s ease;
-  transform: translateX(100%); /* hidden by default (off to the right) */
+  transform:translateX(100%);  /* hidden by default */
   opacity:0;
   font-size:15px;
+  padding:14px 18px;
+  box-sizing:border-box;
 }
 
+/* Open state: slide into view */
 #polymarketPanel.open {
   transform:translateX(0);
   opacity:1;
 }
 
-/* === ADAPTIVE EXPANDED MODE (DESKTOP / TABLET / MOBILE) === */
+/* Expanded: simply make it wider, still anchored to right */
 #polymarketPanel.expanded {
-  width: 65vw;                 /* desktop default */
-  max-width: 1100px;
-  right: 20px;
-  transition: transform 0.30s ease, width 0.30s ease;
+  width:700px;                 /* you can tweak this (650–800) */
 }
 
-/* Tablet (~≤ 1024px) → a bit wider */
-@media (max-width: 1024px) {
-  #polymarketPanel.expanded {
-    width: 80vw;
-    max-width: none;
-  }
-}
-
-/* Mobile (~≤ 768px) → full-width drawer */
-@media (max-width: 768px) {
-  #polymarketPanel,
-  #polymarketPanel.expanded {
-    width: 100vw;
-    right: 0;
-    border-radius: 0 0 0 0;   /* optional: edge-to-edge */
-  }
-}
-
-/* Desktop-wide analytics layout when expanded */
-@media (min-width: 1025px) {
-  #polymarketPanel.expanded {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr); /* markets | analysis */
-    grid-auto-rows: auto;
-    column-gap: 18px;
-    row-gap: 12px;
-    padding: 18px 22px; /* nice internal spacing */
-    box-sizing: border-box;
-  }
-
-  /* Header spans full width */
-  #polymarketHeader {
-    grid-column: 1 / -1;
-  }
-
-  /* Left column: markets + territory */
-  #marketContainer {
-    grid-column: 1;
-  }
-  #territoryContainer {
-    grid-column: 1;
-  }
-
-  /* Right column: analysis + combatants */
-  #analysisContainer {
-    grid-column: 2;
-  }
-  #combatantContainer {
-    grid-column: 2;
-  }
-}
-
-/* On smaller screens, fall back to normal stacked layout */
-@media (max-width: 1024px) {
-  #polymarketPanel.expanded {
-    display: block;
-    padding: 16px 18px;
-    box-sizing: border-box;
-  }
-}
-
+/* Header */
 #polymarketHeader h3{
   margin:0;
   display:flex;
@@ -473,74 +417,33 @@ html,body{
   font-size:18px;
   font-weight:700;
   color:white;
-}
-
-/* Make both states feel less cramped left/right */
-#polymarketPanel {
-  padding: 14px 18px;
-  box-sizing: border-box;
-}
-
-/* Header spacing */
-#polymarketHeader h3 {
-  padding: 0 4px !important;       /* subtle spacing left/right */
-  margin-bottom: 14px !important;
+  padding:0 4px;
+  margin-bottom:14px;
 }
 
 /* X + Expand buttons column */
 #panelControls {
-  margin-right: 4px !important;    /* space away from edge */
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:4px;
+  margin-right:4px;
 }
 
-/* Region tabs block */
-#regionTabs {
-  padding: 4px 2px !important;     /* internal space */
-  margin-top: 14px !important;
-}
-
-/* Each region tab */
-#regionTabs button {
-  padding: 7px 14px !important;    /* ← more breathing room */
-  border-radius: 10px !important;
-  font-size: 14px;
-}
-
-/* Top Markets container */
-#marketContainer {
-  padding: 0 2px !important;
-  margin-top: 14px !important;
-}
-
-/* Individual market card spacing */
-#marketList li {
-  padding: 16px 14px !important;
-  margin-bottom: 14px !important;
-}
-
-/* Analysis and stats sections */
-#analysisContainer,
-#combatantContainer,
-#territoryContainer {
-  padding: 4px 2px !important;
-  margin-top: 16px !important;
-}
-
-/************************************
-  PANEL BUTTONS
-************************************/
-#panelControls button{
-  margin-left:6px;
-  background:white;
-  color:#1976d2;
+/* Panel control buttons: gold */
+#polymarketPanel #panelControls button {
+  background:#f7c948;
+  color:#1565c0;
   border:none;
   border-radius:6px;
-  padding:4px 8px;
-  font-size:13px;
+  padding:4px 12px;
+  font-size:14px;
+  font-weight:700;
   cursor:pointer;
-  font-weight:600;
 }
-#panelControls button:hover{
-  background:#e3f2fd;
+#polymarketPanel #panelControls button:hover {
+  background:#ffcf4d;
+  transform:translateY(-1px);
 }
 
 /************************************
@@ -550,15 +453,19 @@ html,body{
   display:flex;
   flex-wrap:wrap;
   margin-top:10px;
+  padding:4px 2px;
   gap:6px;
 }
 #regionTabs button{
-  background:#1565c0;
-  color:white;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:rgba(255,255,255,0.18);
+  color:#fff;
   border:none;
-  border-radius:6px;
-  padding:6px 10px;
-  font-size:13px;
+  border-radius:10px;
+  padding:7px 14px;
+  font-size:14px;
   cursor:pointer;
   transition:background .2s ease;
 }
@@ -568,6 +475,14 @@ html,body{
   background:white;
   color:#1976d2;
   font-weight:700;
+}
+
+.tab-flag {
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  object-fit:cover;
+  border:1px solid rgba(255,255,255,0.4);
 }
 
 /************************************
@@ -583,25 +498,43 @@ html,body{
 /************************************
   MARKET LIST
 ************************************/
-#marketList{
-  list-style:none;padding:0;margin:0;
+#marketContainer {
+  padding:0 2px;
+  margin-top:14px;
 }
+
+#marketList{
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+
+/* Base card */
 #marketList li{
-  padding:10px;
-  background:rgba(255,255,255,0.15);
+  padding:14px;
+  font-size:15px;
+  background:rgba(255,255,255,0.16);
   color:white;
-  border-radius:8px;
-  margin-bottom:8px;
+  border-radius:12px;
+  line-height:1.4;
+  margin-bottom:12px;
   cursor:pointer;
   transition:background .2s ease;
 }
 #marketList li:hover{
-  background:rgba(255,255,255,0.25);
+  background:rgba(255,255,255,0.22);
 }
 
 /************************************
   ANALYSIS SECTION
 ************************************/
+#analysisContainer,
+#combatantContainer,
+#territoryContainer {
+  padding:4px 2px;
+  margin-top:16px;
+}
+
 #generalAnalysis,
 #analysisFeed{
   background:rgba(255,255,255,0.12);
@@ -633,20 +566,40 @@ html,body{
   margin-bottom:6px;
 }
 
+/* Territory Control box */
+#territoryContainer {
+  margin-top:12px;
+  background:rgba(255,255,255,0.12);
+  padding:12px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,0.18);
+}
+
 /************************************
   SUPPORT + OTHER BUTTONS
 ************************************/
-#supportBox{
-  position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
-  background:#1976d2;border-radius:10px;
-  padding:8px 16px;box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:9;
-  display:flex;gap:14px;
+#supportBox {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1976d2;
+  border-radius: 10px;
+  padding: 8px 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  z-index: 12;     /* ABOVE panel */
+  display: flex;
+  gap: 14px;
 }
+
 #supportBox a{
-  color:#fff;font-size:1.4rem;transition:transform .2s,color .2s;
+  color:#fff;
+  font-size:1.4rem;
+  transition:transform .2s,color .2s;
 }
 #supportBox a:hover{
-  color:#ffeb3b;transform:scale(1.2);
+  color:#ffeb3b;
+  transform:scale(1.2);
 }
 
 #refresh{
@@ -657,7 +610,7 @@ html,body{
 }
 
 #versionBoxBottomLeft{
-  position:absolute;bottom:20px;left:68px; /* shifted slightly right to clear sidebar */
+  position:absolute;bottom:20px;left:20px; /* shifted slightly right to clear sidebar */
   background:rgba(255,255,255,0.85);
   border:1px solid #ccc;border-radius:6px;
   padding:6px 10px;font-size:13px;color:#333;
@@ -687,10 +640,11 @@ html,body{
   gap: 4px;
 }
 
-#polymarketPanel.expanded {
-  width: 80vw;       /* wider */
-  max-width: none;
-  right: 20px;       /* keep anchored on right */
+#polymarketPanel {
+  pointer-events: auto;
+}
+#supportBox, #liveSyncContainer, #versionBoxBottomLeft {
+  pointer-events: auto; /* ensures they stay independent */
 }
 
 /*******************************************
@@ -1371,10 +1325,10 @@ RADIO
   <div id="territoryContainer">
     <h4>Territory Control</h4>
     <div id="territoryStatsBox"></div>
-    <!-- Removed toggle button per your request -->
   </div>
 
 </div>
+
 <!-- END POLYMARKET PANEL -->
 
 <div id="supportBox">
@@ -1661,7 +1615,7 @@ function loadRegionData(regionId) {
 
   loadRegionMarkets(regionId);
   loadRegionCombatants(regionId);
-  loadTerritoryStats(regionId);
+  loadTerritoryStats();
 }
 
 function loadRegionMarkets(regionId) {
@@ -1670,6 +1624,13 @@ function loadRegionMarkets(regionId) {
   selectedMarketSlug = null; // reset selection when region changes
 
   const marketsRef = ref(db, `polymarketMarkets/${regionId}`);
+  const panel = document.getElementById("polymarketPanel");
+
+  if (regionId.toLowerCase() === "ukraine") {
+    panel.classList.add("ukraine-intel");
+  } else {
+    panel.classList.remove("ukraine-intel");
+}
 
   get(marketsRef)
     .then(snap => {
@@ -2166,83 +2127,6 @@ function showCombatantDetail(regionId, combatantId, combatant) {
   loadCombatantMilitary(regionId, combatantId);
 }
 
-function loadTerritoryStats(regionId) {
-  const box = document.getElementById("territoryStatsBox");
-  if (!box) return;
-
-  if (regionId !== "ukraine") {
-    box.innerHTML = "<p style='font-size:11px;'>Territory data not available for this region.</p>";
-    currentTerritoryStats = null;
-    return;
-  }
-
-  box.innerHTML = "<p style='font-size:11px;'>Loading territory control…</p>";
-
-  const statsRef = ref(db, "territoryStats/ukraine/current");
-  get(statsRef)
-    .then(snap => {
-      const stats = snap.val();
-      if (!stats) {
-        box.innerHTML = "<p style='font-size:11px;'>No territory stats configured yet.</p>";
-        currentTerritoryStats = null;
-        return;
-      }
-      currentTerritoryStats = stats;
-      renderTerritoryBox(stats);
-    })
-    .catch(err => {
-      box.innerHTML = `<p style='font-size:11px;color:#ffb3b3;'>Error loading territory stats: ${err.message}</p>`;
-      currentTerritoryStats = null;
-    });
-}
-
-function renderTerritoryBox(stats) {
-  const box = document.getElementById("territoryStatsBox");
-  if (!box) return;
-
-  const fmtKm2 = v =>
-    v != null ? Number(v).toLocaleString("en-US", { maximumFractionDigits: 3 }) + " km²" : "—";
-  const fmtPct = v =>
-    v != null ? Number(v).toFixed(2) + "%" : "—";
-
-  const rows = [
-    { key: "occupiedAfter2022", label: "Occupied after Feb 24, 2022", color: "#ff4d4d" },
-    { key: "occupiedBefore2022", label: "Occupied before Feb 24, 2022", color: "#b347ff" },
-    { key: "liberated", label: "Liberated", color: "#4caf50" },
-    { key: "unknown", label: "Unknown", color: "#b0bec5" },
-    { key: "totalOccupied", label: "Total temporarily occupied", color: "#ff6b6b" }
-  ];
-
-  box.innerHTML = rows
-    .map(row => {
-      const node = stats[row.key] || {};
-      const km2 = node.km2;
-      const percent = node.percent;
-      const width = percent != null ? Math.max(2, Math.min(100, percent)) : 0;
-
-      return `
-        <div class="territory-row">
-          <div class="territory-row-label">
-            <span>${row.label}</span>
-            <span>${fmtKm2(km2)} · ${fmtPct(percent)}</span>
-          </div>
-          <div class="territory-bar">
-            <div class="territory-bar-fill" style="width:${width}%;background:${row.color};"></div>
-          </div>
-        </div>
-      `;
-    })
-    .join("");
-
-  if (stats.lastUpdated) {
-    const dt = new Date(stats.lastUpdated);
-    box.innerHTML += `
-      <div style="font-size:11px;margin-top:4px;opacity:0.8;">
-        Source: DeepState UA (figures). Last updated ${dt.toLocaleDateString()}
-      </div>
-    `;
-  }
-}
 
 function loadCombatantPeople(regionId, combatantId) {
   const container = document.getElementById("combatantPeople");
@@ -2687,6 +2571,122 @@ function showVersion() {
     });
 }
 showVersion();
+
+/* ===============================
+   TERRITORY STATS (Manual Firebase)
+   =============================== */
+
+async function loadTerritoryStats() {
+  const box = document.getElementById("territoryStatsBox");
+  box.innerHTML = "<p style='font-size:11px;'>Loading territory stats…</p>";
+
+  try {
+    const snap = await get(ref(db, "territoryStats/ukraine/current"));
+    const data = snap.val();
+
+    if (!data) {
+      box.innerHTML = "<p>No territory stats available.</p>";
+      return;
+    }
+
+    renderTerritoryStats(data);
+
+  } catch (err) {
+    console.error("Territory stats load error:", err);
+    box.innerHTML = "<p>Error loading territory stats.</p>";
+  }
+}
+
+function renderTerritoryStats(stats) {
+  const box = document.getElementById("territoryStatsBox");
+  if (!box) return;
+ console.log("territoryStats data from Firebase:", stats);  // ← add this
+  // FULL RESET BEFORE BUILDING NEW CONTENT
+  box.innerHTML = "";
+
+
+  const fmtKm2 = v =>
+    v != null
+      ? `${Number(v).toLocaleString("en-US", { maximumFractionDigits: 3 })} ths. km²`
+      : "—";
+
+  const fmtPct = v =>
+    v != null
+      ? `${Number(v).toFixed(2)}%`
+      : "—";
+
+  const rows = [
+    {
+      key: "occupiedAfterFeb2022",
+      label: "Occupied after February 24th 2022",
+      color: "#ff4d4d"
+    },
+    {
+      key: "occupiedBeforeFeb2022",
+      label: "Occupied before February 24th 2022",
+      color: "#b347ff"
+    },
+    {
+      key: "liberated",
+      label: "Liberated",
+      color: "#4caf50"
+    },
+    {
+      key: "unknown",
+      label: "Unknown",
+      color: "#b0bec5"
+    },
+    {
+      key: "totalTemporarilyOccupied",
+      label: "Total temporarily occupied",
+      color: "#ff6b6b"
+    }
+  ];
+
+  const html = rows
+    .map(row => {
+      const node = stats[row.key] || {};
+      const km2 = node.km2;
+      const pct = node.percent;
+
+      const width = pct != null
+        ? Math.max(2, Math.min(100, Number(pct)))
+        : 0;
+
+      return `
+        <div class="territory-row">
+          <div class="territory-row-label">
+            <span>${row.label}</span>
+            <span>${fmtKm2(km2)} — ${fmtPct(pct)}</span>
+          </div>
+          <div class="territory-bar">
+            <div class="territory-bar-fill"
+                 style="width:${width}%;background:${row.color};"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  box.innerHTML = html;
+
+  if (stats.lastUpdated) {
+    const dt = new Date(stats.lastUpdated);
+    box.innerHTML += `
+      <div style="font-size:11px;margin-top:4px;opacity:0.8;">
+        Last updated ${dt.toLocaleDateString()}
+      </div>
+    `;
+  }
+}
+
+// load stats when panel opens
+document.querySelector("[data-panel='polymarket']")
+  .addEventListener("click", () => {
+    loadTerritoryStats();
+  });
+
+
 </script>
 </body>
 </html>
