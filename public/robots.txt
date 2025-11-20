@@ -1,4 +1,15 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://altainewsrad.io/sitemap.xml
+# Prevent crawling of internal Firebase or storage URLs
+Disallow: /__/ 
+Disallow: /firebase/
+Disallow: /storage/
+
+# No blocking of /ru — allow full Yandex + Google indexing
+Allow: /ru/
+
+# Sitemap index for all languages
+Sitemap: https://altainewsrad.io/sitemap-index.xml
+
+

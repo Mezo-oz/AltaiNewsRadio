@@ -35,7 +35,10 @@
           "source": "/analysis/**",
           "function": "authGate"
         },
-
+        { "source": "/sitemap-news.xml", "function": "sitemapNews" },
+        { "source": "/sitemap-events.xml", "function": "sitemapEvents" },
+        { "source": "/sitemap-images.xml", "function": "sitemapImages" },
+        
         { "source": "/ukraine-war-map", "destination": "/ukraine-war-map/ukraine-war-map.html" },
         { "source": "/gaza-war-map", "destination": "/gaza-war-map/gaza-war-map.html" },
         { "source": "/israel-war-map", "destination": "/israel-war-map/israel-war-map.html" },
@@ -47,6 +50,17 @@
         { "source": "/india-pakistan-conflict-map", "destination": "/india-pakistan-conflict-map/india-pakistan-conflict-map.html" },
         { "source": "/thailand-cambodia-conflict-map", "destination": "/thailand-cambodia-conflict-map/thailand-cambodia-conflict-map.html" },
         { "source": "/venezuela-conflict-map", "destination": "/venezuela-conflict-map/venezuela-conflict-map.html" },
+
+        { "source": "/ru/karta-voennyh-dejstviy-ukrainy", "destination": "/ru/karta-voennyh-dejstviy-ukrainy.html" },
+        { "source": "/ru/blizhniy-vostok-karta-konflikta", "destination": "/ru/blizhniy-vostok-karta-konflikta.html" },
+        { "source": "/ru/kitay-tayvan-karta-konflikta", "destination": "/ru/kitay-tayvan-karta-konflikta.html" },
+        { "source": "/ru/indiya-pakistan-karta-konflikta", "destination": "/ru/indiya-pakistan-karta-konflikta.html" },
+        { "source": "/ru/yuzhnaya-koreya-konflikt", "destination": "/ru/yuzhnaya-koreya-konflikt.html" },
+        { "source": "/ru/yemen-karta-konflikta", "destination": "/ru/yemen-karta-konflikta.html" },
+        { "source": "/ru/siriya-karta-konflikta", "destination": "/ru/siriya-karta-konflikta.html" },
+        { "source": "/ru/tailand-kambodzha-karta-konflikta", "destination": "/ru/tailand-kambodzha-karta-konflikta.html" },
+        { "source": "/ru/venesuela-karta-konflikta", "destination": "/ru/venesuela-karta-konflikta.html" },
+        { "source": "/ru/iran-karta-konflikta", "destination": "/ru/iran-karta-konflikta.html" },
 
         { "source": "/event/**", "destination": "/event.html" },
 

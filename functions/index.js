@@ -371,9 +371,6 @@ exports.refreshPolymarketMarkets = onSchedule(
 /* ============================================================
    MANUAL IMPORT ENDPOINT
    ============================================================ */
-/* ============================================================
-   MANUAL IMPORT ENDPOINT
-   ============================================================ */
 exports.refreshPolymarketMarkets_manual = onRequest(
   {
     memory: "512MiB",
@@ -430,12 +427,6 @@ exports.authGate = onRequest(async (req, res) => {
   }
 });
 
-/* ============================================================
-   DEEPSTATE STATS PROXY (CORS SAFE)
-   ============================================================ */
-/* ============================================================
-   DEEPSTATE SCRAPER PROXY (FINAL WORKING VERSION)
-   ============================================================ */
 /* ============================================================
    DEEPSTATE TERRITORY AREA CALCULATION (FINAL VERSION)
    ============================================================ */
@@ -527,5 +518,195 @@ exports.deepStateProxy = onRequest(async (req, res) => {
       error: "Failed to compute DeepState stats",
       details: String(err)
     });
+  }
+});
+
+const db = admin.database();
+
+/**
+ * Builds a News Sitemap XML string.
+ */
+function buildNewsSitemap(items) {
+  const header = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<news:newsmap xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n` +
+    `              xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n\n`;
+
+  const footer = `\n</news:newsmap>`;
+
+  let body = "";
+
+  items.forEach(item => {
+    const {
+      id,
+      title,
+      titleRu,
+      timestamp,
+      region
+    } = item;
+
+    // English entry
+    body += `
+  <url>
+    <loc>https://altainewsrad.io/event/${id}</loc>
+    <news:news>
+      <news:publication>
+        <news:name>Altai News Radio</news:name>
+        <news:language>en</news:language>
+      </news:publication>
+      <news:publication_date>${timestamp}</news:publication_date>
+      <news:title>${title}</news:title>
+    </news:news>
+  </url>
+`;
+
+    // If RU title exists, also output RU URL
+    if (titleRu) {
+      body += `
+  <url>
+    <loc>https://altainewsrad.io/ru/event/${id}</loc>
+    <news:news>
+      <news:publication>
+        <news:name>Altai News Radio (RU)</news:name>
+        <news:language>ru</news:language>
+      </news:publication>
+      <news:publication_date>${timestamp}</news:publication_date>
+      <news:title>${titleRu}</news:title>
+    </news:news>
+  </url>
+`;
+    }
+  });
+
+  return header + body + footer;
+}
+
+const { onRequest: onRequestV2 } = require("firebase-functions/v2/https");
+
+/* ============================================================
+   V2 — NEWS SITEMAP (48 hours)
+============================================================ */
+exports.sitemapNews = onRequestV2(async (req, res) => {
+  try {
+    const now = Date.now();
+    const cutoff = now - 48 * 60 * 60 * 1000;
+
+    const snap = await db.ref("features").once("value");
+    const features = snap.val() || {};
+
+    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+    xml += `<news:newsmap xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+              xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n`;
+
+    Object.entries(features).forEach(([id, feat]) => {
+      const p = feat.properties || {};
+      if (!p.createdAt || p.createdAt < cutoff) return;
+
+      const iso = new Date(p.createdAt).toISOString();
+      xml += `
+  <url>
+    <loc>https://altainewsrad.io/event/${id}</loc>
+    <news:news>
+      <news:publication>
+        <news:name>Altai News Radio</news:name>
+        <news:language>en</news:language>
+      </news:publication>
+      <news:publication_date>${iso}</news:publication_date>
+      <news:title>${p.title || "Event"}</news:title>
+    </news:news>
+  </url>`;
+    });
+
+    xml += `\n</news:newsmap>`;
+
+    res.set("Content-Type", "application/xml").status(200).send(xml);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("News sitemap failed.");
+  }
+});
+
+
+/* ============================================================
+   V2 — EVENT SITEMAP (all events ever)
+============================================================ */
+exports.sitemapEvents = onRequestV2(async (req, res) => {
+  try {
+    const snap = await db.ref("features").once("value");
+    const features = snap.val() || {};
+
+    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
+
+    Object.entries(features).forEach(([id, feat]) => {
+      const p = feat.properties || {};
+      const iso = new Date(p.createdAt || Date.now()).toISOString();
+
+      xml += `
+  <url>
+    <loc>https://altainewsrad.io/event/${id}</loc>
+    <lastmod>${iso}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>`;
+    });
+
+    xml += `\n</urlset>`;
+
+    res.set("Content-Type", "application/xml").status(200).send(xml);
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Events sitemap failed.");
+  }
+});
+
+
+/* ============================================================
+   V2 — IMAGE SITEMAP (all event images)
+============================================================ */
+/* ============================================================
+   IMAGE SITEMAP FIXED — with XML escaping
+============================================================ */
+exports.sitemapImages = onRequestV2(async (req, res) => {
+  try {
+    const snap = await db.ref("features").once("value");
+    const features = snap.val() || {};
+
+    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+    xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n`;
+
+    Object.entries(features).forEach(([id, feat]) => {
+      const p = feat.properties || {};
+      if (!p.image) return;
+
+      // Escape special characters for XML
+      const img = p.image
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      const title = (p.title || "Event Image")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      xml += `
+  <url>
+    <loc>https://altainewsrad.io/event/${id}</loc>
+    <image:image>
+      <image:loc>${img}</image:loc>
+      <image:title>${title}</image:title>
+    </image:image>
+  </url>`;
+    });
+
+    xml += `\n</urlset>`;
+
+    res.set("Content-Type", "application/xml").status(200).send(xml);
+
+  } catch (err) {
+    console.error("ERROR in sitemapImages:", err);
+    res.status(500).send("Image sitemap generation failed");
   }
 });
