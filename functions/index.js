@@ -1,14 +1,45 @@
 // functions/index.js
 
+const { logger } = require("firebase-functions");
+const { onValueDeleted } = require("firebase-functions/v2/database");
 const { onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const logger = require("firebase-functions/logger");
+
 const admin = require("firebase-admin");
-
 admin.initializeApp();
-
-const db = admin.database();
 const storage = admin.storage();
+
+/* ============================================================
+   DELETE MEDIA WHEN A MARKER IS DELETED (V2 — FIXED)
+   ============================================================ */
+exports.deleteMarkerMedia = onValueDeleted(
+  "/features/{featureId}",
+  async (event) => {
+
+    // v2 RTDB uses event.data directly
+    const data = event.data.val();
+    const featureId = event.params.featureId;
+
+    if (!data || !data.properties || !data.properties.image) {
+      logger.info(`No image to delete for feature ${featureId}`);
+      return;
+    }
+
+    const imageUrl = data.properties.image;
+    const bucket = admin.storage().bucket();  // <-- safer than storage.bucket()
+
+    try {
+      const encodedPath = imageUrl.split("/o/")[1].split("?")[0];
+      const filePath = decodeURIComponent(encodedPath);
+
+      await bucket.file(filePath).delete();
+      logger.info(`Deleted media for feature ${featureId}: ${filePath}`);
+
+    } catch (err) {
+      logger.error(`Error deleting media for feature ${featureId}:`, err);
+    }
+  }
+);
 
 /* ============================================================
    MEDIA CLEANUP HELPERS
@@ -22,92 +53,6 @@ function isDeletableImage(filename) {
     lower.endsWith(".webp")
   );
 }
-
-/* ============================================================
-   WEEKLY MEDIA CLEANUP
-   ============================================================ */
-exports.cleanupOldMedia = onSchedule(
-  {
-    schedule: "every monday 00:00",
-    timeZone: "UTC",
-  },
-  async () => {
-    logger.info("Starting weekly media cleanup…");
-
-    const bucket = storage.bucket();
-    const [files] = await bucket.getFiles({ prefix: "media/" });
-
-    const now = Date.now();
-    const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-
-    let deleteCount = 0;
-
-    for (const file of files) {
-      const name = file.name;
-
-      if (name.endsWith("/")) continue;
-      if (name.toLowerCase().endsWith(".mp4")) continue;
-      if (name.split("/").length > 2) continue;
-      if (!isDeletableImage(name)) continue;
-
-      try {
-        const [metadata] = await file.getMetadata();
-        const updated = new Date(metadata.updated).getTime();
-
-        if (now - updated > MAX_AGE_MS) {
-          await file.delete();
-          deleteCount++;
-          logger.info(`Deleted old media: ${name}`);
-        }
-      } catch (err) {
-        logger.error(`Error checking ${name}:`, err);
-      }
-    }
-
-    logger.info(`Cleanup complete. Deleted ${deleteCount} file(s).`);
-  }
-);
-
-/* ============================================================
-   MANUAL MEDIA CLEANUP
-   ============================================================ */
-exports.cleanupOldMedia_manual = onRequest(async (req, res) => {
-  logger.info("Manual cleanup trigger received…");
-
-  const bucket = storage.bucket();
-  const [files] = await bucket.getFiles({ prefix: "media/" });
-
-  const now = Date.now();
-  const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-
-  let deleteCount = 0;
-
-  for (const file of files) {
-    const name = file.name;
-
-    if (name.endsWith("/")) continue;
-    if (name.toLowerCase().endsWith(".mp4")) continue;
-    if (name.split("/").length > 2) continue;
-    if (!isDeletableImage(name)) continue;
-
-    try {
-      const [metadata] = await file.getMetadata();
-      const updated = new Date(metadata.updated).getTime();
-
-      if (now - updated > MAX_AGE_MS) {
-        await file.delete();
-        deleteCount++;
-        logger.info(`Deleted old media: ${name}`);
-      }
-    } catch (err) {
-      logger.error(`Error checking ${name}:`, err);
-    }
-  }
-
-  const msg = `Manual cleanup complete. Deleted ${deleteCount} file(s).`;
-  logger.info(msg);
-  res.status(200).send(msg);
-});
 
 /* ============================================================
    IMAGE PROXY

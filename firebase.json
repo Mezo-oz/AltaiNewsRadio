@@ -27,19 +27,34 @@
       }
     ],
     "rewrites": [
-      {
-        "source": "/editor/**",
-        "function": "authGate"
-      },
-      {
-        "source": "/analysis/**",
-        "function": "authGate"
-      },
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
-    ]
+        {
+          "source": "/editor/**",
+          "function": "authGate"
+        },
+        {
+          "source": "/analysis/**",
+          "function": "authGate"
+        },
+
+        { "source": "/ukraine-war-map", "destination": "/ukraine-war-map/ukraine-war-map.html" },
+        { "source": "/gaza-war-map", "destination": "/gaza-war-map/gaza-war-map.html" },
+        { "source": "/israel-war-map", "destination": "/israel-war-map/israel-war-map.html" },
+        { "source": "/china-conflict-map", "destination": "/china-conflict-map/china-conflict-map.html" },
+        { "source": "/iran-conflict-map", "destination": "/iran-conflict-map/iran-conflict-map.html" },
+        { "source": "/yemen-conflict-map", "destination": "/yemen-conflict-map/yemen-conflict-map.html" },
+        { "source": "/syria-conflict-map", "destination": "/syria-conflict-map/syria-conflict-map.html" },
+        { "source": "/south-korea-conflict-map", "destination": "/south-korea-conflict-map/south-korea-conflict-map.html" },
+        { "source": "/india-pakistan-conflict-map", "destination": "/india-pakistan-conflict-map/india-pakistan-conflict-map.html" },
+        { "source": "/thailand-cambodia-conflict-map", "destination": "/thailand-cambodia-conflict-map/thailand-cambodia-conflict-map.html" },
+        { "source": "/venezuela-conflict-map", "destination": "/venezuela-conflict-map/venezuela-conflict-map.html" },
+
+        { "source": "/event/**", "destination": "/event.html" },
+
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ]
   },
   "functions": [
     {

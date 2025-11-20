@@ -345,7 +345,6 @@ RADIO
           <option value="south_korea">South Korea</option>
           <option value="yemen">Yemen</option>
           <option value="syria">Syria</option>
-          <option value="turkey">Turkey</option>
         </select>
 
         <label class="field-label">Markets in region</label>
@@ -353,53 +352,6 @@ RADIO
           <!-- markets populated here -->
         </div>
       </section>
-
-    <!-- ======================== -->
-    <!-- TERRITORY CONTROL EDITOR -->
-    <!-- ======================== -->
-    <section class="panel" style="margin-top:20px;">
-      <h2>Territory Control – Ukraine</h2>
-      <small>Manually enter DeepState-style territory statistics</small>
-
-      <div id="territoryEditor" style="margin-top:12px;">
-        
-        <div class="field-label">Occupied After Feb 24 (km²)</div>
-        <input type="number" id="ta_km2_after" placeholder="e.g. 71523">
-
-        <div class="field-label">Occupied After Feb 24 (%)</div>
-        <input type="number" id="ta_pct_after" placeholder="e.g. 11.85" step="0.01">
-
-        <div class="field-label">Occupied Before Feb 24 (km²)</div>
-        <input type="number" id="ta_km2_before" placeholder="e.g. 43970">
-
-        <div class="field-label">Occupied Before Feb 24 (%)</div>
-        <input type="number" id="ta_pct_before" placeholder="e.g. 7.28" step="0.01">
-
-        <div class="field-label">Liberated (km²)</div>
-        <input type="number" id="ta_km2_liberated" placeholder="e.g. 41444">
-
-        <div class="field-label">Liberated (%)</div>
-        <input type="number" id="ta_pct_liberated" placeholder="e.g. 6.87" step="0.01">
-
-        <div class="field-label">Unknown (km²)</div>
-        <input type="number" id="ta_km2_unknown" placeholder="e.g. 1364">
-
-        <div class="field-label">Unknown (%)</div>
-        <input type="number" id="ta_pct_unknown" placeholder="e.g. 0.23" step="0.01">
-
-        <div class="field-label">Total Temporarily Occupied (km²)</div>
-        <input type="number" id="ta_km2_total" placeholder="e.g. 115492">
-
-        <div class="field-label">Total Temporarily Occupied (%)</div>
-        <input type="number" id="ta_pct_total" placeholder="e.g. 19.13" step="0.01">
-
-        <div class="btn-row" style="margin-top:12px;">
-          <button id="territoryLoadBtn" class="btn-secondary">Load Current</button>
-          <button id="territorySaveBtn" class="btn-primary">Save Territory Stats</button>
-        </div>
-      </div>
-    </section>
-
 
       <!-- CENTER: Analysis editor -->
       <section class="panel">
@@ -489,70 +441,6 @@ RADIO
     const db  = getDatabase(app);
     const auth = getAuth(app);
 
-/* ================================
-   Territory Control Editor Logic
-   ================================ */
-
-const TERRITORY_PATH = "territoryStats/ukraine/current";
-
-// Load existing stats from Firebase
-async function loadTerritoryStatsEditor() {
-  const snap = await get(ref(db, TERRITORY_PATH));
-  const data = snap.val();
-
-  if (!data) return;
-
-  document.getElementById("ta_km2_after").value = data.occupiedAfterFeb2022?.km2 ?? "";
-  document.getElementById("ta_pct_after").value = data.occupiedAfterFeb2022?.percent ?? "";
-
-  document.getElementById("ta_km2_before").value = data.occupiedBeforeFeb2022?.km2 ?? "";
-  document.getElementById("ta_pct_before").value = data.occupiedBeforeFeb2022?.percent ?? "";
-
-  document.getElementById("ta_km2_liberated").value = data.liberated?.km2 ?? "";
-  document.getElementById("ta_pct_liberated").value = data.liberated?.percent ?? "";
-
-  document.getElementById("ta_km2_unknown").value = data.unknown?.km2 ?? "";
-  document.getElementById("ta_pct_unknown").value = data.unknown?.percent ?? "";
-
-  document.getElementById("ta_km2_total").value = data.totalTemporarilyOccupied?.km2 ?? "";
-  document.getElementById("ta_pct_total").value = data.totalTemporarilyOccupied?.percent ?? "";
-}
-
-  // Save stats to Firebase
-  async function saveTerritoryStatsEditor() {
-    const payload = {
-      occupiedAfterFeb2022: {
-        km2: Number(document.getElementById("ta_km2_after").value),
-        percent: Number(document.getElementById("ta_pct_after").value)
-      },
-      occupiedBeforeFeb2022: {
-        km2: Number(document.getElementById("ta_km2_before").value),
-        percent: Number(document.getElementById("ta_pct_before").value)
-      },
-      liberated: {
-        km2: Number(document.getElementById("ta_km2_liberated").value),
-        percent: Number(document.getElementById("ta_pct_liberated").value)
-      },
-      unknown: {
-        km2: Number(document.getElementById("ta_km2_unknown").value),
-        percent: Number(document.getElementById("ta_pct_unknown").value)
-      },
-      totalTemporarilyOccupied: {
-        km2: Number(document.getElementById("ta_km2_total").value),
-        percent: Number(document.getElementById("ta_pct_total").value)
-      },
-      lastUpdated: Date.now()
-    };
-
-    await set(ref(db, TERRITORY_PATH), payload);
-    alert("Territory stats saved successfully.");
-  }
-
-  // Attach buttons
-  document.getElementById("territoryLoadBtn").onclick = loadTerritoryStatsEditor;
-  document.getElementById("territorySaveBtn").onclick = saveTerritoryStatsEditor;
-
-
     // UI references
     const loginBox       = document.getElementById("loginBox");
     const appShell       = document.getElementById("appShell");
@@ -598,6 +486,9 @@ async function loadTerritoryStatsEditor() {
         appShell.style.display = "none";
         loginBox.style.display = "flex";
       }
+      user.getIdToken().then(token => {
+      sessionStorage.setItem("authToken", token);
+      });
     });
 
     loginBtn.addEventListener("click", async () => {
@@ -609,10 +500,6 @@ async function loadTerritoryStatsEditor() {
         alert("Login failed: " + err.message);
       }
     });
-
-user.getIdToken().then(token => {
-  sessionStorage.setItem("authToken", token);
-});
 
 
     logoutBtn.addEventListener("click", async () => {

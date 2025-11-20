@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0" />
 <title>Altai News Radio – Live Conflict Map</title>
 
+<!-- Manifest & Theme -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0f172a">
+
+<!-- FAVICONS -->
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/favicon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/favicon-512.png">
+
+<!-- Apple Touch Icon -->
+<link rel="apple-touch-icon" href="/icons/favicon-192.png">
+
+<!-- Legacy ICO (Google still checks this) -->
+<link rel="shortcut icon" href="/favicon.ico">
+
 <!-- ===== PERFORMANCE OPTIMIZATION ===== -->
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://maps.googleapis.com" crossorigin>
@@ -17,23 +32,37 @@
 <link rel="preload" href="/icons/icons8-battle-50.png" as="image">
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" as="style">
 
-<!-- Basic SEO -->
-<meta name="description" content="Altai News Radio – Live Conflict Map tracking global activity in real time." />
-<meta name="keywords" content="Altai News Radio, live map, geopolitics, conflicts, global news" />
+<!-- ============================
+     SEO – ALTÁI NEWS RADIO (Optimized w/ Polymarket)
+============================ -->
+
+<title>Live Conflict Map – Global Conflict Tracker and Polymarket Intelligence</title>
+
+<meta name="description" content="Real-time conflict tracking and Polymarket-powered intelligence. View Ukraine war map, Gaza updates, Israel and Middle East military activity, China–Taiwan tensions, and live prediction market probabilities. Updated 24/7.">
+
+<meta name="keywords" content="live conflict map, war map, ukraine war map, polymarket, polymarket predictions, polymarket intelligence, russia ukraine forecast, gaza update, israel gaza war, middle east conflict, china taiwan conflict odds, prediction markets, military activity tracker, war tracker, real time map, geopolitics">
+
 <meta name="author" content="Altai News Radio" />
 
+<!-- Canonical URL -->
+<link rel="canonical" href="https://altainewsrad.io/" />
+
 <!-- Open Graph -->
-<meta property="og:title" content="Altai News Radio – Live Conflict Map" />
-<meta property="og:description" content="Track real-time conflict updates, events, and media worldwide on Altai News Radio." />
-<meta property="og:image" content="https://altainewsrad.io/favicon.png" />
-<meta property="og:url" content="https://altainewsrad.io" />
+<meta property="og:title" content="Live Conflict Map 2025 – Global War Tracker & Polymarket Intelligence" />
+<meta property="og:description" content="Analyze global conflict zones with live military updates and Polymarket probability forecasts. Explore Ukraine, Gaza, Israel, Middle East, China–Taiwan, and more. Updated 24/7." />
+<meta property="og:image" content="https://altainewsrad.io/og-image.png" />
+<meta property="og:url" content="https://altainewsrad.io/" />
 <meta property="og:type" content="website" />
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Altai News Radio – Live Conflict Map" />
-<meta name="twitter:description" content="Real-time conflict tracking and global geopolitical updates." />
-<meta name="twitter:image" content="https://altainewsrad.io/favicon.png" />
+<meta name="twitter:title" content="Live Conflict Map – War Tracker & Polymarket Market Intelligence" />
+<meta name="twitter:description" content="Track global military activity with integrated Polymarket probabilities and real-time intelligence. Ukraine, Gaza, Israel, Middle East, Asia." />
+<meta name="twitter:image" content="https://altainewsrad.io/og-image.png" />
+
+<!-- Preload fonts & icons -->
+<link rel="preload" href="/icons/icons8-explosion-50.png" as="image">
+<link rel="preload" href="/favicon.png" as="image">
 
 <!-- Favicon -->
 <link rel="icon" href="/favicon.ico" type="image/x-icon" />
@@ -1576,6 +1605,7 @@ function renderMarkers(data) {
           activePopup = null;
         } else {
           popup.setLngLat(pos).addTo(map);
+          injectNewsSchema(item, item.properties?.region || currentRegionId);
           activePopup = popup;
         }
       });
@@ -1689,6 +1719,16 @@ function loadRegionData(regionId) {
   if (combatantStatsEl) {
     combatantStatsEl.innerHTML = "<p>Loading combatant stats…</p>";
   }
+
+  // Show territory control ONLY for Ukraine tab
+const territoryBox = document.getElementById("territoryContainer");
+if (territoryBox) {
+  if (regionId === "ukraine") {
+    territoryBox.style.display = "block";
+  } else {
+    territoryBox.style.display = "none";
+  }
+}
 
   loadRegionMarkets(regionId);
   loadRegionCombatants(regionId);
@@ -2218,7 +2258,7 @@ async function drawComparison(regionId, combatantId) {
     // == KEYS TO COMPARE ==
     const fields = [
       { key: "activePersonnel", label: "Active personnel", icon: "icon-activePersonnel.png" },
-      { key: "reservePersonnel", label: "Reserve personnel", icon: "icon-reservePersonnel.png" },
+      { key: "reservePersonnel", label: "Reserve personnel", icon: "icon-activePersonnel.png" },
       { key: "tanks", label: "Tanks", path: "equipment", icon: "icon-tanks.png" },
       { key: "artillery", label: "Artillery", path: "equipment", icon: "icon-artillery.png" },
       { key: "fighters", label: "Fighter aircraft", path: "equipment", icon: "icon-fighters.png" }
@@ -2300,6 +2340,70 @@ async function drawComparison(regionId, combatantId) {
     console.error("Comparison error", err);
     container.innerHTML = "<p>Error loading comparison.</p>";
   }
+}
+
+function injectNewsSchema(eventData, regionId) {
+  // Remove any previous schema script
+  const oldScript = document.getElementById("anr-news-schema");
+  if (oldScript) oldScript.remove();
+
+  const script = document.createElement("script");
+  script.id = "anr-news-schema";
+  script.type = "application/ld+json";
+
+  const {
+    properties = {},
+    geometry = {}
+  } = eventData || {};
+
+  const {
+    title = "Event Update",
+    description = "",
+    createdAt = Date.now(),
+    image
+  } = properties;
+
+  const [lng, lat] = geometry.coordinates || [0, 0];
+
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": title,
+    "description": description,
+    "datePublished": new Date(createdAt).toISOString(),
+    "dateModified": new Date(createdAt).toISOString(),
+    "author": {
+      "@type": "Organization",
+      "name": "Altai News Radio"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Altai News Radio",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://altainewsrad.io/favicon.png"
+      }
+    },
+    "articleSection": regionId || "Global",
+    "url": `https://altainewsrad.io/?region=${regionId || "global"}&lat=${lat}&lng=${lng}`,
+    "mainEntityOfPage": `https://altainewsrad.io/?region=${regionId || "global"}`,
+    "locationCreated": {
+      "@type": "Place",
+      "name": regionId,
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": lat,
+        "longitude": lng
+      }
+    }
+  };
+
+  if (image) {
+    schema.image = image;
+  }
+
+  script.textContent = JSON.stringify(schema, null, 2);
+  document.head.appendChild(script);
 }
 
 async function showCombatantDetail(regionId, combatantId, combatant) {
@@ -2945,8 +3049,14 @@ document.querySelector("[data-panel='polymarket']")
   .addEventListener("click", () => {
     loadTerritoryStats();
   });
-
-
 </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(console.error);
+      });
+    }
+  </script>
 </body>
 </html>

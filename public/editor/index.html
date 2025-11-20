@@ -228,7 +228,7 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, set, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL, listAll } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
@@ -289,6 +289,7 @@ const MAPTILER_KEY = "tfPab5Yj3w7DadMPDfAj"; // TODO: replace
 const LIGHT_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`;
 
 let map, tempLngLat = null, editingKey = null;
+let currentFeatureData = null;
 const markers = {};
 
 function clearPolygonPreview() {
@@ -554,15 +555,24 @@ function renderMarkers(data) {
 
 // === Sidebar functions ===
 function openSidebar(f = null) {
+  currentFeatureData = f;  // <-- store marker for later saves
+
   const sb = document.getElementById("sidebar");
   sb.style.display = "block";
   document.getElementById("formTitle").textContent = f ? "Edit Marker" : "Add Marker";
-  document.getElementById("titleInput").value = f?.properties.title || "";
-  document.getElementById("descInput").value = f?.properties.description || "";
-  document.getElementById("iconSelect").value = f?.properties.style?.iconUrl || "explosion";
+  document.getElementById("titleInput").value = f?.properties?.title || "";
+  document.getElementById("descInput").value = f?.properties?.description || "";
+  document.getElementById("iconSelect").value = f?.properties?.style?.iconUrl || "explosion";
   document.getElementById("deleteMarkerBtn").style.display = f ? "block" : "none";
-  document.getElementById("previewImg").style.display = f?.properties.image ? "block" : "none";
-  if (f?.properties.image) document.getElementById("previewImg").src = f.properties.image;
+
+  const preview = document.getElementById("previewImg");
+  if (f?.properties?.image) {
+    preview.style.display = "block";
+    preview.src = f.properties.image;
+  } else {
+    preview.style.display = "none";
+    preview.src = "";
+  }
 
   // TTL info
   const ttlEl = document.getElementById("ttlInfo");
@@ -575,42 +585,102 @@ function openSidebar(f = null) {
     ttlEl.textContent = "TTL: New marker (7 days from creation)";
   }
 
-  // clear gallery selection
+  // clear gallery selection + file input
   const g = document.getElementById("mediaGallery");
   g.dataset.selectedUrl = "";
+  fileInput.value = "";
 }
 
 document.getElementById("cancelBtn").onclick = () => {
   document.getElementById("sidebar").style.display = "none";
   tempLngLat = null;
   editingKey = null;
+  currentFeatureData = null;
+  fileInput.value = "";
+  const g = document.getElementById("mediaGallery");
+  g.dataset.selectedUrl = "";
 };
 
 document.getElementById("saveMarkerBtn").onclick = async () => {
   const title = titleInput.value.trim();
-  if (!tempLngLat || !title) { alert("Click map and enter title"); return; }
+  if (!title) {
+    alert("Enter a title");
+    return;
+  }
+
+  // If editing, lock coordinates to existing feature unless you change them via clicking map
+  if (editingKey && currentFeatureData && currentFeatureData.geometry?.coordinates) {
+    tempLngLat = {
+      lng: currentFeatureData.geometry.coordinates[0],
+      lat: currentFeatureData.geometry.coordinates[1]
+    };
+  }
+
+  if (!tempLngLat) {
+    alert("Click on the map to place or select a marker location");
+    return;
+  }
+
   const desc = descInput.value.trim();
   const iconName = iconSelect.value;
   const file = fileInput.files[0];
   const gallery = document.getElementById("mediaGallery");
   const sel = gallery.dataset.selectedUrl || "";
-  let mediaUrl = "";
 
-  if (sel) mediaUrl = sel;
-  else if (file) {
-    const path = `media/${auth.currentUser?.uid || 'anon'}/${Date.now()}_${file.name}`;
+  // Start with existing image if editing; do NOT delete images automatically
+  let mediaUrl =
+    (currentFeatureData &&
+      currentFeatureData.properties &&
+      currentFeatureData.properties.image) ||
+    "";
+
+  if (sel) {
+    // user picked from gallery
+    mediaUrl = sel;
+  } else if (file) {
+    // user uploaded a new file
+    const path = `media/${auth.currentUser?.uid || "anon"}/${Date.now()}_${file.name}`;
     const fileRef = sRef(storage, path);
     await uploadBytes(fileRef, file);
     mediaUrl = await getDownloadURL(fileRef);
+    // 🔒 We do NOT delete the old image here on purpose (you asked to keep it)
   }
 
-  const key = editingKey || title.toLowerCase().replace(/\s+/g, "_").replace(/[^\w-]/g, "").substring(0, 80);
+  const key =
+    editingKey ||
+    title
+      .toLowerCase()
+      .replace(/\s+/g, "_")
+      .replace(/[^\w-]/g, "")
+      .substring(0, 80);
+
+  const createdAt =
+    (currentFeatureData &&
+      currentFeatureData.properties &&
+      currentFeatureData.properties.createdAt) ||
+    Date.now();
+
   const feature = {
     geometry: { coordinates: [tempLngLat.lng, tempLngLat.lat] },
-    properties: { title, description: desc, image: mediaUrl, createdAt: Date.now(), style: { iconUrl: iconName } }
+    properties: {
+      title,
+      description: desc,
+      image: mediaUrl,
+      createdAt,
+      style: { iconUrl: iconName }
+    }
   };
-  await set(ref(db, "features/" + key), feature);
+
+  await update(ref(db, "features/" + key), feature); // <--- UPDATE, not set
+
   document.getElementById("sidebar").style.display = "none";
+
+  // reset editing state
+  editingKey = null;
+  currentFeatureData = null;
+  tempLngLat = null;
+  fileInput.value = "";
+  gallery.dataset.selectedUrl = "";
 };
 
 document.getElementById("deleteMarkerBtn").onclick = async () => {
