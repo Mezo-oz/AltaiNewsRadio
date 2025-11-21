@@ -7,7 +7,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 const admin = require("firebase-admin");
 admin.initializeApp();
-const storage = admin.storage();
+const db = admin.database();
 
 /* ============================================================
    DELETE MEDIA WHEN A MARKER IS DELETED (V2 — FIXED)
@@ -521,15 +521,15 @@ exports.deepStateProxy = onRequest(async (req, res) => {
   }
 });
 
-const db = admin.database();
 
 /**
  * Builds a News Sitemap XML string.
  */
 function buildNewsSitemap(items) {
-  const header = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+  const header =
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<news:newsmap xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n` +
-    `              xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n\n`;
+    `              xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n`;
 
   const footer = `\n</news:newsmap>`;
 
