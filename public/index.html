@@ -1348,6 +1348,38 @@ html, body {
   }
 }
 
+/* ChatGPT-style thinking animation */
+.altai-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0;
+  color: #999;
+  font-style: italic;
+}
+
+.altai-thinking-dot {
+  width: 4px;
+  height: 4px;
+  background: #999;
+  border-radius: 50%;
+  animation: altaiBlink 1.4s infinite both;
+}
+
+.altai-thinking-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.altai-thinking-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes altaiBlink {
+  0% { opacity: 0.2; }
+  20% { opacity: 1; }
+  100% { opacity: 0.2; }
+}
+
 </style>
 
 </head>
@@ -3235,35 +3267,6 @@ document.querySelector("[data-panel='polymarket']")
 const chatWidget = document.getElementById("altai-chat-widget");
 const chatToggle = document.getElementById("altai-chat-toggle");
 
-// Send message to backend
-async function altaiSendMessage() {
-  const input = document.getElementById("altai-chat-input");
-  const log = document.getElementById("altai-chat-log");
-  const text = input.value.trim();
-  if (!text) return;
-
-  log.innerHTML += `\nYou: ${text}`;
-  input.value = "";
-
-  const r = await fetch("https://us-central1-anrtestmap.cloudfunctions.net/altaiChat", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ message: text })
-  });
-
-  const data = await r.json();
-
-  if (data.error) {
-    log.innerHTML += `\nAI Error: ${data.error}\n`;
-  } else {
-    log.innerHTML += `\nAI: ${data.reply}\n`;
-  }
-
-  log.scrollTop = log.scrollHeight;
-}
-
 // ENTER to send
 document.getElementById("altai-chat-input").addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
@@ -3285,6 +3288,85 @@ document.getElementById("chatgptSidebarBtn").addEventListener("click", () => {
   widget.classList.toggle("open");
 });
 
+// =====================================================
+// ALTAI AI — REGION ROUTING (NEW FRONTEND INTEGRATION)
+// =====================================================
+
+async function altaiSendMessage() {
+  const input = document.getElementById("altai-chat-input");
+  const log = document.getElementById("altai-chat-log");
+  const text = input.value.trim();
+  if (!text) return;
+
+  // User message
+  log.innerHTML += `\nYou: ${text}`;
+  input.value = "";
+
+  // ADD CHATGPT-STYLE THINKING ANIMATION
+  const thinkingId = "thinking-" + Date.now();
+  log.innerHTML += `
+    <div id="${thinkingId}" class="altai-thinking">
+      <span class="altai-thinking-dot"></span>
+      <span class="altai-thinking-dot"></span>
+      <span class="altai-thinking-dot"></span>
+    </div>
+  `;
+  log.scrollTop = log.scrollHeight;
+
+  // Send to backend
+  const r = await fetch("https://us-central1-anrtestmap.cloudfunctions.net/altaiChat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: text })
+  });
+
+  const data = await r.json();
+
+  // Remove typing bubble
+  const tEl = document.getElementById(thinkingId);
+  if (tEl) tEl.remove();
+
+  // Show AI reply
+  if (data.error) {
+    log.innerHTML += `\nAI: ${data.error}`;
+  } else {
+    log.innerHTML += `\nAI: ${data.reply}`;
+  }
+
+  log.scrollTop = log.scrollHeight;
+
+  // REGION ROUTING
+  if (data.region) {
+    window.dispatchEvent(new CustomEvent("altai-ai-region", {
+      detail: { region: data.region }
+    }));
+  }
+}
+
+// 2. Map handler: move map to the detected region
+window.addEventListener("altai-ai-region", (e) => {
+  const region = e.detail.region;
+  if (!region) return;
+
+  console.log("AI routed to region:", region);
+
+  // regionCoords already exists globally in your file.
+  const r = regionCoords[region];
+  if (r && map) {
+    map.flyTo({ center: [r.lng, r.lat], zoom: r.zoom });
+
+    // Optional: open Polymarket panel automatically
+    const polyPanel = document.getElementById("polymarketPanel");
+    polyPanel.classList.add("open");
+  }
+
+  // Optional: auto-activate tab
+  const tabBtn = document.querySelector(`.region-tab[data-region="${region}"]`);
+  if (tabBtn) {
+    document.querySelectorAll(".region-tab").forEach(t => t.classList.remove("active"));
+    tabBtn.classList.add("active");
+  }
+});
 </script>
 
 </body>

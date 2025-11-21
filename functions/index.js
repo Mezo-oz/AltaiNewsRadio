@@ -1,13 +1,14 @@
 // functions/index.js
 
+const { onRequest } = require("firebase-functions/v2/https");
 const { logger } = require("firebase-functions");
 const { onValueDeleted } = require("firebase-functions/v2/database");
-const { onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 const admin = require("firebase-admin");
 admin.initializeApp();
 const db = admin.database();
+
 
 /* ============================================================
    DELETE MEDIA WHEN A MARKER IS DELETED (V2 — FIXED)
@@ -426,7 +427,6 @@ exports.authGate = onRequest(async (req, res) => {
    DEEPSTATE TERRITORY AREA CALCULATION (FINAL VERSION)
    ============================================================ */
 
-const fetch = require("node-fetch");
 const turf = require("@turf/turf");
 const TOTAL_UKRAINE_KM2 = 603628; // DeepState reference total area
 
@@ -707,79 +707,236 @@ exports.sitemapImages = onRequestV2(async (req, res) => {
 });
 
 // ============================================================
-// ALTAl AI CHAT — CommonJS-Compatible w/ OpenAI & Secrets
+// ALTAI AI CHAT — GPT-5.1 REGION SNAPSHOT BACKEND
 // ============================================================
 
 let openaiClient = null;
 
+// ------------------------------
+// INIT OPENAI CLIENT
+// ------------------------------
 async function getOpenAIClient() {
   if (!openaiClient) {
-    // openai v6 is ESM-only — dynamic import works in CommonJS
     const OpenAI = (await import("openai")).default;
-    openaiClient = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY
-    });
+    openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   }
   return openaiClient;
 }
 
+// ------------------------------
+// LOAD A SMALL REGION SNAPSHOT FROM FIREBASE
+// ------------------------------
+async function loadAltaiRegionSnapshot(regionId) {
+  // 1) EVENTS: load from /features
+  const eventsSnap = await db.ref("features").once("value");
+  const allFeatures = eventsSnap.val() || {};
+
+  let events = Object.entries(allFeatures)
+    .map(([id, feat]) => {
+      const p = feat.properties || {};
+      const g = feat.geometry || {};
+      const coords = Array.isArray(g.coordinates) ? g.coordinates : [null, null];
+
+      return {
+        id,
+        region: (p.region || "").toLowerCase(),
+        title: p.title || "Untitled",
+        createdAt: p.createdAt || 0,
+        description: p.description || "",
+        lat: coords[1],
+        lng: coords[0]
+      };
+    });
+
+  // Filter to region if specified
+  if (regionId) {
+    const rLower = regionId.toLowerCase();
+    events = events.filter(e => e.region === rLower);
+  }
+
+  // Sort newest first and limit to 20
+  events.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  events = events.slice(0, 20);
+
+  // 2) POLYMARKET MARKETS
+  let markets = {};
+  if (regionId) {
+    const polySnap = await db.ref(`polymarketMarkets/${regionId}`).once("value");
+    const raw = polySnap.val() || {};
+    // Flatten a bit and limit to top 10 by volume
+    markets = Object.values(raw)
+      .map(m => ({
+        question: m.question,
+        slug: m.slug,
+        volume: m.volume || 0,
+        outcomes: m.outcomes || []
+      }))
+      .sort((a, b) => (b.volume || 0) - (a.volume || 0))
+      .slice(0, 10);
+  }
+
+  // 3) REGION META (if you maintain /regions/{regionId})
+  let regionMeta = {};
+  if (regionId) {
+    const regionSnap = await db.ref(`regions/${regionId}`).once("value");
+    regionMeta = regionSnap.val() || {};
+  }
+
+  return {
+    regionId: regionId || null,
+    events,
+    markets,
+    regionMeta
+  };
+}
+
+// ============================================================
+// MAIN CLOUD FUNCTION — Chat Completions (stable, region-only)
+// ============================================================
+
 exports.altaiChat = onRequest(
-  {
-    cors: true,
-    secrets: ["OPENAI_API_KEY"]
-  },
+  { cors: true, secrets: ["OPENAI_API_KEY"] },
   async (req, res) => {
     try {
-      const userMessage = req.body?.message || "";
+      const userMessage = (req.body?.message || "").trim();
+
+      if (!userMessage) {
+        return res.json({ reply: "Please type a question.", region: null });
+      }
 
       const openai = await getOpenAIClient();
 
-      // Fetch Altai dataset
-      async function fetchJSON(url) {
-        try {
-          const r = await fetch(url);
-          return await r.json();
-        } catch (err) {
-          console.error("Fetch error:", err);
-          return {};
-        }
+      // --------------------------------------------
+      // REGION DETECTION — prefer Altai helper first
+      // --------------------------------------------
+      let matchedRegion = classifyRegionFallback(userMessage); // uses your existing helper
+
+      // If classifier returns null, we could still infer from text later,
+      // but for now we treat it as global.
+      const snapshot = await loadAltaiRegionSnapshot(matchedRegion);
+
+      // If no region detected and the user isn't clearly asking about geography,
+      // respond normally instead of forcing an intel brief.
+      const nonIntelTriggers = ["hello", "hi", "hey", "help", "who are you", "what do you do"];
+
+      const lowerMsg = userMessage.toLowerCase();
+      const isSmallTalk = nonIntelTriggers.some(t => lowerMsg.startsWith(t));
+
+      if (!matchedRegion && isSmallTalk) {
+        const completion = await openai.chat.completions.create({
+          model: "gpt-5.1",
+          messages: [
+            {
+              role: "system",
+              content: `
+      You are Altai AI, the assistant for Altai News Radio.
+      Be friendly, concise, and helpful.
+      Do NOT use intel brief formatting here.
+      `
+            },
+            { role: "user", content: userMessage }
+          ]
+        });
+
+        return res.json({
+          reply: completion.choices?.[0]?.message?.content?.trim() || "Hello!",
+          region: null
+        });
       }
 
-      const latestEvents   = await fetchJSON("https://altainewsrad.io/api/latest-events");
-      const polymarketTop  = await fetchJSON("https://altainewsrad.io/api/polymarket-top");
-      const regions        = await fetchJSON("https://altainewsrad.io/api/regions");
+      // --------------------------------------------
+      // BUILD SMALL, REGION-ONLY SYSTEM PROMPT
+      // --------------------------------------------
+      const systemPrompt = `
+      You are Altai AI — the global intelligence assistant for Altai News Radio.
 
-      // System prompt
-      const systemPrompt =
-        "You are Altai AI — the intelligence system for Altai News Radio.\n" +
-        "Always prioritize:\n" +
-        "- Altai live events\n" +
-        "- Polymarket geopolitical intelligence\n" +
-        "- Regional metadata\n" +
-        "You may add general OSINT context but must NOT fabricate Altai data.\n\n" +
-        "===== LATEST EVENTS =====\n" +
-        JSON.stringify(latestEvents, null, 2) +
-        "\n\n===== POLYMARKET =====\n" +
-        JSON.stringify(polymarketTop, null, 2) +
-        "\n\n===== REGIONS =====\n" +
-        JSON.stringify(regions, null, 2);
+      Your mission:
+      1. Combine **local Altai platform data** (events, markets, metadata) with 
+      2. **global intelligence and geopolitical knowledge** (general ChatGPT reasoning)
+      to produce the highest-quality geopolitical briefs on the internet.
 
-      // OpenAI call
-      const completion = await openai.responses.create({
-        model: "gpt-4.1-mini",
-        input: [
+      RULES:
+
+      • **ALTAI-FIRST DATA PRIORITY**  
+        When the Altai dataset contains events, markets, or metadata for a region:
+        - Summarize them clearly.
+        - Treat them as ground truth for Altai’s reporting.
+        - Never invent Altai events.
+
+      • **GLOBAL INTEL FUSION**  
+        After summarizing Altai’s data, you MUST add global geopolitical context using 
+        the full reasoning power of GPT-5.1:
+        - Current situational picture
+        - Military posture
+        - Diplomatic signals
+        - OSINT developments
+        - Strategic forecasts
+        - Polymarket-style probability interpretation
+        This is allowed even when Altai has limited or incomplete data.
+
+      • **NON-ANSWERS ARE NOT ALLOWED**  
+        If Altai has no region data, DO NOT say “Altai has no data.”  
+        Instead say:  
+        - “Altai has no direct events logged, but based on open knowledge, here is the current picture…”
+
+      • **FORMAT: INTELLIGENCE BRIEF**  
+      Your responses must always use the following structure:
+
+      1. **BLUF (Bottom Line Up Front)**
+      2. **Altai Events Summary** (if any)
+      3. **Polymarket Intelligence** (if any)
+      4. **Global OSINT Picture**
+      5. **Strategic Assessment / Forecast**
+      6. **Additional Notes (Optional)**
+
+      • Keep everything crisp, readable, and ChatGPT-quality.
+      • Do NOT output raw JSON ever.
+
+      You are free to use your entire world knowledge unless it contradicts Altai’s dataset.
+
+      Current region: ${snapshot.regionId || "unknown"}
+
+      ===== REGION EVENTS (max 20, raw for your use only) =====
+      ${JSON.stringify(snapshot.events)}
+
+      ===== REGION POLYMARKET MARKETS (max 10, raw for your use only) =====
+      ${JSON.stringify(snapshot.markets)}
+
+      ===== REGION META =====
+      ${JSON.stringify(snapshot.regionMeta)}
+      `;
+
+
+      // --------------------------------------------
+      // CALL GPT-5.1 VIA CHAT COMPLETIONS
+      // --------------------------------------------
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5.1",
+        messages: [
           { role: "system", content: systemPrompt },
-          { role: "user",   content: userMessage }
+          { role: "user", content: userMessage }
         ]
       });
 
-      return res.json({ reply: completion.output_text });
+      const reply =
+        completion.choices?.[0]?.message?.content?.trim() ||
+        "I'm sorry — I couldn't generate a response.";
+
+      // --------------------------------------------
+      // RETURN REPLY + REGION (frontend moves map)
+// --------------------------------------------
+      return res.json({
+        reply,
+        region: snapshot.regionId || matchedRegion || null
+      });
 
     } catch (err) {
-      console.error("altaiChat error:", err);
-      return res.status(500).json({ error: "AI error" });
+      console.error("ALTAI AI — CRITICAL ERROR:", err);
+      return res.status(500).json({
+        reply: "My systems encountered an error. Please try again.",
+        region: null
+      });
     }
   }
 );
-
 
