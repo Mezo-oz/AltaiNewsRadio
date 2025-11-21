@@ -392,11 +392,6 @@ exports.refreshPolymarketMarkets_manual = onRequest(
    ============================================================ */
 const path = require("path");
 
-// Ensure admin initialized once
-if (!admin.apps.length) {
-  admin.initializeApp();
-}
-
 exports.authGate = onRequest(async (req, res) => {
   try {
     const authHeader = req.headers.authorization || "";
@@ -710,3 +705,81 @@ exports.sitemapImages = onRequestV2(async (req, res) => {
     res.status(500).send("Image sitemap generation failed");
   }
 });
+
+// ============================================================
+// ALTAl AI CHAT — CommonJS-Compatible w/ OpenAI & Secrets
+// ============================================================
+
+let openaiClient = null;
+
+async function getOpenAIClient() {
+  if (!openaiClient) {
+    // openai v6 is ESM-only — dynamic import works in CommonJS
+    const OpenAI = (await import("openai")).default;
+    openaiClient = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY
+    });
+  }
+  return openaiClient;
+}
+
+exports.altaiChat = onRequest(
+  {
+    cors: true,
+    secrets: ["OPENAI_API_KEY"]
+  },
+  async (req, res) => {
+    try {
+      const userMessage = req.body?.message || "";
+
+      const openai = await getOpenAIClient();
+
+      // Fetch Altai dataset
+      async function fetchJSON(url) {
+        try {
+          const r = await fetch(url);
+          return await r.json();
+        } catch (err) {
+          console.error("Fetch error:", err);
+          return {};
+        }
+      }
+
+      const latestEvents   = await fetchJSON("https://altainewsrad.io/api/latest-events");
+      const polymarketTop  = await fetchJSON("https://altainewsrad.io/api/polymarket-top");
+      const regions        = await fetchJSON("https://altainewsrad.io/api/regions");
+
+      // System prompt
+      const systemPrompt =
+        "You are Altai AI — the intelligence system for Altai News Radio.\n" +
+        "Always prioritize:\n" +
+        "- Altai live events\n" +
+        "- Polymarket geopolitical intelligence\n" +
+        "- Regional metadata\n" +
+        "You may add general OSINT context but must NOT fabricate Altai data.\n\n" +
+        "===== LATEST EVENTS =====\n" +
+        JSON.stringify(latestEvents, null, 2) +
+        "\n\n===== POLYMARKET =====\n" +
+        JSON.stringify(polymarketTop, null, 2) +
+        "\n\n===== REGIONS =====\n" +
+        JSON.stringify(regions, null, 2);
+
+      // OpenAI call
+      const completion = await openai.responses.create({
+        model: "gpt-4.1-mini",
+        input: [
+          { role: "system", content: systemPrompt },
+          { role: "user",   content: userMessage }
+        ]
+      });
+
+      return res.json({ reply: completion.output_text });
+
+    } catch (err) {
+      console.error("altaiChat error:", err);
+      return res.status(500).json({ error: "AI error" });
+    }
+  }
+);
+
+
