@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Altai AIE – Admin Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #020617;
+      color: #e5e7eb;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid #1f2937;
+      background: #020617;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+
+    nav {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    nav a {
+      color: #e5e7eb;
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      opacity: 0.85;
+    }
+
+    nav a:hover {
+      border-color: #4b5563;
+      opacity: 1;
+      background: #02091f;
+    }
+
+    nav .active {
+      border-color: #3b82f6;
+      background: rgba(37, 99, 235, 0.1);
+      color: #bfdbfe;
+    }
+
+    main {
+      padding: 16px;
+      max-width: 1280px;
+      margin: 0 auto 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: #020617;
+      border-radius: 14px;
+      border: 1px solid #1f2937;
+      padding: 14px 16px 16px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .card-subtitle {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: #e5e7eb;
+      gap: 4px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+
+    .badge-danger {
+      border-color: #f97373;
+      color: #fecaca;
+    }
+
+    .badge-danger .badge-dot {
+      background: #f97373;
+    }
+
+    .grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .region-row {
+      display: grid;
+      grid-template-columns: 1.3fr 0.8fr 0.8fr 0.6fr 0.4fr;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid #1e293b;
+      cursor: pointer;
+    }
+
+    .region-row:hover {
+      border-color: #3b82f6;
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .region-name {
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 11px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid #4b5563;
+      gap: 4px;
+    }
+
+    .chip-low {
+      border-color: #22c55e;
+      color: #bbf7d0;
+    }
+
+    .chip-med {
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+
+    .chip-high {
+      border-color: #f97373;
+      color: #fecaca;
+    }
+
+    .delta-pos {
+      color: #4ade80;
+    }
+
+    .delta-neg {
+      color: #fb7185;
+    }
+
+    .delta-zero {
+      color: #9ca3af;
+    }
+
+    .muted {
+      opacity: 0.6;
+      font-size: 11px;
+    }
+
+    .small-label {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+
+    .market-row {
+      display: grid;
+      grid-template-columns: 2fr 0.7fr 0.7fr 0.7fr;
+      gap: 6px;
+      align-items: flex-start;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid #1e293b;
+    }
+
+    .market-question {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      border: 1px solid #4b5563;
+      gap: 4px;
+    }
+
+    .pill-yes {
+      border-color: #22c55e;
+      color: #bbf7d0;
+    }
+
+    .pill-no {
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
+    .pill-neutral {
+      border-color: #6b7280;
+      color: #e5e7eb;
+    }
+
+    .osint-list {
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .osint-item {
+      border-bottom: 1px solid #1f2937;
+      padding: 6px 0;
+    }
+
+    .osint-item:last-child {
+      border-bottom: none;
+    }
+
+    .osint-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      opacity: 0.7;
+    }
+
+    .osint-summary {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .status-list {
+      font-size: 12px;
+      list-style: none;
+      padding-left: 0;
+      margin: 0;
+    }
+
+    .status-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px solid #111827;
+    }
+
+    .status-key {
+      opacity: 0.75;
+    }
+
+    .status-value {
+      font-weight: 500;
+    }
+
+    .status-ok {
+      color: #4ade80;
+    }
+
+    .status-warn {
+      color: #fbbf24;
+    }
+
+    .status-bad {
+      color: #f97373;
+    }
+
+    .scroll-y {
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .flex {
+      display: flex;
+    }
+
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .gap-2 {
+      gap: 8px;
+    }
+
+    .select-region {
+      background: #020617;
+      color: #e5e7eb;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      padding: 4px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .select-region:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px rgba(59,130,246,0.35);
+    }
+
+    .small-text {
+      font-size: 12px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-title">ALTAI AIE – DASHBOARD</div>
+    <div class="brand-subtitle">Real-time conflict intelligence · internal admin view</div>
+  </div>
+  <nav>
+    <a href="/editor/dashboard.html" class="active">Dashboard</a>
+    <a href="/editor/admin-intel.html">OSINT Intake</a>
+    <a href="/" target="_blank">View Site</a>
+  </nav>
+</header>
+
+<main>
+  <section class="card" id="regionsCard">
+    <div class="card-header">
+      <div>
+        <div class="card-title">REGION INTELLIGENCE</div>
+        <div class="card-subtitle">Latest Altai probabilities, risk tiers & deltas</div>
+      </div>
+      <span class="badge">
+        <span class="badge-dot"></span>
+        Live
+      </span>
+    </div>
+
+    <div class="small-label mt-2">Click a region to inspect markets & OSINT feed.</div>
+    <div class="grid mt-2" id="regionsList">
+      <!-- Filled by JS -->
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">GLOBAL SITUATION</div>
+        <div class="card-subtitle">Global risk posture & themes</div>
+      </div>
+      <span class="badge" id="globalRiskBadge">
+        <span class="badge-dot"></span>
+        <span id="globalRiskText">–</span>
+      </span>
+    </div>
+
+    <div class="small-label">BLUF</div>
+    <div id="globalBluf" class="small-text mt-1">Loading…</div>
+
+    <div class="small-label mt-3">Top Themes</div>
+    <ul id="globalThemes" class="small-text mt-1" style="padding-left:18px;"></ul>
+
+    <div class="small-label mt-3">Regions to Watch</div>
+    <div id="regionsToWatch" class="small-text mt-1 muted">Loading…</div>
+
+    <div class="muted mt-3" id="globalUpdatedAt">Last updated: —</div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">MARKET INTELLIGENCE</div>
+        <div class="card-subtitle">Polymarket + Altai fused probabilities</div>
+      </div>
+      <div class="flex gap-2">
+        <span class="small-label">Region:</span>
+        <select id="marketRegionSelect" class="select-region"></select>
+      </div>
+    </div>
+
+    <div class="small-label">Top Markets (by volume)</div>
+    <div id="marketsList" class="scroll-y mt-2">
+      <!-- Filled by JS -->
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">OSINT FEED</div>
+        <div class="card-subtitle">Recent weighted packets (by region)</div>
+      </div>
+      <div class="flex gap-2">
+        <span class="small-label">Region:</span>
+        <select id="osintRegionSelect" class="select-region"></select>
+      </div>
+    </div>
+
+    <div class="osint-list" id="osintList">
+      <!-- Filled by JS -->
+    </div>
+
+    <div class="card-header mt-3" style="padding:0;">
+      <div class="card-title" style="font-size: 13px;">SYSTEM STATUS</div>
+    </div>
+    <ul class="status-list" id="statusList">
+      <!-- Filled by JS -->
+    </ul>
+  </section>
+</main>
+
+<!-- Firebase compat SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  // ==== Firebase config (your project) ====
+  const firebaseConfig = {
+    apiKey: "AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw",
+    authDomain: "anrtestmap.firebaseapp.com",
+    databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+    projectId: "anrtestmap",
+    storageBucket: "anrtestmap.firebasestorage.app",
+    messagingSenderId: "550110308968",
+    appId: "1:550110308968:web:740afd126d9cc07b2ca9dd"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.database();
+
+  // Regions must match backend REGIONS constant
+  const REGIONS = [
+    "ukraine",
+    "gaza",
+    "israel",
+    "china",
+    "thailand_cambodia",
+    "venezuela",
+    "middle_east",
+    "india_pakistan",
+    "iran",
+    "south_korea",
+    "yemen",
+    "syria",
+    "turkey",
+    "sudan",
+    "myanmar",
+    "mali"
+  ];
+
+  function prettyRegionId(id) {
+    return id
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function formatTs(ts) {
+    if (!ts) return "—";
+    try {
+      const d = new Date(Number(ts));
+      return d.toLocaleString();
+    } catch {
+      return "—";
+    }
+  }
+
+  function probToPct(p) {
+    if (p == null || isNaN(p)) return "—";
+    return (Number(p) * 100).toFixed(1) + "%";
+  }
+
+  function riskChip(risk) {
+    const r = (risk || "").toUpperCase();
+    if (r === "LOW") return `<span class="chip chip-low">LOW</span>`;
+    if (r === "HIGH") return `<span class="chip chip-high">HIGH</span>`;
+    return `<span class="chip chip-med">${r || "MED"}</span>`;
+  }
+
+  function deltaClass(d) {
+    if (d > 0.0001) return "delta-pos";
+    if (d < -0.0001) return "delta-neg";
+    return "delta-zero";
+  }
+
+  function stancePill(stance) {
+    const s = (stance || "NEUTRAL").toUpperCase();
+    if (s === "YES_LEAN") {
+      return `<span class="pill pill-yes">YES_LEAN</span>`;
+    }
+    if (s === "NO_LEAN") {
+      return `<span class="pill pill-no">NO_LEAN</span>`;
+    }
+    return `<span class="pill pill-neutral">NEUTRAL</span>`;
+  }
+
+  function setGlobalRiskBadge(level) {
+    const badge = document.getElementById("globalRiskBadge");
+    const textEl = document.getElementById("globalRiskText");
+    const lvl = (level || "MEDIUM").toUpperCase();
+    textEl.textContent = lvl;
+
+    badge.classList.remove("badge-danger");
+    const dot = badge.querySelector(".badge-dot");
+    if (!dot) return;
+
+    if (lvl === "HIGH") {
+      badge.classList.add("badge-danger");
+      dot.style.backgroundColor = "#f97373";
+    } else if (lvl === "LOW") {
+      badge.classList.remove("badge-danger");
+      dot.style.backgroundColor = "#22c55e";
+    } else {
+      badge.classList.remove("badge-danger");
+      dot.style.backgroundColor = "#fbbf24";
+    }
+  }
+
+  async function ensureSignedIn() {
+    return new Promise((resolve, reject) => {
+      const current = auth.currentUser;
+      if (current) return resolve(current);
+      const unsub = auth.onAuthStateChanged(user => {
+        unsub();
+        if (user) resolve(user);
+        else {
+          alert("You must be logged in to use the Altai Admin Dashboard.");
+          window.location.href = "/login.html";
+          reject(new Error("Not signed in"));
+        }
+      });
+    });
+  }
+
+  async function loadRegionsOverview() {
+    const container = document.getElementById("regionsList");
+    container.innerHTML = "Loading…";
+
+    const regionRows = [];
+
+    for (const regionId of REGIONS) {
+      const latestSnap = await db.ref(`forecasts/${regionId}/regionIntel/latest`).get();
+      const histSnap = await db.ref(`forecasts/${regionId}/regionIntel/history`).get();
+
+      if (!latestSnap.exists()) continue;
+
+      const latest = latestSnap.val() || {};
+      const hist = histSnap.val() || {};
+      const tsKeys = Object.keys(hist).sort((a, b) => Number(a) - Number(b));
+      let delta = 0;
+      if (tsKeys.length >= 2) {
+        const last = hist[tsKeys[tsKeys.length - 1]];
+        const prev = hist[tsKeys[tsKeys.length - 2]];
+        const a = Number(last.altaiProbability || 0);
+        const b = Number(prev.altaiProbability || 0);
+        delta = a - b;
+      }
+
+      const prob = Number(latest.altaiProbability || 0);
+      const risk = latest.riskTier || "MEDIUM";
+      const updated = latest.lastUpdated || (tsKeys.length ? tsKeys[tsKeys.length - 1] : null);
+
+      regionRows.push({
+        regionId,
+        prob,
+        risk,
+        delta,
+        updated
+      });
+    }
+
+    if (!regionRows.length) {
+      container.innerHTML = `<div class="muted">No region forecasts found. Run generateRegionIntel / generateAllIntel first.</div>`;
+      return;
+    }
+
+    regionRows.sort((a, b) => b.prob - a.prob);
+
+    container.innerHTML = "";
+    for (const row of regionRows) {
+      const deltaPct = (row.delta * 100).toFixed(2);
+      const deltaStr =
+        Math.abs(row.delta) < 0.0001
+          ? "0.00%"
+          : (row.delta > 0 ? "+" : "") + deltaPct + "%";
+
+      const el = document.createElement("div");
+      el.className = "region-row";
+      el.dataset.regionId = row.regionId;
+      el.innerHTML = `
+        <div>
+          <div class="region-name">${prettyRegionId(row.regionId)}</div>
+          <div class="muted">Updated: ${formatTs(row.updated)}</div>
+        </div>
+        <div>
+          <div class="small-label">Altai Probability</div>
+          <div>${probToPct(row.prob)}</div>
+        </div>
+        <div>
+          <div class="small-label">Δ (last)</div>
+          <div class="${deltaClass(row.delta)}">${deltaStr}</div>
+        </div>
+        <div>
+          <div class="small-label">Risk</div>
+          <div>${riskChip(row.risk)}</div>
+        </div>
+        <div>
+          <div class="small-label">Select</div>
+          <div>➜</div>
+        </div>
+      `;
+      el.addEventListener("click", () => {
+        const marketSelect = document.getElementById("marketRegionSelect");
+        const osintSelect = document.getElementById("osintRegionSelect");
+        if (marketSelect) marketSelect.value = row.regionId;
+        if (osintSelect) osintSelect.value = row.regionId;
+        loadMarketsForRegion(row.regionId);
+        loadOsintForRegion(row.regionId);
+      });
+      container.appendChild(el);
+    }
+  }
+
+  async function loadGlobalIntel() {
+    const snap = await db.ref("forecasts/global/dailyBrief/latest").get();
+    const blufEl = document.getElementById("globalBluf");
+    const themesEl = document.getElementById("globalThemes");
+    const watchEl = document.getElementById("regionsToWatch");
+    const updatedEl = document.getElementById("globalUpdatedAt");
+
+    if (!snap.exists()) {
+      blufEl.textContent = "No global brief available yet. Run generateGlobalIntel.";
+      themesEl.innerHTML = "";
+      watchEl.textContent = "—";
+      updatedEl.textContent = "Last updated: —";
+      return;
+    }
+
+    const data = snap.val() || {};
+    blufEl.textContent = data.bluf || "No BLUF available.";
+    themesEl.innerHTML = "";
+    (data.topThemes || []).forEach(t => {
+      const li = document.createElement("li");
+      li.textContent = t;
+      themesEl.appendChild(li);
+    });
+
+    if (data.regionsToWatch && data.regionsToWatch.length) {
+      watchEl.textContent = data.regionsToWatch.join(", ");
+    } else {
+      watchEl.textContent = "—";
+    }
+
+    updatedEl.textContent = "Last updated: " + formatTs(data.lastUpdated);
+    setGlobalRiskBadge(data.globalRiskLevel || "MEDIUM");
+  }
+
+  async function loadMarketsForRegion(regionId) {
+    const container = document.getElementById("marketsList");
+    container.innerHTML = "Loading…";
+
+    const snap = await db.ref(`forecasts/${regionId}/markets`).get();
+    if (!snap.exists()) {
+      container.innerHTML = `<div class="muted">No market forecasts yet for ${prettyRegionId(regionId)}.</div>`;
+      return;
+    }
+
+    const marketsNode = snap.val() || {};
+    const rows = [];
+
+    for (const [slug, mNode] of Object.entries(marketsNode)) {
+      const latest = (mNode && mNode.latest) || mNode; // support both shapes
+      if (!latest) continue;
+      const baseline = Number(latest.baselinePolymarket || 0);
+      const alt = Number(latest.altaiProbability || 0);
+      const delta = alt - baseline;
+      rows.push({
+        slug,
+        question: latest.question || slug,
+        baseline,
+        alt,
+        delta,
+        stance: latest.stance || "NEUTRAL"
+      });
+    }
+
+    if (!rows.length) {
+      container.innerHTML = `<div class="muted">No market forecasts parsed for ${prettyRegionId(regionId)}.</div>`;
+      return;
+    }
+
+    rows.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+    container.innerHTML = "";
+    for (const m of rows.slice(0, 20)) {
+      const deltaPct = (m.delta * 100).toFixed(2);
+      const deltaStr =
+        Math.abs(m.delta) < 0.0001
+          ? "0.00%"
+          : (m.delta > 0 ? "+" : "") + deltaPct + "%";
+
+      const rowEl = document.createElement("div");
+      rowEl.className = "market-row";
+      rowEl.innerHTML = `
+        <div>
+          <div class="market-question">${m.question}</div>
+          <div class="muted">${m.slug}</div>
+        </div>
+        <div>
+          <div class="small-label">Market YES</div>
+          <div>${probToPct(m.baseline)}</div>
+        </div>
+        <div>
+          <div class="small-label">Altai YES</div>
+          <div>${probToPct(m.alt)}</div>
+          <div class="muted ${deltaClass(m.delta)}">${deltaStr}</div>
+        </div>
+        <div>
+          <div class="small-label">Stance</div>
+          <div>${stancePill(m.stance)}</div>
+        </div>
+      `;
+      container.appendChild(rowEl);
+    }
+  }
+
+  async function loadOsintForRegion(regionId) {
+    const container = document.getElementById("osintList");
+    container.innerHTML = "Loading…";
+
+    // last ~20 packets ordered by timestamp
+    const ref = db.ref(`intel/raw/${regionId}`).orderByChild("timestamp").limitToLast(25);
+    const snap = await ref.get();
+
+    if (!snap.exists()) {
+      container.innerHTML = `<div class="muted">No OSINT packets for ${prettyRegionId(regionId)} yet.</div>`;
+      return;
+    }
+
+    const items = [];
+    snap.forEach(child => {
+      const v = child.val() || {};
+      items.push(v);
+    });
+
+    items.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    container.innerHTML = "";
+    for (const pkt of items) {
+      const dir = Number(pkt.signalDirection || 0);
+      const strength = Number(pkt.signalStrength || 0);
+      let dirLabel = "Neutral";
+      let dirClass = "muted";
+      if (dir > 0) {
+        dirLabel = "Escalation";
+        dirClass = "delta-pos";
+      } else if (dir < 0) {
+        dirLabel = "De-escalation";
+        dirClass = "delta-neg";
+      }
+
+      const el = document.createElement("div");
+      el.className = "osint-item";
+      el.innerHTML = `
+        <div class="osint-meta">
+          <span>${pkt.sourceName || "Unknown source"} · <span class="${dirClass}">${dirLabel}</span> · Str ${strength.toFixed(1)}</span>
+          <span>${formatTs(pkt.timestamp)}</span>
+        </div>
+        <div class="osint-summary">${pkt.summary || "(no summary)"}</div>
+        <div class="muted small-text">
+          Tags: ${(pkt.tags && pkt.tags.length) ? pkt.tags.join(", ") : "—"}
+        </div>
+      `;
+      container.appendChild(el);
+    }
+  }
+
+  async function loadSystemStatus() {
+    const list = document.getElementById("statusList");
+    list.innerHTML = "";
+
+    // Simple checks: global forecast, at least 1 region, at least 1 market set
+    const globalSnap = await db.ref("forecasts/global/dailyBrief/latest").get();
+    const hasGlobal = globalSnap.exists();
+
+    let regionCount = 0;
+    for (const r of REGIONS) {
+      const snap = await db.ref(`forecasts/${r}/regionIntel/latest`).get();
+      if (snap.exists()) regionCount++;
+    }
+
+    const marketsSnap = await db.ref("polymarketMarkets").get();
+    const hasMarkets = marketsSnap.exists();
+
+    const rows = [
+      {
+        key: "Global Brief",
+        value: hasGlobal ? "OK" : "Missing",
+        cls: hasGlobal ? "status-ok" : "status-warn"
+      },
+      {
+        key: "Regions with Forecasts",
+        value: regionCount.toString(),
+        cls: regionCount > 0 ? "status-ok" : "status-warn"
+      },
+      {
+        key: "Polymarket Markets Cached",
+        value: hasMarkets ? "Yes" : "No",
+        cls: hasMarkets ? "status-ok" : "status-warn"
+      }
+    ];
+
+    rows.forEach(r => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span class="status-key">${r.key}</span>
+        <span class="status-value ${r.cls}">${r.value}</span>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  async function initDashboard() {
+    await ensureSignedIn();
+
+    // populate region selects
+    const marketSelect = document.getElementById("marketRegionSelect");
+    const osintSelect = document.getElementById("osintRegionSelect");
+    REGIONS.forEach(r => {
+      const opt1 = document.createElement("option");
+      opt1.value = r;
+      opt1.textContent = prettyRegionId(r);
+      marketSelect.appendChild(opt1);
+
+      const opt2 = document.createElement("option");
+      opt2.value = r;
+      opt2.textContent = prettyRegionId(r);
+      osintSelect.appendChild(opt2);
+    });
+
+    // default to ukraine if present, else first
+    if (REGIONS.includes("ukraine")) {
+      marketSelect.value = "ukraine";
+      osintSelect.value = "ukraine";
+    } else {
+      marketSelect.value = REGIONS[0];
+      osintSelect.value = REGIONS[0];
+    }
+
+    marketSelect.addEventListener("change", () => {
+      loadMarketsForRegion(marketSelect.value);
+    });
+    osintSelect.addEventListener("change", () => {
+      loadOsintForRegion(osintSelect.value);
+    });
+
+    await Promise.all([
+      loadRegionsOverview(),
+      loadGlobalIntel(),
+      loadMarketsForRegion(marketSelect.value),
+      loadOsintForRegion(osintSelect.value),
+      loadSystemStatus()
+    ]);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initDashboard().catch(err => {
+      console.error("Dashboard init error:", err);
+    });
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Altai OSINT Admin – Intel Uploader</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #020617;
+      color: #e5e7eb;
+    }
+
+    header {
+      padding: 12px 18px;
+      border-bottom: 1px solid #1f2937;
+      background: #020617;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    header small {
+      opacity: 0.7;
+      font-size: 12px;
+    }
+
+    main {
+      padding: 16px;
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: #020617;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 14px 14px 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .card p.subtitle {
+      margin: 0 0 10px;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      margin-top: 8px;
+      margin-bottom: 3px;
+      opacity: 0.9;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 13px;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px rgba(59,130,246,0.4);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row > div {
+      flex: 1;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e7eb;
+      background: linear-gradient(90deg, #3b82f6, #06b6d4);
+      box-shadow: 0 8px 25px rgba(37,99,235,0.4);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(37,99,235,0.6);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      margin-right: 6px;
+      border: 1px solid #4b5563;
+      background: #020617;
+    }
+
+    .pill-red {
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
+    .pill-green {
+      border-color: #22c55e;
+      color: #bbf7d0;
+    }
+
+    .pill-amber {
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+
+    #resultBox {
+      max-width: 960px;
+      margin: 0 auto 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #020617;
+      border: 1px solid #1f2937;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+
+    .result-title {
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .success {
+      color: #4ade80;
+    }
+
+    .error {
+      color: #f97373;
+    }
+
+    .hint {
+      font-size: 11px;
+      opacity: 0.7;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>ALTAI OSINT ADMIN</h1>
+  <small>Internal OSINT intake → AIE forecasts</small>
+</header>
+
+<div id="resultBox">
+  <div class="result-title">Last action:</div>
+  <div id="resultText" style="opacity:0.8;">None yet.</div>
+</div>
+
+<main>
+  <!-- Quick OSINT Packet (Enhanced) -->
+  <section class="card">
+    <h2>Quick OSINT Packet</h2>
+    <p class="subtitle">
+      Manually add a structured, weighted intel signal to <code>/intel/raw/{region}</code>.
+      This path is fully analyst-controlled and ideal for high-quality training data.
+    </p>
+
+    <form id="osintForm">
+      <div class="row">
+        <div>
+          <label>Region (id)</label>
+          <input name="region" value="ukraine" required />
+          <div class="hint">Must match AIE region: ukraine, gaza, israel, etc.</div>
+        </div>
+        <div>
+          <label>Source Name</label>
+          <input name="sourceName" value="ISW" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Source Type</label>
+          <input name="sourceType" value="think_tank" />
+        </div>
+        <div>
+          <label>Source Reliability (0–1)</label>
+          <input name="sourceReliability" type="number" min="0" max="1" step="0.05" value="0.9" />
+          <div class="hint">0.9–1.0 = high, 0.5–0.8 = medium, etc.</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Signal Direction</label>
+          <select name="signalDirection">
+            <option value="escalation">Escalation (+1)</option>
+            <option value="deescalation">De-escalation (−1)</option>
+            <option value="neutral">Neutral (0)</option>
+          </select>
+        </div>
+        <div>
+          <label>Signal Strength (0–1)</label>
+          <input name="signalStrength" type="number" min="0" max="1" step="0.05" value="0.7" />
+          <div class="hint">0.7–1.0 major, 0.4–0.7 significant, 0.2–0.4 moderate.</div>
+        </div>
+      </div>
+
+      <label>Time Relevance</label>
+      <select name="timeRelevance">
+        <option value="short_term">Short-term (0–72h)</option>
+        <option value="medium_term">Medium-term (days–months)</option>
+        <option value="long_term">Long-term (6+ months)</option>
+      </select>
+
+      <div class="row">
+        <div>
+          <label>Location Name (optional)</label>
+          <input name="locationName" placeholder="e.g. Kupiansk, Gaza City, Red Sea" />
+        </div>
+        <div>
+          <label>Impact Level (optional)</label>
+          <select name="impactLevel">
+            <option value="">—</option>
+            <option value="low">Low impact</option>
+            <option value="medium">Medium impact</option>
+            <option value="high">High / strategic impact</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Latitude (optional)</label>
+          <input name="latitude" type="number" step="0.0001" placeholder="e.g. 49.7100" />
+        </div>
+        <div>
+          <label>Longitude (optional)</label>
+          <input name="longitude" type="number" step="0.0001" placeholder="e.g. 36.2500" />
+        </div>
+      </div>
+
+      <label>Summary (short)</label>
+      <textarea name="summary" rows="3" placeholder="One-paragraph analyst summary of the signal…"></textarea>
+
+      <label>Full Text (optional, if not using summarizer)</label>
+      <textarea name="fullText" rows="4" placeholder="Longer notes or raw text snippet (optional)…"></textarea>
+
+      <label>Linked Markets (comma-separated slugs)</label>
+      <input name="linkedMarkets" placeholder="russia-x-ukraine-ceasefire-in-2025, ukraine-election-2025" />
+
+      <label>Tags (comma-separated)</label>
+      <input name="tags" placeholder="frontline, artillery, drones, mobilization" />
+
+      <label>Analyst Notes (optional)</label>
+      <textarea name="analystNotes" rows="3" placeholder="Confidence notes, caveats, cross-source references…"></textarea>
+
+      <button type="submit" id="osintSubmit">Upload OSINT Packet</button>
+      <div class="hint">
+        Writes a single packet into <code>/intel/raw/{region}/{timestamp}</code> and indexes it into <code>/intelEmbeddings</code>.
+      </div>
+    </form>
+  </section>
+
+  <!-- Long-form Summarizer (with overrides) -->
+  <section class="card">
+    <h2>Long-form Summarizer</h2>
+    <p class="subtitle">
+      Paste a full OSINT report. Altai will summarize and weight it. You can optionally override the AI’s weighting and tags.
+    </p>
+
+    <form id="summarizerForm">
+      <div class="row">
+        <div>
+          <label>Region</label>
+          <input name="region" value="ukraine" required />
+        </div>
+        <div>
+          <label>Source Name</label>
+          <input name="sourceName" value="ISW" />
+        </div>
+      </div>
+
+      <label>Full Text</label>
+      <textarea name="fullText" rows="12" placeholder="Paste full OSINT report here..."></textarea>
+
+      <hr style="border-color:#1f2937;margin:12px 0;opacity:0.4;" />
+
+      <h3 style="margin:0;font-size:14px;">Optional Overrides</h3>
+      <p class="hint">If provided, these values replace the AI's inferred weights and metadata.</p>
+
+      <label>Override Signal Direction (optional)</label>
+      <select name="overrideDirection">
+        <option value="">AI decides</option>
+        <option value="escalation">Escalation (+1)</option>
+        <option value="deescalation">De-escalation (−1)</option>
+        <option value="neutral">Neutral (0)</option>
+      </select>
+
+      <label>Override Signal Strength (0–1 optional)</label>
+      <input type="number" name="overrideStrength" min="0" max="1" step="0.05" placeholder="Leave blank for AI" />
+
+      <label>Override Source Reliability (0–1 optional)</label>
+      <input type="number" name="overrideReliability" min="0" max="1" step="0.05" placeholder="Leave blank for AI" />
+
+      <label>Override Time Relevance (optional)</label>
+      <select name="overrideRelevance">
+        <option value="">AI decides</option>
+        <option value="short_term">Short-term</option>
+        <option value="medium_term">Medium-term</option>
+        <option value="long_term">Long-term</option>
+      </select>
+
+      <label>Override Tags (optional, comma-separated)</label>
+      <input name="overrideTags" placeholder="frontline, artillery, diplomacy, drones" />
+
+      <button type="submit" id="summarizerSubmit">Summarize & Store</button>
+      <div class="hint">
+        Calls <code>summarizeLongFormIntel</code> → stores into <code>/intel/raw</code> and <code>/intelEmbeddings</code>.  
+        Overrides take precedence over AI-computed weights when provided.
+      </div>
+    </form>
+
+    <div style="margin-top:10px;font-size:11px;opacity:0.7;">
+      <span class="pill pill-green">TIP</span>
+      After uploading, run <code>generateRegionIntel</code> / <code>generateMarketIntel</code> or let the cron job refresh forecasts.
+    </div>
+  </section>
+</main>
+
+<!-- Firebase v9 compat libraries (global namespace) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script>
+  // Your Firebase project config (public)
+  const firebaseConfig = {
+    apiKey: "AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw",
+    authDomain: "anrtestmap.firebaseapp.com",
+    databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+    projectId: "anrtestmap",
+    storageBucket: "anrtestmap.firebasestorage.app",
+    messagingSenderId: "550110308968",
+    appId: "1:550110308968:web:740afd126d9cc07b2ca9dd"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+
+  // Enforce login before using admin console
+  auth.onAuthStateChanged(user => {
+    if (!user) {
+      alert("You must be logged in to use the Altai Admin Console.");
+      window.location.href = "/login.html";
+    }
+  });
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // Adjust this if your project ID or region changes:
+  const FUNCTIONS_BASE =
+    location.hostname === "localhost"
+      ? "http://127.0.0.1:5001/anrtestmap/us-central1"
+      : "https://us-central1-anrtestmap.cloudfunctions.net";
+
+  const resultText = document.getElementById("resultText");
+  const osintForm = document.getElementById("osintForm");
+  const osintSubmit = document.getElementById("osintSubmit");
+  const summarizerForm = document.getElementById("summarizerForm");
+  const summarizerSubmit = document.getElementById("summarizerSubmit");
+
+  function showResult(type, msg, data) {
+    const prefix = type === "error" ? "ERROR" : "OK";
+    const colorClass = type === "error" ? "error" : "success";
+    resultText.innerHTML =
+      `<span class="${colorClass}">${prefix}"></span> ${msg}` +
+      (data ? "\n" + JSON.stringify(data, null, 2) : "");
+  }
+
+  // ====== AUTH TOKEN HELPER ======
+  async function getIdTokenOrThrow() {
+    if (!window.firebase || !firebase.auth) {
+      throw new Error("Firebase not initialized on admin-intel page");
+    }
+
+    const current = firebase.auth().currentUser;
+    if (current) {
+      return current.getIdToken();
+    }
+
+    return new Promise((resolve, reject) => {
+      const unsub = firebase.auth().onAuthStateChanged((u) => {
+        if (u) {
+          unsub();
+          resolve(u.getIdToken());
+        } else {
+          unsub();
+          reject(new Error("Not signed in"));
+        }
+      });
+    });
+  }
+
+  // ====== QUICK OSINT PACKET ======
+  osintForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    osintSubmit.disabled = true;
+
+    const form = e.target;
+    const payload = {
+      region: form.region.value.trim(),
+      sourceName: form.sourceName.value.trim(),
+      sourceType: form.sourceType.value.trim(),
+      sourceReliability: Number(form.sourceReliability.value || 0.5),
+
+      signalDirection:
+        form.signalDirection.value === "escalation" ? 1 :
+        form.signalDirection.value === "deescalation" ? -1 :
+        0,
+
+      signalStrength: Number(form.signalStrength.value || 0.5),
+      timeRelevance: form.timeRelevance.value || "short_term",
+
+      locationName: form.locationName.value.trim() || "",
+      latitude: form.latitude.value ? Number(form.latitude.value) : null,
+      longitude: form.longitude.value ? Number(form.longitude.value) : null,
+      impactLevel: form.impactLevel.value || "",
+      fullText: form.fullText.value || "",
+
+      summary: form.summary.value,
+      analystNotes: form.analystNotes.value,
+
+      linkedMarkets: form.linkedMarkets.value
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean),
+
+      tags: form.tags.value
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean)
+    };
+
+    try {
+      const token = await getIdTokenOrThrow();
+
+      const r = await fetch(`${FUNCTIONS_BASE}/uploadIntelPacket`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await r.json();
+
+      if (!r.ok || data.error) {
+        showResult(
+          "error",
+          data.error || `uploadIntelPacket failed for region "${payload.region}"`,
+          data
+        );
+      } else {
+        showResult(
+          "success",
+          `Uploaded OSINT packet for region "${payload.region}"`,
+          data
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      showResult("error", "Network or server error during uploadIntelPacket", {
+        message: String(err)
+      });
+    } finally {
+      osintSubmit.disabled = false;
+    }
+  });
+
+  // ====== LONG-FORM SUMMARIZER WITH OVERRIDES ======
+  summarizerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    summarizerSubmit.disabled = true;
+
+    const form = e.target;
+    const payload = {
+      region: form.region.value.trim(),
+      sourceName: form.sourceName.value.trim(),
+      text: form.fullText.value,
+
+      overrideDirection: form.overrideDirection.value || null,
+      overrideStrength: form.overrideStrength.value !== "" ? form.overrideStrength.value : null,
+      overrideReliability: form.overrideReliability.value !== "" ? form.overrideReliability.value : null,
+      overrideRelevance: form.overrideRelevance.value || null,
+      overrideTags: form.overrideTags.value
+        ? form.overrideTags.value.split(",").map(t => t.trim()).filter(Boolean)
+        : null
+    };
+
+    try {
+      const token = await getIdTokenOrThrow();
+
+      const r = await fetch(FUNCTIONS_BASE + "/summarizeLongFormIntel", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await r.json();
+
+      if (!r.ok || data.error) {
+        showResult("error", data.error || "summarizeLongFormIntel failed", data);
+      } else {
+        showResult(
+          "success",
+          `Summarized & stored intel for region "${payload.region}" (${payload.sourceName})`,
+          data
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      showResult("error", "Network or server error during summarizeLongFormIntel", {
+        message: String(err)
+      });
+    } finally {
+      summarizerSubmit.disabled = false;
+    }
+  });
+
+});
+</script>
+
+</body>
+</html>

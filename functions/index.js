@@ -1,23 +1,188 @@
-// functions/index.js
+// functions/index.js - Clean patched version with AIE + RAG + OSINT
 
 const { onRequest } = require("firebase-functions/v2/https");
-const { logger } = require("firebase-functions");
-const { onValueDeleted } = require("firebase-functions/v2/database");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onValueDeleted } = require("firebase-functions/v2/database");
+const { logger } = require("firebase-functions");
 
 const admin = require("firebase-admin");
 admin.initializeApp();
 const db = admin.database();
 
+// ============================================================
+// ADMIN SECURITY – ONLY ALLOWED USERS CAN WRITE OSINT
+// ============================================================
+const ALTAI_ADMIN_EMAILS = new Set([
+  // TODO: replace with your real email(s), lowercased
+  "admin@altainewsrad.io",
+  // "second-admin@example.com",
+]);
 
-/* ============================================================
-   DELETE MEDIA WHEN A MARKER IS DELETED (V2 — FIXED)
-   ============================================================ */
+async function requireAdminUser(req) {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : null;
+
+  if (!token) {
+    logger.warn("requireAdminUser: missing Authorization header");
+    return null;
+  }
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    const email = (decoded.email || "").toLowerCase();
+
+    if (!email || !ALTAI_ADMIN_EMAILS.has(email)) {
+      logger.warn("requireAdminUser: unauthorized email:", email);
+      return null;
+    }
+
+    return decoded; // you can use decoded.uid / decoded.email if needed
+  } catch (err) {
+    logger.error("requireAdminUser: token verification failed:", err);
+    return null;
+  }
+}
+
+// ============================================================
+// SAFE NUMBER PARSER — PREVENTS NaN ERRORS IN FIREBASE
+// ============================================================
+function toNumberSafe(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+// ============================================================
+// ALTAI OPENAI CLIENT (LAZY INIT)
+// ============================================================
+let openaiClient = null;
+async function getOpenAIClient() {
+  if (!openaiClient) {
+    const OpenAI = (await import("openai")).default;
+    openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  }
+  return openaiClient;
+}
+
+// ============================================================
+// RAG Embeddings – OpenAI embedder
+// ============================================================
+async function embedText(text) {
+  const openai = await getOpenAIClient();
+  const resp = await openai.embeddings.create({
+    model: "text-embedding-3-large",
+    input: text
+  });
+  return resp.data[0].embedding;
+}
+
+function cosineSim(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (!na || !nb) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+// ============================================================
+// RAG INDEXERS
+// ============================================================
+async function indexOsintPacket(region, packetId, packet) {
+  const text = [
+    packet.summary || "",
+    packet.fullText || "",
+    (packet.tags || []).join(", "),
+    packet.sourceName || ""
+  ].join("\n\n").trim();
+
+  if (!text) return;
+
+  const embedding = await embedText(text);
+
+  await db.ref(`intelEmbeddings/${region}/${packetId}`).set({
+    embedding,
+    timestamp: packet.timestamp,
+    refPath: `intel/raw/${region}/${packetId}`
+  });
+}
+
+async function indexFeature(featureId, feature) {
+  const text = `${feature.properties?.title || ""}\n${feature.properties?.description || ""}`;
+  if (!text.trim()) return;
+
+  const embedding = await embedText(text);
+
+  await db.ref(`featureEmbeddings/${featureId}`).set({
+    region: (feature.properties?.region || "").toLowerCase(),
+    embedding,
+    timestamp: feature.properties?.createdAt || Date.now()
+  });
+}
+
+async function indexForecast(region, timestamp, forecast) {
+  const text = [
+    forecast.bluf || "",
+    forecast.globalOsint || "",
+    ...(forecast.keyEvents || []),
+    ...(forecast.polymarketInterpretation || []),
+    forecast.strategicForecast || ""
+  ].join("\n\n");
+
+  const embedding = await embedText(text);
+
+  await db.ref(`forecastEmbeddings/${region}/${timestamp}`).set({
+    embedding,
+    refPath: `forecasts/${region}/regionIntel/history/${timestamp}`,
+    timestamp
+  });
+}
+
+// ============================================================
+// RAG RETRIEVAL – OSINT by region
+// ============================================================
+async function retrieveOsint(region, query, limit = 12) {
+  const queryEmbed = await embedText(query);
+
+  const snap = await db.ref(`intelEmbeddings/${region}`).once("value");
+  const vals = snap.val() || {};
+
+  const scored = [];
+
+  for (const [id, obj] of Object.entries(vals)) {
+    if (!obj.embedding) continue;
+    const score = cosineSim(queryEmbed, obj.embedding);
+    scored.push({ id, score, refPath: obj.refPath });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, limit);
+
+  const packets = [];
+
+  for (const item of top) {
+    const pSnap = await db.ref(item.refPath).once("value");
+    if (pSnap.exists()) {
+      packets.push({
+        score: item.score,
+        ...pSnap.val()
+      });
+    }
+  }
+
+  return packets;
+}
+
+// ============================================================
+// DELETE MEDIA WHEN A MARKER IS DELETED (V2 — FIXED)
+// ============================================================
 exports.deleteMarkerMedia = onValueDeleted(
   "/features/{featureId}",
   async (event) => {
-
-    // v2 RTDB uses event.data directly
     const data = event.data.val();
     const featureId = event.params.featureId;
 
@@ -27,7 +192,7 @@ exports.deleteMarkerMedia = onValueDeleted(
     }
 
     const imageUrl = data.properties.image;
-    const bucket = admin.storage().bucket();  // <-- safer than storage.bucket()
+    const bucket = admin.storage().bucket();
 
     try {
       const encodedPath = imageUrl.split("/o/")[1].split("?")[0];
@@ -42,22 +207,9 @@ exports.deleteMarkerMedia = onValueDeleted(
   }
 );
 
-/* ============================================================
-   MEDIA CLEANUP HELPERS
-   ============================================================ */
-function isDeletableImage(filename) {
-  const lower = filename.toLowerCase();
-  return (
-    lower.endsWith(".png") ||
-    lower.endsWith(".jpg") ||
-    lower.endsWith(".jpeg") ||
-    lower.endsWith(".webp")
-  );
-}
-
-/* ============================================================
-   IMAGE PROXY
-   ============================================================ */
+// ============================================================
+// IMAGE PROXY
+// ============================================================
 exports.imageProxy = onRequest(async (req, res) => {
   try {
     const url =
@@ -90,9 +242,9 @@ exports.imageProxy = onRequest(async (req, res) => {
   }
 });
 
-/* ============================================================
-   REGION CLASSIFIER — KEYWORD FALLBACK
-   ============================================================ */
+// ============================================================
+// REGION CLASSIFIER — KEYWORD FALLBACK
+// ============================================================
 function classifyRegionFallback(question) {
   const q = (question || "").toLowerCase();
 
@@ -113,27 +265,16 @@ function classifyRegionFallback(question) {
   return null;
 }
 
-/* ============================================================
-   REGION CLASSIFIER — OPTION C
-   (Category hints + fallback)
-   ============================================================ */
 function inferRegionFromMarket(market) {
   const question = market.question || market.title || "";
-
-  // Gamma has "category" and sometimes subcategory in related event objects.
-  // We mainly rely on question text for now.
   return classifyRegionFallback(question);
 }
 
-/* ============================================================
-   GAMMA MARKETS API (OFFICIAL)
-   ============================================================ */
-
+// ============================================================
+// GAMMA MARKETS API (OFFICIAL)
+// ============================================================
 const GAMMA_MARKETS_URL = "https://gamma-api.polymarket.com/markets";
 
-/**
- * Fetch one page of markets from Gamma API.
- */
 async function fetchGammaMarketsPage(offset, limit = 500) {
   const url = `${GAMMA_MARKETS_URL}?closed=false&limit=${limit}&offset=${offset}`;
   logger.info(`Fetching Gamma markets page: ${url}`);
@@ -153,66 +294,8 @@ async function fetchGammaMarketsPage(offset, limit = 500) {
   return data;
 }
 
-/**
- * Build our internal market record from a Gamma market object.
- */
-function buildPolymarketRecordFromGamma(m) {
-  const question = m.question || "";
-  const slug = m.slug || "";
-  if (!slug || !question) return null;
-
-  const url = `https://polymarket.com/event/${slug}`;
-
-  const endDateIso = m.endDateIso || m.endDate || null;
-  const endDate = endDateIso ? Date.parse(endDateIso) || null : null;
-
-  const volume =
-    m.volumeNum ??
-    m.volume ??
-    0;
-
-  // Outcomes/outcomePrices may be JSON strings or arrays depending on Gamma config.
-  let outcomes = [];
-  try {
-    let names = m.outcomes;
-    let prices = m.outcomePrices;
-
-    if (typeof names === "string") {
-      try { names = JSON.parse(names); } catch (_) {}
-    }
-    if (typeof prices === "string") {
-      try { prices = JSON.parse(prices); } catch (_) {}
-    }
-
-    if (Array.isArray(names)) {
-      outcomes = names.map((name, idx) => ({
-        name,
-        price: Array.isArray(prices) ? prices[idx] ?? null : null,
-      }));
-    }
-  } catch (err) {
-    logger.warn("Error parsing outcomes/outcomePrices for", slug, err);
-  }
-
-  return {
-    category: m.category || "Geopolitics",
-    question,
-    slug,
-    url,
-    endDate,
-    lastUpdated: Date.now(),
-    volume,
-    active: m.active === true && m.closed !== true,
-    closed: !!m.closed,
-    outcomes,
-  };
-}
-
-/**
- * MAIN IMPORTER — FINAL VERSION (Gamma API + nested event.title)
- */
 async function fetchAndStorePolymarketMarkets_Gamma() {
-  logger.info("Starting Gamma geopolitics importer (final version)…");
+  logger.info("Starting Gamma geopolitics importer (clean version)…");
 
   const byRegion = {};
   const pageSize = 500;
@@ -225,83 +308,82 @@ async function fetchAndStorePolymarketMarkets_Gamma() {
     logger.info(`Processing ${markets.length} markets from offset ${offset}…`);
 
     for (const m of markets) {
-      // Extract nested event title
-      // Extract nested event title
-const event = Array.isArray(m.events) && m.events.length > 0 ? m.events[0] : null;
-const title = event?.title || m.slug || "";
-const titleLower = title.toLowerCase();
+      const event = Array.isArray(m.events) && m.events.length > 0 ? m.events[0] : null;
+      const title = event?.title || m.slug || "";
+      const titleLower = title.toLowerCase();
 
-    // 1️⃣ SPORTS BLACKLIST — safe, geopolitics-friendly
-    const isSports =
-      // FIFA Friendlies pattern: fif-AAA-BBB-YYYY-MM-DD
-      /\bfif-[a-z]{3}-[a-z]{3}-\d{4}-\d{2}-\d{2}\b/.test(titleLower) ||
+      const isSports =
+        /\bfif-[a-z]{3}-[a-z]{3}-\d{4}-\d{2}-\d{2}\b/.test(titleLower) ||
+        /\bfifa\b/.test(titleLower) ||
+        /\buefa\b/.test(titleLower) ||
+        /\bconcacaf\b/.test(titleLower) ||
+        /\bconmebol\b/.test(titleLower) ||
+        /\bnba\b/.test(titleLower) ||
+        /\bnfl\b/.test(titleLower) ||
+        /\bnhl\b/.test(titleLower) ||
+        /\bmlb\b/.test(titleLower) ||
+        /\bmls\b/.test(titleLower) ||
+        /\bncaa\b/.test(titleLower) ||
+        /\bpremier league\b/.test(titleLower) ||
+        /\bchampions league\b/.test(titleLower) ||
+        /\bbundesliga\b/.test(titleLower) ||
+        /\bla liga\b/.test(titleLower) ||
+        /\bserie a\b/.test(titleLower) ||
+        /\bfixture\b/.test(titleLower) ||
+        /\bodds\b/.test(titleLower) ||
+        /\bspread\b/.test(titleLower) ||
+        /\bmoneyline\b/.test(titleLower) ||
+        /\bover\/under\b/.test(titleLower) ||
+        /\bdraw\b/.test(titleLower) ||
+        /\bvs\b/.test(titleLower);
 
-      // Generic sports/fifa/league terms
-      /\bfifa\b/.test(titleLower) ||
-      /\buefa\b/.test(titleLower) ||
-      /\bconcacaf\b/.test(titleLower) ||
-      /\bconmebol\b/.test(titleLower) ||
-      /\bnba\b/.test(titleLower) ||
-      /\bnfl\b/.test(titleLower) ||
-      /\bnhl\b/.test(titleLower) ||
-      /\bmlb\b/.test(titleLower) ||
-      /\bmls\b/.test(titleLower) ||
-      /\bncaa\b/.test(titleLower) ||
-      /\bpremier league\b/.test(titleLower) ||
-      /\bchampions league\b/.test(titleLower) ||
-      /\bbundesliga\b/.test(titleLower) ||
-      /\bla liga\b/.test(titleLower) ||
-      /\bserie a\b/.test(titleLower) ||
+      if (isSports) continue;
 
-      // Sports-specific vocabulary (NEVER used in geopolitics)
-      /\bfixture\b/.test(titleLower) ||
-      /\bodds\b/.test(titleLower) ||
-      /\bspread\b/.test(titleLower) ||
-      /\bmoneyline\b/.test(titleLower) ||
-      /\bover\/under\b/.test(titleLower) ||
-      // "draw" used ONLY in sports as "tie"
-      /\bdraw\b/.test(titleLower) ||
+      const isGeopolitics =
+        /\bukraine\b/.test(titleLower) ||
+        /\brussia\b/.test(titleLower) ||
+        /\bgaza\b/.test(titleLower) ||
+        /\bisrael\b/.test(titleLower) ||
+        /\bhamas\b/.test(titleLower) ||
+        /\biran\b/.test(titleLower) ||
+        /\btaiwan\b/.test(titleLower) ||
+        /\bchina\b/.test(titleLower) ||
+        /\bvenezuela\b/.test(titleLower) ||
+        /\bcambodia\b/.test(titleLower) ||
+        /\bthailand\b/.test(titleLower) ||
+        /\bpakistan\b/.test(titleLower) ||
+        /\bindia\b/.test(titleLower) ||
+        /\byemen\b/.test(titleLower) ||
+        /\bsyria\b/.test(titleLower) ||
+        /\bkorea\b/.test(titleLower) ||
+        /\bjerusalem\b/.test(titleLower) ||
+        /\bcrimea\b/.test(titleLower) ||
+        /\bkharkiv\b/.test(titleLower) ||
+        /\bdonetsk\b/.test(titleLower) ||
+        /\brafah\b/.test(titleLower) ||
+        /\bmiddle east\b/.test(titleLower);
 
-      // International sports match patterns (Qatar VS Canada etc.)
-      /\bvs [a-z]{3}\b/.test(titleLower) ||
-      /\bvs\b/.test(titleLower);
+      if (!isGeopolitics) continue;
 
-    // Skip sports markets entirely
-    if (isSports) continue;
-
-
-    // 2️⃣ GEOPOLITICS DETECTOR — strict & safe
-    const isGeopolitics =
-      /\bukraine\b/.test(titleLower) ||
-      /\brussia\b/.test(titleLower) ||
-      /\bgaza\b/.test(titleLower) ||
-      /\bisrael\b/.test(titleLower) ||
-      /\bhamas\b/.test(titleLower) ||
-      /\biran\b/.test(titleLower) ||
-      /\btaiwan\b/.test(titleLower) ||
-      /\bchina\b/.test(titleLower) ||
-      /\bvenezuela\b/.test(titleLower) ||
-      /\bcambodia\b/.test(titleLower) ||
-      /\bthailand\b/.test(titleLower) ||
-      /\bpakistan\b/.test(titleLower) ||
-      /\bindia\b/.test(titleLower) ||
-      /\byemen\b/.test(titleLower) ||
-      /\bsyria\b/.test(titleLower) ||
-      /\bkorea\b/.test(titleLower) ||
-      /\bjerusalem\b/.test(titleLower) ||
-      /\bcrimea\b/.test(titleLower) ||
-      /\bkharkiv\b/.test(titleLower) ||
-      /\bdonetsk\b/.test(titleLower) ||
-      /\brafah\b/.test(titleLower) ||
-      /\bmiddle east\b/.test(titleLower);
-
-    if (!isGeopolitics) continue;
-
-      // Infer region
       const region = classifyRegionFallback(title);
       if (!region) continue;
 
-      // Build record combining root + event
+      let names = m.outcomes;
+      let prices = m.outcomePrices;
+
+      try {
+        if (typeof names === "string") names = JSON.parse(names);
+        if (typeof prices === "string") prices = JSON.parse(prices);
+      } catch (_) {}
+
+      let outcomes = [];
+      if (Array.isArray(names)) {
+        outcomes = names.map((name, idx) => ({
+          name,
+          price: Array.isArray(prices) ? prices[idx] ?? null : null
+        }));
+      }
+
       const record = {
         category: "Geopolitics",
         question: title,
@@ -310,30 +392,13 @@ const titleLower = title.toLowerCase();
         endDate: m.endDateIso ? Date.parse(m.endDateIso) || null : null,
         lastUpdated: Date.now(),
         volume: Number(m.volume) || 0,
-        outcomes: (() => {
-          let names = m.outcomes;
-          let prices = m.outcomePrices;
-
-          try {
-            if (typeof names === "string") names = JSON.parse(names);
-            if (typeof prices === "string") prices = JSON.parse(prices);
-          } catch (_) {}
-
-          if (Array.isArray(names)) {
-            return names.map((name, idx) => ({
-              name,
-              price: Array.isArray(prices) ? prices[idx] ?? null : null,
-            }));
-          }
-          return [];
-        })(),
+        outcomes,
         image: event?.image || null,
-        eventDate: event?.eventDate || null,
+        eventDate: event?.eventDate || null
       };
 
       if (!record.slug) continue;
 
-      // Store into region bucket
       if (!byRegion[region]) byRegion[region] = {};
       byRegion[region][record.slug] = record;
     }
@@ -344,21 +409,16 @@ const titleLower = title.toLowerCase();
 
   logger.info("Finished processing Gamma markets. Regions found:", Object.keys(byRegion));
 
-  // Overwrite DB
   await db.ref("polymarketMarkets").set(byRegion);
-
-  logger.info("Gamma geopolitics import complete (final version).");
+  logger.info("Gamma geopolitics import complete (clean version).");
 }
 
-/* ============================================================
-   SCHEDULED IMPORT (every 30 minutes)
-   ============================================================ */
 exports.refreshPolymarketMarkets = onSchedule(
   {
     schedule: "every 30 minutes",
     timeZone: "UTC",
     memory: "512MiB",
-    timeoutSeconds: 180,
+    timeoutSeconds: 180
   },
   async () => {
     try {
@@ -369,13 +429,10 @@ exports.refreshPolymarketMarkets = onSchedule(
   }
 );
 
-/* ============================================================
-   MANUAL IMPORT ENDPOINT
-   ============================================================ */
 exports.refreshPolymarketMarkets_manual = onRequest(
   {
     memory: "512MiB",
-    timeoutSeconds: 180,
+    timeoutSeconds: 180
   },
   async (req, res) => {
     try {
@@ -388,9 +445,9 @@ exports.refreshPolymarketMarkets_manual = onRequest(
   }
 );
 
-/* ============================================================
-   AUTH GATE FOR LOCKING /editor AND /analysis
-   ============================================================ */
+// ============================================================
+// AUTH GATE FOR LOCKING /editor AND /analysis
+// ============================================================
 const path = require("path");
 
 exports.authGate = onRequest(async (req, res) => {
@@ -409,13 +466,9 @@ exports.authGate = onRequest(async (req, res) => {
       return res.status(401).send("Unauthorized");
     }
 
-    // Determine which admin page is being accessed
-    const folder = req.path.startsWith("/editor") ? "editor" : "analysis";
-
-    // Serve index.html from the correct folder
-    return res.sendFile("index.html", {
-      root: path.join(__dirname, "../public", folder)
-    });
+    const requestedPath = req.path;
+    const fullPath = path.join(__dirname, "../public", requestedPath);
+    return res.sendFile(fullPath);
 
   } catch (err) {
     console.error("authGate error:", err);
@@ -423,18 +476,16 @@ exports.authGate = onRequest(async (req, res) => {
   }
 });
 
-/* ============================================================
-   DEEPSTATE TERRITORY AREA CALCULATION (FINAL VERSION)
-   ============================================================ */
-
+// ============================================================
+// DEEPSTATE TERRITORY AREA CALCULATION (CLEAN VERSION)
+// ============================================================
 const turf = require("@turf/turf");
-const TOTAL_UKRAINE_KM2 = 603628; // DeepState reference total area
+const TOTAL_UKRAINE_KM2 = 603628;
 
 exports.deepStateProxy = onRequest(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
 
   try {
-    // Fetch DeepState polygon layers
     const url = "https://deepstatemap.live/api/territory";
     const response = await fetch(url);
 
@@ -444,17 +495,12 @@ exports.deepStateProxy = onRequest(async (req, res) => {
 
     const layers = await response.json();
 
-    // DeepState shapes:
-    // layers[0] = occupied areas (before + after 2022)
-    // layers[1] = liberated
-    // layers[2] = maybe unknown (not always present)
-
     let occupiedTotal = 0;
     let liberatedTotal = 0;
     let unknownTotal = 0;
 
     if (layers[0]) {
-      occupiedTotal = turf.area(layers[0]) / 1_000_000; // km²
+      occupiedTotal = turf.area(layers[0]) / 1_000_000;
     }
     if (layers[1]) {
       liberatedTotal = turf.area(layers[1]) / 1_000_000;
@@ -463,19 +509,9 @@ exports.deepStateProxy = onRequest(async (req, res) => {
       unknownTotal = turf.area(layers[2]) / 1_000_000;
     }
 
-    // DeepState does NOT distinguish before/after Feb 2022 anymore
-    // But your UI expects both. We approximate:
-    //
-    // - "occupiedBefore" is territory Russia held prior to Feb 2022 (Crimea + Donbas)
-    //   = roughly 43,000 km² (stable baseline)
-    //
-    // - "occupiedAfter" = occupiedTotal - baseline
-
-    const BASELINE_BEFORE_2022 = 43000; // Crimea + LDNR regions
-
+    const BASELINE_BEFORE_2022 = 43000;
     const occupiedBefore = BASELINE_BEFORE_2022;
     const occupiedAfter = Math.max(occupiedTotal - BASELINE_BEFORE_2022, 0);
-
     const totalOccupied = occupiedBefore + occupiedAfter;
 
     function pct(v) {
@@ -516,70 +552,11 @@ exports.deepStateProxy = onRequest(async (req, res) => {
   }
 });
 
-
-/**
- * Builds a News Sitemap XML string.
- */
-function buildNewsSitemap(items) {
-  const header =
-    `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<news:newsmap xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n` +
-    `              xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n`;
-
-  const footer = `\n</news:newsmap>`;
-
-  let body = "";
-
-  items.forEach(item => {
-    const {
-      id,
-      title,
-      titleRu,
-      timestamp,
-      region
-    } = item;
-
-    // English entry
-    body += `
-  <url>
-    <loc>https://altainewsrad.io/event/${id}</loc>
-    <news:news>
-      <news:publication>
-        <news:name>Altai News Radio</news:name>
-        <news:language>en</news:language>
-      </news:publication>
-      <news:publication_date>${timestamp}</news:publication_date>
-      <news:title>${title}</news:title>
-    </news:news>
-  </url>
-`;
-
-    // If RU title exists, also output RU URL
-    if (titleRu) {
-      body += `
-  <url>
-    <loc>https://altainewsrad.io/ru/event/${id}</loc>
-    <news:news>
-      <news:publication>
-        <news:name>Altai News Radio (RU)</news:name>
-        <news:language>ru</news:language>
-      </news:publication>
-      <news:publication_date>${timestamp}</news:publication_date>
-      <news:title>${titleRu}</news:title>
-    </news:news>
-  </url>
-`;
-    }
-  });
-
-  return header + body + footer;
-}
-
+// ============================================================
+// SITEMAPS (NEWS, EVENTS, IMAGES)
+// ============================================================
 const { onRequest: onRequestV2 } = require("firebase-functions/v2/https");
 
-/* ============================================================
-   V2 — NEWS SITEMAP (48 hours)
-============================================================ */
 exports.sitemapNews = onRequestV2(async (req, res) => {
   try {
     const now = Date.now();
@@ -612,7 +589,6 @@ exports.sitemapNews = onRequestV2(async (req, res) => {
     });
 
     xml += `\n</news:newsmap>`;
-
     res.set("Content-Type", "application/xml").status(200).send(xml);
 
   } catch (err) {
@@ -621,10 +597,6 @@ exports.sitemapNews = onRequestV2(async (req, res) => {
   }
 });
 
-
-/* ============================================================
-   V2 — EVENT SITEMAP (all events ever)
-============================================================ */
 exports.sitemapEvents = onRequestV2(async (req, res) => {
   try {
     const snap = await db.ref("features").once("value");
@@ -646,7 +618,6 @@ exports.sitemapEvents = onRequestV2(async (req, res) => {
     });
 
     xml += `\n</urlset>`;
-
     res.set("Content-Type", "application/xml").status(200).send(xml);
 
   } catch (err) {
@@ -655,13 +626,6 @@ exports.sitemapEvents = onRequestV2(async (req, res) => {
   }
 });
 
-
-/* ============================================================
-   V2 — IMAGE SITEMAP (all event images)
-============================================================ */
-/* ============================================================
-   IMAGE SITEMAP FIXED — with XML escaping
-============================================================ */
 exports.sitemapImages = onRequestV2(async (req, res) => {
   try {
     const snap = await db.ref("features").once("value");
@@ -675,7 +639,6 @@ exports.sitemapImages = onRequestV2(async (req, res) => {
       const p = feat.properties || {};
       if (!p.image) return;
 
-      // Escape special characters for XML
       const img = p.image
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -697,7 +660,6 @@ exports.sitemapImages = onRequestV2(async (req, res) => {
     });
 
     xml += `\n</urlset>`;
-
     res.set("Content-Type", "application/xml").status(200).send(xml);
 
   } catch (err) {
@@ -707,236 +669,828 @@ exports.sitemapImages = onRequestV2(async (req, res) => {
 });
 
 // ============================================================
-// ALTAI AI CHAT — GPT-5.1 REGION SNAPSHOT BACKEND
+// ALTAI INTELLIGENCE ENGINE (AIE) – GPT-5.1 REGION + MARKET INTEL
 // ============================================================
+const REGIONS = [
+  "ukraine",
+  "gaza",
+  "israel",
+  "china",
+  "thailand_cambodia",
+  "venezuela",
+  "middle_east",
+  "india_pakistan",
+  "iran",
+  "south_korea",
+  "yemen",
+  "syria",
+  "turkey",
+  "sudan",
+  "myanmar",
+  "mali"
+];
 
-let openaiClient = null;
-
-// ------------------------------
-// INIT OPENAI CLIENT
-// ------------------------------
-async function getOpenAIClient() {
-  if (!openaiClient) {
-    const OpenAI = (await import("openai")).default;
-    openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  }
-  return openaiClient;
+function clamp(x, min, max) {
+  return Math.max(min, Math.min(max, x));
 }
 
-// ------------------------------
-// LOAD A SMALL REGION SNAPSHOT FROM FIREBASE
-// ------------------------------
-async function loadAltaiRegionSnapshot(regionId) {
-  // 1) EVENTS: load from /features
-  const eventsSnap = await db.ref("features").once("value");
-  const allFeatures = eventsSnap.val() || {};
+async function loadRawIntel(regionId) {
+  const snap = await db.ref(`intel/raw/${regionId}`).once("value");
+  const data = snap.val() || {};
+  return Object.entries(data).map(([id, v]) => ({ id, ...v }));
+}
 
-  let events = Object.entries(allFeatures)
+function computeIntelWeights(rawIntel) {
+  if (!Array.isArray(rawIntel) || !rawIntel.length) {
+    return {
+      netSignal: 0,
+      osintConfidence: 0,
+      escalationWeight: 0,
+      deescalationWeight: 0,
+      totalWeight: 0
+    };
+  }
+
+  const NOW = Date.now();
+  let escalation = 0;
+  let deescalation = 0;
+  let total = 0;
+
+  for (const item of rawIntel) {
+    const srcReliability = typeof item.sourceReliability === "number"
+      ? clamp(item.sourceReliability, 0, 1)
+      : 0.5;
+
+    const strength = typeof item.signalStrength === "number"
+      ? clamp(item.signalStrength, 0, 1)
+      : 0.5;
+
+    const ts = typeof item.timestamp === "number" ? item.timestamp : NOW;
+    const ageDays = (NOW - ts) / (1000 * 60 * 60 * 24);
+    const recencyFactor = ageDays <= 7 ? 1 : clamp(7 / ageDays, 0.2, 1);
+
+    const baseWeight = srcReliability * strength * recencyFactor;
+    total += baseWeight;
+
+    if (item.signalDirection === "escalation") {
+      escalation += baseWeight;
+    } else if (item.signalDirection === "deescalation") {
+      deescalation += baseWeight;
+    }
+  }
+
+  let netSignal = 0;
+  if (total > 0) {
+    netSignal = (escalation - deescalation) / total;
+  }
+
+  const osintConfidence = clamp(total / 10, 0, 1);
+
+  return {
+    netSignal,
+    osintConfidence,
+    escalationWeight: escalation,
+    deescalationWeight: deescalation,
+    totalWeight: total
+  };
+}
+
+function fuseProbabilities(baselineYes, netSignal, osintConfidence) {
+  let base = typeof baselineYes === "number" ? clamp(baselineYes, 0.01, 0.99) : 0.5;
+  const MAX_ADJUST = 0.35;
+  const adjustment = netSignal * osintConfidence * MAX_ADJUST;
+  const fused = clamp(base + adjustment, 0.01, 0.99);
+  return fused;
+}
+
+async function loadRegionSnapshot(regionId) {
+  const eventsSnap = await db.ref("features").once("value");
+  const all = eventsSnap.val() || {};
+
+  const events = Object.entries(all)
     .map(([id, feat]) => {
       const p = feat.properties || {};
       const g = feat.geometry || {};
       const coords = Array.isArray(g.coordinates) ? g.coordinates : [null, null];
-
       return {
         id,
         region: (p.region || "").toLowerCase(),
         title: p.title || "Untitled",
-        createdAt: p.createdAt || 0,
         description: p.description || "",
+        createdAt: p.createdAt || 0,
         lat: coords[1],
-        lng: coords[0]
+        lng: coords[0],
+        tags: p.tags || []
       };
-    });
+    })
+    .filter(e => e.region === regionId.toLowerCase())
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 20);
 
-  // Filter to region if specified
-  if (regionId) {
-    const rLower = regionId.toLowerCase();
-    events = events.filter(e => e.region === rLower);
+  const marketsSnap = await db.ref(`polymarketMarkets/${regionId}`).once("value");
+  const rawMarkets = marketsSnap.val() || {};
+  const markets = Object.entries(rawMarkets)
+    .map(([firebaseKey, m]) => ({
+      slug: m.slug,
+      question: m.question || "",
+      volume: m.volume || 0,
+      outcomes: m.outcomes || [],
+      yesPrice: m.outcomes?.[0]?.price ?? null,
+      noPrice: m.outcomes?.[1]?.price ?? null
+    }))
+    .filter(m => m.slug)
+    .sort((a, b) => (b.volume || 0) - (a.volume || 0))
+    .slice(0, 10);
+
+  const metaSnap = await db.ref(`regions/${regionId}`).once("value");
+  const regionMeta = metaSnap.val() || {};
+
+  return { regionId, events, markets, regionMeta };
+}
+
+function buildRegionSystemPrompt(snapshot, intelWeights, altaiProbability, ragOsintText) {
+  const { regionId, events, markets, regionMeta } = snapshot;
+  const { netSignal, osintConfidence } = intelWeights;
+
+  return `
+You are Altai AI — the global intelligence assistant for Altai News Radio.
+
+Your mission:
+- Combine Altai platform data with OSINT-weighted indicators and global geopolitical knowledge.
+- Produce a concise, ChatGPT-quality intelligence brief in JSON.
+
+You MUST respond with VALID JSON ONLY in this exact format:
+
+{
+  "bluf": "string",
+  "riskTier": "LOW" | "MEDIUM" | "HIGH",
+  "keyEvents": ["..."],
+  "polymarketInterpretation": ["..."],
+  "globalOsint": "string",
+  "strategicForecast": "string"
+}
+
+NO markdown. NO extra fields.
+
+Data for region: ${regionId}
+
+===== RAG RELEVANT OSINT (semantic search results) =====
+${ragOsintText}
+
+Altai fused probability of major escalation / significant change:
+${altaiProbability.toFixed(2)} (0-1, ${Math.round(altaiProbability * 100)}%)
+
+OSINT netSignal: ${netSignal.toFixed(2)}   // -1..+1
+OSINT confidence: ${osintConfidence.toFixed(2)}   // 0..1
+
+===== ALTÁI REGION EVENTS (max 20) =====
+${JSON.stringify(events)}
+
+===== ALTÁI REGION MARKETS (max 10) =====
+${JSON.stringify(markets)}
+
+===== ALTÁI REGION META =====
+${JSON.stringify(regionMeta)}
+`;
+}
+
+function buildMarketSystemPrompt(regionId, marketData, intelWeights, altaiProbability, ragMarketText) {
+  const yesRaw = marketData.yesPrice;
+  const noRaw = marketData.noPrice;
+  const yes = Number(yesRaw);
+  const no = Number(noRaw);
+  const safeYes = Number.isFinite(yes) ? yes : null;
+  const safeNo = Number.isFinite(no) ? no : null;
+
+  return `
+You are Altai AI — the market-focused intelligence assistant for Altai News Radio.
+
+Your job:
+- Analyze this specific Polymarket contract in the context of broader OSINT.
+- Use Polymarket price as a baseline, then explain how OSINT shifts the probability.
+- Produce a concise intelligence brief focused on this market.
+
+You MUST respond with VALID JSON in exactly this format:
+
+{
+  "bluf": "string",
+  "stance": "YES_LEAN" | "NO_LEAN" | "NEUTRAL",
+  "drivers": ["..."],
+  "risks": ["..."]
+}
+
+NO markdown. No extra fields.
+
+Region: ${regionId}
+Market slug: ${marketData.slug}
+Question: ${marketData.question}
+
+Polymarket baseline YES: ${safeYes != null ? safeYes.toFixed(2) : "null"}
+Altai fused YES probability: ${altaiProbability.toFixed(2)}
+OSINT netSignal: ${intelWeights.netSignal.toFixed(2)}
+OSINT confidence: ${intelWeights.osintConfidence.toFixed(2)}
+
+===== RELEVANT OSINT FOR THIS MARKET =====
+${ragMarketText}
+
+You may reference:
+- Military posture
+- Diplomacy
+- Domestic stability
+- Economic factors
+- Regional alliances
+
+But do NOT fabricate specific Altai marker events.
+`;
+}
+
+// ------------------------------
+// Core region intel runner (with RAG integrated)
+// ------------------------------
+async function runRegionIntel(regionId) {
+  const openai = await getOpenAIClient();
+
+  const snapshot = await loadRegionSnapshot(regionId);
+  const rawIntel = await loadRawIntel(regionId);
+  const intelWeights = computeIntelWeights(rawIntel);
+
+  const primaryMarket = snapshot.markets[0] || null;
+  const baselineYes = primaryMarket?.yesPrice ?? 0.5;
+
+  const altaiProbability = fuseProbabilities(
+    baselineYes,
+    intelWeights.netSignal,
+    intelWeights.osintConfidence
+  );
+
+  const ragOsint = await retrieveOsint(
+    regionId,
+    `Key signals, military shifts, political drivers, and OSINT indicators for region ${regionId}.`,
+    10
+  );
+
+  const ragOsintText = ragOsint.map((p, i) =>
+    `OSINT #${i+1} (score ${p.score.toFixed(2)}): ${p.summary}`
+  ).join("\n\n");
+
+  const systemPrompt = buildRegionSystemPrompt(
+    snapshot,
+    intelWeights,
+    altaiProbability,
+    ragOsintText
+  );
+
+  const completion = await openai.chat.completions.create({
+    model: "gpt-5.1",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: `Generate the JSON intelligence brief for region: ${regionId}.` }
+    ]
+  });
+
+  const raw = completion.choices?.[0]?.message?.content || "{}";
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    console.error("runRegionIntel JSON parse error:", err, "RAW:", raw);
+    parsed = {
+      bluf: "Altai AI could not parse a structured brief but assesses this region as moderately risky.",
+      riskTier: "MEDIUM",
+      keyEvents: [],
+      polymarketInterpretation: [],
+      globalOsint: "",
+      strategicForecast: ""
+    };
   }
 
-  // Sort newest first and limit to 20
-  events.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  events = events.slice(0, 20);
+  const now = Date.now();
+  const finalPayload = {
+    lastUpdated: now,
+    regionId,
+    altaiProbability,
+    osint: {
+      netSignal: intelWeights.netSignal,
+      osintConfidence: intelWeights.osintConfidence
+    },
+    ...parsed
+  };
 
-  // 2) POLYMARKET MARKETS
-  let markets = {};
-  if (regionId) {
-    const polySnap = await db.ref(`polymarketMarkets/${regionId}`).once("value");
-    const raw = polySnap.val() || {};
-    // Flatten a bit and limit to top 10 by volume
-    markets = Object.values(raw)
-      .map(m => ({
-        question: m.question,
-        slug: m.slug,
-        volume: m.volume || 0,
-        outcomes: m.outcomes || []
-      }))
-      .sort((a, b) => (b.volume || 0) - (a.volume || 0))
-      .slice(0, 10);
+  await db.ref(`forecasts/${regionId}/regionIntel/latest`).set(finalPayload);
+  await db.ref(`forecasts/${regionId}/regionIntel/history/${now}`).set(finalPayload);
+  await indexForecast(regionId, now, finalPayload);
+
+  return finalPayload;
+}
+
+// REGION FORECAST DELTA HELPER
+async function computeRegionDelta(regionId) {
+  const histSnap = await db.ref(`forecasts/${regionId}/regionIntel/history`).once("value");
+  const histVal = histSnap.val() || {};
+  const timestamps = Object.keys(histVal).map(t => Number(t)).sort((a, b) => a - b);
+  if (timestamps.length < 2) {
+    return null;
   }
 
-  // 3) REGION META (if you maintain /regions/{regionId})
-  let regionMeta = {};
-  if (regionId) {
-    const regionSnap = await db.ref(`regions/${regionId}`).once("value");
-    regionMeta = regionSnap.val() || {};
-  }
+  const last = histVal[timestamps[timestamps.length - 1]];
+  const prev = histVal[timestamps[timestamps.length - 2]];
+
+  const deltaProbability = (last.altaiProbability || 0) - (prev.altaiProbability || 0);
 
   return {
-    regionId: regionId || null,
-    events,
-    markets,
-    regionMeta
+    previous: prev,
+    current: last,
+    deltaProbability
   };
 }
 
-// ============================================================
-// MAIN CLOUD FUNCTION — Chat Completions (stable, region-only)
-// ============================================================
+// ------------------------------
+// Core market intel runner (with RAG integrated)
+// ------------------------------
+async function runMarketIntel(regionId, marketSlug) {
+  const openai = await getOpenAIClient();
 
-exports.altaiChat = onRequest(
+  const snapshot = await loadRegionSnapshot(regionId);
+  const marketData = snapshot.markets.find(m => m.slug === marketSlug) || null;
+  if (!marketData) {
+    throw new Error(`Market ${marketSlug} not found for region ${regionId}`);
+  }
+
+  const ragMarket = await retrieveOsint(
+    regionId,
+    `Signals affecting market: ${marketSlug}`,
+    6
+  );
+
+  const ragMarketText = ragMarket.map((p, i) =>
+    `OSINT #${i+1}: ${p.summary}`
+  ).join("\n\n");
+
+  const rawIntel = await loadRawIntel(regionId);
+  const linkedIntel = rawIntel.filter(
+    i => Array.isArray(i.linkedMarkets) && i.linkedMarkets.includes(marketSlug)
+  );
+  const coreIntel = linkedIntel.length ? linkedIntel : rawIntel;
+
+  const intelWeights = computeIntelWeights(coreIntel);
+
+  const baselineYes = marketData.yesPrice ?? 0.5;
+  const altaiProbability = fuseProbabilities(
+    baselineYes,
+    intelWeights.netSignal,
+    intelWeights.osintConfidence
+  );
+
+  const systemPrompt = buildMarketSystemPrompt(
+    regionId,
+    marketData,
+    intelWeights,
+    altaiProbability,
+    ragMarketText
+  );
+
+  const completion = await openai.chat.completions.create({
+    model: "gpt-5.1",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: `Generate the JSON brief for market '${marketSlug}' in region '${regionId}'.` }
+    ]
+  });
+
+  const raw = completion.choices?.[0]?.message?.content || "{}";
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    console.error("runMarketIntel JSON parse error:", err, "RAW:", raw);
+    parsed = {
+      bluf: "Altai AI could not parse a structured brief but assesses this market as moderately uncertain.",
+      stance: "NEUTRAL",
+      drivers: [],
+      risks: []
+    };
+  }
+
+  const now = Date.now();
+  const finalPayload = {
+    lastUpdated: now,
+    regionId,
+    marketSlug,
+    question: marketData.question,
+    baselinePolymarket: baselineYes,
+    altaiProbability,
+    osint: {
+      netSignal: intelWeights.netSignal,
+      osintConfidence: intelWeights.osintConfidence
+    },
+    ...parsed
+  };
+
+  await db.ref(`forecasts/${regionId}/markets/${marketSlug}/latest`).set(finalPayload);
+  await db.ref(`forecasts/${regionId}/markets/${marketSlug}/history/${now}`).set(finalPayload);
+
+  return finalPayload;
+}
+
+// ------------------------------
+// HTTP handlers
+// ------------------------------
+exports.generateRegionIntel = onRequest(
   { cors: true, secrets: ["OPENAI_API_KEY"] },
   async (req, res) => {
     try {
-      const userMessage = (req.body?.message || "").trim();
-
-      if (!userMessage) {
-        return res.json({ reply: "Please type a question.", region: null });
+      const regionId = (req.query.region || req.body?.region || "").toLowerCase();
+      if (!regionId || !REGIONS.includes(regionId)) {
+        return res.status(400).json({ error: "Invalid or missing region parameter." });
       }
-
-      const openai = await getOpenAIClient();
-
-      // --------------------------------------------
-      // REGION DETECTION — prefer Altai helper first
-      // --------------------------------------------
-      let matchedRegion = classifyRegionFallback(userMessage); // uses your existing helper
-
-      // If classifier returns null, we could still infer from text later,
-      // but for now we treat it as global.
-      const snapshot = await loadAltaiRegionSnapshot(matchedRegion);
-
-      // If no region detected and the user isn't clearly asking about geography,
-      // respond normally instead of forcing an intel brief.
-      const nonIntelTriggers = ["hello", "hi", "hey", "help", "who are you", "what do you do"];
-
-      const lowerMsg = userMessage.toLowerCase();
-      const isSmallTalk = nonIntelTriggers.some(t => lowerMsg.startsWith(t));
-
-      if (!matchedRegion && isSmallTalk) {
-        const completion = await openai.chat.completions.create({
-          model: "gpt-5.1",
-          messages: [
-            {
-              role: "system",
-              content: `
-      You are Altai AI, the assistant for Altai News Radio.
-      Be friendly, concise, and helpful.
-      Do NOT use intel brief formatting here.
-      `
-            },
-            { role: "user", content: userMessage }
-          ]
-        });
-
-        return res.json({
-          reply: completion.choices?.[0]?.message?.content?.trim() || "Hello!",
-          region: null
-        });
-      }
-
-      // --------------------------------------------
-      // BUILD SMALL, REGION-ONLY SYSTEM PROMPT
-      // --------------------------------------------
-      const systemPrompt = `
-      You are Altai AI — the global intelligence assistant for Altai News Radio.
-
-      Your mission:
-      1. Combine **local Altai platform data** (events, markets, metadata) with 
-      2. **global intelligence and geopolitical knowledge** (general ChatGPT reasoning)
-      to produce the highest-quality geopolitical briefs on the internet.
-
-      RULES:
-
-      • **ALTAI-FIRST DATA PRIORITY**  
-        When the Altai dataset contains events, markets, or metadata for a region:
-        - Summarize them clearly.
-        - Treat them as ground truth for Altai’s reporting.
-        - Never invent Altai events.
-
-      • **GLOBAL INTEL FUSION**  
-        After summarizing Altai’s data, you MUST add global geopolitical context using 
-        the full reasoning power of GPT-5.1:
-        - Current situational picture
-        - Military posture
-        - Diplomatic signals
-        - OSINT developments
-        - Strategic forecasts
-        - Polymarket-style probability interpretation
-        This is allowed even when Altai has limited or incomplete data.
-
-      • **NON-ANSWERS ARE NOT ALLOWED**  
-        If Altai has no region data, DO NOT say “Altai has no data.”  
-        Instead say:  
-        - “Altai has no direct events logged, but based on open knowledge, here is the current picture…”
-
-      • **FORMAT: INTELLIGENCE BRIEF**  
-      Your responses must always use the following structure:
-
-      1. **BLUF (Bottom Line Up Front)**
-      2. **Altai Events Summary** (if any)
-      3. **Polymarket Intelligence** (if any)
-      4. **Global OSINT Picture**
-      5. **Strategic Assessment / Forecast**
-      6. **Additional Notes (Optional)**
-
-      • Keep everything crisp, readable, and ChatGPT-quality.
-      • Do NOT output raw JSON ever.
-
-      You are free to use your entire world knowledge unless it contradicts Altai’s dataset.
-
-      Current region: ${snapshot.regionId || "unknown"}
-
-      ===== REGION EVENTS (max 20, raw for your use only) =====
-      ${JSON.stringify(snapshot.events)}
-
-      ===== REGION POLYMARKET MARKETS (max 10, raw for your use only) =====
-      ${JSON.stringify(snapshot.markets)}
-
-      ===== REGION META =====
-      ${JSON.stringify(snapshot.regionMeta)}
-      `;
-
-
-      // --------------------------------------------
-      // CALL GPT-5.1 VIA CHAT COMPLETIONS
-      // --------------------------------------------
-      const completion = await openai.chat.completions.create({
-        model: "gpt-5.1",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userMessage }
-        ]
-      });
-
-      const reply =
-        completion.choices?.[0]?.message?.content?.trim() ||
-        "I'm sorry — I couldn't generate a response.";
-
-      // --------------------------------------------
-      // RETURN REPLY + REGION (frontend moves map)
-// --------------------------------------------
-      return res.json({
-        reply,
-        region: snapshot.regionId || matchedRegion || null
-      });
-
+      const result = await runRegionIntel(regionId);
+      return res.json({ ok: true, regionId, result });
     } catch (err) {
-      console.error("ALTAI AI — CRITICAL ERROR:", err);
-      return res.status(500).json({
-        reply: "My systems encountered an error. Please try again.",
-        region: null
-      });
+      console.error("generateRegionIntel error:", err);
+      return res.status(500).json({ error: "generateRegionIntel failed." });
     }
   }
 );
 
+exports.generateMarketIntel = onRequest(
+  { cors: true, secrets: ["OPENAI_API_KEY"] },
+  async (req, res) => {
+    try {
+      const regionId = (req.query.region || req.body?.region || "").toLowerCase();
+      const marketSlug = req.query.market || req.body?.market;
+      if (!regionId || !REGIONS.includes(regionId) || !marketSlug) {
+        return res.status(400).json({ error: "Missing or invalid region/market parameter." });
+      }
+      const result = await runMarketIntel(regionId, marketSlug);
+      return res.json({ ok: true, regionId, marketSlug, result });
+    } catch (err) {
+      console.error("generateMarketIntel error:", err);
+      return res.status(500).json({ error: "generateMarketIntel failed." });
+    }
+  }
+);
+
+// ------------------------------
+// CRON: GENERATE ALL INTEL
+// ------------------------------
+exports.generateAllIntel = onSchedule(
+  {
+    schedule: "every 6 hours",
+    timeZone: "UTC",
+    timeoutSeconds: 540,
+    secrets: ["OPENAI_API_KEY"]
+  },
+  async () => {
+    for (const regionId of REGIONS) {
+      try {
+        await runRegionIntel(regionId);
+      } catch (err) {
+        console.error(`generateAllIntel region ${regionId} failed:`, err);
+      }
+
+      try {
+        const snap = await db.ref(`polymarketMarkets/${regionId}`).once("value");
+        const markets = snap.val() || {};
+        for (const marketSlug of Object.keys(markets)) {
+          try {
+            await runMarketIntel(regionId, marketSlug);
+          } catch (err) {
+            console.error(`generateAllIntel market ${regionId}/${marketSlug} failed:`, err);
+          }
+        }
+      } catch (err) {
+        console.error(`generateAllIntel loading markets for ${regionId} failed:`, err);
+      }
+    }
+  }
+);
+
+// ============================================================
+// GLOBAL INTEL SUMMARY – OPTIONAL
+// ============================================================
+async function runGlobalIntel() {
+  const openai = await getOpenAIClient();
+
+  const snapshots = [];
+  for (const regionId of REGIONS) {
+    const snap = await db.ref(`forecasts/${regionId}/regionIntel/latest`).once("value");
+    const val = snap.val();
+    if (val) snapshots.push(val);
+  }
+
+  const systemPrompt = `
+You are Altai AI, generating a GLOBAL situation report across multiple conflict regions.
+
+You will be given a list of region-level intelligence briefs.
+Your task:
+- Identify the top 3–7 global themes / trends.
+- Summarize the overall global risk posture.
+- Highlight regions that are most likely to change materially in the next 2–4 weeks.
+
+You MUST output valid JSON with this structure:
+
+{
+  "bluf": "string",
+  "topThemes": ["string"],
+  "regionsToWatch": ["string"],
+  "globalRiskLevel": "LOW" | "MEDIUM" | "HIGH",
+  "summary": "string"
+}
+
+No markdown, no extra fields.
+`;
+
+  const completion = await openai.chat.completions.create({
+    model: "gpt-5.1",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: JSON.stringify(snapshots) }
+    ]
+  });
+
+  const raw = completion.choices?.[0]?.message?.content || "{}";
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    console.error("runGlobalIntel JSON parse error:", err, "RAW:", raw);
+    parsed = {
+      bluf: "Altai AI could not parse a structured global brief.",
+      topThemes: [],
+      regionsToWatch: [],
+      globalRiskLevel: "MEDIUM",
+      summary: ""
+    };
+  }
+
+  const now = Date.now();
+  const finalPayload = {
+    lastUpdated: now,
+    regionsIncluded: REGIONS,
+    ...parsed
+  };
+
+  await db.ref("forecasts/global/dailyBrief/latest").set(finalPayload);
+  await db.ref(`forecasts/global/dailyBrief/history/${now}`).set(finalPayload);
+
+  return finalPayload;
+}
+
+exports.generateGlobalIntel = onRequest(
+  { cors: true, secrets: ["OPENAI_API_KEY"] },
+  async (_req, res) => {
+    try {
+      const result = await runGlobalIntel();
+      return res.json({ ok: true, result });
+    } catch (err) {
+      console.error("generateGlobalIntel error:", err);
+      return res.status(500).json({ error: "generateGlobalIntel failed" });
+    }
+  }
+);
+
+// ============================================================
+// OSINT — QUICK PACKET UPLOAD (ADMIN-ONLY)
+// ============================================================
+// ============================================================
+// OSINT — QUICK PACKET UPLOAD (ADMIN-ONLY, ENHANCED METADATA)
+// ============================================================
+exports.uploadIntelPacket = onRequest(
+  { secrets: ["OPENAI_API_KEY"] },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // 🔐 ADMIN AUTH
+      const user = await requireAdminUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const body = req.body || {};
+      const region = (body.region || "").toLowerCase().trim();
+      if (!region) {
+        return res.status(400).json({ error: "Region is required" });
+      }
+
+      const timestamp = Date.now();
+      const refPath = `intel/raw/${region}/${timestamp}`;
+
+      // Normalize direction to numeric
+      let dir = body.signalDirection;
+      if (dir === "escalation") dir = 1;
+      else if (dir === "deescalation") dir = -1;
+      else if (dir === "neutral") dir = 0;
+      else if (typeof dir === "number" && [-1,0,1].includes(dir)) {
+        // numeric ok
+      } else {
+        dir = 0;
+      }
+
+      // Build full enhanced packet
+      const packet = {
+        region,
+        sourceName: body.sourceName || "",
+        sourceType: body.sourceType || "",
+        sourceReliability: toNumberSafe(body.sourceReliability, 0.5),
+
+        signalDirection: dir,
+        signalStrength: toNumberSafe(body.signalStrength, 0),
+        timeRelevance: body.timeRelevance || "short_term",
+
+        // NEW — Analyst metadata
+        locationName: body.locationName || "",
+        impactLevel: body.impactLevel || "",        // "low" | "medium" | "high" | ""
+        latitude: body.latitude ?? null,
+        longitude: body.longitude ?? null,
+
+        // NEW — Extra text fields
+        fullText: body.fullText || "",
+        analystNotes: body.analystNotes || "",
+
+        // Existing fields (cleaned)
+        summary: body.summary || "",
+        linkedMarkets: Array.isArray(body.linkedMarkets) ? body.linkedMarkets : [],
+        tags: Array.isArray(body.tags) ? body.tags : [],
+
+        timestamp
+      };
+
+      // Write to database
+      await db.ref(refPath).set(packet);
+
+      // Embed for RAG
+      await indexOsintPacket(region, timestamp, packet);
+
+      return res.status(200).json({
+        ok: true,
+        refPath,
+        packet
+      });
+
+    } catch (err) {
+      console.error("uploadIntelPacket error:", err);
+      return res.status(500).json({ error: String(err.message || err) });
+    }
+  }
+);
+
+// ============================================================
+// OSINT — LONG FORM SUMMARIZER → WEIGHTED PACKET (ADMIN-ONLY)
+// ============================================================
+// ============================================================
+// OSINT — LONG FORM SUMMARIZER → WEIGHTED PACKET (ADMIN-ONLY)
+// ============================================================
+exports.summarizeLongFormIntel = onRequest(
+  { secrets: ["OPENAI_API_KEY"] },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // 🔐 ADMIN AUTH
+      const user = await requireAdminUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const body = req.body || {};
+      const region = (body.region || "").toLowerCase().trim();
+      const longText = body.text || "";
+
+      if (!region || !longText) {
+        return res.status(400).json({ error: "region and text required" });
+      }
+
+      // Optional overrides
+      const overrideDir = body.overrideDirection || null;
+      const overrideStrength = body.overrideStrength ?? null;
+      const overrideRel = body.overrideReliability ?? null;
+      const overrideTime = body.overrideRelevance || null;
+
+      // ======== AI SUMMARIZATION ========
+      const openai = await getOpenAIClient();
+      const systemPrompt = `
+You are the Altai Intelligence Engine (AIE).
+Convert long-form OSINT into a standardized weighted intelligence packet.
+Return ONLY valid JSON:
+{
+  "summary": "",
+  "fullText": "",
+  "sourceName": "",
+  "sourceType": "",
+  "sourceReliability": 1-5,
+  "signalDirection": -1 to +1,
+  "signalStrength": 0-5,
+  "linkedMarkets": [],
+  "tags": [],
+  "analystNotes": "",
+  "timeRelevance": "short-term"
+}
+`.trim();
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5.1",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: longText }
+        ]
+      });
+
+      const raw = completion.choices?.[0]?.message?.content || "{}";
+
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (err) {
+        console.error("summarizeLongFormIntel JSON parse error:", raw);
+        return res.status(500).json({ error: "LLM JSON parse error" });
+      }
+
+      // ======== APPLY AI OUTPUT WITH SAFETY ========
+      let dir = parsed.signalDirection;
+      if (dir === "escalation") dir = 1;
+      else if (dir === "deescalation") dir = -1;
+      else if (dir === "neutral") dir = 0;
+      else if (typeof dir === "number" && [-1, 0, 1].includes(dir)) {
+        // numeric valid
+      } else {
+        dir = 0;
+      }
+
+      const packet = {
+        region,
+        summary: parsed.summary || "",
+        fullText: parsed.fullText || longText,
+        sourceName: parsed.sourceName || (body.sourceName || "Long Form OSINT"),
+        sourceType: parsed.sourceType || "analysis",
+        sourceReliability: toNumberSafe(parsed.sourceReliability, 4),
+        signalDirection: dir,
+        signalStrength: toNumberSafe(parsed.signalStrength, 3),
+        linkedMarkets: Array.isArray(parsed.linkedMarkets) ? parsed.linkedMarkets : [],
+        tags: Array.isArray(parsed.tags) ? parsed.tags : [],
+        analystNotes: parsed.analystNotes || "",
+        timeRelevance: parsed.timeRelevance || "medium-term",
+        timestamp: Date.now()
+      };
+
+      // ======== MANUAL TAG OVERRIDES ========
+        if (Array.isArray(body.overrideTags) && body.overrideTags.length > 0) {
+          packet.tags = body.overrideTags; // full override recommended
+}
+
+      // ======== APPLY MANUAL OVERRIDES ========
+
+      // Direction override
+      if (overrideDir) {
+        packet.signalDirection =
+          overrideDir === "escalation" ? 1 :
+          overrideDir === "deescalation" ? -1 :
+          0; // neutral
+      }
+
+      // Strength override
+      if (overrideStrength !== null && overrideStrength !== "") {
+        packet.signalStrength = toNumberSafe(overrideStrength, packet.signalStrength);
+      }
+
+      // Reliability override
+      if (overrideRel !== null && overrideRel !== "") {
+        packet.sourceReliability = toNumberSafe(overrideRel, packet.sourceReliability);
+      }
+
+      // Time relevance override
+      if (overrideTime) {
+        packet.timeRelevance = overrideTime;
+      }
+
+      // ======== STORE PACKET ========
+      const ts = packet.timestamp;
+      const refPath = `intel/raw/${region}/${ts}`;
+
+      await db.ref(refPath).set(packet);
+      await indexOsintPacket(region, ts, packet); // embed + store for RAG
+
+      return res.status(200).json({
+        ok: true,
+        refPath,
+        packet
+      });
+
+    } catch (err) {
+      console.error("summarizeLongFormIntel error:", err);
+      return res.status(500).json({ error: "Internal error" });
+    }
+  }
+);
