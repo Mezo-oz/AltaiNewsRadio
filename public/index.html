@@ -1302,6 +1302,43 @@ html, body {
   100% { opacity: 0.2; }
 }
 
+.osint-impact-entry {
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  padding: 8px 0;
+  margin-bottom: 4px;
+}
+
+.osint-impact-title {
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.osint-impact-delta {
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.osint-impact-meta {
+  font-size: 11px;
+  opacity: 0.8;
+  margin-top: 3px;
+}
+
+.osint-impact-cause {
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+
+.spark-dot-group:hover circle {
+  stroke-width: 2;
+  r: 5;
+  filter: drop-shadow(0 0 4px rgba(255,255,255,0.7));
+}
+
+.spark-dot-group title {
+  white-space: pre-line;
+}
+
 </style>
 
 </head>
@@ -1312,7 +1349,7 @@ html, body {
   <!-- ASCII Logo -->
   <div class="sidebar-logo">
     <pre>
-ALTÁI
+ALTAI
 NEWS
 RADIO
     </pre>
@@ -1497,6 +1534,25 @@ RADIO
   </div>
 
   <!-- ================================
+      OSINT IMPACT PANEL (REGION)
+  ================================ -->
+  <div id="osintImpactContainer" style="margin-top:18px;">
+    <h4>OSINT Impact</h4>
+    <div id="osintImpactBox" style="
+        background: rgba(255,255,255,0.10);
+        padding: 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: white;
+        max-height: 260px;
+        overflow-y: auto;
+    ">
+      <div style="opacity:0.7;">Loading OSINT impact…</div>
+    </div>
+  </div>
+
+  <!-- ================================
      INTEL FEED (OSINT PACKET VIEWER)
 ================================ -->
 <div id="intelFeedContainer" style="margin-top:18px;">
@@ -1550,7 +1606,7 @@ function saveVotes() {
   localStorage.setItem("userVotes", JSON.stringify(userVotes));
 }
 
-function drawSparkline(values) {
+function drawSparkline(values, osintPoints = [], divergence = 0) {
   if (!values || values.length < 2) return "";
 
   const width = 100;
@@ -1565,14 +1621,42 @@ function drawSparkline(values) {
   const step = width / (values.length - 1);
   const points = norm.map((y, i) => `${i * step},${y}`).join(" ");
 
+  // Divergence coloring
+  let strokeColor = "#4ab3ff"; // normal blue
+  if (divergence > 10) strokeColor = "#ff9800"; // orange
+  if (divergence > 20) strokeColor = "#f44336"; // red
+
+  // Build dots
+  let dotsSvg = "";
+  for (const p of osintPoints) {
+    const { index, delta, label } = p;
+    if (index < 0 || index >= norm.length) continue;
+
+    const x = index * step;
+    const y = norm[index];
+
+    // Dot color based on positive/negative delta
+    let dotColor = "#ffd54f";  // neutral
+    if (delta > 0) dotColor = "#4caf50";
+    if (delta < 0) dotColor = "#f44336";
+
+    dotsSvg += `
+      <g class="spark-dot-group">
+        <circle cx="${x}" cy="${y}" r="4" fill="${dotColor}" stroke="#fff" stroke-width="1"></circle>
+        <title>${label}</title>
+      </g>
+    `;
+  }
+
   return `
     <svg width="${width}" height="${height}" style="opacity:0.85;">
       <polyline 
         fill="none" 
-        stroke="#4ab3ff" 
+        stroke="${strokeColor}" 
         stroke-width="2" 
         points="${points}"
       />
+      ${dotsSvg}
     </svg>
   `;
 }
@@ -1634,12 +1718,15 @@ function createMarkerElement(iconUrl) {
 }
 
 function initMap() {
+  window.mapReady = false;
   map = new maplibregl.Map({
     container: "map",
     style: getMapStyleUrl(),
     center: [0, 30],
     zoom: 3
   });
+
+  window.map = map;
 
   map.on("click", () => {
     if (activePopup) {
@@ -1652,6 +1739,8 @@ function initMap() {
 
   map.on("load", () => {
     const featuresRef = ref(db, "features");
+    console.log("MapLibre: mapReady = true");
+    window.mapReady = true;
     onValue(featuresRef, snap => {
       const data = snap.val() || {};
       renderMarkers(data);
@@ -1664,7 +1753,24 @@ function initMap() {
 }
 
 function renderMarkers(data) {
-  // Remove markers that no longer exist
+
+  // ======================================================
+  // SAFETY CHECK — Prevent rendering before map is ready
+  // ======================================================
+  if (!window.map || typeof window.map.getCanvasContainer !== "function") {
+    console.warn("renderMarkers() called before map is ready — skipping.");
+    return;
+  }
+
+  // OPTIONAL: use mapReady flag if you've added it
+  if (window.mapReady === false) {
+    console.warn("renderMarkers() skipped — mapReady = false.");
+    return;
+  }
+
+  // ======================================================
+  // REMOVE MARKERS THAT NO LONGER EXIST
+  // ======================================================
   for (const id in markers) {
     if (!data[id]) {
       markers[id].marker.remove();
@@ -1690,6 +1796,9 @@ function renderMarkers(data) {
     "visit": "/icons/icons8-visit-50.png"
   };
 
+  // ======================================================
+  // ADD / UPDATE MARKERS
+  // ======================================================
   for (const [id, item] of Object.entries(data)) {
     if (!item || !item.geometry || !item.geometry.coordinates) continue;
 
@@ -1699,9 +1808,17 @@ function renderMarkers(data) {
     const iconName = item.properties?.style?.iconUrl || "explosion";
     const iconUrl = iconMap[iconName] || "/icons/icons8-explosion-50.png";
 
+    // CREATE NEW MARKER
     if (!markers[id]) {
+      // Protect against map not being ready during creation
+      if (!window.map || typeof window.map.getCanvasContainer !== "function") {
+        console.warn("map not ready inside marker creation — skipping");
+        continue;
+      }
+
       const el = createMarkerElement(iconUrl);
 
+      // Build popup HTML
       const popupHtml = (() => {
         const imgHtml = item.properties?.image
           ? `<img src="${item.properties.image}" loading="lazy" style="max-width:220px;border-radius:6px;margin-top:6px;">`
@@ -1721,6 +1838,7 @@ function renderMarkers(data) {
         maxWidth: "260px"
       }).setHTML(popupHtml);
 
+      // Popup click behavior
       el.addEventListener("click", e => {
         e.stopPropagation();
         if (activePopup && activePopup !== popup) activePopup.remove();
@@ -1728,18 +1846,24 @@ function renderMarkers(data) {
           popup.remove();
           activePopup = null;
         } else {
-          popup.setLngLat(pos).addTo(map);
+          popup.setLngLat(pos).addTo(window.map);
           injectNewsSchema(item, item.properties?.region || currentRegionId);
           activePopup = popup;
         }
       });
 
-      const marker = new maplibregl.Marker({ element: el })
-        .setLngLat(pos)
-        .addTo(map);
+      // CREATE MARKER (safe-checked)
+      try {
+        const marker = new maplibregl.Marker({ element: el })
+          .setLngLat(pos)
+          .addTo(window.map);
+        markers[id] = { marker, popup, position: pos };
+      } catch (err) {
+        console.error("Marker creation error:", err);
+      }
 
-      markers[id] = { marker, popup, position: pos };
     } else {
+      // UPDATE marker position
       markers[id].marker.setLngLat(pos);
       markers[id].position = pos;
     }
@@ -1787,7 +1911,7 @@ function updateLegend(data) {
         popup.remove();
         activePopup = null;
       } else {
-        popup.setLngLat(position).addTo(map);
+        popup.setLngLat(position).addTo(window.map);
         activePopup = popup;
       }
     };
@@ -1854,6 +1978,7 @@ if (territoryBox) {
   loadIntelFeed(regionId);
   loadRegionCombatants(regionId);
   loadTerritoryStats();
+  loadOsintImpactRegion(regionId);
 }
 
 function loadRegionMarkets(regionId) {
@@ -1966,9 +2091,7 @@ function loadRegionMarkets(regionId) {
             </a>
           </div>
 
-          <div class="altai-sparkline" style="margin-top:6px;"></div>
-
-        `;
+          <div class="altai-sparkline" style="margin-top:6px;"></div>`;
 
         // YES/NO click logic
         const voteBar = li.querySelector(".vote-bar");
@@ -2021,64 +2144,97 @@ function loadRegionMarkets(regionId) {
             if (!forecast) return;
 
             const extraDiv = document.createElement("div");
-            extraDiv.style.marginTop = "6px";
+            extraDiv.style.marginTop = "8px";
             extraDiv.style.fontSize = "12px";
-            extraDiv.style.opacity = "0.9";
+            extraDiv.style.opacity = "0.92";
 
-            const prob = forecast.altaiProbability != null
-              ? Math.round(forecast.altaiProbability * 100) + "%"
-              : "—";
+            const altaiProb = forecast.altaiProbability != null
+              ? Math.round(forecast.altaiProbability * 100)
+              : null;
 
-            // Grab history for delta badge
+            const pmProb = forecast.baselinePolymarket != null
+              ? Math.round(forecast.baselinePolymarket * 100)
+              : null;
+
+            // Delta calculation
             let deltaHTML = "";
-            try {
-              const mhistRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/history`);
-              const mhSnap = await get(mhistRef);
-              const mhist = mhSnap.val() || {};
-              const mtimes = Object.keys(mhist).map(n => Number(n)).sort((a,b)=>b-a);
-
-              if (mtimes.length >= 2) {
-                const last = mhist[mtimes[0]];
-                const prev = mhist[mtimes[1]];
-
-                const p1 = last.altaiProbability || 0;
-                const p2 = prev.altaiProbability || 0;
-                const delta = Math.round((p1 - p2) * 100);
-
-                if (delta > 0) {
-                  deltaHTML = ` <span style="color:#4caf50;font-weight:700;">↑ +${delta}%</span>`;
-                } else if (delta < 0) {
-                  deltaHTML = ` <span style="color:#f44336;font-weight:700;">↓ ${delta}%</span>`;
-                } else {
-                  deltaHTML = ` <span style="color:#f1c40f;font-weight:700;">→ stable</span>`;
-                }
+            if (altaiProb != null && pmProb != null) {
+              const delta = altaiProb - pmProb;
+              if (delta > 0) {
+                deltaHTML = ` <span style="color:#4caf50;font-weight:700;">↑ +${delta}%</span>`;
+              } else if (delta < 0) {
+                deltaHTML = ` <span style="color:#f44336;font-weight:700;">↓ ${delta}%</span>`;
+              } else {
+                deltaHTML = ` <span style="color:#f1c40f;font-weight:700;">→ stable</span>`;
               }
-            } catch (err) {
-              console.error("market delta error:", err);
             }
 
             extraDiv.innerHTML = `
-            <div><strong>Altai forecast:</strong> ${forecast.stance || "NEUTRAL"} · ${prob}${deltaHTML}</div>
-            ${forecast.bluf ? `<div style="font-style:italic;margin-top:2px;">${forecast.bluf}</div>` : ""}
-          `;
+              <div style="margin-top:6px;">
+                <strong>Polymarket:</strong> ${pmProb !== null ? pmProb + "%" : "—"} YES
+              </div>
+
+              <div>
+                <strong>Altai Forecast:</strong> ${altaiProb !== null ? altaiProb + "%" : "—"} YES
+                ${deltaHTML}
+              </div>
+
+              ${forecast.stance ? `<div style="margin-top:4px;"><strong>Stance:</strong> ${forecast.stance}</div>` : ""}
+
+              ${forecast.bluf ? `<div style="font-style:italic;margin-top:4px;">${forecast.bluf}</div>` : ""}
+
+              <div class="altai-sparkline" style="margin-top:6px;"></div>
+            `;
 
             li.appendChild(extraDiv);
-            // Load sparkline history (last 15 points)
-            const mhistRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/history`);
-            const mhSnap2 = await get(mhistRef);
-            const mhist2 = mhSnap2.val() || {};
 
-            const mtimes2 = Object.keys(mhist2)
+            // --- HISTORY & OSINT IMPACT --- //
+            const histRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/history`);
+            const histSnap = await get(histRef);
+            const hist = histSnap.val() || {};
+
+            const times = Object.keys(hist)
               .map(n => Number(n))
-              .sort((a,b)=>a-b)
+              .sort((a, b) => a - b)
               .slice(-15);
 
-            const series = mtimes2.map(t => Math.round((mhist2[t].altaiProbability || 0) * 100));
+            const series = times.map(t =>
+              Math.round((hist[t].altaiProbability || 0) * 100)
+            );
+
+            const forecastRef2 = ref(db, `forecasts/${regionId}/markets/${market.slug}/latest`);
+            const latestSnap = await get(forecastRef2);
+            const latest = latestSnap.val() || {};
+
+            const divergence = latest.altaiProbability && latest.baselinePolymarket
+              ? Math.abs(latest.altaiProbability - latest.baselinePolymarket) * 100
+              : 0;
+
+            const effectsRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/osintEffects`);
+            const effSnap = await get(effectsRef);
+            const effects = effSnap.val() || {};
+
+            const osintPoints = Object.entries(effects)
+              .map(([packetId, eff]) => {
+                const idx = times.indexOf(eff.timestamp);
+                return idx === -1
+                  ? null
+                  : {
+                      index: idx,
+                      delta: eff.deltaSigned || eff.weight || 0,
+                      label:
+                        `OSINT Impact\n` +
+                        `Δ ${((eff.deltaSigned || eff.weight || 0) * 100).toFixed(0)}%\n` +
+                        `${new Date(eff.timestamp).toLocaleString()}`
+                    };
+              })
+              .filter(Boolean);
 
             const sparkContainer = li.querySelector(".altai-sparkline");
             if (sparkContainer && series.length > 1) {
-              sparkContainer.innerHTML = drawSparkline(series);
+              sparkContainer.innerHTML = drawSparkline(series, osintPoints, divergence);
             }
+
           } catch (err) {
             console.error("Market forecast load error:", err);
           }
@@ -2626,9 +2782,18 @@ async function loadIntelFeed(regionId) {
     let html = "";
     for (const p of entries) {
       const ts = new Date(p.timestamp).toLocaleString();
-      const dirColor =
-        p.signalDirection === "escalation" ? "#ff5252" :
-        p.signalDirection === "deescalation" ? "#4caf50" : "#ffd54f";
+
+      // Convert numeric signalDirection into label + color
+      let dirLabel = "NEUTRAL";
+      let dirColor = "#ffd54f";
+
+      if (p.signalDirection === 1 || p.signalDirection === "escalation") {
+        dirLabel = "ESCALATION";
+        dirColor = "#ff5252";
+      } else if (p.signalDirection === -1 || p.signalDirection === "deescalation") {
+        dirLabel = "DE-ESCALATION";
+        dirColor = "#4caf50";
+      }
 
       html += `
         <div style="
@@ -2637,14 +2802,18 @@ async function loadIntelFeed(regionId) {
         ">
           <div style="font-weight:700;">${p.sourceName} <span style="opacity:0.6;font-weight:400;">(${ts})</span></div>
           <div style="font-size:12px; opacity:0.8;">
-            Reliability: ${(p.sourceReliability*100).toFixed(0)}% · 
+            Reliability: ${(p.sourceReliability * 100).toFixed(0)}% · 
             <span style="color:${dirColor}; font-weight:700;">
-              ${p.signalDirection.toUpperCase()}
+              ${dirLabel}
             </span> · 
-            Strength: ${(p.signalStrength*100).toFixed(0)}%
+            Strength: ${(p.signalStrength * 100).toFixed(0)}%
           </div>
           <div style="margin-top:4px; white-space:pre-wrap;">${p.summary || "(no summary)"}</div>
-          ${p.linkedMarkets?.length ? `<div style="margin-top:4px;font-size:12px;opacity:0.7;">Markets: ${p.linkedMarkets.join(", ")}</div>` : ""}
+          ${
+            p.linkedMarkets?.length
+              ? `<div style="margin-top:4px;font-size:12px;opacity:0.7;">Markets: ${p.linkedMarkets.join(", ")}</div>`
+              : ""
+          }
           <div style="margin-top:6px;">
             <button class="intel-expand-btn" data-id="${p.id}"
               style="
@@ -2694,6 +2863,150 @@ async function loadIntelFeed(regionId) {
   }
 }
 
+async function renderOsintImpactSparkline(regionId, slug, containerId, latestImpactTs = null, latestDelta = null) {
+  try {
+    const histRef = ref(db, `forecasts/${regionId}/markets/${slug}/history`);
+    const snap = await get(histRef);
+    const hist = snap.val() || {};
+
+    const times = Object.keys(hist)
+      .map(t => Number(t))
+      .sort((a, b) => a - b)
+      .slice(-20);
+
+    if (!times.length) return;
+
+    const values = times.map(t =>
+      Math.round((hist[t].altaiProbability || 0) * 100)
+    );
+
+    // Get all OSINT events for this market
+    const effectsRef = ref(db, `forecasts/${regionId}/markets/${slug}/osintEffects`);
+    const effSnap = await get(effectsRef);
+    const effects = effSnap.val() || {};
+
+    const osintPoints = Object.entries(effects).map(([packetId, eff]) => {
+      const idx = times.indexOf(eff.timestamp);
+      return {
+        index: idx,
+        delta: eff.deltaSigned || eff.weight || 0,
+        label:
+          `OSINT Impact\n` +
+          `Δ ${Math.round((eff.deltaSigned || eff.weight || 0) * 100)}%\n` +
+          `${new Date(eff.timestamp).toLocaleString()}`
+      };
+    }).filter(x => x.index !== -1);
+
+    // Determine divergence from Polymarket
+    const latestRef = ref(db, `forecasts/${regionId}/markets/${slug}/latest`);
+    const latestSnap = await get(latestRef);
+    const latest = latestSnap.val() || {};
+
+    const divergence = latest.altaiProbability && latest.baselinePolymarket
+      ? Math.abs(latest.altaiProbability - latest.baselinePolymarket) * 100
+      : 0;
+
+    const svg = drawSparkline(values, osintPoints, divergence);
+
+    const el = document.getElementById(containerId);
+    if (el) el.innerHTML = svg;
+
+  } catch (err) {
+    console.error("renderOsintImpactSparkline error:", err);
+  }
+}
+
+async function loadOsintImpactRegion(regionId) {
+  const box = document.getElementById("osintImpactBox");
+  if (!box) return;
+
+  box.innerHTML = `<div style="opacity:0.7;">Loading OSINT impact…</div>`;
+
+  try {
+    const marketsRef = ref(db, `forecasts/${regionId}/markets`);
+    const snap = await get(marketsRef);
+    const markets = snap.val() || {};
+
+    const impacts = [];
+
+    // Build impact list
+    for (const [slug, obj] of Object.entries(markets)) {
+      if (!obj.osintEffects) continue;
+
+      for (const [packetId, eff] of Object.entries(obj.osintEffects)) {
+        const delta = eff.deltaSigned || eff.weight || null;
+        impacts.push({ slug, packetId, ...eff, delta });
+      }
+    }
+
+    if (!impacts.length) {
+      box.innerHTML = `<div style="opacity:0.7;">No recent OSINT impact found for this region.</div>`;
+      return;
+    }
+
+    impacts.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    let html = "";
+
+    for (const imp of impacts) {
+      const ts = new Date(imp.timestamp).toLocaleString();
+      let color = "#ffd54f";
+      let deltaText = "";
+
+      if (imp.delta > 0) {
+        color = "#4caf50";
+        deltaText = `+${Math.round(imp.delta * 100)}%`;
+      } else if (imp.delta < 0) {
+        color = "#f44336";
+        deltaText = `${Math.round(imp.delta * 100)}%`;
+      } else {
+        deltaText = "0%";
+      }
+
+      html += `
+        <div class="osint-impact-entry">
+          <div class="osint-impact-title">
+            <span class="osint-impact-delta" style="color:${color};">${deltaText}</span>
+            ${imp.slug}
+          </div>
+
+          <div class="osint-sparkline" id="osintSpark-${imp.slug}-${imp.packetId}"
+               style="height:28px;margin:4px 0;"></div>
+
+          <div class="osint-impact-cause">${imp.summary || "(no summary)"}</div>
+
+          <div class="osint-impact-meta">
+            Source: ${imp.sourceName || "Unknown"} • 
+            Strength ${(imp.signalStrength * 100).toFixed(0)}% • 
+            Reliability ${(imp.sourceReliability * 100).toFixed(0)}% • 
+            Sim ${(imp.similarity || 0).toFixed(2)} • 
+            ${ts}
+          </div>
+        </div>
+      `;
+    }
+
+    // Insert HTML first
+    box.innerHTML = html;
+
+    // NOW render sparkline dots
+    for (const imp of impacts) {
+      const sparkId = `osintSpark-${imp.slug}-${imp.packetId}`;
+      renderOsintImpactSparkline(
+        regionId,
+        imp.slug,
+        sparkId,
+        imp.timestamp,  // OSINT timestamp
+        imp.delta       // delta (+/-)
+      );
+    }
+
+  } catch (err) {
+    console.error("OSINT impact load error:", err);
+    box.innerHTML = `<div style="color:red;">OSINT impact failed.</div>`;
+  }
+}
+
 async function loadRegionForecast(regionId) {
   const blufEl = document.getElementById("forecastBluf");
   const riskEl = document.getElementById("forecastRiskTier");
@@ -2716,11 +3029,6 @@ async function loadRegionForecast(regionId) {
 
     // Region sparkline
     const sparkEl = document.getElementById("regionSpark");
-    if (sparkEl && times.length > 1) {
-      const last15 = times.slice(-15).reverse();
-      const seriesR = last15.map(t => Math.round((hist[t].altaiProbability || 0) * 100));
-      sparkEl.innerHTML = drawSparkline(seriesR);
-    }
 
     // Pull history to compute probability delta
     const histRef = ref(db, `forecasts/${regionId}/regionIntel/history`);
@@ -2728,6 +3036,12 @@ async function loadRegionForecast(regionId) {
     const hist = histSnap.val() || {};
     const times = Object.keys(hist).map(n => Number(n)).sort((a,b)=>b-a);
 
+    if (sparkEl && times.length > 1) {
+      const last15 = times.slice(-15).reverse();
+      const seriesR = last15.map(t => Math.round((hist[t].altaiProbability || 0) * 100));
+      sparkEl.innerHTML = drawSparkline(seriesR);
+    }
+    
     let deltaDisplay = "";
     if (times.length >= 2) {
       const latest = hist[times[0]];
@@ -3143,10 +3457,29 @@ if (expandPanelBtn) {
 
 
     // GLOBAL FORECAST UI
+  document.addEventListener("DOMContentLoaded", () => {
   const globalBtn = document.getElementById("globalForecastBtn");
   const globalOverlay = document.getElementById("globalForecastOverlay");
   const globalContent = document.getElementById("globalForecastContent");
   const globalClose = document.getElementById("closeGlobalForecast");
+
+    if (globalBtn && globalOverlay && globalClose) {
+      globalBtn.addEventListener("click", () => {
+        globalOverlay.style.display = "flex";
+        loadGlobalForecast();
+      });
+
+      globalClose.addEventListener("click", () => {
+        globalOverlay.style.display = "none";
+      });
+
+      globalOverlay.addEventListener("click", (e) => {
+        if (e.target === globalOverlay) {
+          globalOverlay.style.display = "none";
+        }
+      });
+    }
+  });
 
   async function loadGlobalForecast() {
     if (!globalContent) return;
@@ -3196,21 +3529,6 @@ if (expandPanelBtn) {
       console.error("loadGlobalForecast error:", err);
       globalContent.textContent = "Error loading global forecast.";
     }
-  }
-
-  if (globalBtn && globalOverlay && globalClose) {
-    globalBtn.addEventListener("click", () => {
-      globalOverlay.style.display = "flex";
-      loadGlobalForecast();
-    });
-    globalClose.addEventListener("click", () => {
-      globalOverlay.style.display = "none";
-    });
-    globalOverlay.addEventListener("click", (e) => {
-      if (e.target === globalOverlay) {
-        globalOverlay.style.display = "none";
-      }
-    });
   }
 
   // Load default region (Ukraine)
@@ -3267,6 +3585,7 @@ async function loadTerritoryStats() {
     box.innerHTML = "<p>Error loading territory stats.</p>";
   }
 }
+
 
 function renderTerritoryStats(stats) {
   const box = document.getElementById("territoryStatsBox");
@@ -3356,14 +3675,6 @@ document.querySelector("[data-panel='polymarket']")
   .addEventListener("click", () => {
     loadTerritoryStats();
   });
-</script>
-
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").catch(console.error);
-      });
-    }
 </script>
 
 <div id="globalForecastOverlay" style="

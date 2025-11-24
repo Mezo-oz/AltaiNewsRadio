@@ -2,11 +2,14 @@
   "rules": {
     ".read": false,
     ".write": false,
+
     "features": {
       ".read": true,
       ".write": "auth != null && (auth.token.admin === true || auth.token.editor === true)",
+
       "$id": {
         ".validate": "newData.hasChildren(['lat','lng','properties','createdBy','updatedAt'])",
+
         "lat": {
           ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
         },
@@ -19,8 +22,10 @@
         "updatedAt": {
           ".validate": "newData.isNumber()"
         },
+
         "properties": {
           ".validate": "newData.hasChildren(['title'])",
+
           "title": {
             ".validate": "newData.isString() && newData.val().length <= 140"
           },
@@ -36,6 +41,119 @@
           "video": {
             ".validate": "newData.isString() || newData.val() == null"
           }
+        }
+      }
+    },
+
+    "regions": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "forecasts": {
+      ".read": true,
+      ".write": false
+    },
+
+    "forecasts_global": {
+      ".read": true,
+      ".write": false
+    },
+
+    "combatants": {
+      ".read": true,
+      ".write": false
+    },
+
+    "combatantStats": {
+      ".read": true,
+      ".write": false
+    },
+
+    "combatantPeople": {
+      ".read": true,
+      ".write": false
+    },
+
+    "combatantMilitaryStats": {
+      ".read": true,
+      ".write": false
+    },
+
+    "comparison": {
+      ".read": true,
+      ".write": false
+    },
+
+    "territoryStats": {
+      ".read": true,
+      ".write": false
+    },
+
+    "analysis": {
+      ".read": true,
+      ".write": false
+    },
+
+
+    "polymarketMarkets": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "intel": {
+      "raw": {
+        ".read": true,               
+        ".write": false,              
+
+
+        "$region": {
+          ".read": "auth != null && auth.token.admin === true",
+          ".indexOn": ["timestamp"]
+        }
+      }
+    },
+
+    "intelEmbeddings": {
+      ".read": "auth != null && auth.token.admin === true",   
+      ".write": "auth.token.admin === true || auth.uid === null" 
+    },
+
+    "featureEmbeddings": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth.token.admin === true || auth.uid === null"
+    },
+
+    "marketEmbeddings": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth.token.admin === true || auth.uid === null"
+    },
+
+    "forecastEmbeddings": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth.token.admin === true || auth.uid === null"
+    },
+
+    "jobs": {
+      "backfill": {
+        "$jobId": {
+          ".read": "auth != null && auth.token.admin === true",
+          ".write": "auth != null && auth.token.admin === true",
+
+          "status": {
+            ".write": "auth.uid === null"   
+          },
+
+          "logs": {
+            "$logId": {
+              ".write": "auth.uid === null"  
+            }
+          }
+        },
+
+        "currentJob": {
+          ".read": "auth != null && auth.token.admin === true",
+          ".write": "auth != null && auth.token.admin === true"
         }
       }
     }

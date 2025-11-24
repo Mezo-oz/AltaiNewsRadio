@@ -366,6 +366,12 @@
       font-size: 12px;
       line-height: 1.4;
     }
+
+    /* Backfill panel CSS */
+    .job-progress-bar{height:6px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;margin-bottom:10px;}
+    #job-progress-bar-inner{height:100%;width:0%;background:linear-gradient(90deg,#4ade80,#22c55e);}
+    #job-logs-list{max-height:120px;overflow-y:auto;padding:4px 0;font-family:monospace;font-size:11px;}
+
   </style>
 </head>
 <body>
@@ -459,6 +465,84 @@
       <!-- Filled by JS -->
     </div>
 
+    <div id="backfill-job-panel" class="card" style="margin-bottom:16px;">
+
+    <div class="card-header">
+    <div class="card-title" style="font-size:14px;">BACKFILL JOB RUNNER</div>
+    <button id="job-refresh-btn" style="background:none;border:none;color:#9fb4ff;cursor:pointer;font-size:14px;">⟳</button>
+    </div>
+    <div style="font-size:12px;">
+    <button id="job-start-btn"
+    style="background:#3b82f6;padding:6px 12px;border-radius:6px;border:none;color:white;cursor:pointer;margin-bottom:8px;">
+    Start Backfill Job
+    </button>
+    <div id="job-start-status" style="opacity:0.7;font-size:11px;margin-bottom:6px;">No active job.</div>
+
+
+    <div class="small-label">Current Job</div>
+    <div id="job-id" style="font-size:12px;margin-bottom:8px;">–</div>
+
+
+    <div class="small-label">Status</div>
+    <div id="job-status" style="font-size:12px;margin-bottom:8px;">–</div>
+
+
+    <div class="small-label">Progress</div>
+    <div id="job-progress-text" style="font-size:12px;margin-bottom:6px;">0 / 0 (0%)</div>
+    <div class="job-progress-bar" style="height:6px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;margin-bottom:10px;">
+    <div id="job-progress-bar-inner" style="height:100%;width:0%;background:linear-gradient(90deg,#4ade80,#22c55e);"></div>
+    </div>
+
+
+    <div class="small-label">Current Task</div>
+    <div id="job-current-task" style="font-size:12px;margin-bottom:10px;">–</div>
+
+
+    <details style="font-size:12px;">
+    <summary style="cursor:pointer;">Logs</summary>
+    <div id="job-logs-list" style="max-height:120px;overflow-y:auto;padding:4px 0;font-family:monospace;font-size:11px;"></div>
+    </details>
+    </div>
+    </div>
+
+    <div class="card-header" style="margin-top:12px;">
+      <div>
+        <div class="card-title" style="font-size:14px;">INTEL GENERATION</div>
+        <div class="card-subtitle">Run Altai Intelligence with one click</div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; font-size:12px;">
+      <div style="margin-bottom:8px;">
+        <label style="opacity:0.7;">Region:</label>
+        <select id="genRegionSelect" class="select-region"></select>
+      </div>
+
+      <button id="btnRunRegionIntel"
+              style="background:#3b82f6;padding:6px 10px;border-radius:6px;border:none;color:white;cursor:pointer;margin-bottom:8px;">
+        Run Region Intel
+      </button>
+
+      <div style="margin-top:12px;">
+        <label style="opacity:0.7;">Market (slug):</label>
+        <select id="genMarketSelect" class="select-region"></select>
+      </div>
+
+      <button id="btnRunMarketIntel"
+              style="background:#06b6d4;padding:6px 10px;border-radius:6px;border:none;color:white;cursor:pointer;margin-top:8px;">
+        Run Market Intel
+      </button>
+
+      <button id="btnBackfillIntel"
+        style="background:#9333ea;padding:6px 10px;border-radius:6px;border:none;color:white;cursor:pointer;margin-top:12px;width:100%;">
+        Run FULL AIE Backfill (Markets + Regions + Global)
+      </button>
+
+      <pre id="intelGenOutput"
+          style="margin-top:12px;font-size:11px;white-space:pre-wrap;opacity:0.8;background:rgba(255,255,255,0.05);padding:8px;border-radius:8px;max-height:200px;overflow-y:auto;">
+      </pre>
+    </div>
+
     <div class="card-header mt-3" style="padding:0;">
       <div class="card-title" style="font-size: 13px;">SYSTEM STATUS</div>
     </div>
@@ -488,6 +572,32 @@
   firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth();
   const db = firebase.database();
+
+  // Base URL for callable HTTP functions (prod vs local emulator)
+  const FUNCTIONS_BASE =
+    location.hostname === "localhost"
+      ? "http://127.0.0.1:5001/anrtestmap/us-central1"
+      : "https://us-central1-anrtestmap.cloudfunctions.net";
+
+  // Helper to get the current user's ID token for authenticated Cloud Function calls
+  async function getIdTokenOrThrow() {
+    const current = auth.currentUser;
+    if (current) {
+      return current.getIdToken();
+    }
+
+    return new Promise((resolve, reject) => {
+      const unsub = auth.onAuthStateChanged((u) => {
+        if (u) {
+          unsub();
+          resolve(u.getIdToken());
+        } else {
+          unsub();
+          reject(new Error("Not signed in"));
+        }
+      });
+    });
+  }
 
   // Regions must match backend REGIONS constant
   const REGIONS = [
@@ -585,7 +695,7 @@
         if (user) resolve(user);
         else {
           alert("You must be logged in to use the Altai Admin Dashboard.");
-          window.location.href = "/login.html";
+          window.location.href = "/editor/login.html";
           reject(new Error("Not signed in"));
         }
       });
@@ -680,6 +790,138 @@
       container.appendChild(el);
     }
   }
+
+  document.getElementById("btnBackfillIntel").addEventListener("click", async () => {
+  const output = document.getElementById("intelGenOutput");
+  output.textContent = "Starting FULL AIE backfill job…";
+
+  try {
+    const token = await getIdTokenOrThrow();
+
+    // Create job in Firebase + get jobId
+    const r = await fetch(`${FUNCTIONS_BASE}/startBackfillJob`, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: "{}"
+    });
+
+    const data = await r.json();
+    if (!data.ok) {
+      output.textContent = "Error starting job: " + (data.error || "unknown");
+      return;
+    }
+
+    const jobId = data.jobId;
+    output.textContent = `Job started: ${jobId}\n\nListening for progress…`;
+
+    const jobRef = db.ref(`/jobs/backfill/${jobId}`);
+
+    jobRef.on("value", snap => {
+      const job = snap.val();
+      if (!job) return;
+
+      // Progress text
+      const current = job.currentTask
+        ? `${job.currentTask.type} – ${job.currentTask.regionId || ""} ${job.currentTask.slug || ""}`
+        : "pending";
+
+      output.textContent =
+        `Job: ${jobId}\nStatus: ${job.status}\nProgress: ${job.progress}%\nCurrent: ${current}`;
+
+      // Show last few logs
+      if (job.logs) {
+        const logs = Object.values(job.logs).slice(-5).join("\n");
+        output.textContent += `\n\nLogs:\n${logs}`;
+      }
+
+      if (job.status === "done") {
+        output.textContent += "\n\n✔ BACKFILL COMPLETE!";
+        jobRef.off();
+      }
+    });
+
+  } catch (err) {
+    output.textContent = "ERROR: " + err;
+  }
+});
+
+  // ====== Populate Intel Generation Region and Market selectors ======
+  const genRegionSelect = document.getElementById("genRegionSelect");
+  const genMarketSelect = document.getElementById("genMarketSelect");
+
+  REGIONS.forEach(r => {
+    const opt = document.createElement("option");
+    opt.value = r;
+    opt.textContent = prettyRegionId(r);
+    genRegionSelect.appendChild(opt);
+  });
+
+  // When a region is chosen, populate markets
+  genRegionSelect.addEventListener("change", async () => {
+    const r = genRegionSelect.value;
+    genMarketSelect.innerHTML = "";
+    const snap = await db.ref(`polymarketMarkets/${r}`).get();
+    const markets = snap.val() || {};
+
+    for (const slug of Object.keys(markets)) {
+      const opt = document.createElement("option");
+      opt.value = slug;
+      opt.textContent = slug;
+      genMarketSelect.appendChild(opt);
+    }
+  });
+
+  document.getElementById("btnRunRegionIntel").addEventListener("click", async () => {
+    const regionId = genRegionSelect.value;
+    const output = document.getElementById("intelGenOutput");
+    output.textContent = "Running region intel…";
+
+    try {
+      const token = await getIdTokenOrThrow();
+
+      const r = await fetch(`${FUNCTIONS_BASE}/generateRegionIntel`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ region: regionId })
+      });
+
+      const data = await r.json();
+      output.textContent = JSON.stringify(data, null, 2);
+    } catch (err) {
+      output.textContent = "ERROR: " + err;
+    }
+  });
+
+  document.getElementById("btnRunMarketIntel").addEventListener("click", async () => {
+    const regionId = genRegionSelect.value;
+    const marketSlug = genMarketSelect.value;
+    const output = document.getElementById("intelGenOutput");
+    output.textContent = "Running market intel…";
+
+    try {
+      const token = await getIdTokenOrThrow();
+
+      const r = await fetch(`${FUNCTIONS_BASE}/generateMarketIntel`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ region: regionId, market: marketSlug })
+      });
+
+      const data = await r.json();
+      output.textContent = JSON.stringify(data, null, 2);
+    } catch (err) {
+      output.textContent = "ERROR: " + err;
+    }
+  });
 
   async function loadGlobalIntel() {
     const snap = await db.ref("forecasts/global/dailyBrief/latest").get();
@@ -823,14 +1065,51 @@
       el.className = "osint-item";
       el.innerHTML = `
         <div class="osint-meta">
-          <span>${pkt.sourceName || "Unknown source"} · <span class="${dirClass}">${dirLabel}</span> · Str ${strength.toFixed(1)}</span>
+          <span>
+            <b>${pkt.sourceName || "Unknown source"}</b>
+            · <span class="${dirClass}">${dirLabel}</span>
+            · Str ${strength.toFixed(2)}
+            · Rel ${pkt.sourceReliability != null ? pkt.sourceReliability.toFixed(2) : "n/a"}
+            ${pkt.impactLevel ? `· Impact: <b>${pkt.impactLevel}</b>` : ""}
+          </span>
           <span>${formatTs(pkt.timestamp)}</span>
         </div>
+
         <div class="osint-summary">${pkt.summary || "(no summary)"}</div>
+
+        ${
+          pkt.locationName || (pkt.latitude != null && pkt.longitude != null)
+            ? `<div class="muted small-text">
+                <b>Location:</b> ${pkt.locationName || "—"} 
+                ${
+                  (pkt.latitude != null && pkt.longitude != null)
+                    ? `(${pkt.latitude}, ${pkt.longitude})`
+                    : ""
+                }
+              </div>`
+            : ""
+        }
+
         <div class="muted small-text">
-          Tags: ${(pkt.tags && pkt.tags.length) ? pkt.tags.join(", ") : "—"}
+          <b>Tags:</b> ${(pkt.tags && pkt.tags.length) ? pkt.tags.join(", ") : "—"}
         </div>
+
+        ${
+          pkt.analystNotes
+            ? `<div class="muted small-text"><b>Notes:</b> ${pkt.analystNotes}</div>`
+            : ""
+        }
+
+        ${
+          pkt.fullText
+            ? `<details class="muted small-text" style="margin-top:6px;">
+                <summary>Full Text (optional)</summary>
+                <div style="margin-top:4px; white-space:pre-wrap;">${pkt.fullText}</div>
+              </details>`
+            : ""
+        }
       `;
+
       container.appendChild(el);
     }
   }
@@ -926,9 +1205,23 @@
   document.addEventListener("DOMContentLoaded", () => {
     initDashboard().catch(err => {
       console.error("Dashboard init error:", err);
+      const regionsList = document.getElementById("regionsList");
+      if (regionsList) {
+        if (err && err.code === "PERMISSION_DENIED") {
+          regionsList.innerHTML =
+            '<div class="muted">Permission denied loading forecasts. Ensure your Firebase user has the custom claim <code>admin: true</code>, then sign out and sign back in.</div>';
+        } else {
+          regionsList.innerHTML =
+            '<div class="muted">Dashboard failed to load: ' + String(err) + '</div>';
+        }
+      }
     });
   });
+  function initBackfillJobPanel(){const db=firebase.database();const els={startBtn:document.getElementById("job-start-btn"),startStatus:document.getElementById("job-start-status"),refreshBtn:document.getElementById("job-refresh-btn"),jobId:document.getElementById("job-id"),jobStatus:document.getElementById("job-status"),jobProgressText:document.getElementById("job-progress-text"),jobProgressBarInner:document.getElementById("job-progress-bar-inner"),jobCurrentTask:document.getElementById("job-current-task"),logsList:document.getElementById("job-logs-list")};let currentJobId=null;let jobListener=null;function setProgress(c,t){c=c||0;t=t||0;const p=t>0?Math.round(c/t*100):0;els.jobProgressText.textContent=`${c} / ${t} (${p}%)`;els.jobProgressBarInner.style.width=p+"%";}function renderTask(t){els.jobCurrentTask.textContent=t?JSON.stringify(t):"–";}function renderLogs(logs){els.logsList.innerHTML="";if(!logs)return;Object.values(logs).slice(-50).forEach(v=>{const d=document.createElement("div");d.className="log-line";d.textContent=v;els.logsList.appendChild(d);});els.logsList.scrollTop=els.logsList.scrollHeight;}function attach(jobId){if(jobListener){jobListener.off();jobListener=null;}if(!jobId){currentJobId=null;els.jobId.textContent="–";els.jobStatus.textContent="–";setProgress(0,0);renderTask(null);renderLogs(null);return;}currentJobId=jobId;els.jobId.textContent=jobId;const ref=db.ref(`jobs/backfill/${jobId}`);jobListener=ref;ref.on("value",snap=>{const job=snap.val()||{};els.jobStatus.textContent=job.status||"running";setProgress(job.completedTasks,job.totalTasks);renderTask(job.currentTask);renderLogs(job.logs);if(job.status==="done"){els.startBtn.disabled=false;els.startStatus.textContent="Job complete.";}});}function loadCurrent(){db.ref("jobs/backfill/currentJob").once("value").then(s=>{const id=s.val();attach(id);els.startStatus.textContent=id?"Tracking active job…":"No active job.";els.startBtn.disabled=!!id;});}async function startJob(){els.startBtn.disabled=true;els.startStatus.textContent="Starting job…";try{const token=await firebase.auth().currentUser.getIdToken();const r=await fetch(`${FUNCTIONS_BASE}/startBackfillJob`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},body:"{}"});const data=await r.json();if(data.jobId){attach(data.jobId);db.ref("jobs/backfill/currentJob").set(data.jobId);}els.startStatus.textContent=`Job started: ${data.jobId}`;}catch(e){els.startStatus.textContent="Error: "+e;els.startBtn.disabled=false;}}els.startBtn.addEventListener("click",startJob);els.refreshBtn.addEventListener("click",loadCurrent);loadCurrent();db.ref("jobs/backfill/currentJob").on("value",s=>{const id=s.val();attach(id);els.startBtn.disabled=!!id;els.startStatus.textContent=id?"Active job running…":"No active job.";});}
+  document.addEventListener("DOMContentLoaded",()=>{try{initBackfillJobPanel();}catch(e){console.error(e);}});
+
 </script>
 
 </body>
 </html>
+

@@ -643,7 +643,7 @@ document.getElementById("saveMarkerBtn").onclick = async () => {
     const fileRef = sRef(storage, path);
     await uploadBytes(fileRef, file);
     mediaUrl = await getDownloadURL(fileRef);
-    // 🔒 We do NOT delete the old image here on purpose (you asked to keep it)
+    // 🔒 We do NOT delete the old image here on purpose
   }
 
   const key =
@@ -654,13 +654,26 @@ document.getElementById("saveMarkerBtn").onclick = async () => {
       .replace(/[^\w-]/g, "")
       .substring(0, 80);
 
-  const createdAt =
+  const existingCreatedAt =
     (currentFeatureData &&
       currentFeatureData.properties &&
       currentFeatureData.properties.createdAt) ||
-    Date.now();
+    null;
+
+  const createdAt = existingCreatedAt || Date.now();
+  const updatedAt = Date.now();
+  const createdBy =
+    (currentFeatureData && currentFeatureData.createdBy) ||
+    auth.currentUser?.uid ||
+    "unknown";
 
   const feature = {
+    // Top-level fields required by database.rules.json
+    lat: tempLngLat.lat,
+    lng: tempLngLat.lng,
+    createdBy,
+    updatedAt,
+    // Keep geometry for MapLibre and existing readers
     geometry: { coordinates: [tempLngLat.lng, tempLngLat.lat] },
     properties: {
       title,

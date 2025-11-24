@@ -1,18 +1,16 @@
 {
   "hosting": {
     "public": "public",
-
     "headers": [
       {
         "source": "**/*.html",
         "headers": [
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.gstatic.com https://www.googleapis.com https://maps.googleapis.com https://maps.gstatic.com https://www.recaptcha.net https://*.firebaseio.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: https://firebasestorage.googleapis.com https://*.firebasestorage.app https://api.maptiler.com https://*.firebaseio.com https://altainewsrad.io; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://firebasestorage.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://api.maptiler.com https://deepstatemap.live https://xn--80aaldmctac5aadm8a1c.xn--p1ai https://us-central1-altai-news-radio.cloudfunctions.net https://us-central1-anrtestmap.cloudfunctions.net; frame-src 'self' https://*.firebaseio.com; child-src 'self' https://*.firebaseio.com blob:; worker-src 'self' blob:; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;"
+            "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.gstatic.com https://www.googleapis.com https://maps.googleapis.com https://maps.gstatic.com https://www.recaptcha.net https://*.firebaseio.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: https://firebasestorage.googleapis.com https://*.firebasestorage.app https://api.maptiler.com https://*.firebaseio.com https://altainewsrad.io blob:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://firebasestorage.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://api.maptiler.com https://deepstatemap.live https://xn--80aaldmctac5aadm8a1c.xn--p1ai https://us-central1-altai-news-radio.cloudfunctions.net https://us-central1-anrtestmap.cloudfunctions.net https://www.gstatic.com https://www.googleapis.com; frame-src 'self' https://*.firebaseio.com; child-src 'self' https://*.firebaseio.com blob:; worker-src 'self' blob:; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;"
           }
         ]
       },
-
       {
         "source": "/sitemap-*.xml",
         "headers": [
@@ -20,7 +18,6 @@
           { "key": "X-Content-Type-Options", "value": "nosniff" }
         ]
       },
-
       {
         "source": "/editor/**",
         "headers": [
@@ -29,23 +26,11 @@
         ]
       }
     ],
-
     "rewrites": [
       { "source": "/sitemap-news.xml", "function": "sitemapNews" },
       { "source": "/sitemap-events.xml", "function": "sitemapEvents" },
       { "source": "/sitemap-images.xml", "function": "sitemapImages" },
-
-
-      {
-        "source": "/editor/**",
-        "function": "authGate"
-      },
-      {
-        "source": "/analysis/**",
-        "function": "authGate"
-      },
-
-
+      { "source": "/analysis/**", "function": "authGate" },
       { "source": "/ukraine-war-map", "destination": "/ukraine-war-map/ukraine-war-map.html" },
       { "source": "/gaza-war-map", "destination": "/gaza-war-map/gaza-war-map.html" },
       { "source": "/israel-war-map", "destination": "/israel-war-map/israel-war-map.html" },
@@ -57,7 +42,6 @@
       { "source": "/india-pakistan-conflict-map", "destination": "/india-pakistan-conflict-map/india-pakistan-conflict-map.html" },
       { "source": "/thailand-cambodia-conflict-map", "destination": "/thailand-cambodia-conflict-map/thailand-cambodia-conflict-map.html" },
       { "source": "/venezuela-conflict-map", "destination": "/venezuela-conflict-map/venezuela-conflict-map.html" },
-
       { "source": "/ru/karta-voennyh-dejstviy-ukrainy", "destination": "/ru/karta-voennyh-dejstviy-ukrainy.html" },
       { "source": "/ru/blizhniy-vostok-karta-konflikta", "destination": "/ru/blizhniy-vostok-karta-konflikta.html" },
       { "source": "/ru/kitay-tayvan-karta-konflikta", "destination": "/ru/kitay-tayvan-karta-konflikta.html" },
@@ -68,13 +52,8 @@
       { "source": "/ru/tailand-kambodzha-karta-konflikta", "destination": "/ru/tailand-kambodzha-karta-konflikta.html" },
       { "source": "/ru/venesuela-karta-konflikta", "destination": "/ru/venesuela-karta-konflikta.html" },
       { "source": "/ru/iran-karta-konflikta", "destination": "/ru/iran-karta-konflikta.html" },
-
       { "source": "/event/**", "destination": "/event.html" },
-
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
+      { "source": "**", "destination": "/index.html" }
     ]
   },
 
@@ -92,10 +71,9 @@
         "*.local"
       ]
     }
-  ]
+  ],
+
+  "database": {
+    "rules": "database.rules.json"
+  }
 }
-
-
-
-
-
