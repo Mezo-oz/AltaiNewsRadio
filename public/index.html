@@ -27,9 +27,7 @@
 <link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://altainewsrad.io" crossorigin>
 
-<!-- Preload: icons and fonts that appear immediately -->
-<link rel="preload" href="/icons/icons8-explosion-50.png" as="image">
-<link rel="preload" href="/icons/icons8-battle-50.png" as="image">
+<!-- Preload: fonts that appear immediately -->
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" as="style">
 
 <!-- ============================
@@ -59,10 +57,6 @@
 <meta name="twitter:title" content="Live Conflict Map – War Tracker & Polymarket Market Intelligence" />
 <meta name="twitter:description" content="Track global military activity with integrated Polymarket probabilities and real-time intelligence. Ukraine, Gaza, Israel, Middle East, Asia." />
 <meta name="twitter:image" content="https://altainewsrad.io/og-image.png" />
-
-<!-- Preload fonts & icons -->
-<link rel="preload" href="/icons/icons8-explosion-50.png" as="image">
-<link rel="preload" href="/favicon.png" as="image">
 
 <!-- Favicon -->
 <link rel="icon" href="/favicon.ico" type="image/x-icon" />
@@ -178,13 +172,13 @@ html,body{
   top:50%;
   left:10px;
   transform:translateY(-50%);
-  width: 64px;                          /* slim like support bar */
-  background:#1976d2;
-  backdrop-filter: blur(4px);
+  width: 64px;
+  background: rgba(25, 118, 210, 0.75);
+  backdrop-filter: blur(10px);
   border-radius:12px;
   padding:12px 6px;
   z-index:12;
-  box-shadow:0 4px 20px rgba(0,0,0,0.4);
+  box-shadow:0 4px 20px rgba(0,0,0,0.3);
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -307,7 +301,8 @@ html,body{
   position: absolute;
   bottom: 60px;
   left: 20px;
-  background: rgba(25,118,210,0.85);
+  background: rgba(25,118,210,0.75);
+  backdrop-filter: blur(10px);
   color: white;
   padding: 6px 12px;
   border-radius: 10px;
@@ -326,12 +321,12 @@ html,body{
 
 #liveSyncContainer:hover {
   transform: scale(1.05);
-  background: rgba(33,150,243,0.9);
+  background: rgba(33,150,243,0.85);
 }
 
 /* Green active state */
 #liveSyncContainer.sync-active {
-  background: rgba(46,125,50,0.9); /* Green */
+  background: rgba(46,125,50,0.85);
 }
 
 /* Spinning animation */
@@ -356,29 +351,35 @@ html,body{
 ************************************/
 #legend{
   position:absolute;
-  top:20px;
-  left:68px; /* shifted to the right of sidebar */
-  width:300px;
-  background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%);
+  top:70px;
+  left:90px;
+  width:320px;
+  background: rgba(30, 136, 229, 0.75);
+  backdrop-filter: blur(10px);
   color:white;
   border-radius:16px;
   padding:16px;
   box-sizing:border-box;
-  box-shadow:0 4px 20px rgba(0,0,0,0.35);
+  box-shadow:0 4px 24px rgba(0,0,0,0.3);
   z-index:7;
-  max-height:80vh;
+  max-height:75vh;
   overflow-y:auto;
   overflow-x:hidden;
   font-size:15px;
-  transform:translateX(-360px); /* hidden by default */
+  transform:translateX(-420px);
   transition: transform 0.25s cubic-bezier(0.25, 0.1, 0.25, 1), 
-            opacity 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+            opacity 0.25s cubic-bezier(0.25, 0.1, 0.25, 1),
+            width 0.25s ease;
   opacity:0;
 }
 
 #legend.open {
   transform:translateX(0);
   opacity:1;
+}
+
+#legend.expanded {
+  width: 500px;
 }
 
 #legend h3{
@@ -394,6 +395,11 @@ html,body{
   font-size:16px;
   font-weight:700;
   line-height:1.2;
+}
+
+#legendControls {
+  display: flex;
+  gap: 6px;
 }
 
 #markerList {
@@ -429,20 +435,22 @@ html,body{
 /* Base closed state: slid off-screen to the right */
 #polymarketPanel {
   position:absolute;
-  top:20px;
+  top:70px;
   right:20px;
-  width:360px;                 /* collapsed width */
-  max-height:90vh;
-  background:#1976d2;          /* solid blue panel */
+  width:360px;
+  max-height:85vh;
+  background: rgba(25, 118, 210, 0.75);
+  backdrop-filter: blur(10px);
   color:white;
-  border-radius:12px;
-  box-shadow:0 2px 6px rgba(0,0,0,0.4);
+  border-radius:16px;
+  box-shadow:0 4px 24px rgba(0,0,0,0.3);
   z-index:7;
   overflow-y:auto;
-  transform:translateX(100%);  /* hidden by default */
+  transform:translateX(420px);
   opacity:0;
   transition: transform 0.25s cubic-bezier(0.25, 0.1, 0.25, 1), 
-            opacity 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+            opacity 0.25s cubic-bezier(0.25, 0.1, 0.25, 1),
+            width 0.25s ease;
   font-size:15px;
   padding:14px 18px;
   box-sizing:border-box;
@@ -456,7 +464,7 @@ html,body{
 
 /* Expanded: simply make it wider, still anchored to right */
 #polymarketPanel.expanded {
-  width:700px;                 /* you can tweak this (650–800) */
+  width:700px;
 }
 
 /* Header */
@@ -465,36 +473,40 @@ html,body{
   display:flex;
   justify-content:space-between;
   align-items:center;
-  font-size:18px;
+  font-size:17px;
   font-weight:700;
   color:white;
   padding:0 4px;
   margin-bottom:14px;
 }
 
-/* X + Expand buttons column */
+/* X + Expand buttons row */
 #panelControls {
   display:flex;
-  flex-direction:column;
-  align-items:flex-end;
-  gap:4px;
-  margin-right:4px;
+  align-items:center;
+  gap:6px;
 }
 
-/* Panel control buttons: gold */
-#polymarketPanel #panelControls button {
-  background:#f7c948;
-  color:#1565c0;
-  border:none;
-  border-radius:6px;
-  padding:4px 12px;
-  font-size:14px;
-  font-weight:700;
-  cursor:pointer;
+/* Panel control buttons: compact style */
+.panel-btn {
+  background: rgba(255,255,255,0.2);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, transform 0.15s;
 }
-#polymarketPanel #panelControls button:hover {
-  background:#ffcf4d;
-  transform:translateY(-1px);
+
+.panel-btn:hover {
+  background: rgba(255,255,255,0.35);
+  transform: scale(1.05);
 }
 
 /************************************
@@ -564,16 +576,176 @@ html,body{
 #marketList li{
   padding:14px;
   font-size:15px;
-  background:rgba(255,255,255,0.16);
+  background:rgba(255,255,255,0.12);
   color:white;
   border-radius:12px;
   line-height:1.4;
-  margin-bottom:12px;
-  cursor:pointer;
-  transition:background .2s ease;
+  margin-bottom:10px;
+  transition:background .2s ease, box-shadow .2s ease;
+  border: 1px solid rgba(255,255,255,0.08);
 }
 #marketList li:hover{
-  background:rgba(255,255,255,0.22);
+  background:rgba(255,255,255,0.18);
+}
+
+#marketList li.polymarket-highlight {
+  background: rgba(255,255,255,0.22);
+  border: 1px solid rgba(255,255,255,0.25);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+}
+
+/* Market question title */
+.market-question {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.35;
+  margin-bottom: 8px;
+}
+
+/* Probability row */
+.market-prob-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.market-prob-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.market-prob-pill.yes {
+  background: rgba(46, 204, 113, 0.25);
+  color: #2ecc71;
+}
+
+.market-prob-pill.no {
+  background: rgba(231, 76, 60, 0.25);
+  color: #e74c3c;
+}
+
+.market-prob-pill.altai {
+  background: rgba(52, 152, 219, 0.3);
+  color: #5dade2;
+}
+
+/* Delta badge */
+.market-delta {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.market-delta.up { background: rgba(46,204,113,0.3); color: #2ecc71; }
+.market-delta.down { background: rgba(231,76,60,0.3); color: #e74c3c; }
+.market-delta.neutral { background: rgba(241,196,15,0.3); color: #f1c40f; }
+
+/* Action buttons row */
+.market-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.market-action-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.market-action-btn.assessment-btn {
+  background: rgba(155, 89, 182, 0.3);
+  color: #bb8fce;
+}
+.market-action-btn.assessment-btn:hover {
+  background: rgba(155, 89, 182, 0.5);
+}
+.market-action-btn.assessment-btn.active {
+  background: rgba(155, 89, 182, 0.6);
+  color: white;
+}
+
+.market-action-btn.polymarket-link {
+  background: rgba(52, 152, 219, 0.3);
+  color: #5dade2;
+  text-decoration: none;
+}
+.market-action-btn.polymarket-link:hover {
+  background: rgba(52, 152, 219, 0.5);
+}
+
+/* Inline assessment panel */
+.inline-assessment {
+  display: none;
+  margin-top: 12px;
+  padding: 12px;
+  background: rgba(0,0,0,0.2);
+  border-radius: 8px;
+  border-left: 3px solid #9b59b6;
+  font-size: 13px;
+}
+
+.inline-assessment.open {
+  display: block;
+  animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.inline-assessment .assessment-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: #bb8fce;
+}
+
+.inline-assessment .assessment-bluf {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.inline-assessment .assessment-meta {
+  font-size: 11px;
+  opacity: 0.7;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inline-assessment .stance-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.stance-badge.yes-lean { background: rgba(46,204,113,0.3); color: #2ecc71; }
+.stance-badge.no-lean { background: rgba(231,76,60,0.3); color: #e74c3c; }
+.stance-badge.neutral { background: rgba(241,196,15,0.3); color: #f1c40f; }
+
+/* Sparkline container */
+.market-sparkline {
+  margin-top: 8px;
+  height: 28px;
 }
 
 /************************************
@@ -633,11 +805,12 @@ html,body{
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: #1976d2;
+  background: rgba(25, 118, 210, 0.75);
+  backdrop-filter: blur(10px);
   border-radius: 10px;
   padding: 8px 16px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-  z-index: 12;     /* ABOVE panel */
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  z-index: 12;
   display: flex;
   gap: 14px;
 }
@@ -653,47 +826,27 @@ html,body{
 }
 
 #refresh{
-  position:absolute;bottom:60px;left:68px; /* shifted slightly right to clear sidebar */
-  background:#1976d2;color:#fff;border:none;border-radius:8px;
+  position:absolute;bottom:60px;left:68px;
+  background: rgba(25, 118, 210, 0.75);
+  backdrop-filter: blur(10px);
+  color:#fff;border:none;border-radius:8px;
   padding:8px 16px;font-size:14px;
-  box-shadow:0 2px 6px rgba(0,0,0,0.4);z-index:12;
+  box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:12;
 }
 
 #versionBoxBottomLeft{
-  position:absolute;bottom:20px;left:20px; /* shifted slightly right to clear sidebar */
-  background:rgba(255,255,255,0.85);
-  border:1px solid #ccc;border-radius:6px;
+  position:absolute;bottom:20px;left:20px;
+  background:rgba(255,255,255,0.75);
+  backdrop-filter: blur(10px);
+  border:1px solid rgba(0,0,0,0.1);border-radius:6px;
   padding:6px 10px;font-size:13px;color:#333;
-  box-shadow:0 2px 6px rgba(0,0,0,0.3);z-index:12;
+  box-shadow:0 2px 6px rgba(0,0,0,0.2);z-index:12;
 }
 
 #versionBoxBottomLeft,
 #versionBoxBottomLeft * {
   cursor: default !important;
   user-select: none !important;
-}
-
-#polymarketPanel #panelControls button {
-  background: #f7c948 !important;
-  color: #1565c0 !important;
-  border: none !important;
-  border-radius: 6px !important;
-  padding: 4px 12px !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  cursor: pointer !important;
-}
-
-#polymarketPanel #panelControls button:hover {
-  background: #ffcf4d !important;
-  transform: translateY(-1px);
-}
-
-#polymarketPanel #panelControls {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
 }
 
 #polymarketPanel {
@@ -831,9 +984,14 @@ html,body{
 ***********************************/
 body.dark-mode #legend,
 body.dark-mode #polymarketPanel {
-  background: linear-gradient(180deg, #1c1c1c 0%, #0f0f0f 100%) !important;
+  background: rgba(28, 28, 28, 0.75) !important;
+  backdrop-filter: blur(10px);
   color:#e0e0e0!important;
   border:1px solid rgba(255,255,255,0.1);
+}
+
+body.dark-mode #topSearchBar {
+  background: rgba(40, 40, 40, 0.75);
 }
 
 body.dark-mode #marketList li,
@@ -938,52 +1096,48 @@ body.dark-mode .toggle-slider::after {
     font-family:"Proxima Nova","Nunito",sans-serif !important;
 }
 
-/* ======== TOP SLIDING SEARCH BAR ======== */
+/* ======== TOP SEARCH BAR (Always visible) ======== */
 #topSearchBar {
   position: absolute;
-  top: -60px;                  /* hidden above screen */
+  top: 20px;
   left: 50%;
   transform: translateX(-50%);
-  width: 300px;
-  background: rgba(30,136,229,0.95);
-  backdrop-filter: blur(6px);
-  padding: 8px;
-  border-radius: 8px;
-  box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+  width: 320px;
+  background: rgba(30,136,229,0.75);
+  backdrop-filter: blur(10px);
+  padding: 8px 12px;
+  border-radius: 24px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.3);
   z-index: 20;
-  transition: top 0.3s ease;
 }
 
-#topSearchBar.open {
-  top: 20px;                   /* slide into view */
-}
 
 #topSearchInput {
   width: 100%;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 8px 12px;
+  border-radius: 16px;
   border: none;
   outline: none;
   font-size: 14px;
-  background: rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.15);
   color: white;
 }
 
 #topSearchInput::placeholder {
-  color: #e3f2fd;
+  color: rgba(255,255,255,0.7);
 }
 
 #topSearchResults {
   background: rgba(25,118,210,0.95);
-  border-radius: 6px;
-  margin-top: 6px;
-  max-height: 180px;
+  border-radius: 8px;
+  margin-top: 8px;
+  max-height: 200px;
   overflow-y: auto;
   display: none;
 }
 
 #topSearchResults div {
-  padding: 6px 8px;
+  padding: 8px 12px;
   font-size: 13px;
   cursor: pointer;
   color: white;
@@ -1358,13 +1512,7 @@ RADIO
   <!-- ICON MENU -->
   <div class="sidebar-menu">
 
-    <!-- SEARCH -->
-    <div class="sidebar-item" data-panel="search">
-      <i class="fas fa-search sidebar-icon"></i>
-      <div class="sidebar-tooltip">Search Map</div>
-    </div>
-
-    <!-- Updates -->
+    <!-- Global Updates -->
     <div class="sidebar-item" data-panel="updates">
       <i class="fas fa-bell sidebar-icon"></i>
 
@@ -1377,25 +1525,26 @@ RADIO
     <!-- Polymarket Platform -->
     <div class="sidebar-item" data-panel="polymarket">
       <img src="/icons/polymarket.png" class="sidebar-icon polymarket-icon">
-      <div class="sidebar-tooltip">Polymarket Intelligence Platform</div>
+      <div class="sidebar-tooltip">Polymarket Intelligence</div>
     </div>
   </div>
 </div>
 
 <div id="map"></div>
 
-<!-- SLIDING TOP SEARCH BAR -->
+<!-- TOP SEARCH BAR (Always visible) -->
 <div id="topSearchBar">
-  <input id="topSearchInput" type="text" placeholder="Search cities or countries…" autocomplete="off">
+  <input id="topSearchInput" type="text" placeholder="🔍 Search cities or countries…" autocomplete="off">
   <div id="topSearchResults"></div>
 </div>
 
 <!-- Conflict Activity Monitor (Updates) -->
 <div id="legend">
   <h3>
-    <span>Conflict Activity Monitor</span>
-    <div>
-      <button id="legendClose" class="gold-button" style="margin-left:8px;">X</button>
+    <span>Global Updates</span>
+    <div id="legendControls">
+      <button id="legendExpand" class="panel-btn" title="Expand">→</button>
+      <button id="legendClose" class="panel-btn" title="Close">✕</button>
     </div>
   </h3>
   <ul id="markerList"></ul>
@@ -1409,13 +1558,12 @@ RADIO
   <!-- Header -->
   <div id="polymarketHeader">
     <h3>
-      <span>Polymarket Intelligence Platform</span>
+      <span>Polymarket Intel</span>
 
-      <!-- X (close) above Expand -->
+      <!-- X (close) and Expand buttons -->
       <span id="panelControls">
-        <button id="togglePanel" class="gold-button">X</button>
-        <button id="expandPanel" class="gold-button">Expand</button>
-        <button id="globalForecastBtn" class="gold-button">Global</button>
+        <button id="expandPanel" class="panel-btn" title="Expand">←</button>
+        <button id="togglePanel" class="panel-btn" title="Close">✕</button>
       </span>
     </h3>
 
@@ -1499,6 +1647,28 @@ RADIO
     <ul id="marketList"></ul>
   </div>
 
+  <!-- ALTAI ASSESSMENT (HIDDEN - now inline with each market) -->
+  <div id="forecastContainer" style="display:none;">
+    <h4>Altai Assessment <span id="forecastFilterLabel" style="font-size:11px;opacity:0.7;font-weight:normal;"></span></h4>
+    <div id="regionForecastBox" style="
+      background: rgba(255,255,255,0.10);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.4;
+    ">
+      <div id="forecastBluf" style="font-weight:700;margin-bottom:8px;">
+        Loading assessment…
+      </div>
+      <div id="forecastRiskTier" style="font-size:12px;opacity:0.8;margin-bottom:8px;"></div>
+      <div id="forecastKeyEvents"></div>
+      <div id="forecastPolymarket"></div>
+      <div id="forecastStrategic" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div id="regionSpark" style="display:none; margin-bottom:10px;"></div>
+
   <!-- COMBATANT STATS -->
   <div id="combatantContainer">
     <h4>Combatant Stats</h4>
@@ -1511,33 +1681,11 @@ RADIO
     <div id="territoryStatsBox"></div>
   </div>
 
-  <div id="regionSpark" style="margin-bottom:10px;"></div>
-
-    <!-- REGION FORECAST (Altai Intelligence Engine) -->
-  <div id="forecastContainer">
-    <h4>Altai Forecast</h4>
-    <div id="regionForecastBox" style="
-      background: rgba(255,255,255,0.10);
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      line-height: 1.4;
-    ">
-      <div id="forecastBluf" style="font-weight:700;margin-bottom:8px;">
-        Loading forecast…
-      </div>
-      <div id="forecastRiskTier" style="font-size:12px;opacity:0.8;margin-bottom:8px;"></div>
-      <div id="forecastKeyEvents"></div>
-      <div id="forecastPolymarket"></div>
-      <div id="forecastStrategic" style="margin-top:8px;"></div>
-    </div>
-  </div>
-
   <!-- ================================
-      OSINT IMPACT PANEL (REGION)
+      OSINT IMPACT PANEL (HIDDEN - data feeds into Altai Forecast)
   ================================ -->
-  <div id="osintImpactContainer" style="margin-top:18px;">
-    <h4>OSINT Impact</h4>
+  <div id="osintImpactContainer" style="display:none; margin-top:18px;">
+    <h4>OSINT Impact <span id="osintFilterLabel" style="font-size:11px;opacity:0.7;font-weight:normal;"></span></h4>
     <div id="osintImpactBox" style="
         background: rgba(255,255,255,0.10);
         padding: 12px;
@@ -1553,10 +1701,10 @@ RADIO
   </div>
 
   <!-- ================================
-     INTEL FEED (OSINT PACKET VIEWER)
+     INTEL FEED (HIDDEN - data feeds into Altai Forecast)
 ================================ -->
-<div id="intelFeedContainer" style="margin-top:18px;">
-  <h4>Intel Feed</h4>
+<div id="intelFeedContainer" style="display:none; margin-top:18px;">
+  <h4>Intel Feed <span id="intelFilterLabel" style="font-size:11px;opacity:0.7;font-weight:normal;"></span></h4>
   <div id="intelFeed" style="
        background: rgba(255,255,255,0.10);
        padding: 12px;
@@ -1975,10 +2123,11 @@ if (territoryBox) {
 }
 
   loadRegionMarkets(regionId);
-  loadIntelFeed(regionId);
+  // loadIntelFeed(regionId);  // Hidden from UI - data feeds into Altai Forecast
   loadRegionCombatants(regionId);
   loadTerritoryStats();
-  loadOsintImpactRegion(regionId);
+  // loadOsintImpactRegion(regionId);  // Hidden from UI - data feeds into Altai Forecast
+  loadRegionForecast(regionId);  // ← ADD THIS: Load the region forecast
 }
 
 function loadRegionMarkets(regionId) {
@@ -2030,75 +2179,82 @@ function loadRegionMarkets(regionId) {
         const yes = market.outcomes?.[0]?.price ?? null;
         const no  = market.outcomes?.[1]?.price ?? null;
 
-        const confidence = yes !== null ? Math.round(yes * 100) : null;
-
-        let confidenceLabel = "";
-        if (confidence !== null) {
-          if (confidence > 60) {
-            confidenceLabel = `<span style="color:#2ecc71;font-weight:700;">${confidence}% YES</span>`;
-          } else if (confidence < 40) {
-            confidenceLabel = `<span style="color:#e74c3c;font-weight:700;">${100 - confidence}% NO</span>`;
-          } else {
-            confidenceLabel = `<span style="color:#f1c40f;font-weight:700;">${confidence}% Tie</span>`;
-          }
-        }
-
         let yesPct = yes !== null ? Math.round(yes * 100) : 0;
         let noPct  = no  !== null ? Math.round(no * 100) : (100 - yesPct);
         if (yesPct + noPct > 100) noPct = 100 - yesPct;
 
         const saved = userVotes[market.slug] || null;
-        const yesCents = yes !== null ? (yes * 100).toFixed(1) : "—";
-        const noCents  = no  !== null ? (no  * 100).toFixed(1) : "—";
 
         li.innerHTML = `
-          <div style="font-weight:700; font-size:14px; line-height:1.3;">
-            ${market.question}
+          <div class="market-question">${market.question}</div>
+
+          <div class="market-prob-row">
+            <span class="market-prob-pill yes">YES ${yesPct}%</span>
+            <span class="market-prob-pill no">NO ${noPct}%</span>
+            <span class="market-prob-pill altai" id="altai-prob-${market.slug}">Altai —</span>
           </div>
 
-          <div style="margin-top:6px;font-size:12px;">
-            Confidence: ${confidenceLabel}
+          <div class="confidence-bar" style="height:8px; margin:8px 0;">
+            <div class="confidence-yes-fill" style="width:${yesPct}%;"></div>
+            <div class="confidence-no-fill" style="width:${noPct}%;"></div>
           </div>
 
-          <div style="margin-top:6px;">
-            <span class="market-badge">Vol: ${Intl.NumberFormat().format(market.volume || 0)}</span>
-            <span class="market-badge">Yes: ${yesCents}¢</span>
-            <span class="market-badge">No: ${noCents}¢</span>
-          </div>
-
-          <div class="confidence-wrapper">
-            <div class="confidence-label">Confidence</div>
-
-            <div class="confidence-bar">
-              <div class="confidence-yes-fill" style="width:${yesPct}%;"></div>
-              <div class="confidence-no-fill" style="width:${noPct}%;"></div>
-            </div>
-
-            <div class="confidence-percent">
-              ${yesPct}% YES &nbsp;&nbsp; ${noPct}% NO
-            </div>
-          </div>
-
-          <div class="vote-bar" data-slug="${market.slug}">
-            <div class="vote-btn vote-yes ${saved === 'yes' ? 'vote-yes-active' : ''}">YES</div>
-            <div class="vote-btn vote-no ${saved === 'no' ? 'vote-no-active' : ''}">NO</div>
-          </div>
-
-          <div style="margin-top:8px;">
-            <a href="${searchUrl}" target="_blank" class="search-btn"
-              style="background:#1565c0;color:white;padding:4px 8px;border-radius:4px;font-size:12px;font-weight:700;display:inline-block;text-decoration:none;">
-              Search on Polymarket →
+          <div class="market-actions">
+            <button class="market-action-btn assessment-btn" data-slug="${market.slug}">
+              📊 Assessment
+            </button>
+            <a href="${searchUrl}" target="_blank" class="market-action-btn polymarket-link">
+              🔗 Polymarket
             </a>
+            <div class="vote-bar" data-slug="${market.slug}" style="display:flex;gap:4px;">
+              <div class="vote-btn vote-yes ${saved === 'yes' ? 'vote-yes-active' : ''}" style="padding:4px 10px;font-size:11px;">YES</div>
+              <div class="vote-btn vote-no ${saved === 'no' ? 'vote-no-active' : ''}" style="padding:4px 10px;font-size:11px;">NO</div>
+            </div>
           </div>
 
-          <div class="altai-sparkline" style="margin-top:6px;"></div>`;
+          <div class="inline-assessment" id="assessment-${market.slug}">
+            <div class="assessment-header">
+              <span>🧠 Altai Assessment</span>
+              <span class="stance-badge neutral" id="stance-${market.slug}">—</span>
+            </div>
+            <div class="assessment-bluf" id="bluf-${market.slug}">Loading...</div>
+            <div class="assessment-meta" id="meta-${market.slug}"></div>
+          </div>
 
-        // YES/NO click logic
+          <div class="market-sparkline" id="spark-${market.slug}"></div>
+        `;
+
+        // Assessment button toggle
+        const assessmentBtn = li.querySelector(".assessment-btn");
+        const assessmentPanel = li.querySelector(".inline-assessment");
+        
+        assessmentBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          
+          const isOpen = assessmentPanel.classList.contains("open");
+          
+          // Close all other assessments
+          document.querySelectorAll(".inline-assessment.open").forEach(el => {
+            el.classList.remove("open");
+          });
+          document.querySelectorAll(".assessment-btn.active").forEach(el => {
+            el.classList.remove("active");
+          });
+          
+          if (!isOpen) {
+            assessmentPanel.classList.add("open");
+            assessmentBtn.classList.add("active");
+            await loadInlineAssessment(regionId, market.slug);
+          }
+        });
+
+        // YES/NO vote buttons
         const voteBar = li.querySelector(".vote-bar");
         const yesBtn  = voteBar.querySelector(".vote-yes");
         const noBtn   = voteBar.querySelector(".vote-no");
 
-        yesBtn.addEventListener("click", () => {
+        yesBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
           if (userVotes[market.slug] === "yes") {
             delete userVotes[market.slug];
             yesBtn.classList.remove("vote-yes-active");
@@ -2110,7 +2266,8 @@ function loadRegionMarkets(regionId) {
           saveVotes();
         });
 
-        noBtn.addEventListener("click", () => {
+        noBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
           if (userVotes[market.slug] === "no") {
             delete userVotes[market.slug];
             noBtn.classList.remove("vote-no-active");
@@ -2122,73 +2279,24 @@ function loadRegionMarkets(regionId) {
           saveVotes();
         });
 
-        // CLICK HANDLER – update selection + header
-        li.addEventListener("click", () => {
-          selectedMarketSlug = market.slug;
-
-          document.querySelectorAll("#marketList li").forEach(el =>
-            el.classList.remove("polymarket-highlight")
-          );
-          li.classList.add("polymarket-highlight");
-
-          currentMarketId = market.marketId;
-          renderMarketHeader(market);
-        });
-
-        // Attach Altai market forecast (AIE), if available
+        // Load Altai probability badge
         (async () => {
           try {
             const forecastRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/latest`);
             const forecastSnap = await get(forecastRef);
             const forecast = forecastSnap.val();
-            if (!forecast) return;
-
-            const extraDiv = document.createElement("div");
-            extraDiv.style.marginTop = "8px";
-            extraDiv.style.fontSize = "12px";
-            extraDiv.style.opacity = "0.92";
-
-            const altaiProb = forecast.altaiProbability != null
-              ? Math.round(forecast.altaiProbability * 100)
-              : null;
-
-            const pmProb = forecast.baselinePolymarket != null
-              ? Math.round(forecast.baselinePolymarket * 100)
-              : null;
-
-            // Delta calculation
-            let deltaHTML = "";
-            if (altaiProb != null && pmProb != null) {
-              const delta = altaiProb - pmProb;
-              if (delta > 0) {
-                deltaHTML = ` <span style="color:#4caf50;font-weight:700;">↑ +${delta}%</span>`;
-              } else if (delta < 0) {
-                deltaHTML = ` <span style="color:#f44336;font-weight:700;">↓ ${delta}%</span>`;
-              } else {
-                deltaHTML = ` <span style="color:#f1c40f;font-weight:700;">→ stable</span>`;
-              }
+            
+            const altaiBadge = li.querySelector(`#altai-prob-${market.slug}`);
+            if (forecast && forecast.altaiProbability != null) {
+              const altaiPct = Math.round(forecast.altaiProbability * 100);
+              const delta = altaiPct - yesPct;
+              let deltaHTML = "";
+              if (delta > 0) deltaHTML = ` ↑`;
+              else if (delta < 0) deltaHTML = ` ↓`;
+              altaiBadge.textContent = `Altai ${altaiPct}%${deltaHTML}`;
             }
 
-            extraDiv.innerHTML = `
-              <div style="margin-top:6px;">
-                <strong>Polymarket:</strong> ${pmProb !== null ? pmProb + "%" : "—"} YES
-              </div>
-
-              <div>
-                <strong>Altai Forecast:</strong> ${altaiProb !== null ? altaiProb + "%" : "—"} YES
-                ${deltaHTML}
-              </div>
-
-              ${forecast.stance ? `<div style="margin-top:4px;"><strong>Stance:</strong> ${forecast.stance}</div>` : ""}
-
-              ${forecast.bluf ? `<div style="font-style:italic;margin-top:4px;">${forecast.bluf}</div>` : ""}
-
-              <div class="altai-sparkline" style="margin-top:6px;"></div>
-            `;
-
-            li.appendChild(extraDiv);
-
-            // --- HISTORY & OSINT IMPACT --- //
+            // Load sparkline
             const histRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/history`);
             const histSnap = await get(histRef);
             const hist = histSnap.val() || {};
@@ -2202,52 +2310,21 @@ function loadRegionMarkets(regionId) {
               Math.round((hist[t].altaiProbability || 0) * 100)
             );
 
-            const forecastRef2 = ref(db, `forecasts/${regionId}/markets/${market.slug}/latest`);
-            const latestSnap = await get(forecastRef2);
-            const latest = latestSnap.val() || {};
-
-            const divergence = latest.altaiProbability && latest.baselinePolymarket
-              ? Math.abs(latest.altaiProbability - latest.baselinePolymarket) * 100
-              : 0;
-
-            const effectsRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/osintEffects`);
-            const effSnap = await get(effectsRef);
-            const effects = effSnap.val() || {};
-
-            const osintPoints = Object.entries(effects)
-              .map(([packetId, eff]) => {
-                const idx = times.indexOf(eff.timestamp);
-                return idx === -1
-                  ? null
-                  : {
-                      index: idx,
-                      delta: eff.deltaSigned || eff.weight || 0,
-                      label:
-                        `OSINT Impact\n` +
-                        `Δ ${((eff.deltaSigned || eff.weight || 0) * 100).toFixed(0)}%\n` +
-                        `${new Date(eff.timestamp).toLocaleString()}`
-                    };
-              })
-              .filter(Boolean);
-
-            const sparkContainer = li.querySelector(".altai-sparkline");
+            const sparkContainer = li.querySelector(`#spark-${market.slug}`);
             if (sparkContainer && series.length > 1) {
-              sparkContainer.innerHTML = drawSparkline(series, osintPoints, divergence);
+              sparkContainer.innerHTML = drawSparkline(series, [], 0);
             }
 
           } catch (err) {
-            console.error("Market forecast load error:", err);
+            console.error("Market data load error:", err);
           }
         })();
 
         marketListEl.appendChild(li);
       });
 
-      // Auto-load first market into header
-      const first = markets[0];
-      if (first) {
-        renderMarketHeader(first);
-      }
+      // Remove auto-load of separate forecast panel
+      // (assessments are now inline)
     })
     .catch(err => {
       marketListEl.innerHTML = `<li style="color:red;">Error loading markets: ${err.message}</li>`;
@@ -2758,9 +2835,15 @@ function loadCombatantPeople(regionId, combatantId) {
     });
 }
 
-async function loadIntelFeed(regionId) {
+async function loadIntelFeed(regionId, marketSlug = null) {
   const container = document.getElementById("intelFeed");
+  const filterLabel = document.getElementById("intelFilterLabel");
   if (!container) return;
+
+  // Update filter label
+  if (filterLabel) {
+    filterLabel.textContent = marketSlug ? `(filtered: ${marketSlug})` : "(all region)";
+  }
 
   container.innerHTML = `<div style="opacity:0.7;">Loading intel feed…</div>`;
 
@@ -2769,13 +2852,24 @@ async function loadIntelFeed(regionId) {
     const snap = await get(intelRef);
     const data = snap.val() || {};
 
-    const entries = Object.entries(data)
+    let entries = Object.entries(data)
       .map(([id, packet]) => ({ id, ...packet }))
-      .sort((a,b) => b.timestamp - a.timestamp)
-      .slice(0, 25); // last 25 intel items
+      .sort((a,b) => b.timestamp - a.timestamp);
+
+    // ======== FILTER BY MARKET IF SELECTED ========
+    if (marketSlug) {
+      entries = entries.filter(p => 
+        Array.isArray(p.linkedMarkets) && p.linkedMarkets.includes(marketSlug)
+      );
+    }
+
+    entries = entries.slice(0, 15); // Show fewer items for cleaner UI
 
     if (!entries.length) {
-      container.innerHTML = `<div style="opacity:0.7;">No intel packets for this region yet.</div>`;
+      const msg = marketSlug 
+        ? `No intel packets linked to this market yet.`
+        : `No intel packets for this region yet.`;
+      container.innerHTML = `<div style="opacity:0.7;">${msg}</div>`;
       return;
     }
 
@@ -2916,13 +3010,43 @@ async function renderOsintImpactSparkline(regionId, slug, containerId, latestImp
   }
 }
 
-async function loadOsintImpactRegion(regionId) {
+async function loadOsintImpactRegion(regionId, marketSlug = null) {
   const box = document.getElementById("osintImpactBox");
+  const filterLabel = document.getElementById("osintFilterLabel");
   if (!box) return;
+
+  // Update filter label
+  if (filterLabel) {
+    filterLabel.textContent = marketSlug ? `(filtered: ${marketSlug})` : "(all region)";
+  }
 
   box.innerHTML = `<div style="opacity:0.7;">Loading OSINT impact…</div>`;
 
   try {
+    // ======== FILTER BY MARKET IF SELECTED ========
+    if (marketSlug) {
+      // Load only for the selected market
+      const marketRef = ref(db, `forecasts/${regionId}/markets/${marketSlug}`);
+      const snap = await get(marketRef);
+      const marketData = snap.val() || {};
+
+      if (!marketData.osintEffects) {
+        box.innerHTML = `<div style="opacity:0.7;">No OSINT impact data for this market yet.</div>`;
+        return;
+      }
+
+      const impacts = Object.entries(marketData.osintEffects).map(([packetId, eff]) => {
+        const delta = eff.deltaSigned || eff.weight || null;
+        return { slug: marketSlug, packetId, ...eff, delta };
+      });
+
+      impacts.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+      renderOsintImpactList(box, impacts, regionId);
+      return;
+    }
+
+    // ======== LOAD ALL MARKETS (region view) ========
     const marketsRef = ref(db, `forecasts/${regionId}/markets`);
     const snap = await get(marketsRef);
     const markets = snap.val() || {};
@@ -2946,7 +3070,18 @@ async function loadOsintImpactRegion(regionId) {
 
     impacts.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
-    let html = "";
+    // Limit to most recent 10 for region view
+    renderOsintImpactList(box, impacts.slice(0, 10), regionId);
+
+  } catch (err) {
+    console.error("OSINT impact load error:", err);
+    box.innerHTML = `<div style="color:red;">OSINT impact failed.</div>`;
+  }
+}
+
+// ======== HELPER: Render OSINT Impact List ========
+function renderOsintImpactList(box, impacts, regionId) {
+  let html = "";
 
     for (const imp of impacts) {
       const ts = new Date(imp.timestamp).toLocaleString();
@@ -3000,11 +3135,6 @@ async function loadOsintImpactRegion(regionId) {
         imp.delta       // delta (+/-)
       );
     }
-
-  } catch (err) {
-    console.error("OSINT impact load error:", err);
-    box.innerHTML = `<div style="color:red;">OSINT impact failed.</div>`;
-  }
 }
 
 async function loadRegionForecast(regionId) {
@@ -3013,11 +3143,17 @@ async function loadRegionForecast(regionId) {
   const keyEventsEl = document.getElementById("forecastKeyEvents");
   const polyEl = document.getElementById("forecastPolymarket");
   const stratEl = document.getElementById("forecastStrategic");
+  const filterLabel = document.getElementById("forecastFilterLabel");
 
 
   if (!blufEl || !riskEl || !keyEventsEl || !polyEl || !stratEl) return;
 
-  blufEl.textContent = "Loading forecast…";
+  // Update filter label
+  if (filterLabel) {
+    filterLabel.textContent = "(region overview)";
+  }
+
+  blufEl.textContent = "Loading assessment…";
   riskEl.textContent = "";
   keyEventsEl.innerHTML = "";
   polyEl.innerHTML = "";
@@ -3060,12 +3196,19 @@ async function loadRegionForecast(regionId) {
       }
     }
     if (!data) {
-      blufEl.textContent = "No Altai forecast available yet for this region.";
+      blufEl.textContent = "Region assessment pending — select a market above.";
       return;
     }
 
-    blufEl.textContent = data.bluf || "No BLUF available.";
-    const risk = (data.riskTier || "UNKNOWN").toUpperCase();
+    // BLUF - try multiple possible fields
+    const blufText = data.bluf || data.summary || data.assessment || data.analysis || null;
+    if (blufText) {
+      blufEl.textContent = blufText;
+    } else {
+      blufEl.textContent = "Regional intelligence available — see risk level and key events below.";
+    }
+    
+    const risk = (data.riskTier || "MODERATE").toUpperCase();
     const probStr = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) + "%" : "—";
 
     let riskClass = "risk-medium";
@@ -3095,7 +3238,199 @@ async function loadRegionForecast(regionId) {
 
   } catch (err) {
     console.error("loadRegionForecast error:", err);
-    blufEl.textContent = "Error loading forecast.";
+    blufEl.textContent = "Error loading assessment.";
+  }
+}
+
+// ======== MARKET-SPECIFIC ASSESSMENT ========
+async function loadMarketForecast(regionId, marketSlug) {
+  const blufEl = document.getElementById("forecastBluf");
+  const riskEl = document.getElementById("forecastRiskTier");
+  const keyEventsEl = document.getElementById("forecastKeyEvents");
+  const polyEl = document.getElementById("forecastPolymarket");
+  const stratEl = document.getElementById("forecastStrategic");
+  const filterLabel = document.getElementById("forecastFilterLabel");
+
+  if (!blufEl) return;
+
+  // Update filter label
+  if (filterLabel) {
+    filterLabel.textContent = `(${marketSlug})`;
+  }
+
+  blufEl.textContent = "Loading assessment…";
+  riskEl.innerHTML = "";
+  keyEventsEl.innerHTML = "";
+  polyEl.innerHTML = "";
+  stratEl.textContent = "";
+
+  try {
+    const snap = await get(ref(db, `forecasts/${regionId}/markets/${marketSlug}/latest`));
+    const data = snap.val();
+
+    console.log(`Market forecast for ${marketSlug}:`, data);  // DEBUG
+
+    if (!data) {
+      blufEl.textContent = "Assessment pending — check back soon.";
+      return;
+    }
+
+    // BLUF - try multiple possible fields
+    const blufText = data.bluf || data.summary || data.assessment || data.analysis || null;
+    
+    if (blufText) {
+      blufEl.textContent = blufText;
+    } else {
+      // Build a summary from available probability data
+      const altaiProb = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) : null;
+      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket * 100) : null;
+      
+      if (altaiProb !== null && pmProb !== null) {
+        const diff = altaiProb - pmProb;
+        if (Math.abs(diff) >= 5) {
+          blufEl.textContent = `Altai estimates ${altaiProb}% probability (${diff > 0 ? '+' : ''}${diff}% vs Polymarket consensus).`;
+        } else {
+          blufEl.textContent = `Altai aligns with market consensus at ~${altaiProb}% probability.`;
+        }
+      } else if (altaiProb !== null) {
+        blufEl.textContent = `Altai estimates ${altaiProb}% probability for YES outcome.`;
+      } else {
+        blufEl.textContent = "Assessment data available — see details below.";
+      }
+    }
+
+    // Stance + probability info
+    const stance = data.stance || "NEUTRAL";
+    const altaiProb = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) : null;
+    const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket * 100) : null;
+
+    let stanceClass = "risk-medium";
+    if (stance === "YES_LEAN" || stance === "YES") stanceClass = "risk-high";
+    else if (stance === "NO_LEAN" || stance === "NO") stanceClass = "risk-low";
+
+    let deltaHTML = "";
+    if (altaiProb != null && pmProb != null) {
+      const delta = altaiProb - pmProb;
+      if (delta > 0) {
+        deltaHTML = ` <span style="color:#4caf50;font-weight:700;">↑ +${delta}%</span>`;
+      } else if (delta < 0) {
+        deltaHTML = ` <span style="color:#f44336;font-weight:700;">↓ ${delta}%</span>`;
+      } else {
+        deltaHTML = ` <span style="color:#f1c40f;font-weight:700;">→ aligned</span>`;
+      }
+    }
+
+    const stanceDisplay = stance.replace(/_/g, " ");
+    riskEl.innerHTML = `
+      <span class="risk-badge ${stanceClass}">Stance: ${stanceDisplay}</span>
+      &nbsp;·&nbsp; Altai: ${altaiProb !== null ? altaiProb + "%" : "—"} 
+      vs Polymarket: ${pmProb !== null ? pmProb + "%" : "—"}${deltaHTML}
+    `;
+
+    // Drivers (pushing YES)
+    if (Array.isArray(data.drivers) && data.drivers.length) {
+      keyEventsEl.innerHTML = "<strong>Drivers (↑ YES):</strong><ul style='padding-left:16px;margin:4px 0;'>" +
+        data.drivers.map(d => `<li style="color:#4caf50;">${d}</li>`).join("") +
+        "</ul>";
+    }
+
+    // Risks (pushing NO)
+    if (Array.isArray(data.risks) && data.risks.length) {
+      polyEl.innerHTML = "<strong>Risks (↓ NO):</strong><ul style='padding-left:16px;margin:4px 0;'>" +
+        data.risks.map(r => `<li style="color:#f44336;">${r}</li>`).join("") +
+        "</ul>";
+    }
+
+    // Probability shift explanation
+    stratEl.textContent = data.probabilityShift || "";
+
+  } catch (err) {
+    console.error("loadMarketForecast error:", err);
+    blufEl.textContent = "Error loading assessment.";
+  }
+}
+
+// ======== INLINE ASSESSMENT LOADER ========
+async function loadInlineAssessment(regionId, marketSlug) {
+  const blufEl = document.getElementById(`bluf-${marketSlug}`);
+  const stanceEl = document.getElementById(`stance-${marketSlug}`);
+  const metaEl = document.getElementById(`meta-${marketSlug}`);
+
+  if (!blufEl) return;
+
+  blufEl.textContent = "Loading assessment...";
+
+  try {
+    const snap = await get(ref(db, `forecasts/${regionId}/markets/${marketSlug}/latest`));
+    const data = snap.val();
+
+    console.log(`Inline assessment for ${marketSlug}:`, data);
+
+    if (!data) {
+      blufEl.textContent = "No assessment available yet. Check back soon.";
+      return;
+    }
+
+    // BLUF / Summary
+    const blufText = data.bluf || data.summary || data.assessment || data.analysis || null;
+    
+    if (blufText) {
+      blufEl.textContent = blufText;
+    } else {
+      const altaiProb = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) : null;
+      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket * 100) : null;
+      
+      if (altaiProb !== null && pmProb !== null) {
+        const diff = altaiProb - pmProb;
+        if (Math.abs(diff) >= 5) {
+          blufEl.textContent = `Altai estimates ${altaiProb}% probability (${diff > 0 ? '+' : ''}${diff}% vs Polymarket).`;
+        } else {
+          blufEl.textContent = `Altai aligns with market at ~${altaiProb}% probability.`;
+        }
+      } else if (altaiProb !== null) {
+        blufEl.textContent = `Altai estimates ${altaiProb}% probability for YES.`;
+      } else {
+        blufEl.textContent = "Assessment data processing...";
+      }
+    }
+
+    // Stance badge
+    const stance = data.stance || "NEUTRAL";
+    if (stanceEl) {
+      stanceEl.textContent = stance.replace(/_/g, " ");
+      stanceEl.className = "stance-badge";
+      if (stance.includes("YES")) stanceEl.classList.add("yes-lean");
+      else if (stance.includes("NO")) stanceEl.classList.add("no-lean");
+      else stanceEl.classList.add("neutral");
+    }
+
+    // Meta info
+    if (metaEl) {
+      const altaiProb = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) : null;
+      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket * 100) : null;
+      
+      let metaHTML = "";
+      if (altaiProb !== null) metaHTML += `<span>Altai: ${altaiProb}%</span>`;
+      if (pmProb !== null) metaHTML += `<span>PM: ${pmProb}%</span>`;
+      if (data.timestamp) {
+        const date = new Date(data.timestamp);
+        metaHTML += `<span>Updated: ${date.toLocaleDateString()}</span>`;
+      }
+      
+      // Add drivers/risks summary if available
+      if (Array.isArray(data.drivers) && data.drivers.length) {
+        metaHTML += `<span style="color:#2ecc71;">↑ ${data.drivers.length} drivers</span>`;
+      }
+      if (Array.isArray(data.risks) && data.risks.length) {
+        metaHTML += `<span style="color:#e74c3c;">↓ ${data.risks.length} risks</span>`;
+      }
+      
+      metaEl.innerHTML = metaHTML;
+    }
+
+  } catch (err) {
+    console.error("loadInlineAssessment error:", err);
+    blufEl.textContent = "Error loading assessment.";
   }
 }
 
@@ -3204,10 +3539,9 @@ function clearActiveIcons() {
   sidebarItems.forEach(item => item.classList.remove("active"));
 }
 
-// Sidebar click logic
+// Sidebar click logic - panels can be open simultaneously
 sidebarItems.forEach(item => {
   item.addEventListener("click", () => {
-
     const panel = item.dataset.panel;
 
     if (panel === "updates") {
@@ -3215,38 +3549,27 @@ sidebarItems.forEach(item => {
     
       if (isOpen) {
         legendEl.classList.remove("open");
+        legendEl.classList.remove("expanded");
         item.classList.remove("active");
       } else {
-        polyPanel.classList.remove("open");
         legendEl.classList.add("open");
-
-        clearActiveIcons();
         item.classList.add("active");
-
-        userOpenedUpdatesPanel();   // 🔴 CLEAR NOTIFICATION
+        userOpenedUpdatesPanel();
       }
     }
 
     if (panel === "polymarket") {
-    const pmOpen = polyPanel.classList.contains("open");
+      const pmOpen = polyPanel.classList.contains("open");
 
-    if (pmOpen) {
-        // collapse
+      if (pmOpen) {
         polyPanel.classList.remove("open");
         polyPanel.classList.remove("expanded");
         item.classList.remove("active");
-    } else {
-        // open
-        legendEl.classList.remove("open");
-
+      } else {
         polyPanel.classList.add("open");
-        polyPanel.classList.remove("expanded");
-
-        clearActiveIcons();
         item.classList.add("active");
+      }
     }
-}
-
   });
 });
 
@@ -3318,37 +3641,9 @@ onValue(featuresRef, snap => {
   setTimeout(stopSyncAnimation, 400);
 });
 
-// ====== SEARCH ICON LOGIC ======
-
-const searchSidebarItem = document.querySelector('.sidebar-item[data-panel="search"]');
-const topSearchBar = document.getElementById("topSearchBar");
+// ====== GEOCODING SEARCH (MAPTILER) ======
 const topSearchInput = document.getElementById("topSearchInput");
 const topSearchResults = document.getElementById("topSearchResults");
-
-searchSidebarItem.addEventListener("click", () => {
-
-  const isOpen = topSearchBar.classList.contains("open");
-
-  if (isOpen) {
-    // close
-    topSearchBar.classList.remove("open");
-    searchSidebarItem.classList.remove("active");
-  } else {
-    // close the other panels
-    legendEl.classList.remove("open");
-    polyPanel.classList.remove("open");
-    clearActiveIcons();
-
-    // activate search icon
-    searchSidebarItem.classList.add("active");
-
-    // show the search bar
-    topSearchBar.classList.add("open");
-    topSearchInput.focus();
-  }
-});
-
-// ====== GEOCODING SEARCH (MAPTILER) ======
 let topSearchTimeout = null;
 
 topSearchInput.addEventListener("input", () => {
@@ -3393,28 +3688,45 @@ topSearchInput.addEventListener("input", () => {
   }, 300);
 });
 
-// Close search bar when clicking outside
+// Close search results when clicking outside (search bar is always visible now)
 document.addEventListener("click", (e) => {
-  if (!topSearchBar.contains(e.target) && !searchSidebarItem.contains(e.target)) {
-    topSearchBar.classList.remove("open");
-    searchSidebarItem.classList.remove("active");
+  const topSearchBar = document.getElementById("topSearchBar");
+  if (topSearchBar && !topSearchBar.contains(e.target)) {
+    const topSearchResults = document.getElementById("topSearchResults");
+    if (topSearchResults) topSearchResults.style.display = "none";
   }
 });
 
-// X button — close left panel
+// X button — close left panel (Global Updates)
 if (legendCloseBtn) {
   legendCloseBtn.addEventListener("click", () => {
     legendEl.classList.remove("open");
-    clearActiveIcons();
+    legendEl.classList.remove("expanded");
+    document.querySelector('[data-panel="updates"]')?.classList.remove("active");
+    // Reset expand arrow
+    const legendExpandBtn = document.getElementById("legendExpand");
+    if (legendExpandBtn) legendExpandBtn.textContent = "→";
   });
 }
 
-// X button — close right panel
+// Expand/collapse Global Updates panel
+const legendExpandBtn = document.getElementById("legendExpand");
+if (legendExpandBtn) {
+  legendExpandBtn.addEventListener("click", () => {
+    legendEl.classList.toggle("expanded");
+    // Arrow points right (→) to expand, left (←) to collapse
+    legendExpandBtn.textContent = legendEl.classList.contains("expanded") ? "←" : "→";
+  });
+}
+
+// X button — close right panel (Polymarket)
 if (togglePanelBtn) {
   togglePanelBtn.addEventListener("click", () => {
     polyPanel.classList.remove("open");
     polyPanel.classList.remove("expanded");
-    clearActiveIcons();
+    document.querySelector('[data-panel="polymarket"]')?.classList.remove("active");
+    // Reset expand arrow
+    if (expandPanelBtn) expandPanelBtn.textContent = "←";
   });
 }
 
@@ -3422,9 +3734,8 @@ if (togglePanelBtn) {
 if (expandPanelBtn) {
   expandPanelBtn.addEventListener("click", () => {
     polyPanel.classList.toggle("expanded");
-    expandPanelBtn.textContent = polyPanel.classList.contains("expanded")
-      ? "Collapse"
-      : "Expand";
+    // Arrow points left (←) to expand, right (→) to collapse
+    expandPanelBtn.textContent = polyPanel.classList.contains("expanded") ? "→" : "←";
   });
 }
 
@@ -3453,82 +3764,6 @@ if (expandPanelBtn) {
         map.setStyle(getMapStyleUrl());
       }
     });
-  }
-
-
-    // GLOBAL FORECAST UI
-  document.addEventListener("DOMContentLoaded", () => {
-  const globalBtn = document.getElementById("globalForecastBtn");
-  const globalOverlay = document.getElementById("globalForecastOverlay");
-  const globalContent = document.getElementById("globalForecastContent");
-  const globalClose = document.getElementById("closeGlobalForecast");
-
-    if (globalBtn && globalOverlay && globalClose) {
-      globalBtn.addEventListener("click", () => {
-        globalOverlay.style.display = "flex";
-        loadGlobalForecast();
-      });
-
-      globalClose.addEventListener("click", () => {
-        globalOverlay.style.display = "none";
-      });
-
-      globalOverlay.addEventListener("click", (e) => {
-        if (e.target === globalOverlay) {
-          globalOverlay.style.display = "none";
-        }
-      });
-    }
-  });
-
-  async function loadGlobalForecast() {
-    if (!globalContent) return;
-    globalContent.textContent = "Loading global forecast…";
-
-    try {
-      const snap = await get(ref(db, "forecasts/global/dailyBrief/latest"));
-      const data = snap.val();
-      if (!data) {
-        globalContent.textContent = "No global forecast available yet.";
-        return;
-      }
-
-      const bluf = data.bluf || "No BLUF.";
-      const risk = data.globalRiskLevel || "UNKNOWN";
-
-      const themes = Array.isArray(data.topThemes) ? data.topThemes : [];
-      const regionsToWatch = Array.isArray(data.regionsToWatch) ? data.regionsToWatch : [];
-      const summary = data.summary || "";
-
-      let html = `
-        <div style="margin-bottom:8px;font-weight:700;">BLUF:</div>
-        <div style="margin-bottom:12px;">${bluf}</div>
-
-        <div style="margin-bottom:8px;">Global risk level: <strong>${risk}</strong></div>
-      `;
-
-      if (themes.length) {
-        html += "<div style='margin-top:8px;font-weight:700;'>Top themes:</div><ul style='padding-left:16px;'>";
-        html += themes.map(t => `<li>${t}</li>`).join("");
-        html += "</ul>";
-      }
-
-      if (regionsToWatch.length) {
-        html += "<div style='margin-top:8px;font-weight:700;'>Regions to watch:</div><ul style='padding-left:16px;'>";
-        html += regionsToWatch.map(r => `<li>${r}</li>`).join("");
-        html += "</ul>";
-      }
-
-      if (summary) {
-        html += `<div style="margin-top:8px;">${summary}</div>`;
-      }
-
-      globalContent.innerHTML = html;
-
-    } catch (err) {
-      console.error("loadGlobalForecast error:", err);
-      globalContent.textContent = "Error loading global forecast.";
-    }
   }
 
   // Load default region (Ukraine)
@@ -3676,45 +3911,6 @@ document.querySelector("[data-panel='polymarket']")
     loadTerritoryStats();
   });
 </script>
-
-<div id="globalForecastOverlay" style="
-  position:fixed;
-  inset:0;
-  background:rgba(0,0,0,0.7);
-  display:none;
-  align-items:center;
-  justify-content:center;
-  z-index:9999;
-">
-  <div style="
-    background:#111827;
-    color:white;
-    padding:16px;
-    border-radius:12px;
-    width:90%;
-    max-width:600px;
-    max-height:80vh;
-    overflow-y:auto;
-    box-shadow:0 10px 40px rgba(0,0,0,0.5);
-    font-size:14px;
-  ">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <h3 style="margin:0;font-size:18px;">Global Altai Forecast</h3>
-      <button id="closeGlobalForecast" style="
-        background:#374151;
-        color:white;
-        border:none;
-        border-radius:999px;
-        padding:4px 10px;
-        cursor:pointer;
-        font-size:12px;
-      ">Close</button>
-    </div>
-    <div id="globalForecastContent">
-      Loading global forecast…
-    </div>
-  </div>
-</div>
 
 </body>
 </html>
