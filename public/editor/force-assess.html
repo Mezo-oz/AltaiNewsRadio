@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Force Assess All Markets</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0e27;
+      color: #e0e0e0;
+      padding: 20px;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 { color: #00d4ff; margin-bottom: 30px; }
+    .auth-box {
+      background: #1a1f3a;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .auth-box.logged-out { border-left: 4px solid #ff4444; }
+    .auth-box.logged-in { border-left: 4px solid #4caf50; }
+    .login-form { display: flex; flex-direction: column; gap: 15px; max-width: 400px; }
+    .login-form input {
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #333;
+      background: #0a0e27;
+      color: #e0e0e0;
+      font-size: 14px;
+    }
+    .login-form button {
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      background: #00d4ff;
+      color: #0a0e27;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .login-form button:hover:not(:disabled) { background: #00b8e6; }
+    .login-form button:disabled { background: #555; cursor: not-allowed; }
+    .user-info { display: flex; justify-content: space-between; align-items: center; }
+    .logout-btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      background: #ff4444;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .logout-btn:hover { background: #cc0000; }
+    .controls { background: #1a1f3a; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; color: #888; font-size: 14px; }
+    select, input, button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #333;
+      background: #0a0e27;
+      color: #e0e0e0;
+      font-size: 14px;
+    }
+    button {
+      background: #00d4ff;
+      color: #0a0e27;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      margin-top: 10px;
+    }
+    button:hover:not(:disabled) { background: #00b8e6; }
+    button:disabled { background: #555; cursor: not-allowed; opacity: 0.6; }
+    .checkbox-group { display: flex; align-items: center; gap: 10px; }
+    .checkbox-group input { width: auto; }
+    .status { background: #1a1f3a; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: none; }
+    .status.show { display: block; }
+    .status-message { margin-bottom: 10px; }
+    .progress {
+      background: #0a0e27;
+      border-radius: 6px;
+      height: 30px;
+      overflow: hidden;
+      position: relative;
+      margin-top: 10px;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #00d4ff, #0080ff);
+      transition: width 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .results { background: #1a1f3a; padding: 20px; border-radius: 8px; display: none; }
+    .results.show { display: block; }
+    .result-item {
+      background: #0a0e27;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      border-left: 3px solid #00d4ff;
+    }
+    .result-title { font-weight: 600; margin-bottom: 5px; }
+    .result-meta { font-size: 12px; color: #888; display: flex; gap: 15px; flex-wrap: wrap; }
+    .error { background: #ff4444; color: white; padding: 15px; border-radius: 6px; margin-bottom: 20px; display: none; }
+    .error.show { display: block; }
+    .warning { background: #ff9800; color: white; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Force Assess All Markets</h1>
+
+    <div class="auth-box logged-out" id="authBox">
+      <div id="loginSection">
+        <h3 style="margin-bottom: 15px; color: #00d4ff;">Please Log In</h3>
+        <div class="login-form">
+          <input type="email" id="emailInput" placeholder="Email" value="admin@altainewsrad.io">
+          <input type="password" id="passwordInput" placeholder="Password">
+          <button id="loginBtn">Log In</button>
+        </div>
+      </div>
+      <div id="loggedInSection" style="display: none;">
+        <div class="user-info">
+          <div>
+            <strong style="color: #4caf50;">Logged In</strong>
+            <div id="userEmail" style="color: #888; font-size: 14px; margin-top: 5px;"></div>
+          </div>
+          <button class="logout-btn" id="logoutBtn">Log Out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="error" id="errorBox"></div>
+
+    <div class="controls" id="controlsSection" style="display: none;">
+      <div class="warning" style="margin-bottom: 20px;">
+        <strong>Important:</strong> This will assess ALL markets in the selected region. Use "Dry Run" first to preview.
+      </div>
+
+      <div class="form-group">
+        <label>Region</label>
+        <select id="regionSelect">
+          <option value="">Select Region...</option>
+          <option value="ukraine">Ukraine</option>
+          <option value="gaza">Gaza</option>
+          <option value="israel">Israel</option>
+          <option value="syria">Syria</option>
+          <option value="yemen">Yemen</option>
+          <option value="iran">Iran</option>
+          <option value="turkey">Turkey</option>
+          <option value="china">China</option>
+          <option value="south_korea">South Korea</option>
+          <option value="india_pakistan">India/Pakistan</option>
+          <option value="venezuela">Venezuela</option>
+          <option value="thailand_cambodia">Thailand/Cambodia</option>
+          <option value="sudan">Sudan</option>
+          <option value="myanmar">Myanmar</option>
+          <option value="mali">Mali</option>
+          <option value="middle_east">Middle East</option>
+        </select>
+      </div>
+
+      <div class="form-group checkbox-group">
+        <input type="checkbox" id="dryRunCheck" checked>
+        <label for="dryRunCheck" style="margin: 0;">Dry Run (preview only, don't actually assess)</label>
+      </div>
+
+      <div class="form-group checkbox-group">
+        <input type="checkbox" id="includeRecentCheck">
+        <label for="includeRecentCheck" style="margin: 0;">Include Recently Assessed (less than 24 hours)</label>
+      </div>
+
+      <button id="runBtn">Run Assessment</button>
+    </div>
+
+    <div class="status" id="statusBox">
+      <div class="status-message" id="statusMessage"></div>
+      <div class="progress">
+        <div class="progress-bar" id="progressBar">0%</div>
+      </div>
+    </div>
+
+    <div class="results" id="resultsBox"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw",
+      authDomain: "anrtestmap.firebaseapp.com",
+      databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+      projectId: "anrtestmap",
+      storageBucket: "anrtestmap.firebasestorage.app",
+      messagingSenderId: "550110308968",
+      appId: "1:550110308968:web:740afd126d9cc07b2ca9dd"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    let currentUser = null;
+    let idToken = null;
+
+    setPersistence(auth, browserLocalPersistence).catch((error) => {
+      console.error('Persistence error:', error);
+    });
+
+    // Login
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+
+      if (!email || !password) {
+        showError('Please enter both email and password');
+        return;
+      }
+
+      const loginBtn = document.getElementById('loginBtn');
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Logging in...';
+      document.getElementById('errorBox').classList.remove('show');
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (error) {
+        console.error('Login error:', error);
+        
+        let errorMessage = 'Login failed: ';
+        if (error.code === 'auth/user-not-found') {
+          errorMessage += 'User not found';
+        } else if (error.code === 'auth/wrong-password') {
+          errorMessage += 'Incorrect password';
+        } else if (error.code === 'auth/invalid-email') {
+          errorMessage += 'Invalid email';
+        } else if (error.code === 'auth/invalid-credential') {
+          errorMessage += 'Invalid credentials';
+        } else {
+          errorMessage += error.message;
+        }
+        
+        showError(errorMessage);
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Log In';
+      }
+    });
+
+    document.getElementById('passwordInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+      } catch (error) {
+        console.error('Logout error:', error);
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      
+      const authBox = document.getElementById('authBox');
+      const loginSection = document.getElementById('loginSection');
+      const loggedInSection = document.getElementById('loggedInSection');
+      const controlsSection = document.getElementById('controlsSection');
+
+      if (user) {
+        try {
+          idToken = await user.getIdToken();
+          
+          authBox.classList.remove('logged-out');
+          authBox.classList.add('logged-in');
+          loginSection.style.display = 'none';
+          loggedInSection.style.display = 'block';
+          controlsSection.style.display = 'block';
+          document.getElementById('userEmail').textContent = user.email;
+        } catch (error) {
+          console.error('Token error:', error);
+          showError('Failed to get token');
+        }
+      } else {
+        authBox.classList.remove('logged-in');
+        authBox.classList.add('logged-out');
+        loginSection.style.display = 'block';
+        loggedInSection.style.display = 'none';
+        controlsSection.style.display = 'none';
+        idToken = null;
+      }
+    });
+
+    document.getElementById('runBtn').addEventListener('click', runAssessment);
+
+    async function runAssessment() {
+      const region = document.getElementById('regionSelect').value;
+      const dryRun = document.getElementById('dryRunCheck').checked;
+      const includeRecent = document.getElementById('includeRecentCheck').checked;
+
+      document.getElementById('errorBox').classList.remove('show');
+
+      if (!region) {
+        showError('Please select a region');
+        return;
+      }
+
+      if (!currentUser || !idToken) {
+        showError('Please log in first');
+        return;
+      }
+
+      document.getElementById('resultsBox').classList.remove('show');
+      document.getElementById('statusBox').classList.add('show');
+      document.getElementById('runBtn').disabled = true;
+
+      try {
+        updateStatus((dryRun ? 'Previewing' : 'Assessing') + ' all markets in ' + region + '...', 10);
+
+        const response = await fetch(
+          'https://us-central1-anrtestmap.cloudfunctions.net/forceAssessAllMarkets',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + idToken
+            },
+            body: JSON.stringify({ region: region, dryRun: dryRun, includeRecent: includeRecent })
+          }
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error('API Error (' + response.status + '): ' + errorText);
+        }
+
+        const data = await response.json();
+        console.log('API Response:', data);
+
+        updateStatus('Complete!', 100);
+        displayResults(data, dryRun);
+
+      } catch (error) {
+        console.error('Error:', error);
+        showError('Error: ' + error.message);
+        document.getElementById('statusBox').classList.remove('show');
+      } finally {
+        document.getElementById('runBtn').disabled = false;
+      }
+    }
+
+    function updateStatus(message, progress) {
+      document.getElementById('statusMessage').textContent = message;
+      const progressBar = document.getElementById('progressBar');
+      progressBar.style.width = progress + '%';
+      progressBar.textContent = progress + '%';
+    }
+
+    function displayResults(data, dryRun) {
+      const resultsBox = document.getElementById('resultsBox');
+      let summary = data.summary || {};
+      let results = data.results || null;
+
+      let html = '<h2>Results</h2>';
+      
+      if (summary && typeof summary === 'object') {
+        html += '<div class="result-item"><div class="result-title">Summary</div><div class="result-meta">';
+        if (summary.total !== undefined) html += '<span>Total: ' + summary.total + '</span>';
+        if (summary.assessed !== undefined) html += '<span>Assessed: ' + summary.assessed + '</span>';
+        if (summary.skipped !== undefined) html += '<span>Skipped: ' + summary.skipped + '</span>';
+        if (summary.failed !== undefined) html += '<span>Failed: ' + summary.failed + '</span>';
+        html += '</div></div>';
+      }
+
+      if (dryRun && results && Array.isArray(results)) {
+        html += '<h3 style="margin-top: 20px; color: #00d4ff;">Market Details (Dry Run)</h3>';
+        results.forEach(result => {
+          const levelColor = 
+            result.dataLevel === 'excellent' ? '#4caf50' :
+            result.dataLevel === 'moderate' ? '#ff9800' :
+            result.dataLevel === 'minimal' ? '#ff5722' : '#ff4444';
+          html += '<div class="result-item" style="border-left-color: ' + levelColor + '">';
+          html += '<div class="result-title">' + (result.question || result.slug || 'Unknown') + '</div>';
+          html += '<div class="result-meta">';
+          if (result.osintPackets !== undefined) html += '<span>OSINT: ' + result.osintPackets + '</span>';
+          if (result.features !== undefined) html += '<span>Features: ' + result.features + '</span>';
+          if (result.totalData !== undefined) html += '<span>Total: ' + result.totalData + '</span>';
+          if (result.dataLevel) html += '<span>Level: ' + result.dataLevel + '</span>';
+          html += '</div></div>';
+        });
+      } else if (!dryRun) {
+        html += '<p style="margin-top: 15px; color: #888;">Assessments completed. Check the forecasts database to see results.</p>';
+      }
+
+      resultsBox.innerHTML = html;
+      resultsBox.classList.add('show');
+    }
+
+    function showError(message) {
+      const errorBox = document.getElementById('errorBox');
+      errorBox.textContent = message;
+      errorBox.classList.add('show');
+    }
+  </script>
+</body>
+</html>

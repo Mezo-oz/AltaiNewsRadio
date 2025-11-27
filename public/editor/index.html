@@ -195,6 +195,51 @@ box-shadow:0 4px 20px rgba(0,0,0,0.4);padding:10px;z-index:999;}
     <option value="terrorists">🎯 Terrorists</option>
     <option value="visit">📍 Visit</option>
   </select>
+
+  <!-- MARKER TAGGING SECTION -->
+  <div style="background:#f5f7fa;padding:10px;border-radius:6px;margin-bottom:10px;">
+    <h4 style="margin:0 0 8px 0;font-size:13px;color:#1976d2;">🏷️ Marker Tags (for AI analysis)</h4>
+    
+    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:3px;">Event Type *</label>
+    <select id="eventTypeSelect" style="width:100%;margin-bottom:8px;font-size:13px;">
+      <option value="">Select event type...</option>
+      <option value="airstrike">✈️ Airstrike</option>
+      <option value="artillery">💣 Artillery</option>
+      <option value="missile_strike">🚀 Missile Strike</option>
+      <option value="drone_strike">🛸 Drone Strike</option>
+      <option value="ground_assault">⚔️ Ground Assault</option>
+      <option value="territory_captured">📍 Territory Captured</option>
+      <option value="territory_lost">📍 Territory Lost</option>
+      <option value="frontline_shift">↔️ Frontline Shift</option>
+      <option value="equipment_destruction">🔥 Equipment Destroyed</option>
+      <option value="troop_movement">👥 Troop Movement</option>
+      <option value="infrastructure_damage">🏗️ Infrastructure Damage</option>
+      <option value="supply_disruption">📦 Supply Disruption</option>
+      <option value="civilian_impact">👥 Civilian Impact</option>
+    </select>
+
+    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:3px;">Severity</label>
+    <select id="severitySelect" style="width:100%;margin-bottom:8px;font-size:13px;">
+      <option value="low">Low - Minor incident</option>
+      <option value="medium" selected>Medium - Notable event</option>
+      <option value="high">High - Significant impact</option>
+      <option value="critical">Critical - Major strategic impact</option>
+    </select>
+
+    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:3px;">Verification Status</label>
+    <select id="verificationSelect" style="width:100%;margin-bottom:8px;font-size:13px;">
+      <option value="unconfirmed" selected>? Unconfirmed</option>
+      <option value="likely">✓ Likely - Single source</option>
+      <option value="confirmed">✅ Confirmed - Multiple sources</option>
+      <option value="disputed">⚠️ Disputed - Conflicting reports</option>
+    </select>
+
+    <div id="tagPreview" style="margin-top:8px;padding:6px;background:white;border-radius:4px;min-height:30px;font-size:11px;">
+      <strong style="font-size:11px;">Generated Tags:</strong>
+      <div id="tagPreviewList" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;"></div>
+    </div>
+  </div>
+
   <label style="font-size:13px;">Upload Image/WebP:</label>
   <input type="file" id="fileInput" accept="image/*,video/mp4" style="margin-bottom:6px;">
   <button id="loadMediaBtn" style="background:#eee;width:100%;border:none;padding:6px;margin-bottom:6px;border-radius:4px;color:#000;">Choose from Existing Media</button>
@@ -585,11 +630,63 @@ function openSidebar(f = null) {
     ttlEl.textContent = "TTL: New marker (7 days from creation)";
   }
 
+  // Load tags if editing
+  const tags = f?.properties?.tags || [];
+  let eventType = "";
+  let severity = "medium";
+  let verification = "unconfirmed";
+  
+  tags.forEach(tag => {
+    if (tag.startsWith("severity:")) {
+      severity = tag.split(":")[1];
+    } else if (tag.startsWith("verified:")) {
+      verification = tag.split(":")[1];
+    } else if (!tag.includes(":")) {
+      eventType = tag;
+    }
+  });
+  
+  document.getElementById("eventTypeSelect").value = eventType;
+  document.getElementById("severitySelect").value = severity;
+  document.getElementById("verificationSelect").value = verification;
+  
+  // Update tag preview
+  updateTagPreview();
+
   // clear gallery selection + file input
   const g = document.getElementById("mediaGallery");
   g.dataset.selectedUrl = "";
   fileInput.value = "";
 }
+
+// === TAG PREVIEW FUNCTIONS ===
+function updateTagPreview() {
+  const eventType = document.getElementById("eventTypeSelect").value;
+  const severity = document.getElementById("severitySelect").value;
+  const verification = document.getElementById("verificationSelect").value;
+  
+  const tags = [];
+  if (eventType) tags.push(eventType);
+  if (severity) tags.push(`severity:${severity}`);
+  if (verification) tags.push(`verified:${verification}`);
+  
+  const previewList = document.getElementById("tagPreviewList");
+  if (tags.length === 0) {
+    previewList.innerHTML = '<span style="color:#999;font-size:11px;">No tags selected</span>';
+  } else {
+    previewList.innerHTML = tags.map(tag => 
+      `<span style="padding:3px 8px;background:#1976d2;color:white;border-radius:10px;font-size:10px;">${tag}</span>`
+    ).join('');
+  }
+}
+
+// Add event listeners for tag dropdowns
+document.getElementById("eventTypeSelect").addEventListener("change", updateTagPreview);
+document.getElementById("severitySelect").addEventListener("change", updateTagPreview);
+document.getElementById("verificationSelect").addEventListener("change", updateTagPreview);
+
+// Initialize tag preview on page load
+updateTagPreview();
 
 document.getElementById("cancelBtn").onclick = () => {
   document.getElementById("sidebar").style.display = "none";
@@ -599,6 +696,12 @@ document.getElementById("cancelBtn").onclick = () => {
   fileInput.value = "";
   const g = document.getElementById("mediaGallery");
   g.dataset.selectedUrl = "";
+  
+  // Reset tag fields
+  document.getElementById("eventTypeSelect").value = "";
+  document.getElementById("severitySelect").value = "medium";
+  document.getElementById("verificationSelect").value = "unconfirmed";
+  updateTagPreview();
 };
 
 document.getElementById("saveMarkerBtn").onclick = async () => {
@@ -626,6 +729,22 @@ document.getElementById("saveMarkerBtn").onclick = async () => {
   const file = fileInput.files[0];
   const gallery = document.getElementById("mediaGallery");
   const sel = gallery.dataset.selectedUrl || "";
+
+  // Generate tags from form selections
+  const eventType = document.getElementById("eventTypeSelect").value;
+  const severity = document.getElementById("severitySelect").value;
+  const verification = document.getElementById("verificationSelect").value;
+  
+  // Validate event type is selected (moved here)
+  if (!eventType) {
+    alert("Please select an event type for AI analysis");
+    return;
+  }
+
+  const tags = [];
+  if (eventType) tags.push(eventType);
+  if (severity) tags.push(`severity:${severity}`);
+  if (verification) tags.push(`verified:${verification}`);
 
   // Start with existing image if editing; do NOT delete images automatically
   let mediaUrl =
@@ -680,7 +799,8 @@ document.getElementById("saveMarkerBtn").onclick = async () => {
       description: desc,
       image: mediaUrl,
       createdAt,
-      style: { iconUrl: iconName }
+      style: { iconUrl: iconName },
+      tags: tags  // Add tags array for AI analysis
     }
   };
 
@@ -866,31 +986,3 @@ document.addEventListener("click", (e) => {
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

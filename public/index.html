@@ -1354,6 +1354,84 @@ body.dark-mode #combatantTabs .combatant-tab.active {
   color: #1976d2 !important;   /* slightly brighter for dark mode */
 }
 
+/* Market Management Modal Styles */
+#marketManagementModal {
+  scrollbar-width: thin;
+  scrollbar-color: #1976d2 #333;
+}
+
+#marketManagementModal::-webkit-scrollbar {
+  width: 8px;
+}
+
+#marketManagementModal::-webkit-scrollbar-track {
+  background: #222;
+  border-radius: 4px;
+}
+
+#marketManagementModal::-webkit-scrollbar-thumb {
+  background: #1976d2;
+  border-radius: 4px;
+}
+
+#marketManagementModal::-webkit-scrollbar-thumb:hover {
+  background: #42a5f5;
+}
+
+#allMarketsList input[type="checkbox"] {
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+}
+
+#manageMarketsBtn:hover {
+  background: #42a5f5;
+  transform: scale(1.05);
+  transition: all 0.2s ease;
+}
+
+#closeManageModal:hover {
+  color: #ff5555;
+}
+
+#resetMarketsBtn:hover {
+  background: #888;
+}
+
+#saveMarketsBtn:hover {
+  background: #42a5f5;
+}
+
+/* Light mode adjustments for modal */
+body:not(.dark-mode) #marketManagementModal {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: #1976d2;
+}
+
+body:not(.dark-mode) #marketManagementModal h3 {
+  color: #1976d2;
+}
+
+body:not(.dark-mode) #marketManagementModal p {
+  color: #666;
+}
+
+body:not(.dark-mode) #allMarketsList {
+  color: #333;
+}
+
+body:not(.dark-mode) #allMarketsList > div {
+  border-bottom-color: #ddd;
+}
+
+body:not(.dark-mode) #allMarketsList label div:last-child {
+  color: #666;
+}
+
+body:not(.dark-mode) #closeManageModal {
+  color: #333;
+}
+
 html, body {
   overflow-x: hidden !important;
 }
@@ -1643,9 +1721,99 @@ RADIO
 
   <!-- TOP MARKETS -->
   <div id="marketContainer">
-    <h4>Top Markets</h4>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h4 style="margin:0;">Top Markets</h4>
+      <button id="manageMarketsBtn" style="
+        background:#1976d2;
+        color:white;
+        border:none;
+        padding:4px 10px;
+        border-radius:6px;
+        font-size:12px;
+        cursor:pointer;
+        display:flex;
+        align-items:center;
+        gap:4px;
+      ">
+        <span>⚙️</span>
+        <span>Manage</span>
+      </button>
+    </div>
     <ul id="marketList"></ul>
   </div>
+
+  <!-- MARKET MANAGEMENT MODAL -->
+  <div id="marketManagementModal" style="
+    display:none;
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(30,30,30,0.98);
+    border:2px solid #1976d2;
+    border-radius:12px;
+    padding:20px;
+    max-width:500px;
+    max-height:80vh;
+    overflow-y:auto;
+    z-index:9999;
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  ">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+      <h3 style="margin:0;color:white;">Manage Markets</h3>
+      <button id="closeManageModal" style="
+        background:transparent;
+        border:none;
+        color:white;
+        font-size:24px;
+        cursor:pointer;
+        padding:0;
+        width:30px;
+        height:30px;
+      ">✕</button>
+    </div>
+    
+    <p style="color:#aaa;font-size:13px;margin-bottom:15px;">
+      Select which markets to display. Uncheck to hide a market.
+    </p>
+    
+    <div id="allMarketsList" style="color:white;"></div>
+    
+    <div style="margin-top:15px;display:flex;gap:8px;">
+      <button id="resetMarketsBtn" style="
+        flex:1;
+        background:#666;
+        color:white;
+        border:none;
+        padding:8px;
+        border-radius:6px;
+        cursor:pointer;
+        font-size:13px;
+      ">Reset to Defaults</button>
+      <button id="saveMarketsBtn" style="
+        flex:1;
+        background:#1976d2;
+        color:white;
+        border:none;
+        padding:8px;
+        border-radius:6px;
+        cursor:pointer;
+        font-size:13px;
+      ">Apply</button>
+    </div>
+  </div>
+
+  <!-- MODAL BACKDROP -->
+  <div id="modalBackdrop" style="
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.7);
+    z-index:9998;
+  "></div>
 
   <!-- ALTAI ASSESSMENT (HIDDEN - now inline with each market) -->
   <div id="forecastContainer" style="display:none;">
@@ -2147,10 +2315,23 @@ function loadRegionMarkets(regionId) {
   get(marketsRef)
     .then(snap => {
       const val = snap.val() || {};
-      const markets = Object.entries(val)
+      
+      // Get all markets, sorted by volume
+      const allMarkets = Object.entries(val)
         .map(([marketId, m]) => ({ marketId, ...m }))
-        .sort((a, b) => (b.volume || 0) - (a.volume || 0))
-        .slice(0, 5);
+        .sort((a, b) => (b.volume || 0) - (a.volume || 0));
+      
+      // Store all markets for management modal
+      window.currentRegionMarkets = allMarkets;
+      
+      // Get user preferences from localStorage
+      const hiddenMarketsKey = `hiddenMarkets_${regionId}`;
+      const hiddenMarkets = JSON.parse(localStorage.getItem(hiddenMarketsKey) || '[]');
+      
+      // Filter out hidden markets
+      const markets = allMarkets
+        .filter(m => !hiddenMarkets.includes(m.slug))
+        .slice(0, 10); // Show up to 10 visible markets
 
       if (!markets.length) {
         marketListEl.innerHTML = "<li>No markets found for this region.</li>";
@@ -2220,8 +2401,6 @@ function loadRegionMarkets(regionId) {
             <div class="assessment-bluf" id="bluf-${market.slug}">Loading...</div>
             <div class="assessment-meta" id="meta-${market.slug}"></div>
           </div>
-
-          <div class="market-sparkline" id="spark-${market.slug}"></div>
         `;
 
         // Assessment button toggle
@@ -2279,7 +2458,7 @@ function loadRegionMarkets(regionId) {
           saveVotes();
         });
 
-        // Load Altai probability badge
+        // Load Altai probability badge with Yes/No
         (async () => {
           try {
             const forecastRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/latest`);
@@ -2287,38 +2466,45 @@ function loadRegionMarkets(regionId) {
             const forecast = forecastSnap.val();
             
             const altaiBadge = li.querySelector(`#altai-prob-${market.slug}`);
-            if (forecast && forecast.altaiProbability != null) {
-              const altaiPct = Math.round(forecast.altaiProbability * 100);
+            if (forecast && forecast.assessedProbability != null) {
+              const altaiPct = Math.round(forecast.assessedProbability);
               const delta = altaiPct - yesPct;
+              
+              // Determine Yes/No based on probability
+              const prediction = altaiPct >= 50 ? "YES" : "NO";
+              const displayPct = altaiPct >= 50 ? altaiPct : (100 - altaiPct);
+              
               let deltaHTML = "";
               if (delta > 0) deltaHTML = ` ↑`;
               else if (delta < 0) deltaHTML = ` ↓`;
-              altaiBadge.textContent = `Altai ${altaiPct}%${deltaHTML}`;
-            }
-
-            // Load sparkline
-            const histRef = ref(db, `forecasts/${regionId}/markets/${market.slug}/history`);
-            const histSnap = await get(histRef);
-            const hist = histSnap.val() || {};
-
-            const times = Object.keys(hist)
-              .map(n => Number(n))
-              .sort((a, b) => a - b)
-              .slice(-15);
-
-            const series = times.map(t =>
-              Math.round((hist[t].altaiProbability || 0) * 100)
-            );
-
-            const sparkContainer = li.querySelector(`#spark-${market.slug}`);
-            if (sparkContainer && series.length > 1) {
-              sparkContainer.innerHTML = drawSparkline(series, [], 0);
+              
+              altaiBadge.textContent = `Altai ${prediction} ${displayPct}%${deltaHTML}`;
             }
 
           } catch (err) {
             console.error("Market data load error:", err);
           }
         })();
+
+        // Make market item clickable to toggle highlight
+        li.style.cursor = "pointer";
+        li.addEventListener("click", (e) => {
+          // Don't toggle if clicking on buttons or links
+          if (e.target.closest(".market-action-btn") || 
+              e.target.closest(".vote-btn") || 
+              e.target.closest(".polymarket-link")) {
+            return;
+          }
+          
+          // Remove highlight from all markets
+          document.querySelectorAll("#marketList li").forEach(item => {
+            item.classList.remove("polymarket-highlight");
+          });
+          
+          // Add highlight to clicked market
+          li.classList.add("polymarket-highlight");
+          selectedMarketSlug = market.slug;
+        });
 
         marketListEl.appendChild(li);
       });
@@ -2330,6 +2516,128 @@ function loadRegionMarkets(regionId) {
       marketListEl.innerHTML = `<li style="color:red;">Error loading markets: ${err.message}</li>`;
     });
 }
+
+// ============================================================
+// MARKET MANAGEMENT SYSTEM
+// ============================================================
+
+// Open market management modal
+function openMarketManagement() {
+  const modal = document.getElementById("marketManagementModal");
+  const backdrop = document.getElementById("modalBackdrop");
+  const allMarketsList = document.getElementById("allMarketsList");
+  
+  if (!window.currentRegionMarkets || !window.currentRegionMarkets.length) {
+    alert("Please select a region first");
+    return;
+  }
+  
+  // Get current hidden markets
+  const currentRegion = document.querySelector(".region-tab.active")?.dataset.region || "ukraine";
+  const hiddenMarketsKey = `hiddenMarkets_${currentRegion}`;
+  const hiddenMarkets = JSON.parse(localStorage.getItem(hiddenMarketsKey) || '[]');
+  
+  // Render all markets with checkboxes
+  allMarketsList.innerHTML = window.currentRegionMarkets.map((market, index) => {
+    const isVisible = !hiddenMarkets.includes(market.slug);
+    const volumeDisplay = market.volume ? `$${(market.volume / 1000).toFixed(0)}k` : "—";
+    
+    return `
+      <div style="
+        padding:10px;
+        border-bottom:1px solid #444;
+        display:flex;
+        align-items:flex-start;
+        gap:10px;
+      ">
+        <input 
+          type="checkbox" 
+          id="market-${index}" 
+          data-slug="${market.slug}"
+          ${isVisible ? 'checked' : ''}
+          style="margin-top:4px;"
+        />
+        <label for="market-${index}" style="flex:1;cursor:pointer;font-size:13px;">
+          <div style="font-weight:600;margin-bottom:4px;">${market.question}</div>
+          <div style="font-size:11px;color:#888;">
+            Volume: ${volumeDisplay} | 
+            YES: ${market.outcomes?.[0]?.price ? Math.round(market.outcomes[0].price * 100) : 0}%
+          </div>
+        </label>
+      </div>
+    `;
+  }).join('');
+  
+  modal.style.display = "block";
+  backdrop.style.display = "block";
+}
+
+// Close market management modal
+function closeMarketManagement() {
+  document.getElementById("marketManagementModal").style.display = "none";
+  document.getElementById("modalBackdrop").style.display = "none";
+}
+
+// Save market preferences
+function saveMarketPreferences() {
+  const currentRegion = document.querySelector(".region-tab.active")?.dataset.region || "ukraine";
+  const hiddenMarketsKey = `hiddenMarkets_${currentRegion}`;
+  
+  const checkboxes = document.querySelectorAll('#allMarketsList input[type="checkbox"]');
+  const hiddenMarkets = [];
+  
+  checkboxes.forEach(checkbox => {
+    if (!checkbox.checked) {
+      hiddenMarkets.push(checkbox.dataset.slug);
+    }
+  });
+  
+  localStorage.setItem(hiddenMarketsKey, JSON.stringify(hiddenMarkets));
+  
+  // Reload markets with new preferences
+  loadRegionMarkets(currentRegion);
+  
+  closeMarketManagement();
+}
+
+// Reset to default (show top 5 by volume)
+function resetMarketPreferences() {
+  const currentRegion = document.querySelector(".region-tab.active")?.dataset.region || "ukraine";
+  const hiddenMarketsKey = `hiddenMarkets_${currentRegion}`;
+  
+  // Get all markets and hide everything except top 5
+  const topMarkets = window.currentRegionMarkets.slice(0, 5).map(m => m.slug);
+  const hiddenMarkets = window.currentRegionMarkets
+    .slice(5)
+    .map(m => m.slug);
+  
+  localStorage.setItem(hiddenMarketsKey, JSON.stringify(hiddenMarkets));
+  
+  // Reload markets
+  loadRegionMarkets(currentRegion);
+  
+  // Update modal checkboxes
+  const checkboxes = document.querySelectorAll('#allMarketsList input[type="checkbox"]');
+  checkboxes.forEach(checkbox => {
+    const isTop5 = topMarkets.includes(checkbox.dataset.slug);
+    checkbox.checked = isTop5;
+  });
+}
+
+// Event listeners for market management
+document.addEventListener("DOMContentLoaded", () => {
+  const manageBtn = document.getElementById("manageMarketsBtn");
+  const closeBtn = document.getElementById("closeManageModal");
+  const saveBtn = document.getElementById("saveMarketsBtn");
+  const resetBtn = document.getElementById("resetMarketsBtn");
+  const backdrop = document.getElementById("modalBackdrop");
+  
+  if (manageBtn) manageBtn.addEventListener("click", openMarketManagement);
+  if (closeBtn) closeBtn.addEventListener("click", closeMarketManagement);
+  if (saveBtn) saveBtn.addEventListener("click", saveMarketPreferences);
+  if (resetBtn) resetBtn.addEventListener("click", resetMarketPreferences);
+  if (backdrop) backdrop.addEventListener("click", closeMarketManagement);
+});
 
 function renderMarketHeader(market) {
 
@@ -2971,7 +3279,7 @@ async function renderOsintImpactSparkline(regionId, slug, containerId, latestImp
     if (!times.length) return;
 
     const values = times.map(t =>
-      Math.round((hist[t].altaiProbability || 0) * 100)
+      Math.round((hist[t].assessedProbability || 0) * 100)
     );
 
     // Get all OSINT events for this market
@@ -2996,8 +3304,8 @@ async function renderOsintImpactSparkline(regionId, slug, containerId, latestImp
     const latestSnap = await get(latestRef);
     const latest = latestSnap.val() || {};
 
-    const divergence = latest.altaiProbability && latest.baselinePolymarket
-      ? Math.abs(latest.altaiProbability - latest.baselinePolymarket) * 100
+    const divergence = latest.assessedProbability && latest.baselinePolymarket
+      ? Math.abs(latest.assessedProbability - latest.baselinePolymarket) * 100
       : 0;
 
     const svg = drawSparkline(values, osintPoints, divergence);
@@ -3174,7 +3482,7 @@ async function loadRegionForecast(regionId) {
 
     if (sparkEl && times.length > 1) {
       const last15 = times.slice(-15).reverse();
-      const seriesR = last15.map(t => Math.round((hist[t].altaiProbability || 0) * 100));
+      const seriesR = last15.map(t => Math.round((hist[t].assessedProbability || 0) * 100));
       sparkEl.innerHTML = drawSparkline(seriesR);
     }
     
@@ -3183,8 +3491,8 @@ async function loadRegionForecast(regionId) {
       const latest = hist[times[0]];
       const previous = hist[times[1]];
 
-      const p1 = latest.altaiProbability || 0;
-      const p2 = previous.altaiProbability || 0;
+      const p1 = latest.assessedProbability || 0;
+      const p2 = previous.assessedProbability || 0;
 
       const delta = Math.round((p1 - p2) * 100); // percentage shift
       if (delta > 0) {
@@ -3203,13 +3511,13 @@ async function loadRegionForecast(regionId) {
     // BLUF - try multiple possible fields
     const blufText = data.bluf || data.summary || data.assessment || data.analysis || null;
     if (blufText) {
-      blufEl.textContent = blufText;
+      blufEl.textContent = typeof blufText === "object" ? JSON.stringify(blufText) : String(blufText || "No assessment available");
     } else {
       blufEl.textContent = "Regional intelligence available — see risk level and key events below.";
     }
     
     const risk = (data.riskTier || "MODERATE").toUpperCase();
-    const probStr = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) + "%" : "—";
+    const probStr = data.assessedProbability != null ? Math.round(data.assessedProbability) + "%" : "—";
 
     let riskClass = "risk-medium";
     if (risk === "LOW") riskClass = "risk-low";
@@ -3279,11 +3587,11 @@ async function loadMarketForecast(regionId, marketSlug) {
     const blufText = data.bluf || data.summary || data.assessment || data.analysis || null;
     
     if (blufText) {
-      blufEl.textContent = blufText;
+      blufEl.textContent = typeof blufText === "object" ? JSON.stringify(blufText) : String(blufText || "No assessment available");
     } else {
       // Build a summary from available probability data
-      const altaiProb = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) : null;
-      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket * 100) : null;
+      const altaiProb = data.assessedProbability != null ? Math.round(data.assessedProbability) : null;
+      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket) : null;
       
       if (altaiProb !== null && pmProb !== null) {
         const diff = altaiProb - pmProb;
@@ -3301,8 +3609,8 @@ async function loadMarketForecast(regionId, marketSlug) {
 
     // Stance + probability info
     const stance = data.stance || "NEUTRAL";
-    const altaiProb = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) : null;
-    const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket * 100) : null;
+    const altaiProb = data.assessedProbability != null ? Math.round(data.assessedProbability) : null;
+    const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket) : null;
 
     let stanceClass = "risk-medium";
     if (stance === "YES_LEAN" || stance === "YES") stanceClass = "risk-high";
@@ -3375,10 +3683,10 @@ async function loadInlineAssessment(regionId, marketSlug) {
     const blufText = data.bluf || data.summary || data.assessment || data.analysis || null;
     
     if (blufText) {
-      blufEl.textContent = blufText;
+      blufEl.textContent = typeof blufText === "object" ? JSON.stringify(blufText) : String(blufText || "No assessment available");
     } else {
-      const altaiProb = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) : null;
-      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket * 100) : null;
+      const altaiProb = data.assessedProbability != null ? Math.round(data.assessedProbability) : null;
+      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket) : null;
       
       if (altaiProb !== null && pmProb !== null) {
         const diff = altaiProb - pmProb;
@@ -3394,8 +3702,21 @@ async function loadInlineAssessment(regionId, marketSlug) {
       }
     }
 
-    // Stance badge
-    const stance = data.stance || "NEUTRAL";
+    // Stance badge - determine from probability if stance field is unreliable
+    let stance = data.stance || "NEUTRAL";
+    const altaiProb = data.assessedProbability;
+    
+    // If we have Altai probability, use it to determine stance
+    if (altaiProb != null) {
+      if (altaiProb >= 0.6) {
+        stance = "YES LEAN";
+      } else if (altaiProb <= 0.4) {
+        stance = "NO LEAN";
+      } else {
+        stance = "NEUTRAL";
+      }
+    }
+    
     if (stanceEl) {
       stanceEl.textContent = stance.replace(/_/g, " ");
       stanceEl.className = "stance-badge";
@@ -3406,8 +3727,8 @@ async function loadInlineAssessment(regionId, marketSlug) {
 
     // Meta info
     if (metaEl) {
-      const altaiProb = data.altaiProbability != null ? Math.round(data.altaiProbability * 100) : null;
-      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket * 100) : null;
+      const altaiProb = data.assessedProbability != null ? Math.round(data.assessedProbability) : null;
+      const pmProb = data.baselinePolymarket != null ? Math.round(data.baselinePolymarket) : null;
       
       let metaHTML = "";
       if (altaiProb !== null) metaHTML += `<span>Altai: ${altaiProb}%</span>`;

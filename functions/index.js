@@ -14,6 +14,26 @@ const admin = require("firebase-admin");
 admin.initializeApp();
 const db = admin.database();
 
+const OpenAI = require('openai');
+
+// Helper function to get OpenAI client
+function getOpenAI() {
+  if (!global._openaiClient) {
+    if (!process.env.OPENAI_API_KEY) {
+      throw new Error('OPENAI_API_KEY is not set');
+    }
+    global._openaiClient = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY
+    });
+  }
+  return global._openaiClient;
+}
+
+const runtimeOpts = {
+  timeoutSeconds: 540,
+  memory: '1GB'
+};
+
 // ============================================================
 // ADMIN SECURITY – ONLY ALLOWED USERS CAN WRITE OSINT
 // ============================================================
@@ -157,23 +177,12 @@ function toNumberSafe(value, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-// ============================================================
-// ALTAI OPENAI CLIENT (LAZY INIT)
-// ============================================================
-let openaiClient = null;
-async function getOpenAIClient() {
-  if (!openaiClient) {
-    const OpenAI = (await import("openai")).default;
-    openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  }
-  return openaiClient;
-}
 
 // ============================================================
 // RAG Embeddings – OpenAI embedder
 // ============================================================
 async function embedText(text) {
-  const openai = await getOpenAIClient();
+  const openai = getOpenAI();
   const resp = await openai.embeddings.create({
     model: "text-embedding-3-large",
     input: text
@@ -287,6 +296,24 @@ async function loadMarketEmbeddings(regionId) {
     });
   }
   return out;
+}
+
+// Load market questions and slugs for LLM context
+async function loadMarketQuestions(regionId) {
+  const snap = await db.ref(`polymarketMarkets/${regionId}`).once("value");
+  const val = snap.val() || {};
+  const markets = [];
+  for (const [marketId, market] of Object.entries(val)) {
+    if (market && market.question) {
+      markets.push({
+        slug: market.slug || marketId,
+        question: market.question,
+        volume: market.volume || 0
+      });
+    }
+  }
+  // Sort by volume descending to prioritize high-volume markets
+  return markets.sort((a, b) => (b.volume || 0) - (a.volume || 0));
 }
 
 // --------------------------------------------------------------
@@ -621,6 +648,8 @@ async function retrieveFeatures(region, query, limit = 10) {
   const vals = snap.val() || {};
   
   const scored = [];
+  const now = Date.now();
+  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
   
   for (const [id, obj] of Object.entries(vals)) {
     // Filter by region if specified
@@ -630,8 +659,25 @@ async function retrieveFeatures(region, query, limit = 10) {
     
     if (!Array.isArray(obj.embedding)) continue;
     
-    const score = cosineSim(queryEmbed, obj.embedding);
-    scored.push({ id, score, region: obj.region, timestamp: obj.timestamp });
+    // Calculate semantic similarity
+    const cosineSimilarity = cosineSim(queryEmbed, obj.embedding);
+    
+    // Calculate recency boost (100% for today, 0% for 30+ days old)
+    const age = now - (obj.timestamp || 0);
+    const recencyBoost = Math.max(0, 1 - age / thirtyDaysMs);
+    
+    // Final score: 70% semantic similarity + 30% recency
+    // This ensures recent markers get preference while maintaining relevance
+    const finalScore = cosineSimilarity * 0.7 + recencyBoost * 0.3;
+    
+    scored.push({ 
+      id, 
+      score: finalScore, 
+      rawSimilarity: cosineSimilarity,
+      recencyBoost: recencyBoost,
+      region: obj.region, 
+      timestamp: obj.timestamp 
+    });
   }
   
   scored.sort((a, b) => b.score - a.score);
@@ -647,6 +693,8 @@ async function retrieveFeatures(region, query, limit = 10) {
       features.push({
         id: item.id,
         score: item.score,
+        rawSimilarity: item.rawSimilarity,
+        recencyBoost: item.recencyBoost,
         title: feat.properties?.title || "",
         description: feat.properties?.description || "",
         region: feat.properties?.region || item.region,
@@ -896,14 +944,13 @@ async function fetchAndStorePolymarketMarkets_Gamma(options = {}) {
     return;
   }
 
-  // ---------------- WRITE BASELINE FORECASTS ----------------
     // ---------------- WRITE BASELINE FORECASTS + MARKET EMBEDDINGS ----------------
   const now = Date.now();
 
   for (const [region, markets] of Object.entries(byRegion)) {
     for (const [slug, info] of Object.entries(markets)) {
-      const latestPath = `forecasts/${region}/markets/${slug}/latest`;
-      const histPath   = `forecasts/${region}/markets/${slug}/history/${now}`;
+      const latestPath = `forecasts/${region}/polymarketMarkets/${slug}/latest`;
+      const histPath   = `forecasts/${region}/polymarketMarkets/${slug}/history/${now}`;
 
       const baseline = extractProbability(info.outcomes);
 
@@ -1112,6 +1159,480 @@ function classifyRegionImproved(title) {
   return null;
 }
 
+// ============================================================
+// RETROACTIVE FIX: Update Old Assessments with Correct Stance
+// ============================================================
+exports.fixMarketStances = onRequest(
+  { secrets: ["OPENAI_API_KEY"] },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // 🔐 ADMIN AUTH
+      const user = await requireAdminUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const dryRun = body.dryRun !== false; // Default true for safety
+      const limit = Math.min(body.limit || 20, 100); // Max 100 at once
+
+      if (!regionId) {
+        return res.status(400).json({ error: "region required" });
+      }
+
+      const openai = getOpenAI();
+
+      // Load all markets for this region
+      const marketsSnap = await db.ref(`forecasts/${regionId}/markets`).once("value");
+      const marketsData = marketsSnap.val() || {};
+      
+      const marketSlugs = Object.keys(marketsData);
+      const toProcess = marketSlugs.slice(0, limit);
+
+      logger.info(`Processing ${toProcess.length} markets in ${regionId}`, { dryRun });
+
+      const results = [];
+      let updated = 0;
+      let skipped = 0;
+      let failed = 0;
+
+      for (const slug of toProcess) {
+        try {
+          const marketData = marketsData[slug];
+          const latest = marketData.latest;
+
+          if (!latest || !latest.altaiProbability) {
+            skipped++;
+            results.push({
+              slug,
+              status: "skipped",
+              reason: "no assessment or probability"
+            });
+            continue;
+          }
+
+          const altaiProb = latest.altaiProbability;
+          const currentStance = latest.stance || "UNKNOWN";
+
+          // Calculate what stance SHOULD be
+          const altaiPercent = altaiProb * 100;
+          let correctStance;
+          let likelihoodTerm;
+
+          if (assessedPercent >= 60) {
+            correctStance = "YES_LEAN";
+            if (assessedPercent >= 80) likelihoodTerm = "HIGHLY LIKELY";
+            else if (assessedPercent >= 70) likelihoodTerm = "LIKELY";
+            else likelihoodTerm = "MODERATELY LIKELY";
+          } else if (assessedPercent <= 40) {
+            correctStance = "NO_LEAN";
+            if (assessedPercent <= 20) likelihoodTerm = "HIGHLY UNLIKELY";
+            else if (assessedPercent <= 30) likelihoodTerm = "UNLIKELY";
+            else likelihoodTerm = "MODERATELY UNLIKELY";
+          } else {
+            correctStance = "NEUTRAL";
+            likelihoodTerm = "EVEN CHANCE";
+          }
+
+          // Check if needs fixing
+          const needsFix = currentStance !== correctStance || !latest.bluf?.includes(likelihoodTerm);
+
+          if (!needsFix) {
+            skipped++;
+            results.push({
+              slug,
+              status: "skipped",
+              reason: "already correct",
+              stance: correctStance,
+              probability: (altaiPercent).toFixed(1) + "%"
+            });
+            continue;
+          }
+
+          // Generate new BLUF with correct stance
+          const question = latest.question || "";
+          const drivers = latest.drivers || [];
+          const risks = latest.risks || [];
+          const keyEvidence = drivers.slice(0, 2).join("; ") || "available evidence";
+
+          const fixPrompt = `
+You are Altai AI — a senior intelligence analyst. You need to rewrite the BLUF (Bottom Line Up Front) for this assessment.
+
+MARKET: "${question}"
+PROBABILITY: ${altaiPercent.toFixed(1)}%
+REQUIRED STANCE: ${correctStance}
+REQUIRED LIKELIHOOD TERM: ${likelihoodTerm}
+
+STANCE RULES:
+- 60%+ = YES_LEAN = "LIKELY" or "HIGHLY LIKELY" = Event WILL occur
+- 40%- = NO_LEAN = "UNLIKELY" or "HIGHLY UNLIKELY" = Event WILL NOT occur  
+- 41-59% = NEUTRAL = "EVEN CHANCE" = Outcome uncertain
+
+KEY EVIDENCE:
+${keyEvidence}
+
+INSTRUCTIONS:
+1. Write a professional BLUF starting with "Altai assesses it is ${likelihoodTerm} that..."
+2. Must use the likelihood term: ${likelihoodTerm}
+3. Must match stance: ${correctStance}
+4. Keep it 1-2 sentences, evidence-based, decisive
+5. NO hedging, NO contradictions
+
+GOOD EXAMPLES:
+- "Altai assesses it is HIGHLY UNLIKELY that U.S. forces will enter Venezuelan territory by Nov 30, driven by diplomatic constraints and lack of force posture indicators."
+- "Altai assesses it is LIKELY that Russian forces will control Bakhmut by month-end, driven by sustained artillery advantage and recent territorial gains."
+
+Return ONLY the BLUF text, nothing else.
+`;
+
+          const completion = await openai.chat.completions.create({
+            model: "gpt-4o-mini",
+            messages: [
+              { role: "system", content: "You are a professional intelligence analyst writing clear, decisive assessments." },
+              { role: "user", content: fixPrompt }
+            ],
+            temperature: 0.3,
+            max_tokens: 200
+          });
+
+          const newBluf = completion.choices?.[0]?.message?.content?.trim() || latest.bluf;
+
+          if (!dryRun) {
+            // Update both latest and history
+            const updates = {
+              stance: correctStance,
+              bluf: newBluf,
+              lastUpdated: Date.now(),
+              retroactivelyFixed: true,
+              previousStance: currentStance
+            };
+
+            // Update latest
+            await db.ref(`forecasts/${regionId}/polymarketMarkets/${slug}/latest`).update(updates);
+
+            // Update most recent history entry
+            if (latest.lastUpdated) {
+              await db.ref(`forecasts/${regionId}/polymarketMarkets/${slug}/history/${latest.lastUpdated}`).update(updates);
+            }
+
+            updated++;
+          }
+
+          results.push({
+            slug,
+            status: dryRun ? "would_update" : "updated",
+            question: question.substring(0, 80),
+            probability: altaiPercent.toFixed(1) + "%",
+            oldStance: currentStance,
+            newStance: correctStance,
+            likelihoodTerm,
+            oldBluf: latest.bluf?.substring(0, 100),
+            newBluf: newBluf?.substring(0, 100)
+          });
+
+        } catch (err) {
+          failed++;
+          logger.error(`Error fixing market ${slug}:`, err);
+          results.push({
+            slug,
+            status: "failed",
+            error: String(err)
+          });
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        dryRun,
+        region: regionId,
+        summary: {
+          processed: toProcess.length,
+          updated: dryRun ? 0 : updated,
+          wouldUpdate: dryRun ? (toProcess.length - skipped - failed) : 0,
+          skipped,
+          failed
+        },
+        results
+      });
+
+    } catch (err) {
+      logger.error("fixMarketStances error:", err);
+      return res.status(500).json({ error: "Internal error", details: String(err) });
+    }
+  }
+);
+
+// ============================================================
+// EXTENDED ASSESSMENT - Detailed Analysis on Demand
+// ============================================================
+
+exports.generateExtendedAssessment = onRequest(
+  { secrets: ["OPENAI_API_KEY"], timeoutSeconds: 120 },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // 🔐 AUTH (any logged-in user can request extended analysis)
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized - no token" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const marketSlug = (body.marketSlug || "").trim();
+
+      if (!regionId || !marketSlug) {
+        return res.status(400).json({ error: "region and marketSlug required" });
+      }
+
+      logger.info(`generateExtendedAssessment: ${regionId}/${marketSlug} by ${decodedToken.uid}`);
+
+      const openai = getOpenAI();
+
+      // Load market data
+      const snapshot = await loadRegionSnapshot(regionId);
+      const marketData = snapshot.markets.find(m => m.slug === marketSlug);
+      
+      if (!marketData) {
+        return res.status(404).json({ error: "Market not found" });
+      }
+
+      // Load existing assessment
+      const latestSnap = await db.ref(`forecasts/${regionId}/polymarketMarkets/${marketSlug}/latest`).once("value");
+      const latest = latestSnap.val();
+
+      if (!latest) {
+        return res.status(404).json({ error: "No assessment found - generate basic assessment first" });
+      }
+
+      // Get ALL available intelligence (more than basic assessment)
+      const ragData = await retrieveAllIntel(
+        regionId,
+        `${marketData.question} - Complete intelligence picture including historical context, actor analysis, and scenario planning`,
+        { osintLimit: 15, featureLimit: 10 } // More data for extended
+      );
+
+      // Format OSINT
+      const osintText = ragData.osint.map((p, i) => {
+        const dirNum = p.signalDirection;
+        let dirLabel = "Neutral";
+        if (dirNum > 0) dirLabel = "Escalation";
+        else if (dirNum < 0) dirLabel = "De-escalation";
+
+        const strength = typeof p.signalStrength === "number" ? p.signalStrength.toFixed(2) : "n/a";
+        const rel = typeof p.sourceReliability === "number" ? p.sourceReliability.toFixed(2) : "n/a";
+        const impact = p.impactLevel || "n/a";
+        const timestamp = p.timestamp ? new Date(p.timestamp).toLocaleDateString() : "unknown";
+
+        return [
+          `OSINT #${i + 1} [${timestamp}]:`,
+          `  Direction: ${dirLabel}, Strength: ${strength}, Reliability: ${rel}, Impact: ${impact}`,
+          `  Summary: ${p.summary || "(no summary)"}`,
+          p.analystNotes ? `  Notes: ${p.analystNotes}` : null
+        ].filter(Boolean).join("\n");
+      }).join("\n\n");
+
+      // Format markers
+      const markersText = ragData.features.map((f, i) => {
+        const age = Math.floor((Date.now() - f.createdAt) / (1000 * 60 * 60 * 24));
+        const ageText = age === 0 ? "today" : age === 1 ? "yesterday" : `${age}d ago`;
+        const loc = f.lat && f.lng ? `(${f.lat.toFixed(3)}, ${f.lng.toFixed(3)})` : "";
+        
+        return [
+          `MARKER #${i + 1} [${ageText}] ${loc}:`,
+          `  Title: ${f.title}`,
+          f.description ? `  Description: ${f.description}` : null
+        ].filter(Boolean).join("\n");
+      }).join("\n\n");
+
+      const altaiPercent = (latest.altaiProbability * 100).toFixed(1);
+      const baselinePercent = (marketData.yesPrice * 100).toFixed(1);
+      const shift = (latest.altaiProbability - marketData.yesPrice) * 100;
+
+      const extendedPrompt = `
+You are Altai AI — a senior intelligence analyst providing DETAILED, COMPREHENSIVE assessments.
+
+A user has requested an EXTENDED ANALYSIS (beyond the basic BLUF) for this market.
+
+MARKET:
+Question: "${marketData.question}"
+Region: ${regionId}
+
+CURRENT ASSESSMENT:
+Polymarket baseline: ${baselinePercent}%
+Altai probability: ${altaiPercent}%
+Shift: ${shift > 0 ? '+' : ''}${shift.toFixed(1)}%
+Stance: ${latest.stance}
+BLUF: ${latest.bluf}
+
+Existing drivers: ${JSON.stringify(latest.drivers || [])}
+Existing risks: ${JSON.stringify(latest.risks || [])}
+
+AVAILABLE INTELLIGENCE (15 OSINT packets + 10 markers):
+===== OSINT PACKETS =====
+${osintText || "(no OSINT available)"}
+
+===== MAP MARKERS =====
+${markersText || "(no markers available)"}
+
+YOUR TASK:
+Generate a DETAILED, MULTI-SECTION extended analysis that goes beyond the basic BLUF.
+
+This should be comprehensive enough to satisfy a user who wants deep understanding, including:
+- Historical context
+- Actor analysis (key players and their motivations)
+- Geographic considerations
+- Timeline and tempo
+- Alternative scenarios
+- Key assumptions
+- Information gaps
+- Confidence rationale
+
+EXTENDED ANALYSIS FORMAT:
+
+Return ONLY valid JSON in this exact format:
+
+{
+  "historicalContext": "2-3 paragraphs: How did we get here? What key events led to this situation? What are the relevant precedents?",
+  
+  "actorAnalysis": "2-3 paragraphs: Who are the key actors? What are their capabilities, motivations, and constraints? Who has leverage?",
+  
+  "geographicConsiderations": "1-2 paragraphs: How does geography affect this outcome? What are the key locations, terrain factors, or spatial dynamics?",
+  
+  "timelineAndTempo": "1-2 paragraphs: What is the likely timeline? Is the situation accelerating or stable? What are the key dates/windows?",
+  
+  "alternativeScenarios": [
+    {
+      "scenario": "Bull case (higher probability outcome)",
+      "probability": "estimated % if different from main",
+      "triggers": ["what would drive this"],
+      "implications": "what it would mean"
+    },
+    {
+      "scenario": "Bear case (lower probability outcome)", 
+      "probability": "estimated %",
+      "triggers": ["what would drive this"],
+      "implications": "what it would mean"
+    },
+    {
+      "scenario": "Black swan (unexpected outcome)",
+      "probability": "estimated %",
+      "triggers": ["what would drive this"],
+      "implications": "what it would mean"
+    }
+  ],
+  
+  "keyAssumptions": [
+    "Assumption 1: [e.g., 'Current force ratios remain stable']",
+    "Assumption 2: [e.g., 'No major external intervention']",
+    "Assumption 3: [e.g., 'Weather conditions typical for season']"
+  ],
+  
+  "informationGaps": [
+    "Gap 1: [e.g., 'Limited visibility into opponent's logistics']",
+    "Gap 2: [e.g., 'Unclear political decision-making timeline']",
+    "Gap 3: [e.g., 'Insufficient data on morale factors']"
+  ],
+  
+  "confidenceRationale": "1-2 paragraphs: Why this confidence level? What would increase or decrease confidence? How robust is this assessment to new information?",
+  
+  "indicatorsToWatch": [
+    "Indicator 1: [specific, measurable thing to monitor]",
+    "Indicator 2: [another concrete signal]",
+    "Indicator 3: [key metric or event]"
+  ],
+  
+  "analogousHistoricalCases": "1 paragraph: Are there similar historical precedents? What do they suggest? How applicable are they?",
+  
+  "bottomLineRevisit": "1 paragraph: Restating the bottom line with full context - is this assessment solid, or are there major caveats?"
+}
+
+INSTRUCTIONS:
+1. Be DETAILED but READABLE - use clear prose, not bullet points within paragraphs
+2. Reference specific OSINT packets and markers by number
+3. Be ANALYTICAL not descriptive - explain WHY, not just WHAT
+4. Acknowledge UNCERTAINTY where it exists
+5. Make this USEFUL for someone trying to deeply understand the situation
+6. Stay OBJECTIVE - present multiple perspectives
+7. Be SPECIFIC - avoid generic statements, use concrete details
+8. This is for a sophisticated user who wants depth
+
+Generate the extended analysis now:
+`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5.1",
+        messages: [
+          { role: "system", content: "You are a senior intelligence analyst providing comprehensive, detailed assessments for sophisticated users." },
+          { role: "user", content: extendedPrompt }
+        ],
+        temperature: 0.4 // Slightly higher for more detailed prose
+      });
+
+      const raw = completion.choices?.[0]?.message?.content || "{}";
+      let extended;
+      
+      try {
+        extended = JSON.parse(raw);
+      } catch (err) {
+        logger.error("Extended assessment JSON parse error:", err);
+        return res.status(500).json({ error: "Failed to parse extended analysis" });
+      }
+
+      // Store extended assessment
+      const timestamp = Date.now();
+      await db.ref(`forecasts/${regionId}/polymarketMarkets/${marketSlug}/extended`).set({
+        ...extended,
+        generatedAt: timestamp,
+        generatedBy: decodedToken.uid,
+        basicAssessmentTimestamp: latest.lastUpdated || timestamp
+      });
+
+      logger.info(`Extended assessment generated for ${regionId}/${marketSlug}`);
+
+      return res.status(200).json({
+        ok: true,
+        extended,
+        metadata: {
+          market: marketData.question,
+          altaiProbability: latest.altaiProbability,
+          stance: latest.stance,
+          osintCount: ragData.osint.length,
+          markerCount: ragData.features.length
+        }
+      });
+
+    } catch (err) {
+      logger.error("generateExtendedAssessment error:", err);
+      return res.status(500).json({ error: "Internal error", details: String(err) });
+    }
+  }
+);
 
 // ============================================================
 // AUTH GATE FOR LOCKING /editor AND /analysis
@@ -1442,7 +1963,7 @@ exports.markerToOsint = onValueCreated(
     const createdAt = props.createdAt || Date.now();
 
     // ======== USE GPT TO ANALYZE MARKER AND CREATE OSINT PACKET ========
-    const openai = await getOpenAIClient();
+    const openai = getOpenAI();
 
     const analysisPrompt = `
 You are Altai Intelligence Engine analyzing a map marker event.
@@ -1618,7 +2139,7 @@ async function fetchISWReport(url) {
 // --------------------------------------------------------------
 
 async function chunkReportByTopics(reportText, sourceName = "ISW") {
-  const openai = await getOpenAIClient();
+  const openai = getOpenAI();
 
   const systemPrompt = `
 You are an expert at analyzing ISW military reports and identifying logical topic sections.
@@ -1804,7 +2325,7 @@ async function fetchISWReport(url) {
 }
 
 async function chunkReportByTopics(reportText, sourceName = "ISW") {
-  const openai = await getOpenAIClient();
+  const openai = getOpenAI();
 
   const systemPrompt = `
 You are an expert at analyzing ISW military reports and identifying logical topic sections.
@@ -2443,7 +2964,7 @@ async function loadRecentMarkersForRegion(regionId, limit = 10) {
 // --------------------------------------------------------------
 
 async function runRegionIntelEnhanced(regionId) {
-  const openai = await getOpenAIClient();
+  const openai = getOpenAI();
 
   const snapshot = await loadRegionSnapshot(regionId);
   const rawIntel = await loadRawIntel(regionId);
@@ -2575,393 +3096,860 @@ async function runRegionIntelEnhanced(regionId) {
 const runRegionIntelWithMarkers = runRegionIntelEnhanced;
 const runRegionIntel = runRegionIntelEnhanced;
 
-// Add the missing market prompt function
-function buildMarketSystemPrompt(regionId, marketData, intelWeights, altaiProbability, ragMarketText, blendMeta = null) {
-  const yesRaw = marketData.yesPrice;
-  const yes = Number(yesRaw);
-  const safeYes = Number.isFinite(yes) ? yes : null;
+// FIXED VERSION OF generateHybridAssessment
+// Replace your entire function with this:
 
-  let confidenceNote = "";
-  let confidenceLevel = "moderate";
+async function generateHybridAssessment(regionId, market, ragData) {
+  const openai = getOpenAI();
+  const osintCount = ragData.osint?.length || 0;
+  const featureCount = ragData.features?.length || 0;
+  const totalData = osintCount + featureCount;
   
-  if (blendMeta) {
-    if (blendMeta.hasEnoughData && blendMeta.packetCount >= 20) {
-      confidenceNote = `HIGH CONFIDENCE: ${blendMeta.packetCount} OSINT packets analyzed with RAG+GPT blending`;
-      confidenceLevel = "high";
-    } else if (blendMeta.hasEnoughData) {
-      confidenceNote = `MODERATE CONFIDENCE: ${blendMeta.packetCount} OSINT packets with GPT+RAG blend`;
-      confidenceLevel = "moderate";
-    } else {
-      confidenceNote = `EARLY ASSESSMENT: ${blendMeta.packetCount} packets — primarily GPT analysis`;
-      confidenceLevel = "low";
-    }
-  }
-
-  const signalStrength = intelWeights.osintConfidence || 0;
-  const signalDesc = 
-    intelWeights.netSignal > 0.3 ? "Strong escalation signal" :
-    intelWeights.netSignal < -0.3 ? "Strong deescalation signal" :
-    intelWeights.netSignal > 0.1 ? "Mild escalation signal" :
-    intelWeights.netSignal < -0.1 ? "Mild deescalation signal" :
-    "Neutral/mixed signals";
-
-  return `
-You are Altai AI — senior market intelligence analyst for geopolitical prediction markets.
-
-${confidenceNote}
-
-MARKET ANALYSIS TARGET:
-Question: "${marketData.question}"
-Polymarket baseline: ${safeYes != null ? (safeYes * 100).toFixed(1) : 'N/A'}%
-Altai adjusted probability: ${(altaiProbability * 100).toFixed(1)}%
-
-SIGNAL ANALYSIS:
-${signalDesc}
-Net signal: ${intelWeights.netSignal.toFixed(2)} (range: -1 to +1)
-OSINT confidence: ${(signalStrength * 100).toFixed(0)}%
-Total weighted evidence: ${intelWeights.totalWeight.toFixed(2)}
-
-Region: ${regionId}
-
-===== RELEVANT OSINT PACKETS =====
-${ragMarketText}
-
-INSTRUCTIONS:
-1. Make a CLEAR directional call: YES_LEAN, NO_LEAN, or NEUTRAL
-2. If Altai probability differs significantly from Polymarket baseline, explain why
-3. Cite specific OSINT evidence that moves the needle
-4. Be decisive — avoid hedge words unless evidence is truly ambiguous
-5. Rate your own confidence based on signal strength and packet quality
-
-Return ONLY valid JSON in this exact format:
-
-{
-  "bluf": "1-2 sentence bottom-line assessment with clear stance",
-  "stance": "YES_LEAN" | "NO_LEAN" | "NEUTRAL",
-  "confidenceLevel": "high" | "moderate" | "low",
-  "probabilityShift": "explanation of why Altai differs from Polymarket baseline",
-  "drivers": ["specific evidence/events pushing YES", "..."],
-  "risks": ["specific evidence/events pushing NO", "..."],
-  "keyOsint": ["reference 1-2 most relevant OSINT packets by summary"]
-}
-
-Make the call with conviction.
-`;
-}
-
-function buildMarketSystemPrompt(regionId, marketData, intelWeights, altaiProbability, ragMarketText, blendMeta = null) {
-  const yesRaw = marketData.yesPrice;
-  const yes = Number(yesRaw);
-  const safeYes = Number.isFinite(yes) ? yes : null;
-
-  let confidenceNote = "";
-  let confidenceLevel = "moderate";
+  // Calculate RAG strength (0-1)
+  const ragStrength = Math.min(totalData / 15, 1.0);
+  const gptStrength = 1.0 - ragStrength;
   
-  if (blendMeta) {
-    if (blendMeta.hasEnoughData && blendMeta.packetCount >= 20) {
-      confidenceNote = `HIGH CONFIDENCE: ${blendMeta.packetCount} OSINT packets analyzed with RAG+GPT blending`;
-      confidenceLevel = "high";
-    } else if (blendMeta.hasEnoughData) {
-      confidenceNote = `MODERATE CONFIDENCE: ${blendMeta.packetCount} OSINT packets with GPT+RAG blend`;
-      confidenceLevel = "moderate";
-    } else {
-      confidenceNote = `EARLY ASSESSMENT: ${blendMeta.packetCount} packets — primarily GPT analysis`;
-      confidenceLevel = "low";
-    }
-  }
-
-  const signalStrength = intelWeights.osintConfidence || 0;
-  const signalDesc = 
-    intelWeights.netSignal > 0.3 ? "Strong escalation signal" :
-    intelWeights.netSignal < -0.3 ? "Strong deescalation signal" :
-    intelWeights.netSignal > 0.1 ? "Mild escalation signal" :
-    intelWeights.netSignal < -0.1 ? "Mild deescalation signal" :
-    "Neutral/mixed signals";
-
-  return `
-You are Altai AI — senior market intelligence analyst for geopolitical prediction markets.
-
-${confidenceNote}
-
-MARKET ANALYSIS TARGET:
-Question: "${marketData.question}"
-Polymarket baseline: ${safeYes != null ? (safeYes * 100).toFixed(1) : 'N/A'}%
-Altai adjusted probability: ${(altaiProbability * 100).toFixed(1)}%
-
-SIGNAL ANALYSIS:
-${signalDesc}
-Net signal: ${intelWeights.netSignal.toFixed(2)} (range: -1 to +1)
-OSINT confidence: ${(signalStrength * 100).toFixed(0)}%
-Total weighted evidence: ${intelWeights.totalWeight.toFixed(2)}
-
-Region: ${regionId}
-
-===== RELEVANT OSINT PACKETS =====
-${ragMarketText}
-
-INSTRUCTIONS:
-1. Make a CLEAR directional call: YES_LEAN, NO_LEAN, or NEUTRAL
-2. If Altai probability differs significantly from Polymarket baseline, explain why
-3. Cite specific OSINT evidence that moves the needle
-4. Be decisive — avoid hedge words unless evidence is truly ambiguous
-5. Rate your own confidence based on signal strength and packet quality
-
-Return ONLY valid JSON in this exact format:
-
-{
-  "bluf": "1-2 sentence bottom-line assessment with clear stance",
-  "stance": "YES_LEAN" | "NO_LEAN" | "NEUTRAL",
-  "confidenceLevel": "high" | "moderate" | "low",
-  "probabilityShift": "explanation of why Altai differs from Polymarket baseline",
-  "drivers": ["specific evidence/events pushing YES", "..."],
-  "risks": ["specific evidence/events pushing NO", "..."],
-  "keyOsint": ["reference 1-2 most relevant OSINT packets by summary"]
-}
-
-Make the call with conviction.
-`;
-}
-
-// ============================================================
-// ENHANCED MARKET PROMPT WITH MARKER DATA
-// ============================================================
-function buildMarketSystemPromptWithMarkers(regionId, marketData, intelWeights, altaiProbability, ragMarketText, ragFeatureText, blendMeta = null) {
-  const yesRaw = marketData.yesPrice;
-  const yes = Number(yesRaw);
-  const safeYes = Number.isFinite(yes) ? yes : null;
-
-  let confidenceNote = "";
-  let confidenceLevel = "moderate";
+  // FIX: Add opening parenthesis to logger calls
+  console.log(`Assessment for ${regionId}/${market.slug}`);
+  console.log(`Data: ${osintCount} OSINT + ${featureCount} features = ${totalData} total`);
+  console.log(`Mix: ${(ragStrength * 100).toFixed(0)}% RAG, ${(gptStrength * 100).toFixed(0)}% GPT`);
   
-  if (blendMeta) {
-    const totalSources = (blendMeta.packetCount || 0) + (blendMeta.featureCount || 0);
-    if (blendMeta.hasEnoughData && totalSources >= 25) {
-      confidenceNote = `HIGH CONFIDENCE: ${blendMeta.packetCount} OSINT packets + ${blendMeta.featureCount} map markers analyzed`;
-      confidenceLevel = "high";
-    } else if (blendMeta.hasEnoughData || totalSources >= 15) {
-      confidenceNote = `MODERATE CONFIDENCE: ${blendMeta.packetCount} OSINT packets + ${blendMeta.featureCount} map markers`;
-      confidenceLevel = "moderate";
-    } else {
-      confidenceNote = `EARLY ASSESSMENT: ${blendMeta.packetCount} packets + ${blendMeta.featureCount} markers — primarily GPT analysis`;
-      confidenceLevel = "low";
-    }
-  }
-
-  const signalStrength = intelWeights.osintConfidence || 0;
-  const signalDesc = 
-    intelWeights.netSignal > 0.3 ? "Strong escalation signal" :
-    intelWeights.netSignal < -0.3 ? "Strong deescalation signal" :
-    intelWeights.netSignal > 0.1 ? "Mild escalation signal" :
-    intelWeights.netSignal < -0.1 ? "Mild deescalation signal" :
-    "Neutral/mixed signals";
-
-  return `
-You are Altai AI — senior market intelligence analyst for geopolitical prediction markets.
-
-${confidenceNote}
-
-MARKET ANALYSIS TARGET:
-Question: "${marketData.question}"
-Polymarket baseline: ${safeYes != null ? (safeYes * 100).toFixed(1) : 'N/A'}%
-Altai adjusted probability: ${(altaiProbability * 100).toFixed(1)}%
-
-SIGNAL ANALYSIS:
-${signalDesc}
-Net signal: ${intelWeights.netSignal.toFixed(2)} (range: -1 to +1)
-OSINT confidence: ${(signalStrength * 100).toFixed(0)}%
-Total weighted evidence: ${intelWeights.totalWeight.toFixed(2)}
-
-Region: ${regionId}
-
-===== RELEVANT OSINT PACKETS =====
-${ragMarketText || "(no OSINT packets found)"}
-
-===== MAP MARKERS (Ground Truth Events) =====
-${ragFeatureText || "(no relevant markers found)"}
-
-CRITICAL INSTRUCTIONS:
-1. Map markers represent verified ground-truth events. Weight them heavily in your assessment.
-2. Cross-reference OSINT signals with marker locations for geographic correlation.
-3. Recent markers (< 7 days) are more relevant than older data.
-4. Clusters of markers in same area indicate hotspots requiring attention.
-5. Make a CLEAR directional call: YES_LEAN, NO_LEAN, or NEUTRAL
-6. If Altai probability differs significantly from Polymarket baseline, explain why
-7. Cite specific OSINT evidence AND marker events that move the needle
-8. Be decisive — avoid hedge words unless evidence is truly ambiguous
-
-Return ONLY valid JSON in this exact format:
-
-{
-  "bluf": "1-2 sentence bottom-line assessment citing specific evidence",
-  "stance": "YES_LEAN" | "NO_LEAN" | "NEUTRAL",
-  "confidenceLevel": "high" | "moderate" | "low",
-  "probabilityShift": "explanation of why Altai differs from Polymarket baseline",
-  "drivers": ["specific evidence/events pushing YES", "..."],
-  "risks": ["specific evidence/events pushing NO", "..."],
-  "keyOsint": ["reference 1-2 most relevant OSINT packets by summary"],
-  "keyMarkers": ["reference 1-2 most relevant map markers by title/location"]
-}
-
-Make the call with conviction.
-`;
-}
-
-// ------------------------------
-// Core market intel runner (with RAG integrated + MARKER DATA)
-// ------------------------------
-async function runMarketIntel(regionId, marketSlug) {
-  const openai = await getOpenAIClient();
-
-  const snapshot = await loadRegionSnapshot(regionId);
-  const marketData = snapshot.markets.find(m => m.slug === marketSlug);
-  if (!marketData) {
-    logger.warn(`runMarketIntel: Market '${marketSlug}' not found for region '${regionId}'. Skipping.`);
-    return null;
-  }
-  
-  // ======== COMBINED RAG: OSINT + FEATURES/MARKERS ========
-  const ragData = await retrieveAllIntel(
-    regionId,
-    `Signals and events affecting market: ${marketSlug} - ${marketData.question}`,
-    { osintLimit: 6, featureLimit: 5 }
-  );
-
-  // Format OSINT packets
-  const ragMarketText = ragData.osint.map((p, i) => {
-    const dirNum = p.signalDirection;
-    let dirLabel = "Neutral";
-    if (dirNum > 0) dirLabel = "Escalation";
-    else if (dirNum < 0) dirLabel = "De-escalation";
-
-    const strength = typeof p.signalStrength === "number" ? p.signalStrength.toFixed(2) : "n/a";
-    const rel = typeof p.sourceReliability === "number" ? p.sourceReliability.toFixed(2) : "n/a";
-    const impact = p.impactLevel || "n/a";
-    const loc = p.locationName || "";
-    const coords = (p.latitude != null && p.longitude != null)
-      ? `(${p.latitude}, ${p.longitude})`
-      : "";
-    const tags = (p.tags && p.tags.length) ? p.tags.join(", ") : "none";
-
-    // Show blend mode if available
-    const blendInfo = p.blendMode ? ` [${p.blendMode}]` : "";
-
-    return [
-      `OSINT #${i + 1}${blendInfo}:`,
-      `  Direction: ${dirLabel}, Strength: ${strength}, Reliability: ${rel}, Impact: ${impact}`,
-      loc || coords ? `  Location: ${loc} ${coords}` : null,
-      `  Tags: ${tags}`,
-      `  Summary: ${p.summary || "(no summary)"}`,
-      p.analystNotes ? `  Analyst notes: ${p.analystNotes}` : null
-    ].filter(Boolean).join("\n");
-  }).join("\n\n");
-  
-  // ======== FORMAT FEATURES/MARKERS ========
-  const ragFeatureText = ragData.features.map((f, i) => {
-    const age = Math.floor((Date.now() - f.createdAt) / (1000 * 60 * 60 * 24));
-    const ageText = age === 0 ? "today" : age === 1 ? "yesterday" : `${age}d ago`;
-    const loc = f.lat && f.lng ? `(${f.lat.toFixed(3)}, ${f.lng.toFixed(3)})` : "";
-    const tags = (f.tags && f.tags.length) ? f.tags.join(", ") : "";
+  // Determine assessment mode
+  let mode, confidence, prompt;
+  if (totalData >= 15) {
+    mode = "RAG_DOMINANT";
+    confidence = "high";
+    prompt = buildFullRAGPrompt(market, ragData, osintCount, featureCount);
     
-    return [
-      `MARKER #${i + 1} [${ageText}] ${loc}:`,
-      `  Title: ${f.title}`,
-      f.description ? `  Description: ${f.description.substring(0, 150)}${f.description.length > 150 ? '...' : ''}` : null,
-      tags ? `  Tags: ${tags}` : null
-    ].filter(Boolean).join("\n");
-  }).join("\n\n");
-
-  const rawIntel = await loadRawIntel(regionId);
-  const linkedIntel = rawIntel.filter(
-    i => Array.isArray(i.linkedMarkets) && i.linkedMarkets.includes(marketSlug)
-  );
-  const coreIntel = linkedIntel.length ? linkedIntel : rawIntel;
-
-  const intelWeights = computeIntelWeights(coreIntel);
-
-  const baselineYes = marketData.yesPrice ?? 0.5;
-  const altaiProbability = fuseProbabilities(
-    baselineYes,
-    intelWeights.netSignal,
-    intelWeights.osintConfidence
-  );
-
-  // Build blend metadata
-  const packetCount = rawIntel.length;
-  const featureCount = ragData.features.length;
-  const blendMeta = {
-    packetCount,
-    featureCount,
-    hasEnoughData: packetCount >= 10,
-    linkedPackets: linkedIntel.length
-  };
-
-  const systemPrompt = buildMarketSystemPromptWithMarkers(
-    regionId,
-    marketData,
-    intelWeights,
-    altaiProbability,
-    ragMarketText,
-    ragFeatureText,
-    blendMeta
-  );
-
-  const completion = await openai.chat.completions.create({
-    model: "gpt-5.1",
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: `Generate the JSON brief for market '${marketSlug}' in region '${regionId}'.` }
-    ],
-    temperature: 0.3
-  });
-
-  const raw = completion.choices?.[0]?.message?.content || "{}";
-  let parsed;
+  } else if (totalData >= 5) {
+    mode = "HYBRID";
+    confidence = "moderate";
+    prompt = buildHybridPrompt(market, ragData, osintCount, featureCount, ragStrength);
+    
+  } else if (totalData >= 1) {
+    mode = "GPT_AUGMENTED";
+    confidence = "low";
+    prompt = buildGPTAugmentedPrompt(market, ragData, osintCount, featureCount);
+    
+  } else {
+    mode = "GPT_FALLBACK";
+    confidence = "very-low";
+    prompt = buildGPTFallbackPrompt(market);
+  }
+  
+  console.log(`Mode: ${mode}, Confidence: ${confidence}`);
+  
   try {
-    parsed = JSON.parse(raw);
-  } catch (err) {
-    logger.error("runMarketIntel JSON parse error:", err, "RAW:", raw);
-    parsed = {
-      bluf: "Altai AI could not parse a structured brief but assesses this market as moderately uncertain.",
-      stance: "NEUTRAL",
-      confidenceLevel: "low",
-      drivers: [],
-      risks: []
+    // Call GPT
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: buildSystemPrompt(mode)
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      temperature: mode === "RAG_DOMINANT" ? 0.4 : 0.6,
+      max_tokens: 2000
+    });
+    
+    let assessmentText = response.choices[0].message.content.trim();
+    assessmentText = assessmentText.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+    
+    // Log the raw response for debugging
+    console.log(`Raw GPT response (first 300 chars): ${assessmentText.substring(0, 300)}`);
+    
+    // Parse the JSON
+    const assessment = JSON.parse(assessmentText);
+
+// ADD THIS VALIDATION CODE:
+let probability = 50.0;
+if (assessment.assessedProbability !== undefined) {
+  probability = assessment.assessedProbability;
+} else if (assessment.probability !== undefined) {
+  probability = assessment.probability;
+} else if (assessment.percentage !== undefined) {
+  probability = assessment.percentage;
+}
+probability = parseFloat(String(probability).replace('%', ''));
+if (isNaN(probability) || probability < 0 || probability > 100) {
+  console.error(`Invalid probability: ${probability}, using 50%`);
+  probability = 50.0;
+}
+assessment.assessedProbability = probability;
+
+console.log(`Assessment complete: ${mode}, ${probability}%`);
+    
+    // Add metadata
+    assessment.lastUpdated = Date.now();
+    assessment.region = regionId;
+    assessment.marketSlug = market.slug || null;
+    assessment.assessmentMode = mode;
+    assessment.dataQuality = {
+      osintPackets: osintCount,
+      intelligenceFeatures: featureCount,
+      totalDataPoints: totalData,
+      ragStrength: ragStrength,
+      gptStrength: gptStrength,
+      baseConfidence: confidence
+    };
+    
+    // Override confidence for GPT_FALLBACK mode
+    if (mode === "GPT_FALLBACK" && assessment.confidenceLevel !== "very-low") {
+      assessment.confidenceLevel = "very-low";
+      assessment.confidenceNote = "No intelligence available - general knowledge only";
+    }
+    
+    return assessment;
+    
+  } catch (error) {
+    console.error(`Error in generateHybridAssessment for ${regionId}/${market.slug}:`, error);
+    
+    // Return a safe default assessment on error
+    return {
+      assessedProbability: 50.0,
+      reasoning: `Error generating assessment: ${error.message}`,
+      confidenceLevel: "very-low",
+      assessmentMode: mode,
+      lastUpdated: Date.now(),
+      region: regionId,
+      marketSlug: market.slug || null,
+      dataQuality: {
+        osintPackets: osintCount,
+        intelligenceFeatures: featureCount,
+        totalDataPoints: totalData,
+        ragStrength: ragStrength,
+        gptStrength: gptStrength,
+        baseConfidence: confidence
+      },
+      error: true,
+      errorMessage: error.message
     };
   }
+}
 
-  const now = Date.now();
-  const finalPayload = {
-    lastUpdated: now,
-    regionId,
-    marketSlug,
-    question: marketData.question,
-    baselinePolymarket: baselineYes,
-    altaiProbability,
-    osint: {
-      netSignal: intelWeights.netSignal,
-      osintConfidence: intelWeights.osintConfidence,
-      packetCount,
-      featureCount,
-      linkedPackets: linkedIntel.length
-    },
-    blendMeta,
-    ...parsed
-  };
+// ============================================================
+// COMPLETE INTEGRATION - Hybrid RAG with Features
+// ============================================================
+// This shows how to use retrieveAllIntelligence + generateHybridAssessment
 
-  await db.ref(`forecasts/${regionId}/markets/${marketSlug}/latest`).set(finalPayload);
-  await db.ref(`forecasts/${regionId}/markets/${marketSlug}/history/${now}`).set(finalPayload);
+// This is your main assessment function that gets called
+async function runMarketIntel(regionId, marketSlug) {
+  try {
+    console.log(`Starting assessment: ${regionId}/${marketSlug}`);
+    
+    const marketSnapshot = await admin.database()
+      .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+      .once("value");
+    
+    const market = marketSnapshot.val();
+    
+    if (!market) {
+      throw new Error(`Market not found: ${regionId}/${marketSlug}`);
+    }
+    
+    // Add slug to market object (it's stored as the key, not in the data)
+    market.slug = marketSlug;
+    
+    // Handle missing question field (defensive coding)
+    if (!market.question) {
+      console.warn(`Market ${marketSlug} has no question, using slug as fallback`);
+      market.question = marketSlug.replace(/-/g, ' ').replace(/\w/g, l => l.toUpperCase()) + '?';
+    }
+    
+    console.log(`Market question: ${market.question}`);
+    
+    const ragData = await retrieveAllIntelligence(regionId, market.question, {
+      osintLimit: 15,
+      featureLimit: 15
+    });
+    
+    console.log(`Retrieved: ${ragData.osint.length} OSINT + ${ragData.features.length} features`);
+    
+    const assessment = await generateHybridAssessment(regionId, market, ragData);
+    
+    console.log(`Assessment complete: ${assessment.assessmentMode}, ${assessment.assessedProbability}%`);
+    
+    await saveAssessment(regionId, marketSlug, assessment);
+    
+    console.log(`Assessment saved: ${regionId}/${marketSlug}`);
+    
+    return {
+      ok: true,
+      assessment: assessment
+    };
+    
+  } catch (error) {
+    console.error(`runMarketIntel error: ${error.message}`);
+    throw error;
+  }
+}
 
-  logger.info("Market intel generated with marker data", {
-    regionId,
-    marketSlug,
-    stance: parsed.stance,
-    confidence: parsed.confidenceLevel,
-    packetCount,
-    featureCount,
-    blendMode: blendMeta.hasEnoughData ? "blended" : "gpt_primary"
+// Save assessment to forecasts
+async function saveAssessment(regionId, marketSlug, assessment) {
+  const timestamp = Date.now();
+  
+  await admin.database()
+    .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)  // ← Fixed parenthesis
+    .set(assessment);
+  
+  await admin.database()
+    .ref(`forecasts/${regionId}/markets/${marketSlug}/history/${timestamp}`)  // ← Fixed parenthesis
+    .set(assessment);
+  
+  console.log(`Assessment saved: ${regionId}/${marketSlug}`);  // ← Fixed parenthesis
+}
+
+// ============================================================
+// EXPOSE AS CLOUD FUNCTION
+// ============================================================
+
+exports.runMarketIntel = onRequest(
+  { 
+    secrets: ["OPENAI_API_KEY"],
+    timeoutSeconds: 120 
+  },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      // Check if admin
+      const isAdmin = await admin.database()
+        .ref(`admins/${decodedToken.uid}`)
+        .once("value")
+        .then(snap => snap.val() === true);
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const marketSlug = (body.marketSlug || "").trim();
+
+      if (!regionId || !marketSlug) {
+        return res.status(400).json({ error: "region and marketSlug required" });
+      }
+
+      // Run the assessment
+      const result = await runMarketIntel(regionId, marketSlug);
+
+      return res.status(200).json(result);
+
+    } catch (err) {
+      logger.error("runMarketIntel endpoint error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err),
+        stack: err.stack
+      });
+    }
+  }
+);
+
+// ============================================================
+// ALSO: forceAssessAllMarkets needs to call this
+// ============================================================
+
+exports.forceAssessAllMarkets = onRequest(
+  { 
+    secrets: ["OPENAI_API_KEY"],
+    timeoutSeconds: 540 
+  },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      // Check if admin
+      const isAdmin = await admin.database()
+        .ref(`admins/${decodedToken.uid}`)
+        .once("value")
+        .then(snap => snap.val() === true);
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const dryRun = body.dryRun !== false;
+
+      if (!regionId) {
+        return res.status(400).json({ error: "region required" });
+      }
+
+      // Get all markets from forecasts path
+      const marketsSnapshot = await admin.database()
+        .ref(`forecasts/${regionId}/markets`)
+        .once("value");
+      
+      const markets = [];
+      marketsSnapshot.forEach(child => {
+        const marketData = child.val();
+        markets.push({
+          slug: child.key,
+          question: marketData.question || 'Unknown question',
+          yesPrice: marketData.baselinePolymarket || marketData.yesPrice || 0.5
+        });
+      });
+
+      logger.info(`Found ${markets.length} markets in ${regionId}`);
+
+      const results = [];
+      let assessed = 0;
+      let failed = 0;
+
+      for (const market of markets) {
+        try {
+          if (!dryRun) {
+            // Actually assess - calls runMarketIntel (which uses hybrid RAG)
+            await runMarketIntel(regionId, market.slug);
+            assessed++;
+          } else {
+            // Dry run - check data availability
+            const ragData = await retrieveAllIntelligence(regionId, market.question, {
+              osintLimit: 15,
+              featureLimit: 15
+            });
+            
+            const totalData = ragData.osint.length + ragData.features.length;
+            
+            results.push({
+              slug: market.slug,
+              question: market.question.substring(0, 80),
+              osintPackets: ragData.osint.length,
+              features: ragData.features.length,
+              totalData: totalData,
+              dataLevel: totalData === 0 ? "zero" : totalData < 5 ? "minimal" : totalData < 15 ? "moderate" : "excellent"
+            });
+          }
+          
+          // Rate limit (1 sec between markets)
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          
+        } catch (err) {
+          logger.error(`Failed to assess ${market.slug}: ${err.message}`);
+          failed++;
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        summary: {
+          total: markets.length,
+          assessed: assessed,
+          failed: failed
+        },
+        results: dryRun ? results : null
+      });
+
+    } catch (err) {
+      logger.error("forceAssessAllMarkets error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err),
+        stack: err.stack
+      });
+    }
+  }
+);
+
+// ============================================================
+// HELPER: Load region snapshot (if other functions need it)
+// ============================================================
+
+async function loadRegionSnapshot(regionId) {
+  const marketsSnapshot = await admin.database()
+    .ref(`polymarketMarkets/${regionId}`)
+    .once("value");
+  
+  const markets = [];
+  marketsSnapshot.forEach(child => {
+    markets.push({
+      slug: child.key,
+      ...child.val()
+    });
   });
 
-  return finalPayload;
+  return {
+    region: regionId,
+    markets: markets
+  };
+}
+
+// ============================================================
+// RETRIEVE ALL INTELLIGENCE
+// ============================================================
+
+async function retrieveAllIntelligence(regionId, marketQuestion, options = {}) {
+  const osintLimit = options.osintLimit || 15;
+  const featureLimit = options.featureLimit || 15;
+
+  logger.info(`Retrieving intelligence for: ${marketQuestion}`);
+
+  // Extract key terms
+  const keyTerms = extractKeyTerms(marketQuestion, regionId);
+  logger.info(`Key terms: ${keyTerms.join(', ')}`);
+
+  // ========================================
+  // 1. RETRIEVE OSINT PACKETS (unchanged)
+  // ========================================
+  const osintSnapshot = await admin.database()
+    .ref(`osint_packets/${regionId}/packets`)
+    .orderByChild("timestamp")
+    .limitToLast(100)
+    .once("value");
+
+  const osintPackets = [];
+  if (osintSnapshot.exists()) {
+    osintSnapshot.forEach(child => {
+      const packet = child.val();
+      
+      const text = `${packet.headline} ${packet.snippet}`.toLowerCase();
+      let relevance = 0;
+      
+      for (const term of keyTerms) {
+        if (text.includes(term.toLowerCase())) {
+          relevance += 1;
+        }
+      }
+      
+      const quality = (packet.reliability || 0.5) * (packet.strength || 0.5);
+      const ageHours = (Date.now() - packet.timestamp) / 1000 / 60 / 60;
+      const recency = Math.exp(-ageHours / 168);
+      
+      const score = (relevance * 2) + quality + recency;
+      
+      if (relevance > 0) {
+        osintPackets.push({
+          ...packet,
+          _score: score
+        });
+      }
+    });
+  }
+
+  osintPackets.sort((a, b) => b._score - a._score);
+  const topOsint = osintPackets.slice(0, osintLimit);
+
+  logger.info(`OSINT: ${topOsint.length} relevant packets`);
+
+  // ========================================
+  // 2. RETRIEVE FROM INTELLIGENCE CACHE (NEW!)
+  // ========================================
+  const cachedSnapshot = await admin.database()
+    .ref(`intelligence_cache/${regionId}`)
+    .once("value");
+
+  const cachedIntel = [];
+
+  if (cachedSnapshot.exists()) {
+    cachedSnapshot.forEach(child => {
+      const cached = child.val();
+      
+      let relevance = 0;
+      
+      // Check title
+      const titleText = (cached.title || '').toLowerCase();
+      for (const term of keyTerms) {
+        if (titleText.includes(term.toLowerCase())) {
+          relevance += 3; // Title matches are strong
+        }
+      }
+      
+      // Check description
+      const descText = (cached.description || '').toLowerCase();
+      for (const term of keyTerms) {
+        if (descText.includes(term.toLowerCase())) {
+          relevance += 2;
+        }
+      }
+      
+      // Check keywords
+      if (cached.keywords) {
+        for (const term of keyTerms) {
+          if (cached.keywords.includes(term.toLowerCase())) {
+            relevance += 1;
+          }
+        }
+      }
+      
+      if (relevance > 0) {
+        cachedIntel.push({
+          ...cached,
+          _relevance: relevance,
+          _source: 'cache'
+        });
+      }
+    });
+  }
+
+  logger.info(`Cached: ${cachedIntel.length} relevant from cache`);
+
+  // ========================================
+  // 3. RETRIEVE FROM LIVE FEATURES (current markers)
+  // ========================================
+  const featuresSnapshot = await admin.database()
+    .ref(`features`)
+    .once("value");
+
+  const liveFeatures = [];
+  
+  if (featuresSnapshot.exists()) {
+    featuresSnapshot.forEach(child => {
+      const featureKey = child.key;
+      const feature = child.val();
+      
+      const featureText = featureKey.toLowerCase().replace(/_/g, ' ');
+      
+      let relevance = 0;
+      
+      // Region match
+      if (featureText.includes(regionId.toLowerCase())) {
+        relevance += 5;
+      }
+      
+      // Key term matches
+      for (const term of keyTerms) {
+        if (featureText.includes(term.toLowerCase())) {
+          relevance += 2;
+        }
+      }
+      
+      // Check properties
+      if (feature.properties) {
+        const propsText = `${feature.properties.title || ''} ${feature.properties.description || ''}`.toLowerCase();
+        
+        if (propsText.includes(regionId.toLowerCase())) {
+          relevance += 3;
+        }
+        
+        for (const term of keyTerms) {
+          if (propsText.includes(term.toLowerCase())) {
+            relevance += 1;
+          }
+        }
+      }
+      
+      if (relevance > 0) {
+        liveFeatures.push({
+          key: featureKey,
+          ...feature,
+          _relevance: relevance,
+          _source: 'live'
+        });
+      }
+    });
+  }
+
+  logger.info(`Live: ${liveFeatures.length} relevant from live features`);
+
+  // ========================================
+  // 4. COMBINE CACHED + LIVE FEATURES
+  // ========================================
+  const allFeatures = [...cachedIntel, ...liveFeatures];
+  allFeatures.sort((a, b) => b._relevance - a._relevance);
+  const topFeatures = allFeatures.slice(0, featureLimit);
+
+  logger.info(`Total features: ${topFeatures.length} (${cachedIntel.length} cached + ${liveFeatures.length} live)`);
+
+  // ========================================
+  // 5. FORMAT FOR GPT
+  // ========================================
+  return {
+    osint: topOsint.map(p => ({
+      headline: p.headline,
+      snippet: p.snippet,
+      reliability: p.reliability,
+      strength: p.strength,
+      direction: p.direction,
+      timestamp: p.timestamp,
+      impact: p.impact
+    })),
+    features: topFeatures.map(f => {
+      if (f._source === 'cache') {
+        // From intelligence cache
+        return {
+          title: f.title,
+          description: f.description || '',
+          category: f.category || 'intelligence',
+          lat: f.location?.lat,
+          lng: f.location?.lng,
+          createdAt: f.originalCreatedAt || f.capturedAt,
+          source: 'cached_intelligence',
+          relevance: f._relevance
+        };
+      } else {
+        // From live features
+        return {
+          key: f.key,
+          displayName: f.key.replace(/_/g, ' '),
+          title: f.properties?.title || f.key.replace(/_/g, ' '),
+          description: f.properties?.description || '',
+          category: f.properties?.category || 'intelligence',
+          lat: f.lat,
+          lng: f.lng,
+          createdAt: f.createdAt || f.properties?.createdAt || Date.now(),
+          source: 'live_marker',
+          relevance: f._relevance
+        };
+      }
+    })
+  };
+}
+
+// ============================================================
+// KEY TERM EXTRACTION
+// ============================================================
+
+function extractKeyTerms(question, regionId) {
+  const terms = [regionId]; // Always include region
+  
+  const words = question.toLowerCase().split(/\s+/);
+  
+  const geopoliticalTerms = [
+    // Regions/Countries
+    'russia', 'ukraine', 'china', 'israel', 'gaza', 'iran', 'syria', 'yemen',
+    'mali', 'libya', 'sudan', 'korea', 'taiwan', 'venezuela',
+    
+    // Military terms
+    'military', 'forces', 'troops', 'army', 'offensive', 'defense', 'attack',
+    'strike', 'engagement', 'sniper', 'fighting', 'combat', 'battle',
+    
+    // Equipment
+    'tank', 'equipment', 'destroyed', 'weapon', 'missile', 'drone', 'aircraft',
+    'artillery', 'helicopter', 'vehicle', 'armor',
+    
+    // Actions
+    'deployment', 'withdraw', 'capture', 'control', 'territory', 'advance',
+    'retreat', 'seized', 'liberation', 'occupation',
+    
+    // Infrastructure
+    'pipeline', 'blast', 'explosion', 'industrial', 'gas', 'oil', 'energy',
+    
+    // Diplomatic
+    'ceasefire', 'peace', 'negotiations', 'sanctions', 'diplomacy', 'treaty',
+    'agreement', 'conflict', 'war'
+  ];
+  
+  for (const word of words) {
+    if (geopoliticalTerms.includes(word) && !terms.includes(word)) {
+      terms.push(word);
+    }
+  }
+  
+  // Extract capitalized words (entities)
+  const entities = question.match(/[A-Z][a-z]+/g) || [];
+  for (const entity of entities) {
+    const lower = entity.toLowerCase();
+    if (!terms.includes(lower)) {
+      terms.push(lower);
+    }
+  }
+  
+  return terms;
+}
+
+// ============================================================
+// PROMPT BUILDERS
+// ============================================================
+
+function buildFullRAGPrompt(market, ragData, osintCount, featureCount) {
+  return `You are Altai, an expert geopolitical intelligence analyst with EXCELLENT intelligence coverage.
+
+MODE: RAG_DOMINANT
+Intelligence Available: ${osintCount} OSINT packets + ${featureCount} intelligence features = ${osintCount + featureCount} total sources
+
+MARKET QUESTION:
+${market.question}
+
+POLYMARKET BASELINE: ${((market.yesPrice || 0.5) * 100).toFixed(1)}%
+
+${formatOSINTSection(ragData.osint)}
+
+${formatFeaturesSection(ragData.features)}
+
+INSTRUCTIONS:
+✅ Base assessment primarily on the intelligence provided
+✅ Cite specific OSINT packets and intelligence features
+✅ Use professional analyst terminology (HIGHLY LIKELY, LIKELY, etc.)
+✅ High confidence is appropriate given excellent data quality
+✅ Cross-reference OSINT with intelligence features when possible
+
+Respond with professional intelligence assessment in JSON format with all required fields.`;
+}
+
+function buildHybridPrompt(market, ragData, osintCount, featureCount, ragStrength) {
+  return `You are Altai, an expert geopolitical intelligence analyst with MODERATE intelligence coverage.
+
+MODE: HYBRID (${(ragStrength * 100).toFixed(0)}% intelligence-based, ${((1-ragStrength) * 100).toFixed(0)}% analytical judgment)
+Intelligence Available: ${osintCount} OSINT packets + ${featureCount} intelligence features = ${osintCount + featureCount} sources
+
+MARKET QUESTION:
+${market.question}
+
+POLYMARKET BASELINE: ${((market.yesPrice || 0.5) * 100).toFixed(1)}%
+
+${formatOSINTSection(ragData.osint)}
+
+${formatFeaturesSection(ragData.features)}
+
+INSTRUCTIONS:
+✅ Prioritize the intelligence provided
+✅ Use analytical judgment to fill gaps
+✅ Clearly distinguish intelligence-based claims (cite sources) from analytical judgment
+✅ Moderate confidence appropriate
+✅ Be transparent about data limitations
+
+Respond in JSON format.`;
+}
+
+function buildGPTAugmentedPrompt(market, ragData, osintCount, featureCount) {
+  return `You are Altai, an expert geopolitical intelligence analyst with SPARSE intelligence coverage.
+
+MODE: GPT_AUGMENTED
+Intelligence Available: ${osintCount} OSINT packets + ${featureCount} intelligence features = ${osintCount + featureCount} sources (LIMITED)
+
+MARKET QUESTION:
+${market.question}
+
+POLYMARKET BASELINE: ${((market.yesPrice || 0.5) * 100).toFixed(1)}%
+
+${formatOSINTSection(ragData.osint)}
+
+${formatFeaturesSection(ragData.features)}
+
+INSTRUCTIONS:
+✅ Incorporate the limited intelligence available
+✅ Rely primarily on general geopolitical knowledge
+✅ Start BLUF with: "NOTE: Limited intelligence available. This assessment relies primarily on general analysis..."
+✅ Low confidence appropriate
+✅ Include "recommendedIntelligence" field for what to gather
+
+Respond in JSON format.`;
+}
+
+function buildGPTFallbackPrompt(market) {
+  return `You are Altai, an expert geopolitical intelligence analyst with NO region-specific intelligence.
+
+MODE: GPT_FALLBACK
+⚠️ WARNING: Zero intelligence sources available
+
+MARKET QUESTION:
+${market.question}
+
+POLYMARKET BASELINE: ${((market.yesPrice || 0.5) * 100).toFixed(1)}%
+
+INSTRUCTIONS:
+✅ Provide baseline assessment using general geopolitical knowledge only
+✅ Start BLUF with: "⚠️ NO INTELLIGENCE AVAILABLE. This assessment is based solely on general knowledge and may be outdated..."
+✅ Confidence MUST be VERY LOW
+✅ Strongly recommend gathering intelligence
+✅ Include comprehensive "recommendedIntelligence" field (5-10 specific topics to research)
+
+Respond in JSON format.`;
+}
+
+// ============================================================
+// FORMAT HELPERS
+// ============================================================
+
+function formatOSINTSection(osintPackets) {
+  if (!osintPackets || osintPackets.length === 0) {
+    return "NO OSINT PACKETS AVAILABLE";
+  }
+
+  return `
+OSINT INTELLIGENCE (${osintPackets.length} packets):
+${osintPackets.map((p, idx) => `
+[OSINT Packet ${idx + 1}]
+Headline: ${p.headline}
+Snippet: ${p.snippet}
+Reliability: ${(p.reliability * 100).toFixed(0)}%
+Strength: ${(p.strength * 100).toFixed(0)}%
+Direction: ${p.direction || 'neutral'}
+Age: ${Math.floor((Date.now() - p.timestamp) / 1000 / 60 / 60)} hours
+`).join('\n')}`;
+}
+
+function formatFeaturesSection(features) {
+  if (!features || features.length === 0) {
+    return "NO INTELLIGENCE FEATURES AVAILABLE";
+  }
+
+  return `
+INTELLIGENCE FEATURES (${features.length} features):
+${features.map((f, idx) => `
+[Feature ${idx + 1}]
+Key: ${f.key}
+Title: ${f.title}
+Description: ${f.description || 'N/A'}
+Category: ${f.category}
+Location: ${f.lat ? `${f.lat.toFixed(4)}, ${f.lng.toFixed(4)}` : 'N/A'}
+Age: ${Math.floor((Date.now() - f.createdAt) / 1000 / 60 / 60)} hours
+`).join('\n')}`;
+}
+
+function buildSystemPrompt(mode) {
+  const base = "You are Altai, a professional geopolitical intelligence analyst.";
+  
+  const modeInstructions = {
+    "RAG_DOMINANT": "You have excellent intelligence coverage from OSINT packets and intelligence features. Base your assessment primarily on this data. Use professional analyst terminology and cite specific sources.",
+    
+    "HYBRID": "You have moderate intelligence coverage. Blend available intelligence with general geopolitical knowledge. Distinguish clearly between intelligence-based and analytical claims.",
+    
+    "GPT_AUGMENTED": "You have sparse intelligence coverage. Use the limited intelligence as signals, but rely primarily on general geopolitical knowledge. Low confidence is appropriate.",
+    
+    "GPT_FALLBACK": "You have NO region-specific intelligence. Provide baseline assessment using only general knowledge. Very low confidence required. Strongly recommend gathering intelligence before decision-making."
+  };
+
+  return `${base} ${modeInstructions[mode]}`;
 }
 
 // ------------------------------
@@ -3212,7 +4200,7 @@ exports.generateAllIntel = onSchedule(
       }
 
       try {
-        const snap = await db.ref(`polymarketMarkets/${regionId}`).once("value");
+        const snap = await db.ref(`forecasts/${regionId}/markets`).once("value");
         const markets = snap.val() || {};
         for (const marketSlug of Object.keys(markets)) {
           try {
@@ -3232,7 +4220,7 @@ exports.generateAllIntel = onSchedule(
 // GLOBAL INTEL SUMMARY – OPTIONAL
 // ============================================================
 async function runGlobalIntel() {
-  const openai = await getOpenAIClient();
+  const openai = getOpenAI();
 
   const snapshots = [];
   for (const regionId of REGIONS) {
@@ -3496,8 +4484,14 @@ exports.summarizeLongFormIntel = onRequest(
       const packetCount = existingPackets.length;
       const hasEnoughData = packetCount >= 10; // threshold for trusting RAG
 
+      // ======== LOAD AVAILABLE MARKETS FOR THIS REGION ========
+      const availableMarkets = await loadMarketQuestions(region);
+      const marketListText = availableMarkets.length > 0
+        ? availableMarkets.slice(0, 15).map(m => `  - "${m.question}" (slug: ${m.slug})`).join('\n')
+        : "  (No markets available for this region yet)";
+
       // ======== ENHANCED AI SUMMARIZATION WITH ASSERTIVENESS ========
-      const openai = await getOpenAIClient();
+      const openai = getOpenAI();
       
       const systemPrompt = `
 You are the Altai Intelligence Engine (AIE) — a senior geopolitical analyst.
@@ -3521,11 +4515,24 @@ CRITICAL RULES:
    - Minor skirmishes/posturing = 2
    - Rumors/unconfirmed = 1
 
-5. Identify specific Polymarket questions this affects (use your knowledge)
+5. Link to ALL relevant Polymarket questions this affects
+   - Be liberal: include any market with >20% relevance
+   - Most OSINT packets affect MULTIPLE markets
+   - Use the exact slugs provided below
+
 6. Extract actionable tags for indexing
 
 Region context: ${region}
 ${hasEnoughData ? `Note: This region has ${packetCount} existing OSINT packets in the system.` : `Note: This is an early assessment for ${region} (only ${packetCount} packets in system).`}
+
+AVAILABLE POLYMARKET QUESTIONS FOR ${region.toUpperCase()}:
+${marketListText}
+
+IMPORTANT: The "linkedMarkets" field should contain an ARRAY of market slugs.
+Most intelligence reports affect MULTIPLE prediction markets. For example:
+- A territorial advance might affect: will-russia-control-bakhmut, ukraine-recapture-territory, frontline-movement
+- Diplomatic talks might affect: ceasefire-by-date, peace-treaty, negotiation-success
+- Military equipment might affect: f16-delivery, weapons-shipment, nato-support
 
 Return ONLY valid JSON with this EXACT structure:
 
@@ -3538,11 +4545,14 @@ Return ONLY valid JSON with this EXACT structure:
   "signalDirection": -1 | 0 | 1,
   "signalStrength": 1-5,
   "impactLevel": "low" | "medium" | "high",
-  "linkedMarkets": ["array of polymarket slugs this affects"],
+  "linkedMarkets": ["slug-1", "slug-2", "slug-3"],
   "tags": ["2-5 relevant lowercase tags"],
   "analystReasoning": "1-2 sentences explaining your direction/strength assessment",
   "timeRelevance": "short-term" | "medium-term" | "long-term"
 }
+
+CRITICAL: linkedMarkets must be an ARRAY with 1-5 market slugs (usually 2-4).
+Include ALL markets that this intelligence reasonably affects.
 
 EXAMPLES OF GOOD ASSESSMENTS:
 
@@ -3829,11 +4839,13 @@ exports.osintAutoImpact = onValueCreated(
     logger.info("osintAutoImpact: linked markets", {
       regionId,
       packetId,
-      linked: mergedLinked
+      llmLinked: existingLinked,
+      ragLinked: autoLinked,
+      merged: mergedLinked
     });
 
-    // 5) For each affected market, run AIE market intel (recomputes altaiProbability)
-    for (const slug of autoLinked) {
+    // 5) For each affected market (LLM + RAG), run AIE market intel
+    for (const slug of mergedLinked) {
       try {
         logger.info("osintAutoImpact: running market intel", { regionId, slug, packetId });
         await runMarketIntel(regionId, slug);
@@ -3852,7 +4864,7 @@ exports.osintAutoImpact = onValueCreated(
         };
 
         await db
-          .ref(`forecasts/${regionId}/markets/${slug}/osintEffects/${packetId}`)
+          .ref(`forecasts/${regionId}/polymarketMarkets/${slug}/osintEffects/${packetId}`)
           .set(micro);
 
       } catch (err) {
@@ -3867,6 +4879,204 @@ exports.osintAutoImpact = onValueCreated(
   }
 );
 
+// ============================================================
+// BACKFILL EXISTING OSINT PACKETS WITH MULTI-MARKET LINKING
+// ============================================================
+exports.backfillOsintMarketLinks = onRequest(
+  { secrets: ["OPENAI_API_KEY"] },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // 🔐 ADMIN AUTH
+      const user = await requireAdminUser(req);
+      if (!user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const dryRun = body.dryRun !== false; // Default to dry run for safety
+      const limit = body.limit || 50; // Process 50 packets at a time
+
+      if (!regionId) {
+        return res.status(400).json({ error: "region required" });
+      }
+
+      logger.info("backfillOsintMarketLinks started", { regionId, dryRun, limit });
+
+      // Load all OSINT packets for region
+      const snap = await db.ref(`intel/raw/${regionId}`).once("value");
+      const allPackets = snap.val() || {};
+      
+      const packetEntries = Object.entries(allPackets)
+        .sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0)) // Newest first
+        .slice(0, limit);
+
+      if (!packetEntries.length) {
+        return res.status(200).json({
+          ok: true,
+          message: "No packets found for region",
+          regionId,
+          processed: 0
+        });
+      }
+
+      // Load market embeddings once
+      const marketsEmb = await loadMarketEmbeddings(regionId);
+      if (!marketsEmb.length) {
+        return res.status(400).json({
+          error: "No market embeddings found for region",
+          regionId
+        });
+      }
+
+      const results = [];
+      let processedCount = 0;
+      let updatedCount = 0;
+
+      for (const [packetId, packet] of packetEntries) {
+        try {
+          processedCount++;
+
+          // Get or compute embedding for packet
+          let packetEmbedding = null;
+          
+          try {
+            const embSnap = await db.ref(`intelEmbeddings/${regionId}/${packetId}`).once("value");
+            const embVal = embSnap.val();
+            if (embVal && Array.isArray(embVal.embedding)) {
+              packetEmbedding = embVal.embedding;
+            }
+          } catch (err) {
+            logger.warn("backfill: no existing embedding", { regionId, packetId });
+          }
+
+          if (!packetEmbedding) {
+            const text = [
+              packet.summary || "",
+              packet.fullText || "",
+              (packet.tags || []).join(", "),
+              packet.sourceName || ""
+            ].join("\n\n").trim();
+
+            if (!text) {
+              logger.warn("backfill: empty packet text, skipping", { regionId, packetId });
+              continue;
+            }
+
+            packetEmbedding = await embedText(text);
+            
+            // Store embedding
+            if (!dryRun) {
+              await db.ref(`intelEmbeddings/${regionId}/${packetId}`).set({
+                embedding: packetEmbedding,
+                timestamp: packet.timestamp || Date.now(),
+                refPath: `intel/raw/${regionId}/${packetId}`
+              });
+            }
+          }
+
+          // Compute RAG-based market links
+          const reliability = Math.min(1, Math.max(0, packet.sourceReliability || 0.5));
+          const strength = Math.min(1, Math.max(0, packet.signalStrength || 0));
+          
+          const impactResult = computeOsintMarketImpact(packet, marketsEmb, packetEmbedding, {
+            similarityThreshold: 0.18,
+            maxLinkedMarkets: 5,
+            maxImpact: 0.15
+          });
+
+          const autoLinked = impactResult.linkedMarkets || [];
+          const existingLinked = Array.isArray(packet.linkedMarkets) ? packet.linkedMarkets : [];
+          const mergedLinked = Array.from(new Set([...existingLinked, ...autoLinked]));
+
+          // Check if this would actually change anything
+          const hasChanges = mergedLinked.length > existingLinked.length;
+
+          results.push({
+            packetId,
+            timestamp: packet.timestamp,
+            summary: (packet.summary || "").substring(0, 100),
+            before: existingLinked,
+            ragDiscovered: autoLinked,
+            after: mergedLinked,
+            changed: hasChanges
+          });
+
+          if (hasChanges && !dryRun) {
+            // Update linkedMarkets
+            await db.ref(`intel/raw/${regionId}/${packetId}/linkedMarkets`).set(mergedLinked);
+            
+            // Run market intel for newly linked markets
+            const newMarkets = mergedLinked.filter(m => !existingLinked.includes(m));
+            for (const slug of newMarkets) {
+              try {
+                logger.info("backfill: running market intel", { regionId, slug, packetId });
+                await runMarketIntel(regionId, slug);
+                
+                // Store micro effect
+                const micro = {
+                  packetId,
+                  timestamp: packet.timestamp || Date.now(),
+                  summary: packet.summary || "",
+                  sourceName: packet.sourceName || "",
+                  signalDirection: packet.signalDirection || 0,
+                  signalStrength: packet.signalStrength,
+                  sourceReliability: packet.sourceReliability,
+                  similarity: impactResult.impacts?.[slug]?.similarity ?? null,
+                  weight: impactResult.impacts?.[slug]?.weight ?? null,
+                  backfilled: true
+                };
+
+                await db.ref(`forecasts/${regionId}/polymarketMarkets/${slug}/osintEffects/${packetId}`).set(micro);
+              } catch (err) {
+                logger.error("backfill: runMarketIntel failed", { regionId, slug, packetId, error: String(err) });
+              }
+            }
+            
+            updatedCount++;
+          }
+
+        } catch (err) {
+          logger.error("backfill: packet processing error", { regionId, packetId, error: String(err) });
+          results.push({
+            packetId,
+            error: String(err)
+          });
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        regionId,
+        dryRun,
+        processed: processedCount,
+        updated: updatedCount,
+        results: results.slice(0, 20), // First 20 for preview
+        summary: {
+          totalPackets: packetEntries.length,
+          packetsWithChanges: results.filter(r => r.changed).length,
+          averageLinksAdded: results
+            .filter(r => r.changed)
+            .reduce((sum, r) => sum + (r.after.length - r.before.length), 0) / 
+            Math.max(1, results.filter(r => r.changed).length)
+        }
+      });
+
+    } catch (err) {
+      logger.error("backfillOsintMarketLinks error:", err);
+      return res.status(500).json({ error: "Internal error", details: String(err) });
+    }
+  }
+);
+
 exports.generateOsintTags = onRequest(
   { secrets: ["OPENAI_API_KEY"] },
   async (req, res) => {
@@ -3874,7 +5084,7 @@ exports.generateOsintTags = onRequest(
     const { summary = "", fullText = "", region = "" } = req.body || {};
 
     try {
-      const openai = await getOpenAIClient();
+      const openai = getOpenAI();
 
       const prompt = `
 Extract 1–5 OSINT analysis tags from this report.
@@ -4202,6 +5412,1567 @@ exports.reindexAllFeatures = onRequest(
     } catch (err) {
       logger.error("reindexAllFeatures error:", err);
       return res.status(500).json({ error: String(err) });
+    }
+  }
+);
+
+// ============================================================
+// OSINT ANALYSIS FUNCTIONS - For Unified OSINT Form
+// ============================================================
+
+// ============================================================
+// 1. ANALYZE SINGLE URL (Quick Mode)
+// ============================================================
+exports.analyzeOsintUrl = onRequest(
+  { secrets: ["OPENAI_API_KEY"], timeoutSeconds: 60 },
+  async (req, res) => {
+    // CORS headers
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      const body = req.body || {};
+      const url = (body.url || "").trim();
+
+      if (!url) {
+        return res.status(400).json({ error: "url required" });
+      }
+
+      logger.info(`analyzeOsintUrl: ${url} by ${decodedToken.uid}`);
+
+      // Fetch page content
+      let pageContent = "";
+      try {
+        const fetchResponse = await fetch(url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; AltaiBot/1.0)'
+          },
+          timeout: 10000
+        });
+        
+        if (!fetchResponse.ok) {
+          throw new Error(`HTTP ${fetchResponse.status}`);
+        }
+        
+        const html = await fetchResponse.text();
+        
+        // Basic HTML to text (remove tags)
+        pageContent = html
+          .replace(/<script[^>]*>.*?<\/script>/gis, '')
+          .replace(/<style[^>]*>.*?<\/style>/gis, '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .substring(0, 5000); // Limit to 5000 chars
+        
+      } catch (fetchErr) {
+        logger.warn(`Failed to fetch URL: ${fetchErr.message}`);
+        pageContent = `Unable to fetch content from ${url}. Please provide manual summary.`;
+      }
+
+      // Analyze with GPT
+      const openai = getOpenAI();
+
+      const analysisPrompt = `
+You are analyzing a news article or report for OSINT intelligence gathering.
+
+URL: ${url}
+Content excerpt: ${pageContent}
+
+Extract the following information:
+
+1. HEADLINE: Main headline or title (concise)
+2. SNIPPET: 2-3 sentence summary of key intelligence
+3. RELIABILITY: 0.4-0.9 (assess source credibility)
+   - 0.9 = Major news outlet, official source
+   - 0.7 = Reputable independent source
+   - 0.5 = Unknown or unverified source
+   - 0.4 = Dubious or low-quality source
+4. STRENGTH: 0.4-0.9 (assess evidence quality)
+   - 0.9 = Multiple sources, hard evidence
+   - 0.7 = Single source, verifiable claims
+   - 0.5 = Claims without strong evidence
+   - 0.4 = Speculation or rumor
+5. IMPACT: high/medium/low (strategic significance)
+6. DIRECTION: escalation/de-escalation/neutral
+
+Return ONLY valid JSON:
+{
+  "headline": "...",
+  "snippet": "...",
+  "reliability": 0.7,
+  "strength": 0.6,
+  "impact": "medium",
+  "direction": "escalation"
+}
+`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: "You are an OSINT analyst extracting intelligence from sources." },
+          { role: "user", content: analysisPrompt }
+        ],
+        temperature: 0.3
+      });
+
+      const raw = completion.choices?.[0]?.message?.content || "{}";
+      let analysis;
+      
+      try {
+        // Strip markdown if present
+        const jsonStr = raw.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+        analysis = JSON.parse(jsonStr);
+      } catch (err) {
+        logger.error("analyzeOsintUrl JSON parse error:", err);
+        return res.status(500).json({ 
+          error: "Failed to parse analysis",
+          raw: raw
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        ...analysis,
+        url: url
+      });
+
+    } catch (err) {
+      logger.error("analyzeOsintUrl error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err) 
+      });
+    }
+  }
+);
+
+// ============================================================
+// 2. EXTRACT MULTIPLE PACKETS FROM LONG TEXT (Long-form Mode)
+// ============================================================
+exports.extractLongformOsint = onRequest(
+  { secrets: ["OPENAI_API_KEY"], timeoutSeconds: 120 },
+  async (req, res) => {
+    // CORS headers
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      const body = req.body || {};
+      const text = (body.text || "").trim();
+      const sourceUrl = body.sourceUrl || "manual-entry";
+
+      if (!text) {
+        return res.status(400).json({ error: "text required" });
+      }
+
+      if (text.length < 500) {
+        return res.status(400).json({ 
+          error: "Text too short for long-form extraction. Use Quick URL mode for short articles." 
+        });
+      }
+
+      logger.info(`extractLongformOsint: ${text.length} chars by ${decodedToken.uid}`);
+
+      // Extract with GPT
+      const openai = getOpenAI();
+
+      const extractionPrompt = `
+You are an OSINT analyst extracting multiple intelligence packets from a long-form article or report.
+
+SOURCE: ${sourceUrl}
+FULL TEXT:
+${text.substring(0, 15000)} ${text.length > 15000 ? '...[truncated]' : ''}
+
+Your task: Extract 5-10 distinct OSINT packets from this content.
+
+Each packet should represent a discrete piece of intelligence about:
+- Military movements or deployments
+- Political developments or decisions
+- Territorial changes or control
+- Casualties or losses
+- Equipment or supplies
+- Strategic intentions or plans
+- Key events or incidents
+
+For each packet, provide:
+1. HEADLINE: Brief descriptor (5-10 words)
+2. SNIPPET: 2-3 sentence summary
+3. RELIABILITY: 0.4-0.9 (source quality)
+4. STRENGTH: 0.4-0.9 (evidence quality)
+5. IMPACT: high/medium/low
+6. DIRECTION: escalation/de-escalation/neutral
+
+IMPORTANT:
+- Extract DISTINCT packets (no overlap)
+- Focus on actionable intelligence
+- Skip background/context unless significant
+- Prioritize recent/specific information
+- Aim for 5-10 packets (quality over quantity)
+
+Return ONLY valid JSON array:
+{
+  "packets": [
+    {
+      "headline": "...",
+      "snippet": "...",
+      "reliability": 0.7,
+      "strength": 0.6,
+      "impact": "medium",
+      "direction": "escalation"
+    },
+    ...
+  ]
+}
+`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o", // Use GPT-4o for better extraction quality
+        messages: [
+          { role: "system", content: "You are an expert OSINT analyst extracting structured intelligence from reports." },
+          { role: "user", content: extractionPrompt }
+        ],
+        temperature: 0.3
+      });
+
+      const raw = completion.choices?.[0]?.message?.content || "{}";
+      let extraction;
+      
+      try {
+        // Strip markdown if present
+        const jsonStr = raw.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+        extraction = JSON.parse(jsonStr);
+      } catch (err) {
+        logger.error("extractLongformOsint JSON parse error:", err);
+        return res.status(500).json({ 
+          error: "Failed to parse extraction",
+          raw: raw
+        });
+      }
+
+      if (!extraction.packets || !Array.isArray(extraction.packets)) {
+        return res.status(500).json({ 
+          error: "Invalid extraction format - expected packets array" 
+        });
+      }
+
+      logger.info(`Extracted ${extraction.packets.length} packets from long-form text`);
+
+      return res.status(200).json({
+        ok: true,
+        packets: extraction.packets,
+        sourceUrl: sourceUrl
+      });
+
+    } catch (err) {
+      logger.error("extractLongformOsint error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err) 
+      });
+    }
+  }
+);
+
+// ============================================================
+// ASSESSMENT EDITOR - Simplified (No Dependencies)
+// ============================================================
+
+exports.getAssessmentForEdit = onRequest(
+  { timeoutSeconds: 30 },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      // Check if admin
+      const isAdmin = await admin.database()
+        .ref(`admins/${decodedToken.uid}`)
+        .once("value")
+        .then(snap => snap.val() === true);
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const marketSlug = (body.marketSlug || "").trim();
+
+      if (!regionId || !marketSlug) {
+        return res.status(400).json({ error: "region and marketSlug required" });
+      }
+
+      logger.info(`getAssessmentForEdit: ${regionId}/${marketSlug}`);
+
+      // Load assessment
+      const assessmentSnap = await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+        .once("value");
+      const assessment = assessmentSnap.val();
+
+      if (!assessment) {
+        return res.status(404).json({ error: "No assessment found for this market" });
+      }
+
+      // Load market data from forecasts path
+      const marketSnap = await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+        .once("value");
+      const market = marketSnap.val();
+
+      if (!market) {
+        return res.status(404).json({ error: "Market not found" });
+      }
+
+      // Load OSINT packets (simple version)
+      const osintSnap = await admin.database()
+        .ref(`osint_packets/${regionId}/packets`)
+        .orderByChild("timestamp")
+        .limitToLast(10)
+        .once("value");
+      
+      const osintPackets = [];
+      if (osintSnap.exists()) {
+        osintSnap.forEach(child => {
+          const packet = child.val();
+          osintPackets.push({
+            headline: packet.headline,
+            snippet: packet.snippet,
+            reliability: packet.reliability,
+            strength: packet.strength,
+            direction: packet.direction,
+            timestamp: packet.timestamp
+          });
+        });
+      }
+
+      // Load map markers (simple version)
+      const markersSnap = await admin.database()
+        .ref(`map_features/${regionId}`)
+        .limitToLast(10)
+        .once("value");
+      
+      const markers = [];
+      if (markersSnap.exists()) {
+        markersSnap.forEach(child => {
+          const marker = child.val();
+          if (marker.properties) {
+            markers.push({
+              title: marker.properties.title,
+              description: marker.properties.description || "",
+              lat: marker.lat,
+              lng: marker.lng
+            });
+          }
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        assessment: assessment,
+        market: market,
+        osintPackets: osintPackets,
+        markers: markers
+      });
+
+    } catch (err) {
+      logger.error("getAssessmentForEdit error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err),
+        stack: err.stack 
+      });
+    }
+  }
+);
+
+// ============================================================
+// UPDATE ASSESSMENT MANUALLY
+// ============================================================
+exports.updateAssessmentManual = onRequest(
+  { timeoutSeconds: 60 },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      // Check if admin
+      const isAdmin = await admin.database()
+        .ref(`admins/${decodedToken.uid}`)
+        .once("value")
+        .then(snap => snap.val() === true);
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const marketSlug = (body.marketSlug || "").trim();
+      const updates = body.updates || {};
+
+      if (!regionId || !marketSlug) {
+        return res.status(400).json({ error: "region and marketSlug required" });
+      }
+
+      if (!updates || Object.keys(updates).length === 0) {
+        return res.status(400).json({ error: "updates required" });
+      }
+
+      logger.info(`updateAssessmentManual: ${regionId}/${marketSlug} by ${decodedToken.email}`);
+
+      // Load current assessment
+      const currentSnap = await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+        .once("value");
+      const current = currentSnap.val();
+
+      if (!current) {
+        return res.status(404).json({ error: "No assessment found for this market" });
+      }
+
+      // Build updated assessment
+      const timestamp = Date.now();
+      const updated = {
+        ...current,
+        ...updates,
+        lastUpdated: timestamp,
+        manuallyEdited: true,
+        editedBy: decodedToken.uid,
+        editedByEmail: decodedToken.email,
+        editedAt: new Date().toISOString(),
+        previousVersion: {
+          bluf: current.bluf || null,
+          assessedProbability: current.assessedProbability || null,
+          stance: current.stance || null,
+          confidenceLevel: current.confidenceLevel || null,
+          drivers: current.drivers || [],
+          risks: current.risks || [],
+          editedAt: current.editedAt || current.lastUpdated || null
+        }
+      };
+
+      // If probability changed, recalculate stance
+      if (updates.assessedProbability !== undefined) {
+        const assessedPercent = updates.assessedProbability; // Already 0-100 format
+        
+        if (assessedPercent >= 60) {
+          updated.stance = "YES_LEAN";
+          if (assessedPercent >= 80) updated.likelihoodTerm = "HIGHLY LIKELY";
+          else if (assessedPercent >= 70) updated.likelihoodTerm = "LIKELY";
+          else updated.likelihoodTerm = "MODERATELY LIKELY";
+        } else if (assessedPercent <= 40) {
+          updated.stance = "NO_LEAN";
+          if (assessedPercent <= 20) updated.likelihoodTerm = "HIGHLY UNLIKELY";
+          else if (assessedPercent <= 30) updated.likelihoodTerm = "UNLIKELY";
+          else updated.likelihoodTerm = "MODERATELY UNLIKELY";
+        } else {
+          updated.stance = "NEUTRAL";
+          updated.likelihoodTerm = "EVEN CHANCE";
+        }
+
+        // Update probabilityShift - compare to baseline if available
+        if (current.baselinePolymarket !== undefined) {
+          const shift = updates.assessedProbability - current.baselinePolymarket;
+          updated.probabilityShift = `Manually adjusted to ${updates.assessedProbability.toFixed(1)}% (${shift > 0 ? '+' : ''}${shift.toFixed(1)}% from Polymarket baseline)`;
+        }
+      }
+
+      // Update latest
+      await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+        .set(updated);
+
+      // Add to history
+      await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/history/${timestamp}`)
+        .set(updated);
+
+      // Log the edit
+      await admin.database()
+        .ref(`admin_logs/assessment_edits/${timestamp}`)
+        .set({
+          region: regionId,
+          marketSlug: marketSlug,
+          editedBy: decodedToken.uid,
+          editedByEmail: decodedToken.email,
+          timestamp: timestamp,
+          changes: Object.keys(updates),
+          previousValues: {
+            bluf: current.bluf || null,
+            assessedProbability: current.assessedProbability || null,
+            stance: current.stance || null
+          }
+        });
+
+      logger.info(`Assessment manually updated: ${regionId}/${marketSlug}`);
+
+      return res.status(200).json({
+        ok: true,
+        updated: updated,
+        message: "Assessment updated successfully"
+      });
+
+    } catch (err) {
+      logger.error("updateAssessmentManual error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err),
+        stack: err.stack
+      });
+    }
+  }
+);
+
+// ============================================================
+// PROPER RAG-ONLY ASSESSMENT - Geopolitical Focus
+// ============================================================
+
+async function generateGeopoliticalAssessment(regionId, market, ragData) {
+  // CRITICAL: Only proceed if we have RAG data
+  const osintCount = ragData.osint?.length || 0;
+  const markerCount = ragData.features?.length || 0;
+  const totalData = osintCount + markerCount;
+
+  if (totalData === 0) {
+    logger.warn(`No RAG data for ${market.slug} - cannot assess`);
+    return {
+      error: "Insufficient intelligence",
+      message: "No OSINT or geospatial data available for this market. Please ingest relevant intelligence before attempting assessment.",
+      bluf: "Unable to assess - no intelligence packets or geospatial markers available for analysis.",
+      altaiProbability: market.yesPrice || 0.5, // Default to Polymarket baseline
+      stance: "NEUTRAL",
+      confidenceLevel: "very-low",
+      dataAvailable: {
+        osint: 0,
+        markers: 0,
+        total: 0
+      }
+    };
+  }
+
+  // Build RAG context from ONLY geopolitical intelligence
+  const osintContext = ragData.osint.map((packet, idx) => {
+    return `
+[OSINT Packet ${idx + 1}]
+Source Reliability: ${(packet.sourceReliability * 100).toFixed(0)}%
+Signal Strength: ${(packet.signalStrength * 100).toFixed(0)}%
+Direction: ${packet.signalDirection > 0 ? 'Escalation' : packet.signalDirection < 0 ? 'De-escalation' : 'Neutral'}
+Age: ${Math.floor((Date.now() - packet.timestamp) / 1000 / 60 / 60)} hours old
+
+Intelligence Summary:
+${packet.summary}
+    `.trim();
+  }).join('\n\n');
+
+  const markerContext = ragData.features.map((feature, idx) => {
+    return `
+[Geospatial Marker ${idx + 1}]
+Type: ${feature.category || 'Unknown'}
+Location: ${feature.lat.toFixed(4)}, ${feature.lng.toFixed(4)}
+Age: ${Math.floor((Date.now() - feature.createdAt) / 1000 / 60 / 60)} hours old
+
+Description:
+${feature.title}
+${feature.description || ''}
+    `.trim();
+  }).join('\n\n');
+
+  // GEOPOLITICAL ANALYST PROMPT - RAG ONLY
+  const prompt = `You are Altai, an expert geopolitical intelligence analyst. You ONLY assess based on concrete intelligence data provided - you do NOT use general knowledge or assumptions.
+
+CRITICAL INSTRUCTIONS:
+1. Base assessment EXCLUSIVELY on the intelligence packets and geospatial markers provided below
+2. DO NOT reference any information not present in the RAG data
+3. If the data is insufficient for high confidence, state that clearly
+4. Weight recent intelligence more heavily than older data
+5. Consider source reliability and signal strength when evaluating packets
+6. Use intelligence analyst likelihood terms (HIGHLY LIKELY, LIKELY, EVEN CHANCE, etc.)
+
+MARKET QUESTION:
+${market.question}
+
+POLYMARKET BASELINE:
+Current market price: ${((market.yesPrice || 0.5) * 100).toFixed(1)}%
+This represents crowd wisdom - your assessment should either confirm or challenge this based on intelligence.
+
+AVAILABLE INTELLIGENCE:
+Total OSINT Packets: ${osintCount}
+Total Geospatial Markers: ${markerCount}
+
+${osintCount > 0 ? `
+OSINT INTELLIGENCE:
+${osintContext}
+` : ''}
+
+${markerCount > 0 ? `
+GEOSPATIAL MARKERS:
+${markerContext}
+` : ''}
+
+DATA QUALITY ASSESSMENT:
+${totalData >= 15 ? 'GOOD - Sufficient intelligence for confident assessment' : 
+  totalData >= 5 ? 'MODERATE - Limited intelligence, moderate confidence possible' :
+  'SPARSE - Very limited intelligence, low confidence only'}
+
+YOUR TASK:
+Analyze ONLY the intelligence provided above. Generate a professional intelligence assessment.
+
+RESPOND WITH ONLY THIS JSON:
+{
+  "bluf": "150-200 word bottom-line-up-front intelligence assessment. Start with likelihood term and probability. Reference specific intelligence packets. Example: 'Altai assesses it is LIKELY (70%) that... Based on OSINT packet 2 showing... and geospatial markers indicating...'",
+  
+  "assessedProbability": 0-100, // Number from 0-100 representing percentage
+  
+  "stance": "YES_LEAN/NO_LEAN/NEUTRAL",
+  
+  "confidenceLevel": "very-low/low/moderate/high/very-high (based on data quality and clarity of signals)",
+  
+  "likelihoodTerm": "HIGHLY LIKELY/LIKELY/MODERATELY LIKELY/EVEN CHANCE/MODERATELY UNLIKELY/UNLIKELY/HIGHLY UNLIKELY",
+  
+  "drivers": [
+    "Key factor 1 (cite specific OSINT packet or marker)",
+    "Key factor 2 (cite specific OSINT packet or marker)",
+    "Key factor 3 (cite specific OSINT packet or marker)"
+  ],
+  
+  "risks": [
+    "Risk to assessment 1 (what could change this?)",
+    "Risk to assessment 2",
+    "Risk to assessment 3"
+  ],
+  
+  "probabilityShift": "Brief explanation of how your assessment differs from Polymarket baseline (${((market.yesPrice || 0.5) * 100).toFixed(1)}%) and why, based on intelligence",
+  
+  "dataQuality": {
+    "osintPackets": ${osintCount},
+    "geospatialMarkers": ${markerCount},
+    "assessmentBasis": "Describe the strength of available intelligence - is it direct evidence, circumstantial, or speculative?"
+  },
+  
+  "intelligenceCitations": [
+    "OSINT packet numbers and markers referenced in this assessment"
+  ],
+  
+  "analystNotes": "Any caveats, gaps in intelligence, or areas where more data is needed. Be honest about limitations."
+}
+
+REMEMBER: 
+- Only use the intelligence provided
+- Cite specific packets/markers
+- Be honest about data limitations
+- Do not hallucinate information not in the RAG data`;
+
+  // Call GPT with geopolitical focus
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      {
+        role: "system",
+        content: "You are Altai, a professional geopolitical intelligence analyst. You only assess based on concrete intelligence data provided, never general knowledge. You use professional intelligence analyst terminology and maintain appropriate epistemic humility based on data quality."
+      },
+      {
+        role: "user",
+        content: prompt
+      }
+    ],
+    temperature: 0.4, // Slightly creative but grounded
+    max_tokens: 2000
+  });
+
+  let assessmentText = response.choices[0].message.content.trim();
+  assessmentText = assessmentText.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+  
+  const assessment = JSON.parse(assessmentText);
+
+  // Add metadata
+  assessment.lastUpdated = Date.now();
+  assessment.region = regionId;
+  assessment.marketSlug = market.slug || null;
+  assessment.ragDataUsed = {
+    osintPackets: osintCount,
+    geospatialMarkers: markerCount,
+    totalDataPoints: totalData
+  };
+
+  return assessment;
+}
+
+// ============================================================
+// IMPROVED RAG RETRIEVAL - Geopolitical Focus
+// ============================================================
+
+async function retrieveGeopoliticalIntel(regionId, marketQuestion, options = {}) {
+  const osintLimit = options.osintLimit || 15;
+  const featureLimit = options.featureLimit || 10;
+  const recencyWeight = options.recencyWeight || 0.7; // Weight recent data more
+
+  // Extract key terms from question for better retrieval
+  const keyTerms = extractGeopoliticalKeyTerms(marketQuestion);
+
+  logger.info(`Retrieving geopolitical intel for: ${marketQuestion}`);
+  logger.info(`Key terms: ${keyTerms.join(', ')}`);
+
+  // Retrieve OSINT packets
+  const osintSnapshot = await admin.database()
+    .ref(`osint_packets/${regionId}/packets`)
+    .orderByChild("timestamp")
+    .limitToLast(100) // Get more, then filter
+    .once("value");
+
+  const osintPackets = [];
+  if (osintSnapshot.exists()) {
+    osintSnapshot.forEach(child => {
+      const packet = child.val();
+      
+      // Calculate relevance score
+      let relevanceScore = 0;
+      const text = `${packet.headline} ${packet.snippet}`.toLowerCase();
+      
+      // Check for key term matches
+      for (const term of keyTerms) {
+        if (text.includes(term.toLowerCase())) {
+          relevanceScore += 1;
+        }
+      }
+      
+      // Weight by reliability and strength
+      const qualityScore = (packet.reliability || 0.5) * (packet.strength || 0.5);
+      
+      // Weight by recency (exponential decay)
+      const ageHours = (Date.now() - packet.timestamp) / 1000 / 60 / 60;
+      const recencyScore = Math.exp(-ageHours / 168); // Half-life of 1 week
+      
+      // Combined score
+      const totalScore = (relevanceScore * 2) + (qualityScore * 1) + (recencyScore * recencyWeight);
+      
+      if (relevanceScore > 0) { // Only include if relevant
+        osintPackets.push({
+          ...packet,
+          _relevanceScore: totalScore,
+          _ageHours: ageHours
+        });
+      }
+    });
+  }
+
+  // Sort by relevance score and take top N
+  osintPackets.sort((a, b) => b._relevanceScore - a._relevanceScore);
+  const topOsint = osintPackets.slice(0, osintLimit);
+
+  logger.info(`Retrieved ${topOsint.length} relevant OSINT packets (from ${osintPackets.length} candidates)`);
+
+  // Retrieve geospatial markers
+  const markersSnapshot = await admin.database()
+    .ref(`map_features/${regionId}`)
+    .limitToLast(50)
+    .once("value");
+
+  const markers = [];
+  if (markersSnapshot.exists()) {
+    markersSnapshot.forEach(child => {
+      const marker = child.val();
+      if (marker.properties) {
+        // Simple relevance check
+        const markerText = `${marker.properties.title} ${marker.properties.description || ''}`.toLowerCase();
+        let markerRelevance = 0;
+        for (const term of keyTerms) {
+          if (markerText.includes(term.toLowerCase())) {
+            markerRelevance += 1;
+          }
+        }
+        
+        if (markerRelevance > 0) {
+          markers.push({
+            ...marker,
+            _relevanceScore: markerRelevance
+          });
+        }
+      }
+    });
+  }
+
+  markers.sort((a, b) => b._relevanceScore - a._relevanceScore);
+  const topMarkers = markers.slice(0, featureLimit);
+
+  logger.info(`Retrieved ${topMarkers.length} relevant markers (from ${markers.length} candidates)`);
+
+  return {
+    osint: topOsint.map(p => ({
+      summary: `${p.headline}\n\n${p.snippet}`,
+      sourceReliability: p.reliability,
+      signalStrength: p.strength,
+      signalDirection: p.direction === 'escalation' ? 1 : p.direction === 'de-escalation' ? -1 : 0,
+      timestamp: p.timestamp,
+      impact: p.impact
+    })),
+    features: topMarkers.map(m => ({
+      title: m.properties.title,
+      description: m.properties.description || '',
+      category: m.properties.category || 'unknown',
+      lat: m.lat,
+      lng: m.lng,
+      createdAt: m.createdAt || Date.now()
+    }))
+  };
+}
+
+// Helper: Extract key terms from market question
+function extractGeopoliticalKeyTerms(question) {
+  const terms = [];
+  
+  // Entity extraction (simple version - could use NLP)
+  const words = question.toLowerCase().split(/\s+/);
+  
+  // Common geopolitical entities and terms
+  const geopoliticalTerms = [
+    'russia', 'ukraine', 'china', 'israel', 'gaza', 'iran', 'syria',
+    'military', 'forces', 'troops', 'offensive', 'defense', 'attack',
+    'ceasefire', 'peace', 'negotiations', 'deployment', 'withdraw',
+    'capture', 'control', 'territory', 'advance', 'retreat',
+    'missile', 'drone', 'aircraft', 'tank', 'artillery',
+    'sanctions', 'diplomacy', 'treaty', 'agreement', 'conflict'
+  ];
+  
+  for (const word of words) {
+    if (geopoliticalTerms.includes(word)) {
+      terms.push(word);
+    }
+  }
+  
+  // Also extract capitalized words (likely entities)
+  const matches = question.match(/[A-Z][a-z]+/g) || [];
+  terms.push(...matches);
+  
+  return [...new Set(terms)]; // Remove duplicates
+}
+
+// ============================================================
+// GUIDED RE-ASSESSMENT - Human-in-the-Loop AI Improvement
+// ============================================================
+
+exports.guidedReassessment = onRequest(
+  { 
+    secrets: ["OPENAI_API_KEY"],
+    timeoutSeconds: 120 
+  },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      // Check if admin
+      const isAdmin = await admin.database()
+        .ref(`admins/${decodedToken.uid}`)
+        .once("value")
+        .then(snap => snap.val() === true);
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const marketSlug = (body.marketSlug || "").trim();
+      const feedback = body.feedback || "";
+      const guidance = body.guidance || "";
+
+      if (!regionId || !marketSlug) {
+        return res.status(400).json({ error: "region and marketSlug required" });
+      }
+
+      if (!feedback && !guidance) {
+        return res.status(400).json({ error: "feedback or guidance required" });
+      }
+
+      logger.info(`guidedReassessment: ${regionId}/${marketSlug} by ${decodedToken.email}`);
+      logger.info(`Feedback: ${feedback.substring(0, 100)}...`);
+
+      // Load current assessment
+      const currentSnap = await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+        .once("value");
+      const currentAssessment = currentSnap.val();
+
+      if (!currentAssessment) {
+        return res.status(404).json({ error: "No assessment found" });
+      }
+
+      // Load market from forecasts path
+      const marketSnap = await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+        .once("value");
+      const market = marketSnap.val();
+
+      if (!market) {
+        return res.status(404).json({ error: "Market not found" });
+      }
+
+      // Step 1: Ask GPT what additional information to fetch
+      const searchPlanPrompt = `You are an intelligence analyst assistant. An analyst has provided feedback on an assessment and needs you to identify what additional information to gather.
+
+MARKET QUESTION: ${market.question}
+
+CURRENT ASSESSMENT:
+${currentAssessment.bluf}
+Probability: ${currentAssessment.assessedProbability.toFixed(1)}%
+Stance: ${currentAssessment.stance}
+
+ANALYST FEEDBACK:
+${feedback}
+
+${guidance ? `SPECIFIC GUIDANCE:\n${guidance}\n` : ''}
+
+Based on this feedback, what 3-5 specific pieces of information should we search for to improve the assessment?
+
+Respond with a JSON array of search queries:
+[
+  {
+    "query": "specific search query",
+    "rationale": "why this information is needed"
+  },
+  ...
+]
+
+RESPOND WITH ONLY THE JSON ARRAY.`;
+
+      const searchPlanResponse = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [{ role: "user", content: searchPlanPrompt }],
+        temperature: 0.3,
+        max_tokens: 1000
+      });
+
+      let searchPlanText = searchPlanResponse.choices[0].message.content.trim();
+      searchPlanText = searchPlanText.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+      const searchPlan = JSON.parse(searchPlanText);
+
+      logger.info(`Search plan generated: ${searchPlan.length} queries`);
+
+      // Step 2: Gather additional information
+      // Try to fetch from OSINT database first
+      const additionalContext = [];
+
+      for (const item of searchPlan) {
+        // Search OSINT packets
+        const osintSnap = await admin.database()
+          .ref(`osint_packets/${regionId}/packets`)
+          .orderByChild("timestamp")
+          .limitToLast(50)
+          .once("value");
+
+        if (osintSnap.exists()) {
+          osintSnap.forEach(child => {
+            const packet = child.val();
+            const relevance = 
+              packet.headline.toLowerCase().includes(item.query.toLowerCase()) ||
+              packet.snippet.toLowerCase().includes(item.query.toLowerCase());
+
+            if (relevance) {
+              additionalContext.push({
+                source: "OSINT Database",
+                query: item.query,
+                headline: packet.headline,
+                snippet: packet.snippet,
+                reliability: packet.reliability,
+                strength: packet.strength,
+                direction: packet.direction
+              });
+            }
+          });
+        }
+      }
+
+      logger.info(`Found ${additionalContext.length} relevant OSINT packets`);
+
+      // Step 3: Generate improved assessment with feedback incorporated
+      const reassessmentPrompt = `You are Altai, an advanced intelligence analysis AI. An expert analyst has reviewed your previous assessment and provided critical feedback. Use this feedback and additional information to generate an IMPROVED assessment.
+
+MARKET QUESTION: ${market.question}
+
+YOUR PREVIOUS ASSESSMENT:
+BLUF: ${currentAssessment.bluf}
+Probability: ${currentAssessment.assessedProbability.toFixed(1)}%
+Stance: ${currentAssessment.stance}
+Confidence: ${currentAssessment.confidenceLevel}
+Drivers: ${JSON.stringify(currentAssessment.drivers || [])}
+Risks: ${JSON.stringify(currentAssessment.risks || [])}
+
+EXPERT ANALYST FEEDBACK:
+${feedback}
+
+${guidance ? `SPECIFIC GUIDANCE:\n${guidance}\n` : ''}
+
+ADDITIONAL INFORMATION GATHERED:
+${additionalContext.map(ctx => 
+  `- [${ctx.source}] ${ctx.headline}: ${ctx.snippet}`
+).join('\n')}
+
+${additionalContext.length === 0 ? 'Note: No new information found in databases. Rely on general knowledge and the analyst\'s guidance.' : ''}
+
+INSTRUCTIONS:
+1. Carefully consider the analyst's feedback - they are an expert
+2. Incorporate the additional information gathered
+3. If the analyst says you're wrong, adjust your assessment accordingly
+4. If specific guidance is provided, follow it closely
+5. Generate a NEW assessment that addresses the feedback
+6. Be more accurate this time!
+
+CRITICAL: Address the feedback directly in your BLUF. If the analyst says you missed something, acknowledge and incorporate it.
+
+Respond with ONLY a JSON object:
+{
+  "bluf": "150-200 word bottom-line-up-front (MUST address analyst feedback)",
+  "assessedProbability": 0-100, // Number from 0-100 representing percentage
+  "stance": "YES_LEAN/NO_LEAN/NEUTRAL",
+  "confidenceLevel": "very-low/low/moderate/high/very-high",
+  "likelihoodTerm": "HIGHLY LIKELY/LIKELY/MODERATELY LIKELY/EVEN CHANCE/MODERATELY UNLIKELY/UNLIKELY/HIGHLY UNLIKELY",
+  "drivers": ["key factor 1", "key factor 2", "key factor 3"],
+  "risks": ["risk 1", "risk 2", "risk 3"],
+  "probabilityShift": "Explanation of change from previous assessment",
+  "feedbackIncorporated": "How you incorporated the analyst's feedback (100 words)"
+}`;
+
+      const reassessmentResponse = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [{ role: "user", content: reassessmentPrompt }],
+        temperature: 0.4,
+        max_tokens: 2000
+      });
+
+      let reassessmentText = reassessmentResponse.choices[0].message.content.trim();
+      reassessmentText = reassessmentText.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+      const newAssessment = JSON.parse(reassessmentText);
+
+      logger.info(`New assessment generated: ${newAssessment.assessedProbability.toFixed(1)}%`);
+
+      // Return the comparison
+      return res.status(200).json({
+        ok: true,
+        previousAssessment: {
+          bluf: currentAssessment.bluf,
+          probability: currentAssessment.assessedProbability,
+          stance: currentAssessment.stance,
+          confidence: currentAssessment.confidenceLevel
+        },
+        newAssessment: newAssessment,
+        searchPlan: searchPlan,
+        additionalContext: additionalContext,
+        message: "New assessment generated based on your feedback. Review and decide whether to apply it."
+      });
+
+    } catch (err) {
+      logger.error("guidedReassessment error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err),
+        stack: err.stack
+      });
+    }
+  }
+);
+
+// ============================================================
+// APPLY GUIDED REASSESSMENT
+// ============================================================
+exports.applyGuidedReassessment = onRequest(
+  { timeoutSeconds: 30 },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      let decodedToken;
+      try {
+        decodedToken = await admin.auth().verifyIdToken(token);
+      } catch (err) {
+        return res.status(401).json({ error: "Invalid token" });
+      }
+
+      // Check if admin
+      const isAdmin = await admin.database()
+        .ref(`admins/${decodedToken.uid}`)
+        .once("value")
+        .then(snap => snap.val() === true);
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const body = req.body || {};
+      const regionId = (body.region || "").toLowerCase().trim();
+      const marketSlug = (body.marketSlug || "").trim();
+      const newAssessment = body.newAssessment || {};
+      const feedback = body.feedback || "";
+
+      if (!regionId || !marketSlug || !newAssessment) {
+        return res.status(400).json({ error: "region, marketSlug, and newAssessment required" });
+      }
+
+      logger.info(`applyGuidedReassessment: ${regionId}/${marketSlug} by ${decodedToken.email}`);
+
+      // Load current for history
+      const currentSnap = await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+        .once("value");
+      const current = currentSnap.val();
+
+      // Build updated assessment
+      const timestamp = Date.now();
+      const updated = {
+        ...newAssessment,
+        lastUpdated: timestamp,
+        guidedReassessment: true,
+        guidedBy: decodedToken.uid,
+        guidedByEmail: decodedToken.email,
+        guidedAt: new Date().toISOString(),
+        analystFeedback: feedback,
+        previousVersion: current ? {
+          bluf: current.bluf || null,
+          assessedProbability: current.assessedProbability || null,
+          stance: current.stance || null,
+          confidenceLevel: current.confidenceLevel || null,
+          lastUpdated: current.lastUpdated || null
+        } : null
+      };
+
+      // Save to latest
+      await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/latest`)
+        .set(updated);
+
+      // Save to history
+      await admin.database()
+        .ref(`forecasts/${regionId}/markets/${marketSlug}/history/${timestamp}`)
+        .set(updated);
+
+      // Log the guided reassessment
+      await admin.database()
+        .ref(`admin_logs/guided_reassessments/${timestamp}`)
+        .set({
+          region: regionId,
+          marketSlug: marketSlug,
+          guidedBy: decodedToken.uid,
+          guidedByEmail: decodedToken.email,
+          timestamp: timestamp,
+          feedback: feedback.substring(0, 500),
+          probabilityChange: {
+            from: current ? current.assessedProbability : null,
+            to: newAssessment.assessedProbability
+          }
+        });
+
+      logger.info(`Guided reassessment applied: ${regionId}/${marketSlug}`);
+
+      return res.status(200).json({
+        ok: true,
+        updated: updated,
+        message: "Guided reassessment applied successfully"
+      });
+
+    } catch (err) {
+      logger.error("applyGuidedReassessment error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err),
+        stack: err.stack
+      });
+    }
+  }
+);
+
+exports.cacheExpiringMarkerIntelligence = onSchedule(
+  {
+    schedule: "0 3 * * *", // 3 AM daily
+    timeZone: "UTC",
+    retryCount: 1
+  },
+  async (event) => {
+    logger.info("Starting intelligence cache job...");
+
+    const regions = [
+      "ukraine", "gaza", "israel", "syria", "yemen", "iran",
+      "turkey", "china", "south_korea", "india_pakistan",
+      "venezuela", "thailand_cambodia", "sudan", "myanmar",
+      "mali", "middle_east"
+    ];
+
+    let totalCached = 0;
+    let totalSkipped = 0;
+
+    for (const region of regions) {
+      try {
+        const result = await cacheMarkerIntelligenceForRegion(region);
+        totalCached += result.cached;
+        totalSkipped += result.skipped;
+      } catch (err) {
+        logger.error(`Failed to cache ${region}:`, err);
+      }
+    }
+
+    logger.info(`Intelligence cache complete: ${totalCached} cached, ${totalSkipped} skipped`);
+    return { ok: true, cached: totalCached, skipped: totalSkipped };
+  }
+);
+
+// ============================================================
+// CACHE MARKER INTELLIGENCE FOR ONE REGION
+// ============================================================
+
+async function cacheMarkerIntelligenceForRegion(region) {
+  logger.info(`Caching intelligence for ${region}...`);
+
+  // Get all features from /features
+  const featuresSnapshot = await admin.database()
+    .ref(`features`)
+    .once("value");
+
+  if (!featuresSnapshot.exists()) {
+    return { cached: 0, skipped: 0 };
+  }
+
+  const now = Date.now();
+  const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
+  const sixDaysAgo = now - (6 * 24 * 60 * 60 * 1000);
+
+  let cached = 0;
+  let skipped = 0;
+
+  const cachePromises = [];
+
+  featuresSnapshot.forEach(child => {
+    const featureKey = child.key;
+    const feature = child.val();
+
+    // Skip if already cached
+    if (feature.cachedToIntelligence) {
+      skipped++;
+      return;
+    }
+
+    // Get creation date
+    const createdAt = feature.createdAt || feature.properties?.createdAt || now;
+    const ageMs = now - createdAt;
+    const ageDays = ageMs / (24 * 60 * 60 * 1000);
+
+    // Cache markers that are 6-7 days old (about to expire)
+    // This gives us 1 day buffer before they're deleted
+    if (ageDays >= 6 && ageDays < 8) {
+      // Check if relevant to this region
+      const featureText = featureKey.toLowerCase();
+      const regionLower = region.toLowerCase().replace(/_/g, ' ');
+      
+      if (featureText.includes(regionLower) || 
+          (feature.properties?.region === region)) {
+        
+        cachePromises.push(
+          cacheMarkerAsIntelligence(region, featureKey, feature)
+            .then(() => cached++)
+            .catch(err => {
+              logger.error(`Failed to cache ${featureKey}:`, err);
+              skipped++;
+            })
+        );
+      } else {
+        skipped++;
+      }
+    } else {
+      skipped++;
+    }
+  });
+
+  await Promise.all(cachePromises);
+
+  logger.info(`${region}: Cached ${cached}, skipped ${skipped}`);
+  return { cached, skipped };
+}
+
+// ============================================================
+// CACHE INDIVIDUAL MARKER AS INTELLIGENCE
+// ============================================================
+
+async function cacheMarkerAsIntelligence(region, featureKey, feature) {
+  const now = Date.now();
+  
+  // Extract text content only (no images/videos)
+  const cachedIntel = {
+    // Core text content
+    title: feature.properties?.title || featureKey.replace(/_/g, ' '),
+    description: feature.properties?.description || '',
+    category: feature.properties?.category || 'intelligence',
+    
+    // Location (useful for RAG)
+    location: {
+      lat: feature.lat || null,
+      lng: feature.lng || null
+    },
+    
+    // Metadata
+    sourceMarkerKey: featureKey,
+    capturedAt: now,
+    originalCreatedAt: feature.createdAt || feature.properties?.createdAt || now,
+    region: region,
+    
+    // Keywords for better retrieval
+    keywords: extractKeywords(featureKey, feature),
+    
+    // Never expires
+    expiresAt: null,
+    
+    // For audit
+    cacheReason: "marker_expiration_scheduled"
+  };
+
+  // Generate cache ID
+  const cacheId = `${now}_${featureKey}`;
+
+  // Save to intelligence cache
+  await admin.database()
+    .ref(`intelligence_cache/${region}/${cacheId}`)
+    .set(cachedIntel);
+
+  // Mark original feature as cached (so we don't cache it again)
+  await admin.database()
+    .ref(`features/${featureKey}/cachedToIntelligence`)
+    .set({
+      cacheId: cacheId,
+      cachedAt: now,
+      region: region
+    });
+
+  logger.info(`Cached: ${featureKey} → intelligence_cache/${region}/${cacheId}`);
+  
+  return cacheId;
+}
+
+// ============================================================
+// EXTRACT KEYWORDS FROM MARKER
+// ============================================================
+
+function extractKeywords(featureKey, feature) {
+  const keywords = new Set();
+
+  // From feature key
+  const keyWords = featureKey.toLowerCase().split('_');
+  keyWords.forEach(word => {
+    if (word.length > 3) { // Skip short words
+      keywords.add(word);
+    }
+  });
+
+  // From title
+  if (feature.properties?.title) {
+    const titleWords = feature.properties.title.toLowerCase().split(/\s+/);
+    titleWords.forEach(word => {
+      if (word.length > 3) {
+        keywords.add(word);
+      }
+    });
+  }
+
+  // From description
+  if (feature.properties?.description) {
+    const descWords = feature.properties.description.toLowerCase().split(/\s+/);
+    descWords.forEach(word => {
+      if (word.length > 3) {
+        keywords.add(word);
+      }
+    });
+  }
+
+  // Add category
+  if (feature.properties?.category) {
+    keywords.add(feature.properties.category.toLowerCase());
+  }
+
+  return Array.from(keywords);
+}
+
+// ============================================================
+// MANUAL TRIGGER (for testing or one-off runs)
+// ============================================================
+
+exports.cacheMarkerIntelligenceNow = onRequest(
+  { timeoutSeconds: 300 },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "https://altainewsrad.io");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+
+    try {
+      // Auth check
+      const authHeader = req.headers.authorization || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      
+      if (!token) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const decodedToken = await admin.auth().verifyIdToken(token);
+      const isAdmin = await admin.database()
+        .ref(`admins/${decodedToken.uid}`)
+        .once("value")
+        .then(snap => snap.val() === true);
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: "Admin access required" });
+      }
+
+      const body = req.body || {};
+      const region = body.region; // Optional: cache specific region
+
+      let results = {};
+
+      if (region) {
+        // Cache specific region
+        results[region] = await cacheMarkerIntelligenceForRegion(region);
+      } else {
+        // Cache all regions
+        const regions = [
+          "ukraine", "gaza", "israel", "syria", "yemen", "iran",
+          "turkey", "china", "south_korea", "india_pakistan",
+          "venezuela", "thailand_cambodia", "sudan", "myanmar",
+          "mali", "middle_east"
+        ];
+
+        for (const r of regions) {
+          try {
+            results[r] = await cacheMarkerIntelligenceForRegion(r);
+          } catch (err) {
+            results[r] = { error: err.message };
+          }
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        results: results
+      });
+
+    } catch (err) {
+      logger.error("cacheMarkerIntelligenceNow error:", err);
+      return res.status(500).json({ 
+        error: "Internal error", 
+        details: String(err) 
+      });
     }
   }
 );

@@ -50,11 +50,6 @@
       ".write": "auth != null && auth.token.admin === true"
     },
 
-    "forecasts": {
-      ".read": true,
-      ".write": false
-    },
-
     "forecasts_global": {
       ".read": true,
       ".write": false
@@ -132,6 +127,65 @@
     "forecastEmbeddings": {
       ".read": "auth != null && auth.token.admin === true",
       ".write": "auth.token.admin === true || auth.uid === null"
+    },
+
+    "markets": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+    },
+    "forecasts": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+    },
+    "map_features": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+    },
+    
+    "osint_packets": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$region": {
+        ".read": true,
+        ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+        "packets": {
+          ".read": true,
+          ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+          "$packetId": {
+            ".read": true,
+            ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['headline', 'snippet', 'reliability', 'strength', 'impact', 'direction'])"
+          }
+        }
+      }
+    },
+    
+    "intelligence_cache": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$region": {
+        ".read": true,
+        ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+      }
+    },
+
+    "admin_logs": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+    },
+    
+
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    
+  
+    "admins": {
+      ".read": "auth != null",
+      ".write": false
     },
 
     "jobs": {
