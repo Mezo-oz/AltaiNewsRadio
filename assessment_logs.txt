@@ -1,0 +1,247 @@
+2025-11-27T16:19:18.431496Z E refreshpolymarketmarkets: {"slug":"will-israel-strike-lebanon-on-november-30","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"israel"}
+2025-11-27T16:19:22.031108Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","region":"israel","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"israel-banned-from-eurovision-2026-by-december-31"}
+2025-11-27T16:19:25.231443Z E refreshpolymarketmarkets: {"message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"houthi-strike-on-israel-by-december-31","region":"israel"}
+2025-11-27T16:19:30.129715Z E refreshpolymarketmarkets: {"region":"israel","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-israel-strike-0-countries-in-december-2025"}
+2025-11-27T16:19:33.535498Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"will-israel-strike-1-country-in-december-2025","region":"israel"}
+2025-11-27T16:19:37.929869Z E refreshpolymarketmarkets: {"slug":"will-israel-strike-2-countries-in-december-2025","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"israel"}
+2025-11-27T16:19:42.330448Z E refreshpolymarketmarkets: {"message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-israel-strike-3-or-more-countries-in-december-2025","region":"israel"}
+2025-11-27T16:19:45.429949Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"israel-strike-on-the-west-bank-by-december-31-586","region":"israel"}
+2025-11-27T16:19:48.631404Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-china-invade-taiwan-in-2025","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"china"}
+2025-11-27T16:19:52.030953Z E refreshpolymarketmarkets: {"region":"china","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"china-x-taiwan-military-clash-by-december-31"}
+2025-11-27T16:19:55.830373Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"china-x-india-military-clash-by-december-31","region":"china","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)"}
+2025-11-27T16:19:59.935702Z E refreshpolymarketmarkets: {"message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"china-x-philippines-military-clash-by-december-31","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","region":"china"}
+2025-11-27T16:20:04.330873Z E refreshpolymarketmarkets: {"message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"china","slug":"will-china-unban-bitcoin-in-2025","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors."}
+2025-11-27T16:20:21.229702Z E refreshpolymarketmarkets: {"message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-china-invade-taiwan-before-2027","region":"china"}
+2025-11-27T16:20:25.734513Z E refreshpolymarketmarkets: {"slug":"china-coup-attempt-in-2025","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"china"}
+2025-11-27T16:20:30.530563Z E refreshpolymarketmarkets: {"message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"will-china-blockade-taiwan-by-december-31","region":"china","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors."}
+2025-11-27T16:20:35.129875Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","region":"china","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"will-china-blockade-taiwan-by-june-30"}
+2025-11-27T16:20:38.629903Z E refreshpolymarketmarkets: {"message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"will-trump-visit-china-by-march-31","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","region":"china"}
+2025-11-27T16:20:42.731484Z E refreshpolymarketmarkets: {"region":"china","slug":"will-jia-yueting-enter-mainland-china-by-december-31","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)"}
+2025-11-27T16:20:45.631507Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-jia-yueting-enter-mainland-china-by-june-30","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"china"}
+2025-11-27T16:20:48.830130Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"will-china-unban-bitcoin-by-2027","region":"china"}
+2025-11-27T16:20:52.630600Z E refreshpolymarketmarkets: {"region":"china","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"china-coup-attempt-before-2027","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors."}
+2025-11-27T16:20:56.732485Z E refreshpolymarketmarkets: {"slug":"china-x-india-military-clash-by-december-31-2026","region":"china","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors."}
+2025-11-27T16:20:59.931041Z E refreshpolymarketmarkets: {"slug":"china-x-taiwan-military-clash-before-2027","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","region":"china"}
+2025-11-27T16:21:04.631035Z E refreshpolymarketmarkets: {"slug":"china-x-philippines-military-clash-before-2027","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","region":"china","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)"}
+2025-11-27T16:21:08.734965Z E refreshpolymarketmarkets: {"region":"china","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","slug":"china-x-japan-military-clash-before-2027"}
+2025-11-27T16:21:12.533524Z E refreshpolymarketmarkets: {"region":"china","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"china-x-japan-sever-diplomatic-relations-in-2025"}
+2025-11-27T16:21:16.130584Z E refreshpolymarketmarkets: {"region":"china","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-japanese-pm-apologize-for-china-comments-in-2025","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)"}
+2025-11-27T16:21:21.529672Z E refreshpolymarketmarkets: {"message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-china-invade-taiwan-by-march-31-2026","region":"china"}
+2025-11-27T16:21:25.430539Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-trump-visit-china-by-april-30","region":"china","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)"}
+2025-11-27T16:21:30.030644Z E refreshpolymarketmarkets: {"slug":"north-korea-x-south-korea-military-clash-by-december-31","region":"south_korea","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors."}
+2025-11-27T16:21:33.831836Z E refreshpolymarketmarkets: {"slug":"will-north-korea-invade-south-korea-in-2025","region":"south_korea","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)"}
+2025-11-27T16:21:37.430538Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-south-korea-move-its-capital-to-sejong-in-2025","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"south_korea"}
+2025-11-27T16:21:41.130672Z E refreshpolymarketmarkets: {"slug":"will-north-and-south-korea-engage-in-direct-talks-in-2025","region":"south_korea","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)"}
+2025-11-27T16:21:44.634659Z E refreshpolymarketmarkets: {"slug":"lee-jae-myung-out-as-president-of-south-korea-in-2025","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","region":"south_korea"}
+2025-11-27T16:21:48.430254Z E refreshpolymarketmarkets: {"region":"south_korea","slug":"will-north-korea-invade-south-korea-before-2027","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)"}
+2025-11-27T16:21:54.231438Z E refreshpolymarketmarkets: {"slug":"will-north-and-south-korea-engage-in-direct-talks-by-2027","error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"south_korea"}
+2025-11-27T16:21:59.230461Z E refreshpolymarketmarkets: {"error":"Error: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.","slug":"will-venezuela-invade-guyana-in-2025","message":"Error: indexMarketForRag failed:\n    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)\n    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)\n    at fetchAndStorePolymarketMarkets_Gamma (/workspace/index.js:976:16)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async /workspace/index.js:1041:7\n    at async httpFunc (/workspace/node_modules/firebase-functions/lib/v2/providers/scheduler.js:68:13)","region":"venezuela"}
+2025-11-27T16:30:18.549568Z I forceassessallmarkets: 
+2025-11-27T16:30:18.581355Z I forceassessallmarkets: Starting new instance. Reason: AUTOSCALING - Instance started due to configured scaling factors (e.g. CPU utilization, request throughput, etc.) or no existing capacity for current traffic.
+2025-11-27T16:30:21.357749Z I forceassessallmarkets: Default STARTUP TCP probe succeeded after 1 attempt for container "worker" on port 8080.
+2025-11-27T16:30:21.535977Z I forceassessallmarkets: 
+2025-11-27T16:30:21.813061Z I forceassessallmarkets: Found 3 markets in thailand_cambodia
+2025-11-27T16:30:21.813642Z ? forceassessallmarkets: Starting assessment: thailand_cambodia/thailand-strikes-cambodia-by-december-31
+
+2025-11-27T16:30:21.820413Z ? forceassessallmarkets: Market thailand-strikes-cambodia-by-december-31 has no question, using slug as fallback
+
+2025-11-27T16:30:21.820600Z ? forceassessallmarkets: Market question: thailand strikes cambodia by december 31?
+
+2025-11-27T16:30:21.821127Z I forceassessallmarkets: Retrieving intelligence for: thailand strikes cambodia by december 31?
+2025-11-27T16:30:21.821469Z I forceassessallmarkets: Key terms: thailand_cambodia
+2025-11-27T16:30:21.827398Z ? forceassessallmarkets: [2025-11-27T16:30:21.827Z]  @firebase/database: FIREBASE WARNING: Using an unspecified index. Your data will be downloaded and filtered on the client. Consider adding ".indexOn": "timestamp" at /osint_packets/thailand_cambodia/packets to your security rules for better performance. 
+
+2025-11-27T16:30:21.828581Z I forceassessallmarkets: OSINT: 0 relevant packets
+2025-11-27T16:30:21.833583Z I forceassessallmarkets: Cached: 0 relevant from cache
+2025-11-27T16:30:21.846406Z I forceassessallmarkets: Live: 0 relevant from live features
+2025-11-27T16:30:21.846530Z I forceassessallmarkets: Total features: 0 (0 cached + 0 live)
+2025-11-27T16:30:21.846700Z ? forceassessallmarkets: Retrieved: 0 OSINT + 0 features
+
+2025-11-27T16:30:21.848922Z ? forceassessallmarkets: Assessment for thailand_cambodia/thailand-strikes-cambodia-by-december-31
+
+2025-11-27T16:30:21.849013Z ? forceassessallmarkets: Data: 0 OSINT + 0 features = 0 total
+
+2025-11-27T16:30:21.849170Z ? forceassessallmarkets: Mix: 0% RAG, 100% GPT
+
+2025-11-27T16:30:21.849317Z ? forceassessallmarkets: Mode: GPT_FALLBACK, Confidence: very-low
+
+2025-11-27T16:30:25.205797Z ? forceassessallmarkets: Error in generateHybridAssessment for thailand_cambodia/thailand-strikes-cambodia-by-december-31: RateLimitError: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.
+    at APIError.generate (/workspace/node_modules/openai/core/error.js:63:20)
+    at OpenAI.makeStatusError (/workspace/node_modules/openai/client.js:165:32)
+    at OpenAI.makeRequest (/workspace/node_modules/openai/client.js:333:30)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async generateHybridAssessment (/workspace/index.js:3144:22)
+    at async runMarketIntel (/workspace/index.js:3273:24)
+    at async /workspace/index.js:3452:13 {
+  status: 429,
+  headers: Headers {
+    date: 'Thu, 27 Nov 2025 16:30:25 GMT',
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': '337',
+    connection: 'keep-alive',
+    vary: 'Origin',
+    'x-request-id': 'req_8cfa95fee2bd411c9006ef609e6afad0',
+    'x-envoy-upstream-service-time': '7',
+    'x-openai-proxy-wasm': 'v0.1',
+    'cf-cache-status': 'DYNAMIC',
+    'set-cookie': '__cf_bm=i2GuuHZqDzp1KBNel4AIl0dVShi6.QbSkPfx__DNMcA-1764261025-1.0.1.1-rP0wacCaBYKM232uQCR52jNc1ETM8tizBXSunPXVVzmpGoeN3wAulYDWTZSVNOOuGudJiif2nDc9KCmDKlkF1IV3zEusT6snKGbQqgOVsn8; path=/; expires=Thu, 27-Nov-25 17:00:25 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None, _cfuvid=SST1m69XoB.3v6i6XoFLhn1OkjvxAi8icjUe88v_5OE-1764261025192-0.0.1.1-604800000; path=/; domain=.api.openai.com; HttpOnly; Secure; SameSite=None',
+    'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
+    'x-content-type-options': 'nosniff',
+    server: 'cloudflare',
+    'cf-ray': '9a53028e7aceeac4-ORD',
+    'alt-svc': 'h3=":443"; ma=86400'
+  },
+  requestID: 'req_8cfa95fee2bd411c9006ef609e6afad0',
+  error: {
+    message: 'You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.',
+    type: 'insufficient_quota',
+    param: null,
+    code: 'insufficient_quota'
+  },
+  code: 'insufficient_quota',
+  param: null,
+  type: 'insufficient_quota'
+}
+
+2025-11-27T16:30:25.205987Z ? forceassessallmarkets: Assessment complete: GPT_FALLBACK, 50%
+
+2025-11-27T16:30:25.218762Z ? forceassessallmarkets: Assessment saved: thailand_cambodia/thailand-strikes-cambodia-by-december-31
+
+2025-11-27T16:30:25.218974Z ? forceassessallmarkets: Assessment saved: thailand_cambodia/thailand-strikes-cambodia-by-december-31
+
+2025-11-27T16:30:26.220576Z ? forceassessallmarkets: Starting assessment: thailand_cambodia/thailand-strikes-cambodia-by-december-31-833
+
+2025-11-27T16:30:26.225784Z ? forceassessallmarkets: Market thailand-strikes-cambodia-by-december-31-833 has no question, using slug as fallback
+
+2025-11-27T16:30:26.225896Z ? forceassessallmarkets: Market question: thailand strikes cambodia by december 31 833?
+
+2025-11-27T16:30:26.226007Z I forceassessallmarkets: Retrieving intelligence for: thailand strikes cambodia by december 31 833?
+2025-11-27T16:30:26.226310Z I forceassessallmarkets: Key terms: thailand_cambodia
+2025-11-27T16:30:26.229698Z ? forceassessallmarkets: [2025-11-27T16:30:26.230Z]  @firebase/database: FIREBASE WARNING: Using an unspecified index. Your data will be downloaded and filtered on the client. Consider adding ".indexOn": "timestamp" at /osint_packets/thailand_cambodia/packets to your security rules for better performance. 
+
+2025-11-27T16:30:26.230366Z I forceassessallmarkets: OSINT: 0 relevant packets
+2025-11-27T16:30:26.234636Z I forceassessallmarkets: Cached: 0 relevant from cache
+2025-11-27T16:30:26.247111Z I forceassessallmarkets: Live: 0 relevant from live features
+2025-11-27T16:30:26.247229Z I forceassessallmarkets: Total features: 0 (0 cached + 0 live)
+2025-11-27T16:30:26.247440Z ? forceassessallmarkets: Retrieved: 0 OSINT + 0 features
+
+2025-11-27T16:30:26.247560Z ? forceassessallmarkets: Assessment for thailand_cambodia/thailand-strikes-cambodia-by-december-31-833
+
+2025-11-27T16:30:26.247658Z ? forceassessallmarkets: Data: 0 OSINT + 0 features = 0 total
+
+2025-11-27T16:30:26.247801Z ? forceassessallmarkets: Mix: 0% RAG, 100% GPT
+
+2025-11-27T16:30:26.247901Z ? forceassessallmarkets: Mode: GPT_FALLBACK, Confidence: very-low
+
+2025-11-27T16:30:28.671411Z ? forceassessallmarkets: Error in generateHybridAssessment for thailand_cambodia/thailand-strikes-cambodia-by-december-31-833: RateLimitError: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.
+    at APIError.generate (/workspace/node_modules/openai/core/error.js:63:20)
+    at OpenAI.makeStatusError (/workspace/node_modules/openai/client.js:165:32)
+    at OpenAI.makeRequest (/workspace/node_modules/openai/client.js:333:30)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async generateHybridAssessment (/workspace/index.js:3144:22)
+    at async runMarketIntel (/workspace/index.js:3273:24)
+    at async /workspace/index.js:3452:13 {
+  status: 429,
+  headers: Headers {
+    date: 'Thu, 27 Nov 2025 16:30:28 GMT',
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': '337',
+    connection: 'keep-alive',
+    vary: 'Origin',
+    'x-request-id': 'req_e5e273a99e4940d5aec231d305dbfdee',
+    'x-envoy-upstream-service-time': '4',
+    'x-openai-proxy-wasm': 'v0.1',
+    'cf-cache-status': 'DYNAMIC',
+    'set-cookie': '__cf_bm=7zv4YqlirsO6d1BbO40gKu1D8_pm8UqLkkJQwJAUEE0-1764261028-1.0.1.1-PbyA4W0jJ.ljxKOjMcUv3MZjXBkskz1t5RUe.S.6qERNbVYOy3XfvUe6IjXhi4tTizdbatAzB0zB2y9sI__7IonTk068Ys8A1F60.fvamOs; path=/; expires=Thu, 27-Nov-25 17:00:28 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None, _cfuvid=sr.8EUl1Qyaqr.rvg.z2ALbBXx7TNS.kZKWytYqphYA-1764261028661-0.0.1.1-604800000; path=/; domain=.api.openai.com; HttpOnly; Secure; SameSite=None',
+    'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
+    'x-content-type-options': 'nosniff',
+    server: 'cloudflare',
+    'cf-ray': '9a5302a4a80beac4-ORD',
+    'alt-svc': 'h3=":443"; ma=86400'
+  },
+  requestID: 'req_e5e273a99e4940d5aec231d305dbfdee',
+  error: {
+    message: 'You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.',
+    type: 'insufficient_quota',
+    param: null,
+    code: 'insufficient_quota'
+  },
+  code: 'insufficient_quota',
+  param: null,
+  type: 'insufficient_quota'
+}
+
+2025-11-27T16:30:28.671547Z ? forceassessallmarkets: Assessment complete: GPT_FALLBACK, 50%
+
+2025-11-27T16:30:28.680691Z ? forceassessallmarkets: Assessment saved: thailand_cambodia/thailand-strikes-cambodia-by-december-31-833
+
+2025-11-27T16:30:28.680817Z ? forceassessallmarkets: Assessment saved: thailand_cambodia/thailand-strikes-cambodia-by-december-31-833
+
+2025-11-27T16:30:29.682594Z ? forceassessallmarkets: Starting assessment: thailand_cambodia/thailand-strikes-cambodia-by-november-30
+
+2025-11-27T16:30:29.688935Z ? forceassessallmarkets: Market thailand-strikes-cambodia-by-november-30 has no question, using slug as fallback
+
+2025-11-27T16:30:29.689148Z ? forceassessallmarkets: Market question: thailand strikes cambodia by november 30?
+
+2025-11-27T16:30:29.689346Z I forceassessallmarkets: Retrieving intelligence for: thailand strikes cambodia by november 30?
+2025-11-27T16:30:29.690095Z I forceassessallmarkets: Key terms: thailand_cambodia
+2025-11-27T16:30:29.694400Z ? forceassessallmarkets: [2025-11-27T16:30:29.695Z]  @firebase/database: FIREBASE WARNING: Using an unspecified index. Your data will be downloaded and filtered on the client. Consider adding ".indexOn": "timestamp" at /osint_packets/thailand_cambodia/packets to your security rules for better performance. 
+
+2025-11-27T16:30:29.696935Z I forceassessallmarkets: OSINT: 0 relevant packets
+2025-11-27T16:30:29.703649Z I forceassessallmarkets: Cached: 0 relevant from cache
+2025-11-27T16:30:29.708906Z I forceassessallmarkets: Live: 0 relevant from live features
+2025-11-27T16:30:29.708986Z I forceassessallmarkets: Total features: 0 (0 cached + 0 live)
+2025-11-27T16:30:29.709172Z ? forceassessallmarkets: Retrieved: 0 OSINT + 0 features
+
+2025-11-27T16:30:29.709314Z ? forceassessallmarkets: Assessment for thailand_cambodia/thailand-strikes-cambodia-by-november-30
+
+2025-11-27T16:30:29.709420Z ? forceassessallmarkets: Data: 0 OSINT + 0 features = 0 total
+
+2025-11-27T16:30:29.709539Z ? forceassessallmarkets: Mix: 0% RAG, 100% GPT
+
+2025-11-27T16:30:29.709629Z ? forceassessallmarkets: Mode: GPT_FALLBACK, Confidence: very-low
+
+2025-11-27T16:30:32.098581Z ? forceassessallmarkets: Error in generateHybridAssessment for thailand_cambodia/thailand-strikes-cambodia-by-november-30: RateLimitError: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.
+    at APIError.generate (/workspace/node_modules/openai/core/error.js:63:20)
+    at OpenAI.makeStatusError (/workspace/node_modules/openai/client.js:165:32)
+    at OpenAI.makeRequest (/workspace/node_modules/openai/client.js:333:30)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async generateHybridAssessment (/workspace/index.js:3144:22)
+    at async runMarketIntel (/workspace/index.js:3273:24)
+    at async /workspace/index.js:3452:13 {
+  status: 429,
+  headers: Headers {
+    date: 'Thu, 27 Nov 2025 16:30:32 GMT',
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': '337',
+    connection: 'keep-alive',
+    vary: 'Origin',
+    'x-request-id': 'req_9fc33efdd2274d9a86f7ba183f2196b0',
+    'x-envoy-upstream-service-time': '3',
+    'x-openai-proxy-wasm': 'v0.1',
+    'cf-cache-status': 'DYNAMIC',
+    'set-cookie': '__cf_bm=BnqKCfK_dLCMBvHFOC8zKzmXti5_Qw46nxjKBPT7LpU-1764261032-1.0.1.1-Cxj3rSj_Grh9JML_OYHH13g7prIzEpcf8glrIHwvvVZIPl3dFBmTb0OZk8QiOVnVhK7qXG.TtLHZeCdVdNjyJWGeANyCpQQf0ab5kSXRq0s; path=/; expires=Thu, 27-Nov-25 17:00:32 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None, _cfuvid=md9t1MBVA3_S.URAze0051M8QnvE0mdE4CvFmFKtoRU-1764261032081-0.0.1.1-604800000; path=/; domain=.api.openai.com; HttpOnly; Secure; SameSite=None',
+    'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
+    'x-content-type-options': 'nosniff',
+    server: 'cloudflare',
+    'cf-ray': '9a5302b9f9e8eac4-ORD',
+    'alt-svc': 'h3=":443"; ma=86400'
+  },
+  requestID: 'req_9fc33efdd2274d9a86f7ba183f2196b0',
+  error: {
+    message: 'You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.',
+    type: 'insufficient_quota',
+    param: null,
+    code: 'insufficient_quota'
+  },
+  code: 'insufficient_quota',
+  param: null,
+  type: 'insufficient_quota'
+}
+
+2025-11-27T16:30:32.098904Z ? forceassessallmarkets: Assessment complete: GPT_FALLBACK, 50%
+
+2025-11-27T16:30:32.111096Z ? forceassessallmarkets: Assessment saved: thailand_cambodia/thailand-strikes-cambodia-by-november-30
+
+2025-11-27T16:30:32.111195Z ? forceassessallmarkets: Assessment saved: thailand_cambodia/thailand-strikes-cambodia-by-november-30
+

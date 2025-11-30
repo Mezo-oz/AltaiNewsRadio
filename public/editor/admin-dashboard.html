@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Altai Admin Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-card: #141a2e;
+      --bg-input: #0d1221;
+      --accent: #00d4ff;
+      --accent-green: #4ade80;
+      --accent-yellow: #fbbf24;
+      --accent-red: #f87171;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --border: #1e293b;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    
+    /* Auth Screen */
+    #authScreen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .auth-box {
+      background: var(--bg-card);
+      padding: 40px;
+      border-radius: 16px;
+      text-align: center;
+      max-width: 400px;
+      width: 100%;
+    }
+    
+    .auth-box h1 {
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    
+    .auth-box p {
+      color: var(--text-muted);
+      margin-bottom: 30px;
+    }
+    
+    .google-btn {
+      background: linear-gradient(135deg, #4285f4, #34a853);
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      transition: transform 0.2s;
+    }
+    
+    .google-btn:hover {
+      transform: translateY(-2px);
+    }
+    
+    /* Main App */
+    #mainApp { display: none; }
+    
+    /* Header */
+    .header {
+      background: var(--bg-card);
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    
+    .user-email {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    
+    .logout-btn {
+      background: var(--accent-red);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    
+    /* Navigation Tabs */
+    .nav-tabs {
+      background: var(--bg-card);
+      padding: 0 20px;
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .nav-tab {
+      padding: 15px 20px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    
+    .nav-tab:hover {
+      color: var(--text);
+    }
+    
+    .nav-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    
+    /* Tab Content */
+    .tab-content {
+      display: none;
+      padding: 30px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    
+    .tab-content.active {
+      display: block;
+    }
+    
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .stat-card {
+      background: linear-gradient(135deg, var(--bg-card), #1a2744);
+      padding: 25px;
+      border-radius: 12px;
+      border-left: 4px solid var(--accent);
+    }
+    
+    .stat-number {
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 5px;
+    }
+    
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 25px;
+      margin-bottom: 20px;
+    }
+    
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .card-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    
+    /* Form Elements */
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    
+    select, input, textarea {
+      width: 100%;
+      padding: 12px;
+      background: var(--bg-input);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    
+    /* Buttons */
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #0099cc);
+      color: #0a0e1a;
+    }
+    
+    .btn-warning {
+      background: linear-gradient(135deg, var(--accent-yellow), #d97706);
+      color: #0a0e1a;
+    }
+    
+    .btn-success {
+      background: linear-gradient(135deg, var(--accent-green), #22c55e);
+      color: #0a0e1a;
+    }
+    
+    .btn-danger {
+      background: linear-gradient(135deg, var(--accent-red), #dc2626);
+      color: white;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    
+    /* Checkbox */
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .checkbox-group input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+    }
+    
+    /* Progress */
+    .progress-container {
+      margin-top: 20px;
+      display: none;
+    }
+    
+    .progress-container.active {
+      display: block;
+    }
+    
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-green));
+      width: 0%;
+      transition: width 0.3s;
+    }
+    
+    /* Logs */
+    .log-output {
+      background: var(--bg-input);
+      border-radius: 8px;
+      padding: 15px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 13px;
+      max-height: 400px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      margin-top: 15px;
+    }
+    
+    .log-success { color: var(--accent-green); }
+    .log-error { color: var(--accent-red); }
+    .log-warning { color: var(--accent-yellow); }
+    .log-info { color: var(--accent); }
+    
+    /* Market List */
+    .market-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .market-item {
+      padding: 15px;
+      background: var(--bg-input);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+    
+    .market-item:hover {
+      border-color: var(--border);
+    }
+    
+    .market-item.selected {
+      border-color: var(--accent);
+    }
+    
+    .market-question {
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    
+    .market-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    
+    /* Grid layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    
+    /* Quick Actions */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+    }
+    
+    .action-card {
+      background: var(--bg-input);
+      padding: 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+    
+    .action-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+    
+    .action-icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+    
+    .action-title {
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    
+    .action-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Assessment display */
+    .assessment-display {
+      background: var(--bg-input);
+      padding: 20px;
+      border-radius: 8px;
+    }
+    
+    .prob-display {
+      font-size: 48px;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+      margin: 20px 0;
+    }
+    
+    .bluf-display {
+      font-size: 16px;
+      line-height: 1.6;
+      padding: 15px;
+      background: var(--bg-card);
+      border-radius: 8px;
+      border-left: 4px solid var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="authScreen">
+  <div class="auth-box">
+    <h1>🔐 Altai Admin</h1>
+    <p>Sign in with your admin Google account to access the dashboard.</p>
+    <button class="google-btn" onclick="signInWithGoogle()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      Sign in with Google
+    </button>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp">
+  <header class="header">
+    <div class="logo">🗺️ Altai Admin Dashboard</div>
+    <div class="user-info">
+      <span class="user-email" id="userEmail">Loading...</span>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <div class="nav-tab active" data-tab="overview">📊 Overview</div>
+    <div class="nav-tab" data-tab="assess">🎯 Force Assess</div>
+    <div class="nav-tab" data-tab="edit">✏️ Edit Assessment</div>
+    <div class="nav-tab" data-tab="osint">📰 OSINT Ingestion</div>
+    <div class="nav-tab" data-tab="indicators">📈 Indicators</div>
+    <div class="nav-tab" data-tab="diagnostics">🔧 Diagnostics</div>
+    <div class="nav-tab" data-tab="scrapers">🤖 Scrapers</div>
+  </nav>
+
+  <!-- Overview Tab -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number" id="statMarkets">--</div>
+        <div class="stat-label">Total Markets</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="statAssessments">--</div>
+        <div class="stat-label">Assessments</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="statOsint">--</div>
+        <div class="stat-label">OSINT Packets</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="statIndicators">--</div>
+        <div class="stat-label">Active Indicators</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚡ Quick Actions</div>
+      </div>
+      <div class="quick-actions">
+        <div class="action-card" onclick="switchTab('assess')">
+          <div class="action-icon">🚀</div>
+          <div class="action-title">Force Assess Region</div>
+          <div class="action-desc">Generate AI assessments for all markets in a region</div>
+        </div>
+        <div class="action-card" onclick="switchTab('osint')">
+          <div class="action-icon">📰</div>
+          <div class="action-title">Ingest OSINT</div>
+          <div class="action-desc">Add new intelligence from URLs or articles</div>
+        </div>
+        <div class="action-card" onclick="switchTab('edit')">
+          <div class="action-icon">✏️</div>
+          <div class="action-title">Edit Assessment</div>
+          <div class="action-desc">Manually override AI probability and analysis</div>
+        </div>
+        <div class="action-card" onclick="window.open('/', '_blank')">
+          <div class="action-icon">🗺️</div>
+          <div class="action-title">View Live Map</div>
+          <div class="action-desc">Open the public-facing conflict map</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Force Assess Tab -->
+  <div class="tab-content" id="tab-assess">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🎯 Force Assess All Markets</div>
+      </div>
+      
+      <div class="form-group">
+        <label>Region</label>
+        <select id="assessRegion">
+          <option value="ukraine">Ukraine</option>
+          <option value="gaza">Gaza</option>
+          <option value="israel">Israel</option>
+          <option value="iran">Iran</option>
+          <option value="china">China</option>
+          <option value="syria">Syria</option>
+          <option value="yemen">Yemen</option>
+          <option value="south_korea">South Korea</option>
+          <option value="india_pakistan">India-Pakistan</option>
+          <option value="venezuela">Venezuela</option>
+          <option value="thailand_cambodia">Thailand-Cambodia</option>
+          <option value="turkey">Turkey</option>
+          <option value="sudan">Sudan</option>
+          <option value="myanmar">Myanmar</option>
+          <option value="mali">Mali</option>
+          <option value="middle_east">Middle East (General)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Batch Size</label>
+        <input type="number" id="assessBatchSize" value="5" min="1" max="50">
+      </div>
+
+      <div class="form-group">
+        <div class="checkbox-group">
+          <input type="checkbox" id="assessIncludeRecent">
+          <label for="assessIncludeRecent">Include recently assessed (last 24h)</label>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-warning" onclick="runForceAssess(true)">🔍 Dry Run (Preview)</button>
+        <button class="btn btn-primary" onclick="runForceAssess(false)">🚀 Run Assessment</button>
+      </div>
+
+      <div class="progress-container" id="assessProgress">
+        <div id="assessStatus">Initializing...</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="assessProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="log-output" id="assessLogs" style="display: none;"></div>
+    </div>
+  </div>
+
+  <!-- Edit Assessment Tab -->
+  <div class="tab-content" id="tab-edit">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Select Market</div>
+        </div>
+        
+        <div class="form-group">
+          <label>Region</label>
+          <select id="editRegion" onchange="loadMarketsForEdit()">
+            <option value="ukraine">Ukraine</option>
+            <option value="gaza">Gaza</option>
+            <option value="israel">Israel</option>
+            <option value="iran">Iran</option>
+            <option value="china">China</option>
+            <option value="syria">Syria</option>
+            <option value="yemen">Yemen</option>
+            <option value="south_korea">South Korea</option>
+            <option value="india_pakistan">India-Pakistan</option>
+            <option value="venezuela">Venezuela</option>
+            <option value="thailand_cambodia">Thailand-Cambodia</option>
+            <option value="turkey">Turkey</option>
+            <option value="sudan">Sudan</option>
+            <option value="myanmar">Myanmar</option>
+            <option value="mali">Mali</option>
+            <option value="middle_east">Middle East (General)</option>
+          </select>
+        </div>
+
+        <div class="market-list" id="editMarketList">
+          <p style="color: var(--text-muted);">Select a region to load markets...</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Edit Assessment</div>
+        </div>
+
+        <div id="editForm" style="display: none;">
+          <div class="form-group">
+            <label>Market Question</label>
+            <div id="editMarketQuestion" style="padding: 10px; background: var(--bg-input); border-radius: 6px;"></div>
+          </div>
+
+          <div class="form-group">
+            <label>AI Probability (%)</label>
+            <input type="number" id="editProbability" min="0" max="100" step="1">
+          </div>
+
+          <div class="form-group">
+            <label>Stance</label>
+            <select id="editStance">
+              <option value="yes_high">Strong Yes (80%+)</option>
+              <option value="yes_lean">Lean Yes (55-79%)</option>
+              <option value="uncertain">Uncertain (45-55%)</option>
+              <option value="no_lean">Lean No (21-44%)</option>
+              <option value="no_high">Strong No (0-20%)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>BLUF (Bottom Line Up Front)</label>
+            <textarea id="editBluf" rows="4"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Key Drivers (one per line)</label>
+            <textarea id="editDrivers" rows="4"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Key Risks (one per line)</label>
+            <textarea id="editRisks" rows="4"></textarea>
+          </div>
+
+          <div class="btn-group">
+            <button class="btn btn-success" onclick="saveAssessmentEdit()">💾 Save Changes</button>
+            <button class="btn btn-danger" onclick="cancelEdit()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="editPlaceholder">
+          <p style="color: var(--text-muted); text-align: center; padding: 40px;">
+            Select a market from the list to edit its assessment
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OSINT Ingestion Tab -->
+  <div class="tab-content" id="tab-osint">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📰 Quick URL Ingestion</div>
+      </div>
+
+      <div class="form-group">
+        <label>Region</label>
+        <select id="osintRegion">
+          <option value="ukraine">Ukraine</option>
+          <option value="gaza">Gaza</option>
+          <option value="israel">Israel</option>
+          <option value="iran">Iran</option>
+          <option value="china">China</option>
+          <option value="syria">Syria</option>
+          <option value="yemen">Yemen</option>
+          <option value="south_korea">South Korea</option>
+          <option value="india_pakistan">India-Pakistan</option>
+          <option value="venezuela">Venezuela</option>
+          <option value="thailand_cambodia">Thailand-Cambodia</option>
+          <option value="turkey">Turkey</option>
+          <option value="sudan">Sudan</option>
+          <option value="myanmar">Myanmar</option>
+          <option value="mali">Mali</option>
+          <option value="middle_east">Middle East (General)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Source URL</label>
+        <input type="url" id="osintUrl" placeholder="https://example.com/article">
+      </div>
+
+      <div class="form-group">
+        <label>Source Name</label>
+        <input type="text" id="osintSource" placeholder="e.g., ISW, Reuters, BBC">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="ingestOsintUrl()">📥 Analyze & Ingest</button>
+      </div>
+
+      <div class="log-output" id="osintLogs" style="display: none;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📝 Manual Text Ingestion</div>
+      </div>
+
+      <div class="form-group">
+        <label>Intelligence Text</label>
+        <textarea id="osintText" rows="8" placeholder="Paste intelligence report text here..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" id="osintTitle" placeholder="Brief title for this intelligence">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="ingestOsintText()">📥 Ingest Text</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicators Tab -->
+  <div class="tab-content" id="tab-indicators">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📈 Active Indicators by Region</div>
+      </div>
+
+      <div class="form-group">
+        <label>Region</label>
+        <select id="indicatorRegion" onchange="loadIndicators()">
+          <option value="ukraine">Ukraine</option>
+          <option value="gaza">Gaza</option>
+          <option value="israel">Israel</option>
+          <option value="iran">Iran</option>
+          <option value="china">China</option>
+          <option value="syria">Syria</option>
+          <option value="yemen">Yemen</option>
+          <option value="south_korea">South Korea</option>
+          <option value="india_pakistan">India-Pakistan</option>
+          <option value="venezuela">Venezuela</option>
+          <option value="thailand_cambodia">Thailand-Cambodia</option>
+          <option value="turkey">Turkey</option>
+          <option value="sudan">Sudan</option>
+          <option value="myanmar">Myanmar</option>
+          <option value="mali">Mali</option>
+          <option value="middle_east">Middle East (General)</option>
+        </select>
+      </div>
+
+      <div id="indicatorList">
+        <p style="color: var(--text-muted);">Select a region to load indicators...</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">➕ Add Manual Indicator</div>
+      </div>
+
+      <div class="form-group">
+        <label>Indicator Type</label>
+        <select id="indicatorType">
+          <option value="troop_movement">Troop Movement</option>
+          <option value="equipment_spotted">Equipment Spotted</option>
+          <option value="diplomatic_signal">Diplomatic Signal</option>
+          <option value="military_exercise">Military Exercise</option>
+          <option value="economic_sanction">Economic Sanction</option>
+          <option value="leadership_statement">Leadership Statement</option>
+          <option value="infrastructure_change">Infrastructure Change</option>
+          <option value="territorial_change">Territorial Change</option>
+          <option value="ceasefire_talks">Ceasefire/Peace Talks</option>
+          <option value="weapons_delivery">Weapons Delivery</option>
+          <option value="civilian_impact">Civilian Impact</option>
+          <option value="cyber_attack">Cyber Attack</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Details</label>
+        <textarea id="indicatorDetails" rows="3" placeholder="Describe the indicator..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Confidence (0-100)</label>
+        <input type="number" id="indicatorConfidence" value="70" min="0" max="100">
+      </div>
+
+      <div class="form-group">
+        <label>Source</label>
+        <input type="text" id="indicatorSource" placeholder="e.g., Satellite imagery, OSINT">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-success" onclick="addIndicator()">➕ Add Indicator</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diagnostics Tab -->
+  <div class="tab-content" id="tab-diagnostics">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔧 System Diagnostics</div>
+      </div>
+
+      <div class="form-group">
+        <label>Region to Diagnose</label>
+        <select id="diagRegion">
+          <option value="ukraine">Ukraine</option>
+          <option value="gaza">Gaza</option>
+          <option value="israel">Israel</option>
+          <option value="iran">Iran</option>
+          <option value="china">China</option>
+          <option value="syria">Syria</option>
+          <option value="yemen">Yemen</option>
+          <option value="south_korea">South Korea</option>
+          <option value="india_pakistan">India-Pakistan</option>
+          <option value="venezuela">Venezuela</option>
+          <option value="thailand_cambodia">Thailand-Cambodia</option>
+          <option value="turkey">Turkey</option>
+          <option value="sudan">Sudan</option>
+          <option value="myanmar">Myanmar</option>
+          <option value="mali">Mali</option>
+          <option value="middle_east">Middle East (General)</option>
+        </select>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="runDiagnostics()">🔍 Run Diagnostics</button>
+        <button class="btn btn-warning" onclick="testApiConnection()">🔌 Test API Connection</button>
+      </div>
+
+      <div class="log-output" id="diagLogs" style="display: none;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🗄️ Database Status</div>
+      </div>
+      <div id="dbStatus">
+        <p style="color: var(--text-muted);">Click "Run Diagnostics" to check database status</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scrapers Tab -->
+  <div class="tab-content" id="tab-scrapers">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🤖 Run Intelligence Scraper</div>
+      </div>
+
+      <div class="form-group">
+        <label>Source</label>
+        <select id="scraperSource">
+          <option value="ISW">ISW (Institute for Study of War)</option>
+          <option value="REUTERS">Reuters</option>
+          <option value="AP">Associated Press</option>
+          <option value="CIT">Conflict Intelligence Team</option>
+          <option value="UK_MOD">UK Ministry of Defence</option>
+          <option value="RYBAR">Rybar (Pro-Russian)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Region</label>
+        <select id="scraperRegion">
+          <option value="ukraine">Ukraine</option>
+          <option value="gaza">Gaza</option>
+          <option value="israel">Israel</option>
+          <option value="iran">Iran</option>
+          <option value="china">China</option>
+          <option value="syria">Syria</option>
+          <option value="yemen">Yemen</option>
+          <option value="south_korea">South Korea</option>
+          <option value="india_pakistan">India-Pakistan</option>
+          <option value="venezuela">Venezuela</option>
+          <option value="thailand_cambodia">Thailand-Cambodia</option>
+          <option value="turkey">Turkey</option>
+          <option value="sudan">Sudan</option>
+          <option value="myanmar">Myanmar</option>
+          <option value="mali">Mali</option>
+          <option value="middle_east">Middle East (General)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Max Reports</label>
+        <input type="number" id="scraperMaxReports" value="5" min="1" max="20">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="runScraper()">🚀 Run Scraper</button>
+        <button class="btn btn-warning" onclick="loadSourceMatrix()">📊 View Source Matrix</button>
+        <button class="btn" onclick="loadScraperLogs()">📋 Refresh Logs</button>
+      </div>
+
+      <div class="log-output" id="scraperLogs" style="display: none;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📊 Source Reliability Matrix</div>
+      </div>
+      <div id="sourceMatrixDisplay">
+        <p style="color: var(--text-muted);">Click "View Source Matrix" to load reliability data</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📋 Recent Scraper Runs</div>
+      </div>
+      <div id="scraperLogsDisplay">
+        <p style="color: var(--text-muted);">Click "Refresh Logs" to load recent scraper activity</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import { getDatabase, ref, get, set, push, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+  // Firebase config - single source of truth
+  const firebaseConfig = {
+    apiKey: "AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw",
+    authDomain: "anrtestmap.firebaseapp.com",
+    databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+    projectId: "anrtestmap",
+    storageBucket: "anrtestmap.firebasestorage.app",
+    messagingSenderId: "550110308968",
+    appId: "1:550110308968:web:740afd126d9cc07b2ca9dd"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  let currentUser = null;
+  let selectedMarketId = null;
+  let selectedMarketData = null;
+
+  // All regions for stats loading
+  const ALL_REGIONS = [
+    'ukraine', 'gaza', 'israel', 'syria', 'yemen', 'iran', 
+    'china', 'south_korea', 'india_pakistan', 'venezuela', 
+    'thailand_cambodia', 'turkey', 'sudan', 'myanmar', 'mali', 'middle_east'
+  ];
+
+  // ==================== AUTH ====================
+  
+  window.signInWithGoogle = async function() {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      alert("Sign in failed: " + error.message);
+    }
+  };
+
+  window.logout = function() {
+    signOut(auth);
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      document.getElementById("authScreen").style.display = "flex";
+      document.getElementById("mainApp").style.display = "none";
+      return;
+    }
+    
+    // Check admin status
+    const adminSnap = await get(ref(db, `admins/${user.uid}`));
+    if (!adminSnap.val()) {
+      alert("Admin access required.\n\nYour UID: " + user.uid + "\n\nAsk an admin to add this UID to the admins node.");
+      signOut(auth);
+      return;
+    }
+    
+    currentUser = user;
+    document.getElementById("authScreen").style.display = "none";
+    document.getElementById("mainApp").style.display = "block";
+    document.getElementById("userEmail").textContent = user.email;
+    
+    loadStats();
+  });
+
+  // ==================== TABS ====================
+  
+  document.querySelectorAll(".nav-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      const tabId = tab.dataset.tab;
+      switchTab(tabId);
+    });
+  });
+
+  window.switchTab = function(tabId) {
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    
+    document.querySelector(`[data-tab="${tabId}"]`).classList.add("active");
+    document.getElementById(`tab-${tabId}`).classList.add("active");
+  };
+
+  // ==================== STATS ====================
+  
+  async function loadStats() {
+    let marketCount = 0;
+    let assessmentCount = 0;
+    let osintCount = 0;
+    let indicatorCount = 0;
+    
+    for (const region of ALL_REGIONS) {
+      try {
+        const marketsSnap = await get(ref(db, `polymarketMarkets/${region}`));
+        if (marketsSnap.val()) {
+          const markets = marketsSnap.val();
+          marketCount += Object.keys(markets).length;
+          
+          for (const market of Object.values(markets)) {
+            if (market.assessment) assessmentCount++;
+          }
+        }
+        
+        // Check osint_packets (where RAG pulls from)
+        const osintSnap = await get(ref(db, `osint_packets/${region}/packets`));
+        if (osintSnap.val()) {
+          osintCount += Object.keys(osintSnap.val()).length;
+        }
+        
+        const indicatorSnap = await get(ref(db, `indicators/${region}`));
+        if (indicatorSnap.val()) {
+          indicatorCount += Object.keys(indicatorSnap.val()).length;
+        }
+      } catch (e) {
+        console.warn(`Error loading stats for ${region}:`, e);
+      }
+    }
+    
+    document.getElementById("statMarkets").textContent = marketCount;
+    document.getElementById("statAssessments").textContent = assessmentCount;
+    document.getElementById("statOsint").textContent = osintCount;
+    document.getElementById("statIndicators").textContent = indicatorCount;
+  }
+
+  // ==================== FORCE ASSESS ====================
+  
+  window.runForceAssess = async function(dryRun) {
+    const region = document.getElementById("assessRegion").value;
+    const batchSize = parseInt(document.getElementById("assessBatchSize").value) || 5;
+    const includeRecent = document.getElementById("assessIncludeRecent").checked;
+    
+    const progressContainer = document.getElementById("assessProgress");
+    const statusEl = document.getElementById("assessStatus");
+    const progressFill = document.getElementById("assessProgressFill");
+    const logsEl = document.getElementById("assessLogs");
+    
+    progressContainer.classList.add("active");
+    logsEl.style.display = "block";
+    logsEl.innerHTML = "";
+    
+    let batchNumber = 1;
+    let totalAssessed = 0;
+    let totalFailed = 0;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      let remainingMarkets = Infinity;
+      
+      while (remainingMarkets > 0) {
+        statusEl.textContent = `Batch ${batchNumber}: ${dryRun ? 'Previewing' : 'Assessing'} markets...`;
+        logAssess(`\n📦 Starting batch ${batchNumber}...`, "info");
+        
+        const response = await fetch('/api/forceAssessAllMarkets', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`
+          },
+          body: JSON.stringify({
+            region,
+            dryRun,
+            includeRecent,
+            batchSize
+          })
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        }
+        
+        const result = await response.json();
+        
+        logAssess(`✅ Batch ${batchNumber} complete`, "success");
+        logAssess(`   Assessed: ${result.assessed}`, "info");
+        logAssess(`   Failed: ${result.failed}`, result.failed > 0 ? "warning" : "info");
+        logAssess(`   Remaining: ${result.remainingMarkets}`, "info");
+        
+        totalAssessed += result.assessed || 0;
+        totalFailed += result.failed || 0;
+        remainingMarkets = result.remainingMarkets || 0;
+        
+        const totalMarkets = result.totalMarkets || 1;
+        const progress = Math.round(((totalMarkets - remainingMarkets) / totalMarkets) * 100);
+        progressFill.style.width = progress + "%";
+        
+        batchNumber++;
+        
+        if (remainingMarkets > 0) {
+          logAssess(`⏳ Waiting 2s...`, "info");
+          await new Promise(r => setTimeout(r, 2000));
+        }
+      }
+      
+      logAssess(`\n${"=".repeat(40)}`, "info");
+      logAssess(`🎉 COMPLETE! Assessed: ${totalAssessed}, Failed: ${totalFailed}`, "success");
+      statusEl.textContent = `Complete! Assessed ${totalAssessed} markets.`;
+      
+      loadStats(); // Refresh stats
+      
+    } catch (error) {
+      logAssess(`\n❌ ERROR: ${error.message}`, "error");
+      statusEl.textContent = `Error: ${error.message}`;
+    }
+  };
+  
+  function logAssess(msg, type = "") {
+    const logsEl = document.getElementById("assessLogs");
+    logsEl.innerHTML += `<span class="log-${type}">${msg}</span>\n`;
+    logsEl.scrollTop = logsEl.scrollHeight;
+  }
+
+  // ==================== EDIT ASSESSMENT ====================
+  
+  window.loadMarketsForEdit = async function() {
+    const region = document.getElementById("editRegion").value;
+    const listEl = document.getElementById("editMarketList");
+    listEl.innerHTML = '<p style="color: var(--text-muted)">Loading...</p>';
+    
+    try {
+      const snapshot = await get(ref(db, `polymarketMarkets/${region}`));
+      const markets = snapshot.val() || {};
+      
+      if (Object.keys(markets).length === 0) {
+        listEl.innerHTML = '<p style="color: var(--text-muted)">No markets found</p>';
+        return;
+      }
+      
+      listEl.innerHTML = "";
+      
+      for (const [id, market] of Object.entries(markets)) {
+        const div = document.createElement("div");
+        div.className = "market-item";
+        div.dataset.id = id;
+        
+        const hasAssessment = market.assessment ? "✅" : "❌";
+        const prob = market.assessment?.probability || "—";
+        
+        div.innerHTML = `
+          <div class="market-question">${market.question || id}</div>
+          <div class="market-meta">
+            ${hasAssessment} Assessment | Prob: ${prob}%
+          </div>
+        `;
+        
+        div.onclick = () => selectMarketForEdit(id, market, region);
+        listEl.appendChild(div);
+      }
+    } catch (error) {
+      listEl.innerHTML = `<p style="color: var(--accent-red)">Error: ${error.message}</p>`;
+    }
+  };
+  
+  function selectMarketForEdit(id, market, region) {
+    selectedMarketId = id;
+    selectedMarketData = { ...market, region };
+    
+    document.querySelectorAll(".market-item").forEach(el => el.classList.remove("selected"));
+    document.querySelector(`[data-id="${id}"]`).classList.add("selected");
+    
+    document.getElementById("editPlaceholder").style.display = "none";
+    document.getElementById("editForm").style.display = "block";
+    
+    document.getElementById("editMarketQuestion").textContent = market.question || id;
+    document.getElementById("editProbability").value = market.assessment?.probability || 50;
+    document.getElementById("editBluf").value = market.assessment?.assessment || "";
+    document.getElementById("editDrivers").value = (market.assessment?.keyDrivers || []).join("\n");
+    document.getElementById("editRisks").value = (market.assessment?.counterFactors || []).join("\n");
+    
+    // Set stance based on probability
+    const prob = market.assessment?.probability || 50;
+    let stance = "uncertain";
+    if (prob >= 80) stance = "yes_high";
+    else if (prob >= 55) stance = "yes_lean";
+    else if (prob <= 20) stance = "no_high";
+    else if (prob <= 44) stance = "no_lean";
+    document.getElementById("editStance").value = stance;
+  }
+  
+  window.saveAssessmentEdit = async function() {
+    if (!selectedMarketId || !selectedMarketData) {
+      alert("No market selected");
+      return;
+    }
+    
+    const region = selectedMarketData.region;
+    const probability = parseInt(document.getElementById("editProbability").value);
+    const bluf = document.getElementById("editBluf").value.trim();
+    const drivers = document.getElementById("editDrivers").value.trim().split("\n").filter(d => d);
+    const risks = document.getElementById("editRisks").value.trim().split("\n").filter(r => r);
+    
+    try {
+      await update(ref(db, `polymarketMarkets/${region}/${selectedMarketId}/assessment`), {
+        probability,
+        assessment: bluf,
+        keyDrivers: drivers,
+        counterFactors: risks,
+        editedAt: Date.now(),
+        editedBy: currentUser.email
+      });
+      
+      alert("✅ Assessment updated!");
+      loadMarketsForEdit();
+      loadStats();
+    } catch (error) {
+      alert("Error: " + error.message);
+    }
+  };
+  
+  window.cancelEdit = function() {
+    selectedMarketId = null;
+    selectedMarketData = null;
+    document.getElementById("editForm").style.display = "none";
+    document.getElementById("editPlaceholder").style.display = "block";
+    document.querySelectorAll(".market-item").forEach(el => el.classList.remove("selected"));
+  };
+
+  // ==================== OSINT INGESTION ====================
+  
+  window.ingestOsintUrl = async function() {
+    const region = document.getElementById("osintRegion").value;
+    const url = document.getElementById("osintUrl").value.trim();
+    const source = document.getElementById("osintSource").value.trim();
+    const logsEl = document.getElementById("osintLogs");
+    
+    if (!url) {
+      alert("Please enter a URL");
+      return;
+    }
+    
+    logsEl.style.display = "block";
+    logsEl.innerHTML = '<span class="log-info">Analyzing URL...</span>\n';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      
+      const response = await fetch('/api/analyzeOsintUrl', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ url, region, source })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      const result = await response.json();
+      logsEl.innerHTML += `<span class="log-success">✅ Ingested successfully!</span>\n`;
+      logsEl.innerHTML += `<span class="log-info">Packet ID: ${result.packetId || 'N/A'}</span>\n`;
+      
+      document.getElementById("osintUrl").value = "";
+      loadStats();
+    } catch (error) {
+      logsEl.innerHTML += `<span class="log-error">❌ Error: ${error.message}</span>\n`;
+    }
+  };
+  
+  window.ingestOsintText = async function() {
+    const region = document.getElementById("osintRegion").value;
+    const text = document.getElementById("osintText").value.trim();
+    const title = document.getElementById("osintTitle").value.trim();
+    const source = document.getElementById("osintSource").value.trim() || "Manual Entry";
+    
+    if (!text) {
+      alert("Please enter some text");
+      return;
+    }
+    
+    try {
+      // Save to osint_packets where RAG actually reads from
+      await push(ref(db, `osint_packets/${region}/packets`), {
+        headline: title || "Manual OSINT Entry",
+        snippet: text.substring(0, 500),
+        content: text,
+        source,
+        region,
+        reliability: "high",
+        strength: "moderate",
+        impact: "moderate",
+        direction: "neutral",
+        tags: [region, source, "manual"],
+        timestamp: Date.now(),
+        createdBy: currentUser.email
+      });
+      
+      alert("✅ OSINT packet saved!");
+      document.getElementById("osintText").value = "";
+      document.getElementById("osintTitle").value = "";
+      loadStats();
+    } catch (error) {
+      alert("Error: " + error.message);
+    }
+  };
+
+  // ==================== INDICATORS ====================
+  
+  window.loadIndicators = async function() {
+    const region = document.getElementById("indicatorRegion").value;
+    const listEl = document.getElementById("indicatorList");
+    listEl.innerHTML = '<p style="color: var(--text-muted)">Loading...</p>';
+    
+    try {
+      const snap = await get(ref(db, `indicators/${region}`));
+      const indicators = snap.val() || {};
+      
+      if (Object.keys(indicators).length === 0) {
+        listEl.innerHTML = '<p style="color: var(--text-muted)">No indicators found for this region</p>';
+        return;
+      }
+      
+      listEl.innerHTML = "";
+      
+      for (const [id, indicator] of Object.entries(indicators)) {
+        const div = document.createElement("div");
+        div.className = "market-item";
+        div.innerHTML = `
+          <div class="market-question">${indicator.type || 'Unknown'}</div>
+          <div class="market-meta">
+            Confidence: ${indicator.confidence || 'N/A'}% | 
+            ${indicator.details?.substring(0, 50) || 'No details'}...
+          </div>
+        `;
+        listEl.appendChild(div);
+      }
+    } catch (error) {
+      listEl.innerHTML = `<p style="color: var(--accent-red)">Error: ${error.message}</p>`;
+    }
+  };
+  
+  window.addIndicator = async function() {
+    const region = document.getElementById("indicatorRegion").value;
+    const type = document.getElementById("indicatorType").value;
+    const details = document.getElementById("indicatorDetails").value.trim();
+    const confidence = parseInt(document.getElementById("indicatorConfidence").value);
+    const source = document.getElementById("indicatorSource").value.trim();
+    
+    if (!details) {
+      alert("Please enter indicator details");
+      return;
+    }
+    
+    try {
+      const indicatorId = `manual_${Date.now()}`;
+      
+      await set(ref(db, `indicators/${region}/_global/${indicatorId}`), {
+        type,
+        details,
+        confidence,
+        source,
+        region,
+        direction: 'escalation', // Default, can be changed
+        active: true,
+        createdAt: Date.now(),
+        createdBy: currentUser.email,
+        expiresAt: Date.now() + (7 * 24 * 60 * 60 * 1000) // 7 days
+      });
+      
+      alert("✅ Indicator added!");
+      document.getElementById("indicatorDetails").value = "";
+      loadIndicators();
+      loadStats();
+    } catch (error) {
+      alert("Error: " + error.message);
+    }
+  };
+
+  // ==================== DIAGNOSTICS ====================
+  
+  window.runDiagnostics = async function() {
+    const region = document.getElementById("diagRegion").value;
+    const logsEl = document.getElementById("diagLogs");
+    const dbStatusEl = document.getElementById("dbStatus");
+    
+    logsEl.style.display = "block";
+    logsEl.innerHTML = '<span class="log-info">Running diagnostics...</span>\n';
+    
+    try {
+      // Check markets
+      const marketsSnap = await get(ref(db, `polymarketMarkets/${region}`));
+      const markets = marketsSnap.val() || {};
+      const marketCount = Object.keys(markets).length;
+      
+      let withAssessment = 0;
+      let stale = 0;
+      const now = Date.now();
+      const oneDay = 24 * 60 * 60 * 1000;
+      
+      for (const market of Object.values(markets)) {
+        if (market.assessment) {
+          withAssessment++;
+          if (market.assessment.timestamp && (now - market.assessment.timestamp) > oneDay) {
+            stale++;
+          }
+        }
+      }
+      
+      logsEl.innerHTML += `<span class="log-success">✅ Markets: ${marketCount}</span>\n`;
+      logsEl.innerHTML += `<span class="log-info">   With assessment: ${withAssessment}</span>\n`;
+      logsEl.innerHTML += `<span class="log-warning">   Stale (>24h): ${stale}</span>\n`;
+      
+      // Check OSINT packets (correct path)
+      const osintSnap = await get(ref(db, `osint_packets/${region}/packets`));
+      const osintCount = osintSnap.val() ? Object.keys(osintSnap.val()).length : 0;
+      logsEl.innerHTML += `<span class="log-info">📰 OSINT packets: ${osintCount}</span>\n`;
+      
+      // Check indicators
+      const indicatorSnap = await get(ref(db, `indicators/${region}`));
+      const indicatorData = indicatorSnap.val() || {};
+      let indicatorCount = 0;
+      let autoCount = 0;
+      let globalCount = 0;
+      
+      if (indicatorData._auto) autoCount = Object.keys(indicatorData._auto).length;
+      if (indicatorData._global) globalCount = Object.keys(indicatorData._global).length;
+      indicatorCount = autoCount + globalCount;
+      
+      logsEl.innerHTML += `<span class="log-info">📈 Indicators: ${indicatorCount} (auto: ${autoCount}, global: ${globalCount})</span>\n`;
+      
+      logsEl.innerHTML += `<span class="log-success">\n✅ Diagnostics complete</span>\n`;
+      
+      dbStatusEl.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center;">
+          <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
+            <div style="font-size: 24px; font-weight: 700; color: var(--accent);">${marketCount}</div>
+            <div style="color: var(--text-muted); font-size: 12px;">Markets</div>
+          </div>
+          <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
+            <div style="font-size: 24px; font-weight: 700; color: var(--accent-green);">${withAssessment}</div>
+            <div style="color: var(--text-muted); font-size: 12px;">Assessed</div>
+          </div>
+          <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
+            <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);">${stale}</div>
+            <div style="color: var(--text-muted); font-size: 12px;">Stale</div>
+          </div>
+        </div>
+      `;
+      
+    } catch (error) {
+      logsEl.innerHTML += `<span class="log-error">❌ Error: ${error.message}</span>\n`;
+    }
+  };
+  
+  window.testApiConnection = async function() {
+    const logsEl = document.getElementById("diagLogs");
+    logsEl.style.display = "block";
+    logsEl.innerHTML = '<span class="log-info">Testing API connection...</span>\n';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      
+      const response = await fetch('/api/forceAssessAllMarkets?region=ukraine&dryRun=true', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${idToken}`
+        }
+      });
+      
+      if (response.ok) {
+        logsEl.innerHTML += `<span class="log-success">✅ API connection successful!</span>\n`;
+        const data = await response.json();
+        logsEl.innerHTML += `<span class="log-info">Response: ${JSON.stringify(data).substring(0, 200)}...</span>\n`;
+      } else {
+        logsEl.innerHTML += `<span class="log-error">❌ API returned ${response.status}</span>\n`;
+      }
+    } catch (error) {
+      logsEl.innerHTML += `<span class="log-error">❌ Connection failed: ${error.message}</span>\n`;
+    }
+  };
+
+  // ==================== SCRAPERS ====================
+  
+  window.runScraper = async function() {
+    const source = document.getElementById("scraperSource").value;
+    const region = document.getElementById("scraperRegion").value;
+    const maxReports = parseInt(document.getElementById("scraperMaxReports").value);
+    const logsEl = document.getElementById("scraperLogs");
+    
+    logsEl.style.display = "block";
+    logsEl.innerHTML = `<span class="log-info">🚀 Starting ${source} scraper for ${region}...</span>\n`;
+    logsEl.innerHTML += `<span class="log-info">   Max reports: ${maxReports}</span>\n`;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      
+      const response = await fetch('/api/runScraperNow', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ source, region, maxReports })
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        logsEl.innerHTML += `<span class="log-success">✅ Scraper completed!</span>\n`;
+        logsEl.innerHTML += `<span class="log-info">   Reports scraped: ${data.reports}</span>\n`;
+        logsEl.innerHTML += `<span class="log-info">   Reports ingested: ${data.ingested}</span>\n`;
+        logsEl.innerHTML += `<span class="log-success">   Indicators extracted: ${data.indicators}</span>\n`;
+        logsEl.innerHTML += `<span class="log-info">   Predictions tracked: ${data.predictions}</span>\n`;
+        
+        if (data.errors && data.errors.length > 0) {
+          logsEl.innerHTML += `<span class="log-warning">⚠️ Errors: ${data.errors.length}</span>\n`;
+          data.errors.forEach(e => {
+            logsEl.innerHTML += `<span class="log-error">   - ${e.report || 'Unknown'}: ${e.error}</span>\n`;
+          });
+        }
+      } else {
+        logsEl.innerHTML += `<span class="log-error">❌ Error: ${data.error}</span>\n`;
+      }
+    } catch (error) {
+      logsEl.innerHTML += `<span class="log-error">❌ Request failed: ${error.message}</span>\n`;
+    }
+  };
+  
+  window.loadSourceMatrix = async function() {
+    const displayEl = document.getElementById("sourceMatrixDisplay");
+    displayEl.innerHTML = '<p style="color: var(--text-muted);">Loading source matrix...</p>';
+    
+    try {
+      const response = await fetch('/api/getSourceMatrix');
+      const data = await response.json();
+      
+      if (data.ok) {
+        let html = '<div style="display: grid; gap: 10px;">';
+        
+        const sources = Object.entries(data.sources).sort((a, b) => b[1].reliability - a[1].reliability);
+        
+        for (const [key, source] of sources) {
+          const reliabilityColor = source.reliability >= 0.8 ? 'var(--accent-green)' : 
+                                   source.reliability >= 0.6 ? 'var(--accent-yellow)' : 'var(--accent-red)';
+          const biasLabel = source.biasDirection > 0.3 ? '🔵 Pro-Western' : 
+                           source.biasDirection < -0.3 ? '🔴 Pro-Russian' : '⚪ Neutral';
+          
+          html += `
+            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; border-left: 4px solid ${reliabilityColor};">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong>${source.name}</strong>
+                <span style="color: ${reliabilityColor}; font-weight: 700;">${(source.reliability * 100).toFixed(0)}%</span>
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted);">
+                ${biasLabel} • ${source.category.replace('_', ' ')}
+              </div>
+              ${source.empiricalData && source.empiricalData.predictionsSampled > 0 ? `
+                <div style="font-size: 11px; color: var(--accent); margin-top: 5px;">
+                  📊 ${source.empiricalData.predictionsSampled} predictions tracked 
+                  (${(source.empiricalData.empiricalAccuracy * 100).toFixed(0)}% accurate)
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+        
+        html += '</div>';
+        displayEl.innerHTML = html;
+      } else {
+        displayEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${data.error}</p>`;
+      }
+    } catch (error) {
+      displayEl.innerHTML = `<p style="color: var(--accent-red);">Failed to load: ${error.message}</p>`;
+    }
+  };
+  
+  window.loadScraperLogs = async function() {
+    const displayEl = document.getElementById("scraperLogsDisplay");
+    displayEl.innerHTML = '<p style="color: var(--text-muted);">Loading logs...</p>';
+    
+    try {
+      const logsSnap = await get(ref(db, 'scraper_logs'));
+      const logs = logsSnap.val();
+      
+      if (!logs) {
+        displayEl.innerHTML = '<p style="color: var(--text-muted);">No scraper logs found</p>';
+        return;
+      }
+      
+      let html = '<div style="display: grid; gap: 10px;">';
+      
+      // Get recent logs (last 5 days)
+      const sortedKeys = Object.keys(logs).sort().reverse().slice(0, 5);
+      
+      for (const key of sortedKeys) {
+        const log = logs[key];
+        if (!log.sources) continue;
+        
+        const sourceCount = Object.keys(log.sources).length;
+        const totalReports = log.totalReports || 0;
+        const totalIndicators = log.totalIndicators || 0;
+        
+        html += `
+          <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <strong>📅 ${key}</strong>
+              <span style="color: var(--accent);">${totalReports} reports</span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted);">
+              ${sourceCount} sources • ${totalIndicators} indicators extracted
+            </div>
+            <div style="font-size: 11px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px;">
+              ${Object.entries(log.sources).map(([name, data]) => `
+                <span style="background: var(--bg-card); padding: 2px 8px; border-radius: 4px;">
+                  ${name}: ${data.reports || 0}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      
+      html += '</div>';
+      displayEl.innerHTML = html;
+    } catch (error) {
+      displayEl.innerHTML = `<p style="color: var(--accent-red);">Failed to load: ${error.message}</p>`;
+    }
+  };
+</script>
+
+</body>
+</html>

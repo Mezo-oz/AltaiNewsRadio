@@ -90,17 +90,45 @@
       ".write": false
     },
 
-
     "polymarketMarkets": {
       ".read": true,
       ".write": "auth != null && auth.token.admin === true"
     },
 
+    "indicators": {
+    ".read": true,
+    ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+    },
+
+    "marketIndicators": {
+  ".read": true,
+  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+},
+
+"scraper_logs": {
+  ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+},
+
+"predictions": {
+  ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+},
+
+"prediction_logs": {
+  ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+},
+
+"source_accuracy": {
+  ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+},
+
     "intel": {
       "raw": {
         ".read": true,               
         ".write": false,              
-
 
         "$region": {
           ".read": "auth != null && auth.token.admin === true",
@@ -174,7 +202,6 @@
       ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
     },
     
-
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid == $uid",
@@ -182,7 +209,6 @@
       }
     },
     
-  
     "admins": {
       ".read": "auth != null",
       ".write": false
