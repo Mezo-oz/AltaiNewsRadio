@@ -69,19 +69,20 @@
       { "source": "/api/guidedReassessment", "function": "guidedReassessment" },
       { "source": "/api/applyGuidedReassessment", "function": "applyGuidedReassessment" },
       { "source": "/api/cacheMarkerIntelligenceNow", "function": "cacheMarkerIntelligenceNow" },
-      {
-        "source": "/api/checkResolutionsNow",
-        "function": "checkResolutionsNow"
-      },
-      {
-        "source": "/api/getAccuracyStats",
-        "function": "getAccuracyStats"
-      },
+      { "source": "/api/checkResolutionsNow", "function": "checkResolutionsNow" },
+      { "source": "/api/getAccuracyStats", "function": "getAccuracyStats" },
       { "source": "/api/manageTelegramChannels", "function": "manageTelegramChannels" },
       { "source": "/api/runTelegramScraper", "function": "runTelegramScraper" },
       { "source": "/api/runScraperNow", "function": "runScraperNow" },
       { "source": "/api/getSourceMatrix", "function": "getSourceMatrix" },
       { "source": "/api/diagAssessmentStatus", "function": "diagAssessmentStatus" },
+      { "source": "/api/getDeepAssessment", "function": "getDeepAssessment" },
+      { "source": "/api/deepAssessMarket", "function": "deepAssessMarket" },
+      { "source": "/api/runDeepAssessmentsNow", "function": "runDeepAssessmentsNow" },
+      { "source": "/api/testClassification", "function": "testClassification" },
+      { "source": "/api/getDivergenceAlerts", "function": "getDivergenceAlerts" },
+      { "source": "/api/reviewHighDivergence", "function": "reviewHighDivergence" },
+      { "source": "/api/getCalibrationStats", "function": "getCalibrationStats" },
       { "source": "/analysis/**", "function": "authGate" },
       { "source": "/ukraine-war-map", "destination": "/ukraine-war-map/ukraine-war-map.html" },
       { "source": "/gaza-war-map", "destination": "/gaza-war-map/gaza-war-map.html" },
@@ -121,7 +122,8 @@
         "firebase-debug.log",
         "firebase-debug.*.log",
         "*.local"
-      ]
+      ],
+      "predeploy": []
     }
   ],
 
