@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Altai Admin Dashboard</title>
+  <title>Altai Intelligence Engine - Admin Dashboard</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     
@@ -15,6 +15,7 @@
       --accent-green: #4ade80;
       --accent-yellow: #fbbf24;
       --accent-red: #f87171;
+      --accent-purple: #a78bfa;
       --text: #e2e8f0;
       --text-muted: #64748b;
       --border: #1e293b;
@@ -45,15 +46,8 @@
       width: 100%;
     }
     
-    .auth-box h1 {
-      color: var(--accent);
-      margin-bottom: 10px;
-    }
-    
-    .auth-box p {
-      color: var(--text-muted);
-      margin-bottom: 30px;
-    }
+    .auth-box h1 { color: var(--accent); margin-bottom: 10px; }
+    .auth-box p { color: var(--text-muted); margin-bottom: 30px; }
     
     .google-btn {
       background: linear-gradient(135deg, #4285f4, #34a853);
@@ -72,9 +66,7 @@
       transition: transform 0.2s;
     }
     
-    .google-btn:hover {
-      transform: translateY(-2px);
-    }
+    .google-btn:hover { transform: translateY(-2px); }
     
     /* Main App */
     #mainApp { display: none; }
@@ -95,16 +87,39 @@
       color: var(--accent);
     }
     
-    .user-info {
+    .logo span { color: var(--text-muted); font-weight: 400; font-size: 14px; margin-left: 10px; }
+    
+    .header-status {
       display: flex;
       align-items: center;
-      gap: 15px;
+      gap: 20px;
     }
     
-    .user-email {
-      color: var(--text-muted);
-      font-size: 14px;
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
     }
+    
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 2s infinite;
+    }
+    
+    .status-dot.warning { background: var(--accent-yellow); }
+    .status-dot.error { background: var(--accent-red); }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .user-info { display: flex; align-items: center; gap: 15px; }
+    .user-email { color: var(--text-muted); font-size: 14px; }
     
     .logout-btn {
       background: var(--accent-red);
@@ -134,54 +149,65 @@
       white-space: nowrap;
       font-weight: 500;
       transition: all 0.2s;
+      font-size: 14px;
     }
     
-    .nav-tab:hover {
-      color: var(--text);
-    }
-    
-    .nav-tab.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
     
     /* Tab Content */
     .tab-content {
       display: none;
       padding: 30px;
-      max-width: 1400px;
+      max-width: 1600px;
       margin: 0 auto;
     }
     
-    .tab-content.active {
-      display: block;
-    }
+    .tab-content.active { display: block; }
     
     /* Stats Grid */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
       margin-bottom: 30px;
     }
     
     .stat-card {
       background: linear-gradient(135deg, var(--bg-card), #1a2744);
-      padding: 25px;
+      padding: 20px;
       border-radius: 12px;
       border-left: 4px solid var(--accent);
     }
     
+    .stat-card.green { border-left-color: var(--accent-green); }
+    .stat-card.yellow { border-left-color: var(--accent-yellow); }
+    .stat-card.red { border-left-color: var(--accent-red); }
+    .stat-card.purple { border-left-color: var(--accent-purple); }
+    
     .stat-number {
-      font-size: 36px;
+      font-size: 28px;
       font-weight: 700;
       color: var(--accent);
     }
     
+    .stat-card.green .stat-number { color: var(--accent-green); }
+    .stat-card.yellow .stat-number { color: var(--accent-yellow); }
+    .stat-card.red .stat-number { color: var(--accent-red); }
+    .stat-card.purple .stat-number { color: var(--accent-purple); }
+    
     .stat-label {
       color: var(--text-muted);
-      font-size: 14px;
+      font-size: 12px;
       margin-top: 5px;
+    }
+    
+    .stat-detail {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
     
     /* Cards */
@@ -205,16 +231,27 @@
       color: var(--accent);
     }
     
-    /* Form Elements */
-    .form-group {
-      margin-bottom: 20px;
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
     }
+    
+    /* Form Elements */
+    .form-group { margin-bottom: 20px; }
     
     .form-group label {
       display: block;
       margin-bottom: 8px;
       font-weight: 500;
       color: var(--text-muted);
+      font-size: 13px;
+    }
+    
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
     }
     
     select, input, textarea {
@@ -232,10 +269,7 @@
       border-color: var(--accent);
     }
     
-    textarea {
-      min-height: 120px;
-      resize: vertical;
-    }
+    textarea { min-height: 120px; resize: vertical; }
     
     /* Buttons */
     .btn {
@@ -248,64 +282,25 @@
       transition: all 0.2s;
     }
     
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), #0099cc);
-      color: #0a0e1a;
-    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #0099cc); color: #0a0e1a; }
+    .btn-warning { background: linear-gradient(135deg, var(--accent-yellow), #d97706); color: #0a0e1a; }
+    .btn-success { background: linear-gradient(135deg, var(--accent-green), #22c55e); color: #0a0e1a; }
+    .btn-danger { background: linear-gradient(135deg, var(--accent-red), #dc2626); color: white; }
+    .btn-secondary { background: var(--bg-input); color: var(--text); border: 2px solid var(--border); }
     
-    .btn-warning {
-      background: linear-gradient(135deg, var(--accent-yellow), #d97706);
-      color: #0a0e1a;
-    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
     
-    .btn-success {
-      background: linear-gradient(135deg, var(--accent-green), #22c55e);
-      color: #0a0e1a;
-    }
-    
-    .btn-danger {
-      background: linear-gradient(135deg, var(--accent-red), #dc2626);
-      color: white;
-    }
-    
-    .btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
-    }
-    
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-    
-    .btn-group {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-sm { padding: 8px 16px; font-size: 12px; }
     
     /* Checkbox */
-    .checkbox-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    
-    .checkbox-group input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
-    }
+    .checkbox-group { display: flex; align-items: center; gap: 10px; }
+    .checkbox-group input[type="checkbox"] { width: 20px; height: 20px; }
     
     /* Progress */
-    .progress-container {
-      margin-top: 20px;
-      display: none;
-    }
-    
-    .progress-container.active {
-      display: block;
-    }
+    .progress-container { margin-top: 20px; display: none; }
+    .progress-container.active { display: block; }
     
     .progress-bar {
       width: 100%;
@@ -341,11 +336,29 @@
     .log-warning { color: var(--accent-yellow); }
     .log-info { color: var(--accent); }
     
-    /* Market List */
-    .market-list {
-      max-height: 400px;
-      overflow-y: auto;
+    /* Tables */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
     }
+    
+    .data-table th, .data-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .data-table th {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    
+    .data-table tr:hover { background: var(--bg-input); }
+    
+    /* Market List */
+    .market-list { max-height: 400px; overflow-y: auto; }
     
     .market-item {
       padding: 15px;
@@ -357,39 +370,148 @@
       border: 2px solid transparent;
     }
     
-    .market-item:hover {
-      border-color: var(--border);
+    .market-item:hover { border-color: var(--border); }
+    .market-item.selected { border-color: var(--accent); }
+    .market-question { font-weight: 500; margin-bottom: 8px; }
+    .market-meta { font-size: 12px; color: var(--text-muted); }
+    
+    /* Grid layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    
+    @media (max-width: 1200px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 900px) { 
+      .grid-2, .grid-3 { grid-template-columns: 1fr; } 
     }
     
-    .market-item.selected {
-      border-color: var(--accent);
+    /* Pipeline visualization */
+    .pipeline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 20px;
+      background: var(--bg-input);
+      border-radius: 8px;
+      overflow-x: auto;
     }
     
-    .market-question {
+    .pipeline-stage {
+      flex: 1;
+      min-width: 150px;
+      padding: 15px;
+      background: var(--bg-card);
+      border-radius: 8px;
+      text-align: center;
+      border: 2px solid var(--border);
+    }
+    
+    .pipeline-stage.active { border-color: var(--accent-green); }
+    .pipeline-stage.warning { border-color: var(--accent-yellow); }
+    .pipeline-stage.error { border-color: var(--accent-red); }
+    
+    .pipeline-arrow {
+      color: var(--text-muted);
+      font-size: 24px;
+    }
+    
+    .pipeline-count {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    
+    .pipeline-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+    
+    /* Resolution cards */
+    .resolution-card {
+      background: var(--bg-input);
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border-left: 4px solid var(--border);
+    }
+    
+    .resolution-card.yes { border-left-color: var(--accent-green); }
+    .resolution-card.no { border-left-color: var(--accent-red); }
+    
+    .resolution-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    
+    .resolution-question {
       font-weight: 500;
-      margin-bottom: 8px;
+      flex: 1;
     }
     
-    .market-meta {
+    .resolution-outcome {
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    
+    .resolution-outcome.yes { background: var(--accent-green); color: #0a0e1a; }
+    .resolution-outcome.no { background: var(--accent-red); color: white; }
+    
+    .resolution-stats {
+      display: flex;
+      gap: 20px;
       font-size: 12px;
       color: var(--text-muted);
     }
     
-    /* Grid layouts */
-    .grid-2 {
+    .resolution-stat { display: flex; align-items: center; gap: 5px; }
+    .resolution-stat.winner { color: var(--accent-green); font-weight: 600; }
+    
+    /* Health indicators */
+    .health-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
     }
     
-    @media (max-width: 900px) {
-      .grid-2 { grid-template-columns: 1fr; }
+    .health-item {
+      background: var(--bg-input);
+      padding: 20px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
     }
+    
+    .health-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: var(--bg-card);
+    }
+    
+    .health-icon.ok { background: rgba(74, 222, 128, 0.2); }
+    .health-icon.warning { background: rgba(251, 191, 36, 0.2); }
+    .health-icon.error { background: rgba(248, 113, 113, 0.2); }
+    
+    .health-details { flex: 1; }
+    .health-title { font-weight: 600; margin-bottom: 4px; }
+    .health-status { font-size: 12px; color: var(--text-muted); }
+    .health-status.ok { color: var(--accent-green); }
+    .health-status.warning { color: var(--accent-yellow); }
+    .health-status.error { color: var(--accent-red); }
     
     /* Quick Actions */
     .quick-actions {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 15px;
     }
     
@@ -407,44 +529,335 @@
       transform: translateY(-3px);
     }
     
-    .action-icon {
-      font-size: 32px;
+    .action-icon { font-size: 32px; margin-bottom: 10px; }
+    .action-title { font-weight: 600; margin-bottom: 5px; }
+    .action-desc { font-size: 13px; color: var(--text-muted); }
+    
+    /* Indicator badges */
+    .indicator-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    
+    .indicator-badge.escalation { background: rgba(248, 113, 113, 0.2); color: var(--accent-red); }
+    .indicator-badge.deescalation { background: rgba(74, 222, 128, 0.2); color: var(--accent-green); }
+    
+    /* Intel item */
+    .intel-item {
+      background: var(--bg-input);
+      padding: 15px;
+      border-radius: 8px;
       margin-bottom: 10px;
     }
     
-    .action-title {
+    .intel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+    
+    .intel-source {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--accent);
+      color: var(--bg-dark);
       font-weight: 600;
+    }
+    
+    .intel-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    
+    .intel-headline {
+      font-weight: 500;
       margin-bottom: 5px;
     }
     
-    .action-desc {
+    .intel-snippet {
       font-size: 13px;
       color: var(--text-muted);
+      line-height: 1.5;
     }
 
-    /* Assessment display */
-    .assessment-display {
-      background: var(--bg-input);
-      padding: 20px;
-      border-radius: 8px;
-    }
-    
-    .prob-display {
-      font-size: 48px;
-      font-weight: 700;
-      color: var(--accent);
-      text-align: center;
-      margin: 20px 0;
-    }
-    
-    .bluf-display {
-      font-size: 16px;
-      line-height: 1.6;
-      padding: 15px;
-      background: var(--bg-card);
-      border-radius: 8px;
-      border-left: 4px solid var(--accent);
-    }
+    .modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s;
+}
+
+.modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal-content {
+  background: var(--bg-card);
+  border-radius: 16px;
+  max-width: 900px;
+  width: 95%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+}
+
+.modal-header {
+  position: sticky;
+  top: 0;
+  background: var(--bg-card);
+  padding: 20px 25px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  z-index: 10;
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.modal-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  max-width: 700px;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 5px 10px;
+}
+
+.modal-close:hover {
+  color: var(--text);
+}
+
+.modal-body {
+  padding: 25px;
+}
+
+/* Deep Assessment Sections */
+.deep-section {
+  margin-bottom: 25px;
+}
+
+.deep-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deep-section-content {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+/* Probability Display */
+.probability-display {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.prob-box {
+  background: var(--bg-input);
+  padding: 15px 20px;
+  border-radius: 10px;
+  text-align: center;
+  min-width: 120px;
+}
+
+.prob-value {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.prob-value.aie { color: var(--accent); }
+.prob-value.poly { color: var(--accent-yellow); }
+.prob-value.divergence { color: var(--accent-purple); }
+
+.prob-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Scenario Cards */
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 15px;
+}
+
+.scenario-card {
+  background: var(--bg-input);
+  padding: 15px;
+  border-radius: 10px;
+  border-left: 4px solid var(--border);
+}
+
+.scenario-card.bull { border-left-color: var(--accent-green); }
+.scenario-card.base { border-left-color: var(--accent); }
+.scenario-card.bear { border-left-color: var(--accent-red); }
+
+.scenario-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.scenario-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.scenario-prob {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.scenario-card.bull .scenario-prob { color: var(--accent-green); }
+.scenario-card.base .scenario-prob { color: var(--accent); }
+.scenario-card.bear .scenario-prob { color: var(--accent-red); }
+
+.scenario-text {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.scenario-triggers {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.scenario-triggers span {
+  background: var(--bg-dark);
+  padding: 3px 8px;
+  border-radius: 4px;
+  margin-right: 5px;
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+/* Uncertainty List */
+.uncertainty-item {
+  background: var(--bg-input);
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.uncertainty-factor {
+  font-weight: 600;
+  color: var(--accent-yellow);
+  margin-bottom: 6px;
+}
+
+.uncertainty-detail {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Watch List */
+.watch-list {
+  list-style: none;
+}
+
+.watch-list li {
+  padding: 8px 12px;
+  background: var(--bg-input);
+  border-radius: 6px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.watch-list li::before {
+  content: "👁️";
+}
+
+/* Time Horizon */
+.time-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.time-box {
+  background: var(--bg-input);
+  padding: 12px 15px;
+  border-radius: 8px;
+}
+
+.time-label {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.time-text {
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* Metadata Footer */
+.deep-metadata {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+/* Generate Button */
+.btn-deep {
+  background: linear-gradient(135deg, var(--accent-purple), #7c3aed);
+  color: white;
+}
+
+.btn-deep:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(167, 139, 250, 0.3);
+}
+
   </style>
 </head>
 <body>
@@ -452,8 +865,8 @@
 <!-- Auth Screen -->
 <div id="authScreen">
   <div class="auth-box">
-    <h1>🔐 Altai Admin</h1>
-    <p>Sign in with your admin Google account to access the dashboard.</p>
+    <h1>🔐 AIE Admin</h1>
+    <p>Altai Intelligence Engine - Admin Dashboard</p>
     <button class="google-btn" onclick="signInWithGoogle()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -469,41 +882,66 @@
 <!-- Main App -->
 <div id="mainApp">
   <header class="header">
-    <div class="logo">🗺️ Altai Admin Dashboard</div>
-    <div class="user-info">
-      <span class="user-email" id="userEmail">Loading...</span>
-      <button class="logout-btn" onclick="logout()">Logout</button>
+    <div class="logo">
+      🧠 AIE Dashboard
+      <span>v3.0 Unified RAG</span>
+    </div>
+    <div class="header-status">
+      <div class="status-indicator">
+        <div class="status-dot" id="systemStatusDot"></div>
+        <span id="systemStatusText">System Online</span>
+      </div>
+      <div class="user-info">
+        <span class="user-email" id="userEmail">Loading...</span>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
     </div>
   </header>
 
   <nav class="nav-tabs">
     <div class="nav-tab active" data-tab="overview">📊 Overview</div>
+    <div class="nav-tab" data-tab="pipeline">🔄 Intel Pipeline</div>
     <div class="nav-tab" data-tab="assess">🎯 Force Assess</div>
-    <div class="nav-tab" data-tab="edit">✏️ Edit Assessment</div>
-    <div class="nav-tab" data-tab="osint">📰 OSINT Ingestion</div>
-    <div class="nav-tab" data-tab="indicators">📈 Indicators</div>
-    <div class="nav-tab" data-tab="diagnostics">🔧 Diagnostics</div>
+    <div class="nav-tab" data-tab="accuracy">📈 Accuracy</div>
+    <div class="nav-tab" data-tab="osint">📰 OSINT</div>
+    <div class="nav-tab" data-tab="indicators">🎛️ Indicators</div>
+    <div class="nav-tab" data-tab="telegram">📱 Telegram</div>
     <div class="nav-tab" data-tab="scrapers">🤖 Scrapers</div>
+    <div class="nav-tab" data-tab="health">🩺 Health</div>
   </nav>
 
-  <!-- Overview Tab -->
+  <!-- ==================== OVERVIEW TAB ==================== -->
   <div class="tab-content active" id="tab-overview">
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-number" id="statMarkets">--</div>
         <div class="stat-label">Total Markets</div>
+        <div class="stat-detail" id="statMarketsDetail">Loading...</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-number" id="statAssessments">--</div>
-        <div class="stat-label">Assessments</div>
+      <div class="stat-card green">
+        <div class="stat-number" id="statAssessed">--</div>
+        <div class="stat-label">Assessed (24h)</div>
+        <div class="stat-detail" id="statAssessedDetail">--% coverage</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card purple">
         <div class="stat-number" id="statOsint">--</div>
         <div class="stat-label">OSINT Packets</div>
+        <div class="stat-detail" id="statOsintDetail">Last 7 days</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card yellow">
         <div class="stat-number" id="statIndicators">--</div>
         <div class="stat-label">Active Indicators</div>
+        <div class="stat-detail" id="statIndicatorsDetail">Auto + Manual</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="statResolved">--</div>
+        <div class="stat-label">Resolved Markets</div>
+        <div class="stat-detail" id="statResolvedDetail">For accuracy tracking</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-number" id="statAccuracy">--%</div>
+        <div class="stat-label">AIE Accuracy</div>
+        <div class="stat-detail" id="statAccuracyDetail">vs Polymarket</div>
       </div>
     </div>
 
@@ -514,96 +952,189 @@
       <div class="quick-actions">
         <div class="action-card" onclick="switchTab('assess')">
           <div class="action-icon">🚀</div>
-          <div class="action-title">Force Assess Region</div>
-          <div class="action-desc">Generate AI assessments for all markets in a region</div>
+          <div class="action-title">Force Assess</div>
+          <div class="action-desc">Run AI assessments on all markets</div>
         </div>
         <div class="action-card" onclick="switchTab('osint')">
           <div class="action-icon">📰</div>
           <div class="action-title">Ingest OSINT</div>
-          <div class="action-desc">Add new intelligence from URLs or articles</div>
+          <div class="action-desc">Add intelligence from URLs</div>
         </div>
-        <div class="action-card" onclick="switchTab('edit')">
-          <div class="action-icon">✏️</div>
-          <div class="action-title">Edit Assessment</div>
-          <div class="action-desc">Manually override AI probability and analysis</div>
+        <div class="action-card" onclick="switchTab('scrapers'); runScraper()">
+          <div class="action-icon">🤖</div>
+          <div class="action-title">Run Scrapers</div>
+          <div class="action-desc">Fetch latest ISW/CIT reports</div>
+        </div>
+        <div class="action-card" onclick="checkResolutionsNow()">
+          <div class="action-icon">✅</div>
+          <div class="action-title">Check Resolutions</div>
+          <div class="action-desc">Detect resolved markets</div>
         </div>
         <div class="action-card" onclick="window.open('/', '_blank')">
           <div class="action-icon">🗺️</div>
           <div class="action-title">View Live Map</div>
-          <div class="action-desc">Open the public-facing conflict map</div>
+          <div class="action-desc">Open public interface</div>
+        </div>
+        <div class="action-card" onclick="switchTab('health')">
+          <div class="action-icon">🩺</div>
+          <div class="action-title">System Health</div>
+          <div class="action-desc">Check all components</div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Force Assess Tab -->
-  <div class="tab-content" id="tab-assess">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">🎯 Force Assess All Markets</div>
-      </div>
-      
-      <div class="form-group">
-        <label>Region</label>
-        <select id="assessRegion">
-          <option value="ukraine">Ukraine</option>
-          <option value="gaza">Gaza</option>
-          <option value="israel">Israel</option>
-          <option value="iran">Iran</option>
-          <option value="china">China</option>
-          <option value="syria">Syria</option>
-          <option value="yemen">Yemen</option>
-          <option value="south_korea">South Korea</option>
-          <option value="india_pakistan">India-Pakistan</option>
-          <option value="venezuela">Venezuela</option>
-          <option value="thailand_cambodia">Thailand-Cambodia</option>
-          <option value="turkey">Turkey</option>
-          <option value="sudan">Sudan</option>
-          <option value="myanmar">Myanmar</option>
-          <option value="mali">Mali</option>
-          <option value="middle_east">Middle East (General)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>Batch Size</label>
-        <input type="number" id="assessBatchSize" value="5" min="1" max="50">
-      </div>
-
-      <div class="form-group">
-        <div class="checkbox-group">
-          <input type="checkbox" id="assessIncludeRecent">
-          <label for="assessIncludeRecent">Include recently assessed (last 24h)</label>
-        </div>
-      </div>
-
-      <div class="btn-group">
-        <button class="btn btn-warning" onclick="runForceAssess(true)">🔍 Dry Run (Preview)</button>
-        <button class="btn btn-primary" onclick="runForceAssess(false)">🚀 Run Assessment</button>
-      </div>
-
-      <div class="progress-container" id="assessProgress">
-        <div id="assessStatus">Initializing...</div>
-        <div class="progress-bar">
-          <div class="progress-fill" id="assessProgressFill"></div>
-        </div>
-      </div>
-
-      <div class="log-output" id="assessLogs" style="display: none;"></div>
-    </div>
-  </div>
-
-  <!-- Edit Assessment Tab -->
-  <div class="tab-content" id="tab-edit">
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Select Market</div>
+          <div class="card-title">📊 Recent Assessments</div>
+          <button class="btn btn-sm btn-secondary" onclick="loadRecentAssessments()">Refresh</button>
         </div>
-        
+        <div id="recentAssessments">
+          <p style="color: var(--text-muted);">Loading...</p>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📰 Latest Intel</div>
+          <button class="btn btn-sm btn-secondary" onclick="loadLatestIntel()">Refresh</button>
+        </div>
+        <div id="latestIntel">
+          <p style="color: var(--text-muted);">Loading...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deep Assessment Generator -->
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔬 Deep Assessment Generator</div>
+          <div class="card-subtitle">Generate detailed analysis for markets (caches for 24h)</div>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 200px 1fr auto; gap: 15px; align-items: end;">
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">Region</label>
+          <select id="deepRegionSelect" class="input" onchange="loadMarketsForDeep()" style="width: 100%;">
+            <option value="ukraine">Ukraine</option>
+            <option value="gaza">Gaza</option>
+            <option value="israel">Israel</option>
+            <option value="iran">Iran</option>
+            <option value="china">China</option>
+            <option value="yemen">Yemen</option>
+            <option value="syria">Syria</option>
+          </select>
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">Market</label>
+          <select id="deepMarketSelect" class="input" style="width: 100%;">
+            <option value="">-- Select Region First --</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="generateDeepFromAdmin()" style="background: linear-gradient(135deg, #a78bfa, #7c3aed);">
+          🔬 Generate Deep Assessment
+        </button>
+      </div>
+      <div id="deepStatus" style="margin-top: 15px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== INTEL PIPELINE TAB ==================== -->
+  <div class="tab-content" id="tab-pipeline">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔄 Intelligence Pipeline</div>
+          <div class="card-subtitle">Real-time visibility into data flow</div>
+        </div>
+        <button class="btn btn-primary" onclick="refreshPipeline()">🔄 Refresh</button>
+      </div>
+      
+      <div class="pipeline" id="pipelineViz">
+        <div class="pipeline-stage" id="pipelineScrapers">
+          <div class="pipeline-count">--</div>
+          <div class="pipeline-label">Sources Active</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-stage" id="pipelineOsint">
+          <div class="pipeline-count">--</div>
+          <div class="pipeline-label">OSINT Packets</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-stage" id="pipelineIndicators">
+          <div class="pipeline-count">--</div>
+          <div class="pipeline-label">Indicators</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-stage" id="pipelineRAG">
+          <div class="pipeline-count">--</div>
+          <div class="pipeline-label">RAG Queries/day</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-stage" id="pipelineAssessments">
+          <div class="pipeline-count">--</div>
+          <div class="pipeline-label">Assessments</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📦 OSINT by Source</div>
+        </div>
+        <div id="osintBySource">
+          <p style="color: var(--text-muted);">Loading...</p>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎛️ Indicators by Type</div>
+        </div>
+        <div id="indicatorsByType">
+          <p style="color: var(--text-muted);">Loading...</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📋 Recent Intel Items</div>
+        <div>
+          <select id="pipelineRegion" onchange="loadPipelineIntel()" style="width: auto;">
+            <option value="ukraine">Ukraine</option>
+            <option value="gaza">Gaza</option>
+            <option value="israel">Israel</option>
+            <option value="iran">Iran</option>
+            <option value="china">China</option>
+            <option value="syria">Syria</option>
+            <option value="yemen">Yemen</option>
+            <option value="venezuela">Venezuela</option>
+          </select>
+        </div>
+      </div>
+      <div id="pipelineIntelList" style="max-height: 500px; overflow-y: auto;">
+        <p style="color: var(--text-muted);">Select a region to view intel...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FORCE ASSESS TAB ==================== -->
+  <div class="tab-content" id="tab-assess">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🎯 Force Assess All Markets</div>
+          <div class="card-subtitle">Generate AI assessments using unified RAG + indicators</div>
+        </div>
+      </div>
+      
+      <div class="form-row">
         <div class="form-group">
           <label>Region</label>
-          <select id="editRegion" onchange="loadMarketsForEdit()">
+          <select id="assessRegion">
             <option value="ukraine">Ukraine</option>
             <option value="gaza">Gaza</option>
             <option value="israel">Israel</option>
@@ -618,326 +1149,393 @@
             <option value="turkey">Turkey</option>
             <option value="sudan">Sudan</option>
             <option value="myanmar">Myanmar</option>
-            <option value="mali">Mali</option>
-            <option value="middle_east">Middle East (General)</option>
           </select>
         </div>
-
-        <div class="market-list" id="editMarketList">
-          <p style="color: var(--text-muted);">Select a region to load markets...</p>
+        
+        <div class="form-group">
+          <label>Batch Size (max 15)</label>
+          <input type="number" id="assessBatchSize" value="10" min="1" max="15">
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">Edit Assessment</div>
+      <div class="form-group">
+        <div class="checkbox-group">
+          <input type="checkbox" id="assessIncludeRecent">
+          <label for="assessIncludeRecent">Include recently assessed (re-assess all)</label>
         </div>
+      </div>
 
-        <div id="editForm" style="display: none;">
-          <div class="form-group">
-            <label>Market Question</label>
-            <div id="editMarketQuestion" style="padding: 10px; background: var(--bg-input); border-radius: 6px;"></div>
-          </div>
+      <div class="btn-group">
+        <button class="btn btn-warning" onclick="runForceAssess(true)">🔍 Dry Run</button>
+        <button class="btn btn-primary" onclick="runForceAssess(false)">🚀 Run Assessment</button>
+      </div>
 
-          <div class="form-group">
-            <label>AI Probability (%)</label>
-            <input type="number" id="editProbability" min="0" max="100" step="1">
-          </div>
-
-          <div class="form-group">
-            <label>Stance</label>
-            <select id="editStance">
-              <option value="yes_high">Strong Yes (80%+)</option>
-              <option value="yes_lean">Lean Yes (55-79%)</option>
-              <option value="uncertain">Uncertain (45-55%)</option>
-              <option value="no_lean">Lean No (21-44%)</option>
-              <option value="no_high">Strong No (0-20%)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>BLUF (Bottom Line Up Front)</label>
-            <textarea id="editBluf" rows="4"></textarea>
-          </div>
-
-          <div class="form-group">
-            <label>Key Drivers (one per line)</label>
-            <textarea id="editDrivers" rows="4"></textarea>
-          </div>
-
-          <div class="form-group">
-            <label>Key Risks (one per line)</label>
-            <textarea id="editRisks" rows="4"></textarea>
-          </div>
-
-          <div class="btn-group">
-            <button class="btn btn-success" onclick="saveAssessmentEdit()">💾 Save Changes</button>
-            <button class="btn btn-danger" onclick="cancelEdit()">Cancel</button>
-          </div>
+      <div class="progress-container" id="assessProgress">
+        <div id="assessStatus">Initializing...</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="assessProgressFill"></div>
         </div>
+      </div>
 
-        <div id="editPlaceholder">
-          <p style="color: var(--text-muted); text-align: center; padding: 40px;">
-            Select a market from the list to edit its assessment
-          </p>
+      <div class="log-output" id="assessLogs" style="display: none;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ACCURACY TAB ==================== -->
+  <div class="tab-content" id="tab-accuracy">
+    <div class="stats-grid">
+      <div class="stat-card green">
+        <div class="stat-number" id="accResolved">--</div>
+        <div class="stat-label">Markets Resolved</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="accAieAccuracy">--%</div>
+        <div class="stat-label">AIE Accuracy</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-number" id="accPolyAccuracy">--%</div>
+        <div class="stat-label">Polymarket Accuracy</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-number" id="accAieBrier">--</div>
+        <div class="stat-label">AIE Brier Score</div>
+        <div class="stat-detail">Lower is better</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="accPolyBrier">--</div>
+        <div class="stat-label">Polymarket Brier</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-number" id="accAieWins">--%</div>
+        <div class="stat-label">AIE Beats Market</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">📈 Accuracy Tracking</div>
+          <div class="card-subtitle">Compare AIE predictions vs actual outcomes</div>
         </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="loadAccuracyStats()">🔄 Refresh</button>
+          <button class="btn btn-warning" onclick="checkResolutionsNow()">🔍 Check Resolutions</button>
+        </div>
+      </div>
+      
+      <div id="accuracyByRegion">
+        <p style="color: var(--text-muted);">Loading accuracy data...</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🏆 Recent Resolutions</div>
+      </div>
+      <div id="recentResolutions" style="max-height: 500px; overflow-y: auto;">
+        <p style="color: var(--text-muted);">No resolved markets yet. Click "Check Resolutions" to scan for resolved markets.</p>
       </div>
     </div>
   </div>
 
-  <!-- OSINT Ingestion Tab -->
+  <!-- ==================== OSINT TAB ==================== -->
   <div class="tab-content" id="tab-osint">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">📰 Quick URL Ingestion</div>
-      </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📰 Quick URL Ingestion</div>
+        </div>
 
-      <div class="form-group">
-        <label>Region</label>
-        <select id="osintRegion">
-          <option value="ukraine">Ukraine</option>
-          <option value="gaza">Gaza</option>
-          <option value="israel">Israel</option>
-          <option value="iran">Iran</option>
-          <option value="china">China</option>
-          <option value="syria">Syria</option>
-          <option value="yemen">Yemen</option>
-          <option value="south_korea">South Korea</option>
-          <option value="india_pakistan">India-Pakistan</option>
-          <option value="venezuela">Venezuela</option>
-          <option value="thailand_cambodia">Thailand-Cambodia</option>
-          <option value="turkey">Turkey</option>
-          <option value="sudan">Sudan</option>
-          <option value="myanmar">Myanmar</option>
-          <option value="mali">Mali</option>
-          <option value="middle_east">Middle East (General)</option>
-        </select>
-      </div>
+        <div class="form-group">
+          <label>Region</label>
+          <select id="osintRegion">
+            <option value="ukraine">Ukraine</option>
+            <option value="gaza">Gaza</option>
+            <option value="israel">Israel</option>
+            <option value="iran">Iran</option>
+            <option value="china">China</option>
+            <option value="syria">Syria</option>
+            <option value="yemen">Yemen</option>
+            <option value="south_korea">South Korea</option>
+            <option value="india_pakistan">India-Pakistan</option>
+            <option value="venezuela">Venezuela</option>
+          </select>
+        </div>
 
-      <div class="form-group">
-        <label>Source URL</label>
-        <input type="url" id="osintUrl" placeholder="https://example.com/article">
-      </div>
+        <div class="form-group">
+          <label>Source URL</label>
+          <input type="url" id="osintUrl" placeholder="https://example.com/article">
+        </div>
 
-      <div class="form-group">
-        <label>Source Name</label>
-        <input type="text" id="osintSource" placeholder="e.g., ISW, Reuters, BBC">
-      </div>
+        <div class="form-group">
+          <label>Source Name</label>
+          <input type="text" id="osintSource" placeholder="e.g., ISW, Reuters, BBC">
+        </div>
 
-      <div class="btn-group">
         <button class="btn btn-primary" onclick="ingestOsintUrl()">📥 Analyze & Ingest</button>
+
+        <div class="log-output" id="osintLogs" style="display: none;"></div>
       </div>
 
-      <div class="log-output" id="osintLogs" style="display: none;"></div>
-    </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📝 Manual Text Ingestion</div>
+        </div>
 
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">📝 Manual Text Ingestion</div>
-      </div>
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" id="osintTitle" placeholder="Brief title for this intelligence">
+        </div>
 
-      <div class="form-group">
-        <label>Intelligence Text</label>
-        <textarea id="osintText" rows="8" placeholder="Paste intelligence report text here..."></textarea>
-      </div>
+        <div class="form-group">
+          <label>Intelligence Text</label>
+          <textarea id="osintText" rows="6" placeholder="Paste intelligence report text here..."></textarea>
+        </div>
 
-      <div class="form-group">
-        <label>Title</label>
-        <input type="text" id="osintTitle" placeholder="Brief title for this intelligence">
-      </div>
-
-      <div class="btn-group">
         <button class="btn btn-primary" onclick="ingestOsintText()">📥 Ingest Text</button>
       </div>
     </div>
   </div>
 
-  <!-- Indicators Tab -->
+  <!-- ==================== INDICATORS TAB ==================== -->
   <div class="tab-content" id="tab-indicators">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">📈 Active Indicators by Region</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎛️ Active Indicators</div>
+          <select id="indicatorRegion" onchange="loadIndicators()" style="width: auto;">
+            <option value="ukraine">Ukraine</option>
+            <option value="gaza">Gaza</option>
+            <option value="israel">Israel</option>
+            <option value="iran">Iran</option>
+            <option value="china">China</option>
+            <option value="syria">Syria</option>
+            <option value="yemen">Yemen</option>
+            <option value="venezuela">Venezuela</option>
+          </select>
+        </div>
+        
+        <div id="indicatorStats" style="margin-bottom: 15px;">
+          <p style="color: var(--text-muted);">Loading...</p>
+        </div>
+        
+        <div id="indicatorList" style="max-height: 400px; overflow-y: auto;">
+          <p style="color: var(--text-muted);">Select a region to load indicators...</p>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label>Region</label>
-        <select id="indicatorRegion" onchange="loadIndicators()">
-          <option value="ukraine">Ukraine</option>
-          <option value="gaza">Gaza</option>
-          <option value="israel">Israel</option>
-          <option value="iran">Iran</option>
-          <option value="china">China</option>
-          <option value="syria">Syria</option>
-          <option value="yemen">Yemen</option>
-          <option value="south_korea">South Korea</option>
-          <option value="india_pakistan">India-Pakistan</option>
-          <option value="venezuela">Venezuela</option>
-          <option value="thailand_cambodia">Thailand-Cambodia</option>
-          <option value="turkey">Turkey</option>
-          <option value="sudan">Sudan</option>
-          <option value="myanmar">Myanmar</option>
-          <option value="mali">Mali</option>
-          <option value="middle_east">Middle East (General)</option>
-        </select>
-      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">➕ Add Manual Indicator</div>
+        </div>
 
-      <div id="indicatorList">
-        <p style="color: var(--text-muted);">Select a region to load indicators...</p>
-      </div>
-    </div>
+        <div class="form-group">
+          <label>Indicator Type</label>
+          <select id="indicatorType">
+            <option value="troop_movement">Troop Movement</option>
+            <option value="equipment_spotted">Equipment Spotted</option>
+            <option value="diplomatic_signal">Diplomatic Signal</option>
+            <option value="military_exercise">Military Exercise</option>
+            <option value="economic_sanction">Economic Sanction</option>
+            <option value="leadership_statement">Leadership Statement</option>
+            <option value="territorial_change">Territorial Change</option>
+            <option value="ceasefire_talks">Ceasefire/Peace Talks</option>
+            <option value="weapons_delivery">Weapons Delivery</option>
+            <option value="cyber_attack">Cyber Attack</option>
+          </select>
+        </div>
 
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">➕ Add Manual Indicator</div>
-      </div>
+        <div class="form-group">
+          <label>Direction</label>
+          <select id="indicatorDirection">
+            <option value="escalation">Escalation</option>
+            <option value="deescalation">De-escalation</option>
+          </select>
+        </div>
 
-      <div class="form-group">
-        <label>Indicator Type</label>
-        <select id="indicatorType">
-          <option value="troop_movement">Troop Movement</option>
-          <option value="equipment_spotted">Equipment Spotted</option>
-          <option value="diplomatic_signal">Diplomatic Signal</option>
-          <option value="military_exercise">Military Exercise</option>
-          <option value="economic_sanction">Economic Sanction</option>
-          <option value="leadership_statement">Leadership Statement</option>
-          <option value="infrastructure_change">Infrastructure Change</option>
-          <option value="territorial_change">Territorial Change</option>
-          <option value="ceasefire_talks">Ceasefire/Peace Talks</option>
-          <option value="weapons_delivery">Weapons Delivery</option>
-          <option value="civilian_impact">Civilian Impact</option>
-          <option value="cyber_attack">Cyber Attack</option>
-        </select>
-      </div>
+        <div class="form-group">
+          <label>Details</label>
+          <textarea id="indicatorDetails" rows="3" placeholder="Describe the indicator..."></textarea>
+        </div>
 
-      <div class="form-group">
-        <label>Details</label>
-        <textarea id="indicatorDetails" rows="3" placeholder="Describe the indicator..."></textarea>
-      </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Confidence (0-100)</label>
+            <input type="number" id="indicatorConfidence" value="70" min="0" max="100">
+          </div>
+          <div class="form-group">
+            <label>Source</label>
+            <input type="text" id="indicatorSourceName" placeholder="e.g., Satellite imagery">
+          </div>
+        </div>
 
-      <div class="form-group">
-        <label>Confidence (0-100)</label>
-        <input type="number" id="indicatorConfidence" value="70" min="0" max="100">
-      </div>
-
-      <div class="form-group">
-        <label>Source</label>
-        <input type="text" id="indicatorSource" placeholder="e.g., Satellite imagery, OSINT">
-      </div>
-
-      <div class="btn-group">
         <button class="btn btn-success" onclick="addIndicator()">➕ Add Indicator</button>
       </div>
     </div>
   </div>
 
-  <!-- Diagnostics Tab -->
-  <div class="tab-content" id="tab-diagnostics">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">🔧 System Diagnostics</div>
+  <!-- ==================== TELEGRAM TAB ==================== -->
+  <div class="tab-content" id="tab-telegram">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📱 Telegram Channel Management</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Add New Channel</label>
+            <input type="text" id="telegramNewChannel" placeholder="@channel_username">
+          </div>
+          <div class="form-group">
+            <label>Region</label>
+            <select id="telegramNewRegion">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+              <option value="yemen">Yemen</option>
+              <option value="syria">Syria</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Reliability (0-1)</label>
+            <input type="number" id="telegramNewReliability" value="0.5" min="0" max="1" step="0.05">
+          </div>
+          <div class="form-group">
+            <label>Bias</label>
+            <select id="telegramNewBias">
+              <option value="neutral">Neutral</option>
+              <option value="pro-russian">Pro-Russian</option>
+              <option value="pro-ukraine">Pro-Ukrainian</option>
+              <option value="pro-western">Pro-Western</option>
+              <option value="anti-kremlin">Anti-Kremlin</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="telegramNewCategory">
+              <option value="osint">OSINT</option>
+              <option value="milblogger">Milblogger</option>
+              <option value="government">Government</option>
+              <option value="journalist">Journalist</option>
+              <option value="aggregator">Aggregator</option>
+              <option value="independent">Independent</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Language</label>
+            <select id="telegramNewLanguage">
+              <option value="ru">Russian</option>
+              <option value="uk">Ukrainian</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-success" onclick="addTelegramChannel()">➕ Add Channel</button>
+        
+        <hr style="margin: 20px 0; border-color: var(--border);">
+        
+        <button class="btn btn-primary" onclick="runTelegramScraper()" id="btnRunTelegram">
+          🚀 Run Telegram Scraper Now
+        </button>
+        <p id="telegramScraperStatus" style="margin-top: 10px; color: var(--text-muted); font-size: 13px;"></p>
+        
+        <hr style="margin: 20px 0; border-color: var(--border);">
+        
+        <div style="background: var(--bg-secondary); padding: 15px; border-radius: 8px;">
+          <h4 style="margin: 0 0 10px 0; color: var(--text);">🔑 Session Configuration</h4>
+          <p id="sessionStatus" style="font-size: 13px; color: var(--text-muted);">Checking...</p>
+          <div style="margin-top: 10px;">
+            <textarea id="telegramSessionInput" placeholder="Paste your session string here..." 
+              style="width: 100%; height: 80px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; color: var(--text); padding: 10px; font-family: monospace; font-size: 11px;"></textarea>
+            <button class="btn btn-success" onclick="saveTelegramSession()" style="margin-top: 10px;">
+              💾 Save Session
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label>Region to Diagnose</label>
-        <select id="diagRegion">
-          <option value="ukraine">Ukraine</option>
-          <option value="gaza">Gaza</option>
-          <option value="israel">Israel</option>
-          <option value="iran">Iran</option>
-          <option value="china">China</option>
-          <option value="syria">Syria</option>
-          <option value="yemen">Yemen</option>
-          <option value="south_korea">South Korea</option>
-          <option value="india_pakistan">India-Pakistan</option>
-          <option value="venezuela">Venezuela</option>
-          <option value="thailand_cambodia">Thailand-Cambodia</option>
-          <option value="turkey">Turkey</option>
-          <option value="sudan">Sudan</option>
-          <option value="myanmar">Myanmar</option>
-          <option value="mali">Mali</option>
-          <option value="middle_east">Middle East (General)</option>
-        </select>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📡 Active Channels</div>
+          <button class="btn btn-small" onclick="loadTelegramChannels()">🔄 Refresh</button>
+        </div>
+        <div id="telegramChannelsList" style="max-height: 500px; overflow-y: auto;">
+          <p style="color: var(--text-muted);">Loading channels...</p>
+        </div>
       </div>
-
-      <div class="btn-group">
-        <button class="btn btn-primary" onclick="runDiagnostics()">🔍 Run Diagnostics</button>
-        <button class="btn btn-warning" onclick="testApiConnection()">🔌 Test API Connection</button>
-      </div>
-
-      <div class="log-output" id="diagLogs" style="display: none;"></div>
     </div>
 
-    <div class="card">
+    <div class="card" style="margin-top: 20px;">
       <div class="card-header">
-        <div class="card-title">🗄️ Database Status</div>
+        <div class="card-title">📊 Recent Telegram Scraper Logs</div>
       </div>
-      <div id="dbStatus">
-        <p style="color: var(--text-muted);">Click "Run Diagnostics" to check database status</p>
+      <div id="telegramLogs" style="max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 12px;">
+        <p style="color: var(--text-muted);">Click "Run Telegram Scraper Now" to see logs...</p>
       </div>
     </div>
   </div>
 
-  <!-- Scrapers Tab -->
+  <!-- ==================== SCRAPERS TAB ==================== -->
   <div class="tab-content" id="tab-scrapers">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">🤖 Run Intelligence Scraper</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🤖 Run Intelligence Scraper</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Source</label>
+            <select id="scraperSource">
+              <option value="ISW">ISW (Institute for Study of War)</option>
+              <option value="CIT">Conflict Intelligence Team</option>
+              <option value="RYBAR">Rybar (Pro-Russian)</option>
+              <option value="UK_MOD">UK Ministry of Defence</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Region</label>
+            <select id="scraperRegion">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="syria">Syria</option>
+              <option value="yemen">Yemen</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Max Reports</label>
+          <input type="number" id="scraperMaxReports" value="5" min="1" max="20">
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="runScraper()">🚀 Run Scraper</button>
+          <button class="btn btn-secondary" onclick="loadScraperLogs()">📋 View Logs</button>
+        </div>
+
+        <div class="log-output" id="scraperLogs" style="display: none;"></div>
       </div>
 
-      <div class="form-group">
-        <label>Source</label>
-        <select id="scraperSource">
-          <option value="ISW">ISW (Institute for Study of War)</option>
-          <option value="REUTERS">Reuters</option>
-          <option value="AP">Associated Press</option>
-          <option value="CIT">Conflict Intelligence Team</option>
-          <option value="UK_MOD">UK Ministry of Defence</option>
-          <option value="RYBAR">Rybar (Pro-Russian)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>Region</label>
-        <select id="scraperRegion">
-          <option value="ukraine">Ukraine</option>
-          <option value="gaza">Gaza</option>
-          <option value="israel">Israel</option>
-          <option value="iran">Iran</option>
-          <option value="china">China</option>
-          <option value="syria">Syria</option>
-          <option value="yemen">Yemen</option>
-          <option value="south_korea">South Korea</option>
-          <option value="india_pakistan">India-Pakistan</option>
-          <option value="venezuela">Venezuela</option>
-          <option value="thailand_cambodia">Thailand-Cambodia</option>
-          <option value="turkey">Turkey</option>
-          <option value="sudan">Sudan</option>
-          <option value="myanmar">Myanmar</option>
-          <option value="mali">Mali</option>
-          <option value="middle_east">Middle East (General)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>Max Reports</label>
-        <input type="number" id="scraperMaxReports" value="5" min="1" max="20">
-      </div>
-
-      <div class="btn-group">
-        <button class="btn btn-primary" onclick="runScraper()">🚀 Run Scraper</button>
-        <button class="btn btn-warning" onclick="loadSourceMatrix()">📊 View Source Matrix</button>
-        <button class="btn" onclick="loadScraperLogs()">📋 Refresh Logs</button>
-      </div>
-
-      <div class="log-output" id="scraperLogs" style="display: none;"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">📊 Source Reliability Matrix</div>
-      </div>
-      <div id="sourceMatrixDisplay">
-        <p style="color: var(--text-muted);">Click "View Source Matrix" to load reliability data</p>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📊 Source Reliability Matrix</div>
+          <button class="btn btn-sm btn-secondary" onclick="loadSourceMatrix()">Refresh</button>
+        </div>
+        <div id="sourceMatrixDisplay">
+          <p style="color: var(--text-muted);">Click Refresh to load source reliability data</p>
+        </div>
       </div>
     </div>
 
@@ -946,7 +1544,65 @@
         <div class="card-title">📋 Recent Scraper Runs</div>
       </div>
       <div id="scraperLogsDisplay">
-        <p style="color: var(--text-muted);">Click "Refresh Logs" to load recent scraper activity</p>
+        <p style="color: var(--text-muted);">Click "View Logs" to load recent activity</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HEALTH TAB ==================== -->
+  <div class="tab-content" id="tab-health">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🩺 System Health Check</div>
+          <div class="card-subtitle">Verify all components are operational</div>
+        </div>
+        <button class="btn btn-primary" onclick="runHealthCheck()">🔄 Run Check</button>
+      </div>
+
+      <div class="health-grid" id="healthGrid">
+        <div class="health-item">
+          <div class="health-icon">⏳</div>
+          <div class="health-details">
+            <div class="health-title">Click "Run Check"</div>
+            <div class="health-status">to verify system health</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔧 Diagnostics</div>
+        </div>
+        
+        <div class="form-group">
+          <label>Region to Diagnose</label>
+          <select id="diagRegion">
+            <option value="ukraine">Ukraine</option>
+            <option value="gaza">Gaza</option>
+            <option value="israel">Israel</option>
+            <option value="iran">Iran</option>
+            <option value="china">China</option>
+          </select>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="runDiagnostics()">🔍 Run Diagnostics</button>
+          <button class="btn btn-warning" onclick="testApiConnection()">🔌 Test API</button>
+        </div>
+
+        <div class="log-output" id="diagLogs" style="display: none;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🗄️ Database Status</div>
+        </div>
+        <div id="dbStatus">
+          <p style="color: var(--text-muted);">Run diagnostics to check database</p>
+        </div>
       </div>
     </div>
   </div>
@@ -956,9 +1612,8 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
   import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-  import { getDatabase, ref, get, set, push, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+  import { getDatabase, ref, get, set, push, update, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 
-  // Firebase config - single source of truth
   const firebaseConfig = {
     apiKey: "AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw",
     authDomain: "anrtestmap.firebaseapp.com",
@@ -975,29 +1630,20 @@
   const googleProvider = new GoogleAuthProvider();
 
   let currentUser = null;
-  let selectedMarketId = null;
-  let selectedMarketData = null;
 
-  // All regions for stats loading
   const ALL_REGIONS = [
     'ukraine', 'gaza', 'israel', 'syria', 'yemen', 'iran', 
     'china', 'south_korea', 'india_pakistan', 'venezuela', 
-    'thailand_cambodia', 'turkey', 'sudan', 'myanmar', 'mali', 'middle_east'
+    'thailand_cambodia', 'turkey', 'sudan', 'myanmar', 'mali'
   ];
 
   // ==================== AUTH ====================
-  
   window.signInWithGoogle = async function() {
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      alert("Sign in failed: " + error.message);
-    }
+    try { await signInWithPopup(auth, googleProvider); } 
+    catch (error) { alert("Sign in failed: " + error.message); }
   };
 
-  window.logout = function() {
-    signOut(auth);
-  };
+  window.logout = function() { signOut(auth); };
 
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
@@ -1006,10 +1652,9 @@
       return;
     }
     
-    // Check admin status
     const adminSnap = await get(ref(db, `admins/${user.uid}`));
     if (!adminSnap.val()) {
-      alert("Admin access required.\n\nYour UID: " + user.uid + "\n\nAsk an admin to add this UID to the admins node.");
+      alert("Admin access required.\n\nYour UID: " + user.uid);
       signOut(auth);
       return;
     }
@@ -1019,72 +1664,390 @@
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("userEmail").textContent = user.email;
     
-    loadStats();
+    loadAllStats();
   });
 
   // ==================== TABS ====================
-  
   document.querySelectorAll(".nav-tab").forEach(tab => {
-    tab.addEventListener("click", () => {
-      const tabId = tab.dataset.tab;
-      switchTab(tabId);
-    });
+    tab.addEventListener("click", () => switchTab(tab.dataset.tab));
   });
 
   window.switchTab = function(tabId) {
     document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
     document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
-    
-    document.querySelector(`[data-tab="${tabId}"]`).classList.add("active");
-    document.getElementById(`tab-${tabId}`).classList.add("active");
+    document.querySelector(`[data-tab="${tabId}"]`)?.classList.add("active");
+    document.getElementById(`tab-${tabId}`)?.classList.add("active");
   };
 
-  // ==================== STATS ====================
-  
-  async function loadStats() {
-    let marketCount = 0;
-    let assessmentCount = 0;
-    let osintCount = 0;
-    let indicatorCount = 0;
+  // ==================== LOAD ALL STATS ====================
+  async function loadAllStats() {
+    let totalMarkets = 0, assessed24h = 0, totalOsint = 0, totalIndicators = 0, resolved = 0;
     
     for (const region of ALL_REGIONS) {
       try {
         const marketsSnap = await get(ref(db, `polymarketMarkets/${region}`));
         if (marketsSnap.val()) {
-          const markets = marketsSnap.val();
-          marketCount += Object.keys(markets).length;
+          const markets = Object.values(marketsSnap.val());
+          totalMarkets += markets.length;
           
-          for (const market of Object.values(markets)) {
-            if (market.assessment) assessmentCount++;
-          }
+          const now = Date.now();
+          const oneDayAgo = now - (24 * 60 * 60 * 1000);
+          
+          markets.forEach(m => {
+            if (m.assessment?.timestamp > oneDayAgo) assessed24h++;
+            if (m.resolution) resolved++;
+          });
         }
         
-        // Check osint_packets (where RAG pulls from)
         const osintSnap = await get(ref(db, `osint_packets/${region}/packets`));
-        if (osintSnap.val()) {
-          osintCount += Object.keys(osintSnap.val()).length;
-        }
+        if (osintSnap.val()) totalOsint += Object.keys(osintSnap.val()).length;
         
-        const indicatorSnap = await get(ref(db, `indicators/${region}`));
-        if (indicatorSnap.val()) {
-          indicatorCount += Object.keys(indicatorSnap.val()).length;
-        }
-      } catch (e) {
-        console.warn(`Error loading stats for ${region}:`, e);
-      }
+        const indAutoSnap = await get(ref(db, `indicators/${region}/_auto`));
+        const indGlobalSnap = await get(ref(db, `indicators/${region}/_global`));
+        if (indAutoSnap.val()) totalIndicators += Object.keys(indAutoSnap.val()).length;
+        if (indGlobalSnap.val()) totalIndicators += Object.keys(indGlobalSnap.val()).length;
+      } catch (e) { console.warn(`Error loading ${region}:`, e); }
     }
     
-    document.getElementById("statMarkets").textContent = marketCount;
-    document.getElementById("statAssessments").textContent = assessmentCount;
-    document.getElementById("statOsint").textContent = osintCount;
-    document.getElementById("statIndicators").textContent = indicatorCount;
+    document.getElementById("statMarkets").textContent = totalMarkets;
+    document.getElementById("statMarketsDetail").textContent = `${ALL_REGIONS.length} regions`;
+    document.getElementById("statAssessed").textContent = assessed24h;
+    document.getElementById("statAssessedDetail").textContent = totalMarkets > 0 ? 
+      Math.round((assessed24h / totalMarkets) * 100) + '% coverage' : '--';
+    document.getElementById("statOsint").textContent = totalOsint;
+    document.getElementById("statIndicators").textContent = totalIndicators;
+    document.getElementById("statResolved").textContent = resolved;
+    
+    loadRecentAssessments();
+    loadLatestIntel();
+    loadAccuracyStats();
   }
 
-  // ==================== FORCE ASSESS ====================
+  // ==================== RECENT ASSESSMENTS ====================
+  window.loadRecentAssessments = async function() {
+    const container = document.getElementById("recentAssessments");
+    container.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
+    
+    try {
+      const assessments = [];
+      
+      for (const region of ['ukraine', 'gaza', 'israel', 'iran']) {
+        const snap = await get(ref(db, `polymarketMarkets/${region}`));
+        if (!snap.val()) continue;
+        
+        Object.entries(snap.val()).forEach(([id, market]) => {
+          if (market.assessment?.timestamp) {
+            assessments.push({
+              region,
+              id,
+              question: market.question,
+              probability: market.assessment.probability,
+              confidence: market.assessment.confidence,
+              timestamp: market.assessment.timestamp,
+              intelligenceUsed: market.assessment.intelligenceUsed,
+              indicatorsUsed: market.assessment.indicatorsUsed
+            });
+          }
+        });
+      }
+      
+      assessments.sort((a, b) => b.timestamp - a.timestamp);
+      const recent = assessments.slice(0, 5);
+      
+      if (recent.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-muted);">No recent assessments</p>';
+        return;
+      }
+      
+      container.innerHTML = recent.map(a => `
+        <div class="market-item" style="cursor: default;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div style="flex: 1;">
+              <div class="market-question">${a.question?.substring(0, 55)}...</div>
+              <div class="market-meta">
+                <strong>${a.probability}%</strong> (${a.confidence}) | 
+                Intel: ${a.intelligenceUsed || 0} | Indicators: ${a.indicatorsUsed || 0} |
+                ${timeAgo(a.timestamp)}
+              </div>
+            </div>
+            <button class="btn btn-sm" style="background: linear-gradient(135deg, #a78bfa, #7c3aed); color: white; margin-left: 10px;" 
+                    onclick="openDeepAssessment('${a.region}', '${a.id}', \`${(a.question || '').replace(/`/g, "'")}\`)">
+              🔬
+            </button>
+          </div>
+        </div>
+      `).join('');
+    } catch (e) {
+      container.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+
+  // ==================== LATEST INTEL ====================
+  window.loadLatestIntel = async function() {
+    const container = document.getElementById("latestIntel");
+    container.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
+    
+    try {
+      const intel = [];
+      
+      for (const region of ['ukraine', 'gaza', 'israel']) {
+        const snap = await get(ref(db, `osint_packets/${region}/packets`));
+        if (!snap.val()) continue;
+        
+        Object.entries(snap.val()).forEach(([id, packet]) => {
+          intel.push({ region, ...packet });
+        });
+      }
+      
+      intel.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      const recent = intel.slice(0, 5);
+      
+      if (recent.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-muted);">No intel packets</p>';
+        return;
+      }
+      
+      container.innerHTML = recent.map(i => `
+        <div class="intel-item">
+          <div class="intel-header">
+            <span class="intel-source">${i.source || 'Unknown'}</span>
+            <span class="intel-time">${timeAgo(i.timestamp)}</span>
+          </div>
+          <div class="intel-headline">${i.headline || 'No headline'}</div>
+          <div class="intel-snippet">${(i.snippet || '').substring(0, 100)}...</div>
+        </div>
+      `).join('');
+    } catch (e) {
+      container.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+
+  // ==================== DEEP ASSESSMENT GENERATOR ====================
   
+  // Store markets for the deep assessment picker
+  let deepMarketsCache = {};
+  
+  window.loadMarketsForDeep = async function() {
+    const region = document.getElementById('deepRegionSelect').value;
+    const marketSelect = document.getElementById('deepMarketSelect');
+    const statusDiv = document.getElementById('deepStatus');
+    
+    marketSelect.innerHTML = '<option value="">Loading...</option>';
+    statusDiv.innerHTML = '';
+    
+    try {
+      const snap = await get(ref(db, `polymarketMarkets/${region}`));
+      const markets = snap.val() || {};
+      
+      // Cache for later use
+      deepMarketsCache = markets;
+      
+      // Sort by volume
+      const sorted = Object.entries(markets)
+        .map(([id, m]) => ({ id, ...m }))
+        .sort((a, b) => (b.volume || 0) - (a.volume || 0));
+      
+      if (sorted.length === 0) {
+        marketSelect.innerHTML = '<option value="">No markets in this region</option>';
+        return;
+      }
+      
+      marketSelect.innerHTML = sorted.map(m => {
+        const hasDeep = m.deepAssessment?.timestamp;
+        const deepAge = hasDeep ? Math.round((Date.now() - m.deepAssessment.timestamp) / (1000 * 60 * 60)) : null;
+        const status = hasDeep ? `✅ ${deepAge}h ago` : '⚪ None';
+        const question = (m.question || 'Unknown').substring(0, 60);
+        return `<option value="${m.id}">${status} | ${question}...</option>`;
+      }).join('');
+      
+    } catch (e) {
+      marketSelect.innerHTML = `<option value="">Error: ${e.message}</option>`;
+    }
+  };
+  
+  window.generateDeepFromAdmin = async function() {
+    const region = document.getElementById('deepRegionSelect').value;
+    const marketId = document.getElementById('deepMarketSelect').value;
+    const statusDiv = document.getElementById('deepStatus');
+    
+    if (!marketId) {
+      statusDiv.innerHTML = '<p style="color: var(--accent-red);">Please select a market</p>';
+      return;
+    }
+    
+    const market = deepMarketsCache[marketId];
+    const question = market?.question || 'Unknown market';
+    
+    statusDiv.innerHTML = `
+      <div style="padding: 15px; background: var(--bg-secondary); border-radius: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="loading-spinner" style="width: 20px; height: 20px;"></div>
+          <span>Generating deep assessment for "${question.substring(0, 50)}..."</span>
+        </div>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">This takes 30-60 seconds. Please wait...</p>
+      </div>
+    `;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getDeepAssessment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ region, marketId, forceRefresh: 'true' })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || `HTTP ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      if (!data.ok) {
+        throw new Error(data.error || 'Unknown error');
+      }
+      
+      const deep = data.deepAssessment;
+      
+      statusDiv.innerHTML = `
+        <div style="padding: 15px; background: var(--bg-secondary); border-radius: 8px; border-left: 4px solid var(--accent-green);">
+          <div style="font-weight: 600; color: var(--accent-green); margin-bottom: 10px;">✅ Deep Assessment Generated!</div>
+          <div style="margin-bottom: 10px;">
+            <strong style="font-size: 24px; color: var(--accent);">${deep.probability}%</strong>
+            <span style="color: var(--text-muted);"> (${deep.confidence} confidence)</span>
+          </div>
+          <div style="font-size: 14px; line-height: 1.6; margin-bottom: 10px;">${deep.executiveSummary}</div>
+          <div style="font-size: 12px; color: var(--text-muted);">
+            Intel sources: ${deep.intelligenceUsed || 'N/A'} | 
+            Model: ${deep.model || 'GPT-4o'} |
+            Cached for 24 hours
+          </div>
+          <button class="btn btn-sm" style="margin-top: 10px;" onclick="openDeepAssessment('${region}', '${marketId}', \`${question.replace(/`/g, "'")}\`)">
+            📖 View Full Assessment
+          </button>
+        </div>
+      `;
+      
+      // Refresh the market list to show updated status
+      loadMarketsForDeep();
+      
+    } catch (e) {
+      statusDiv.innerHTML = `
+        <div style="padding: 15px; background: var(--bg-secondary); border-radius: 8px; border-left: 4px solid var(--accent-red);">
+          <div style="font-weight: 600; color: var(--accent-red);">❌ Error</div>
+          <p style="margin-top: 8px;">${e.message}</p>
+        </div>
+      `;
+    }
+  };
+  
+  // Load markets on page load
+  setTimeout(() => {
+    if (document.getElementById('deepRegionSelect')) {
+      loadMarketsForDeep();
+    }
+  }, 1000);
+
+  // ==================== ACCURACY ====================
+  window.loadAccuracyStats = async function() {
+    try {
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getAccuracyStats');
+      const data = await response.json();
+      
+      if (!data.ok) {
+        console.warn("Accuracy API not ready:", data.error);
+        return;
+      }
+      
+      const s = data.summary;
+      document.getElementById("accResolved").textContent = s.totalResolved;
+      document.getElementById("accAieAccuracy").textContent = s.aieAccuracy;
+      document.getElementById("accPolyAccuracy").textContent = s.polymarketAccuracy;
+      document.getElementById("accAieBrier").textContent = s.aieBrierScore;
+      document.getElementById("accPolyBrier").textContent = s.polyBrierScore;
+      document.getElementById("accAieWins").textContent = s.aieBeatsPolymarket;
+      
+      document.getElementById("statAccuracy").textContent = s.aieAccuracy;
+      document.getElementById("statAccuracyDetail").textContent = `Brier: ${s.aieBrierScore}`;
+      
+      // Region breakdown
+      const regionDiv = document.getElementById("accuracyByRegion");
+      if (data.byRegion) {
+        regionDiv.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Region</th>
+                <th>Resolved</th>
+                <th>AIE Accuracy</th>
+                <th>Brier Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${Object.entries(data.byRegion).map(([region, stats]) => `
+                <tr>
+                  <td>${region}</td>
+                  <td>${stats.resolved}</td>
+                  <td>${stats.aieAccuracy || '--'}%</td>
+                  <td>${stats.aieBrier || '--'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+      
+      // Recent resolutions
+      const resDiv = document.getElementById("recentResolutions");
+      if (data.recentResolutions && data.recentResolutions.length > 0) {
+        resDiv.innerHTML = data.recentResolutions.map(r => `
+          <div class="resolution-card ${r.outcome.toLowerCase()}">
+            <div class="resolution-header">
+              <div class="resolution-question">${r.question}</div>
+              <span class="resolution-outcome ${r.outcome.toLowerCase()}">${r.outcome}</span>
+            </div>
+            <div class="resolution-stats">
+              <div class="resolution-stat ${r.aieBeatsPolymarket ? 'winner' : ''}">
+                AIE: ${r.aiePrediction}% (Brier: ${r.aieBrier?.toFixed(4) || '--'})
+              </div>
+              <div class="resolution-stat ${!r.aieBeatsPolymarket ? 'winner' : ''}">
+                Market: ${r.polymarketFinal}% (Brier: ${r.polyBrier?.toFixed(4) || '--'})
+              </div>
+              <div class="resolution-stat">
+                ${r.aieBeatsPolymarket ? '✅ AIE Won' : '❌ Market Won'}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    } catch (e) {
+      console.warn("Could not load accuracy stats:", e);
+    }
+  };
+
+  window.checkResolutionsNow = async function() {
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/checkResolutionsNow', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      const data = await response.json();
+      alert(`Found ${data.resolved || 0} newly resolved markets!`);
+      loadAccuracyStats();
+      loadAllStats();
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  };
+
+  // ==================== FORCE ASSESS ====================
   window.runForceAssess = async function(dryRun) {
     const region = document.getElementById("assessRegion").value;
-    const batchSize = parseInt(document.getElementById("assessBatchSize").value) || 5;
+    const batchSize = Math.min(parseInt(document.getElementById("assessBatchSize").value) || 10, 15);
     const includeRecent = document.getElementById("assessIncludeRecent").checked;
     
     const progressContainer = document.getElementById("assessProgress");
@@ -1096,65 +2059,86 @@
     logsEl.style.display = "block";
     logsEl.innerHTML = "";
     
-    let batchNumber = 1;
-    let totalAssessed = 0;
-    let totalFailed = 0;
+    let batchNumber = 1, totalAssessed = 0, totalFailed = 0;
+    let offset = 0; // Track offset for includeRecent=true mode
     
     try {
       const idToken = await currentUser.getIdToken(true);
       let remainingMarkets = Infinity;
       
       while (remainingMarkets > 0) {
-        statusEl.textContent = `Batch ${batchNumber}: ${dryRun ? 'Previewing' : 'Assessing'} markets...`;
+        statusEl.textContent = `Batch ${batchNumber}: Assessing...`;
         logAssess(`\n📦 Starting batch ${batchNumber}...`, "info");
         
-        const response = await fetch('/api/forceAssessAllMarkets', {
+        // Build request body - only include offset when includeRecent is true
+        const requestBody = { region, dryRun, includeRecent, batchSize };
+        if (includeRecent) {
+          requestBody.offset = offset;
+        }
+        
+        const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/forceAssessAllMarkets', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${idToken}`
           },
-          body: JSON.stringify({
-            region,
-            dryRun,
-            includeRecent,
-            batchSize
-          })
+          body: JSON.stringify(requestBody)
         });
         
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+          const errorText = await response.text();
+          throw new Error(`HTTP ${response.status}: ${errorText.substring(0, 200)}`);
         }
         
         const result = await response.json();
         
+        if (result.error) {
+          throw new Error(result.error);
+        }
+        
         logAssess(`✅ Batch ${batchNumber} complete`, "success");
         logAssess(`   Assessed: ${result.assessed}`, "info");
         logAssess(`   Failed: ${result.failed}`, result.failed > 0 ? "warning" : "info");
+        logAssess(`   Skipped (recent): ${result.skipped || 0}`, "info");
         logAssess(`   Remaining: ${result.remainingMarkets}`, "info");
+        if (result.avgDuration) {
+          logAssess(`   Avg time: ${result.avgDuration}ms per market`, "info");
+        }
         
         totalAssessed += result.assessed || 0;
         totalFailed += result.failed || 0;
         remainingMarkets = result.remainingMarkets || 0;
         
-        const totalMarkets = result.totalMarkets || 1;
-        const progress = Math.round(((totalMarkets - remainingMarkets) / totalMarkets) * 100);
+        // Update offset for next batch (when includeRecent=true)
+        if (includeRecent && result.nextOffset !== undefined) {
+          offset = result.nextOffset;
+        }
+        
+        const progress = result.totalMarkets > 0 
+          ? Math.round(((result.totalMarkets - remainingMarkets) / result.totalMarkets) * 100)
+          : 100;
         progressFill.style.width = progress + "%";
         
         batchNumber++;
         
+        // Exit conditions
+        if (remainingMarkets === 0) break;
+        if (result.assessed === 0 && result.failed === 0) {
+          logAssess(`\n⚠️ No markets processed in this batch. Stopping.`, "warning");
+          break;
+        }
+        
+        // Wait between batches
         if (remainingMarkets > 0) {
-          logAssess(`⏳ Waiting 2s...`, "info");
-          await new Promise(r => setTimeout(r, 2000));
+          logAssess(`⏳ Waiting 3s before next batch...`, "info");
+          await new Promise(r => setTimeout(r, 3000));
         }
       }
       
       logAssess(`\n${"=".repeat(40)}`, "info");
       logAssess(`🎉 COMPLETE! Assessed: ${totalAssessed}, Failed: ${totalFailed}`, "success");
-      statusEl.textContent = `Complete! Assessed ${totalAssessed} markets.`;
-      
-      loadStats(); // Refresh stats
-      
+      statusEl.textContent = `Complete! ${totalAssessed} assessed.`;
+      loadAllStats();
     } catch (error) {
       logAssess(`\n❌ ERROR: ${error.message}`, "error");
       statusEl.textContent = `Error: ${error.message}`;
@@ -1167,149 +2151,32 @@
     logsEl.scrollTop = logsEl.scrollHeight;
   }
 
-  // ==================== EDIT ASSESSMENT ====================
-  
-  window.loadMarketsForEdit = async function() {
-    const region = document.getElementById("editRegion").value;
-    const listEl = document.getElementById("editMarketList");
-    listEl.innerHTML = '<p style="color: var(--text-muted)">Loading...</p>';
-    
-    try {
-      const snapshot = await get(ref(db, `polymarketMarkets/${region}`));
-      const markets = snapshot.val() || {};
-      
-      if (Object.keys(markets).length === 0) {
-        listEl.innerHTML = '<p style="color: var(--text-muted)">No markets found</p>';
-        return;
-      }
-      
-      listEl.innerHTML = "";
-      
-      for (const [id, market] of Object.entries(markets)) {
-        const div = document.createElement("div");
-        div.className = "market-item";
-        div.dataset.id = id;
-        
-        const hasAssessment = market.assessment ? "✅" : "❌";
-        const prob = market.assessment?.probability || "—";
-        
-        div.innerHTML = `
-          <div class="market-question">${market.question || id}</div>
-          <div class="market-meta">
-            ${hasAssessment} Assessment | Prob: ${prob}%
-          </div>
-        `;
-        
-        div.onclick = () => selectMarketForEdit(id, market, region);
-        listEl.appendChild(div);
-      }
-    } catch (error) {
-      listEl.innerHTML = `<p style="color: var(--accent-red)">Error: ${error.message}</p>`;
-    }
-  };
-  
-  function selectMarketForEdit(id, market, region) {
-    selectedMarketId = id;
-    selectedMarketData = { ...market, region };
-    
-    document.querySelectorAll(".market-item").forEach(el => el.classList.remove("selected"));
-    document.querySelector(`[data-id="${id}"]`).classList.add("selected");
-    
-    document.getElementById("editPlaceholder").style.display = "none";
-    document.getElementById("editForm").style.display = "block";
-    
-    document.getElementById("editMarketQuestion").textContent = market.question || id;
-    document.getElementById("editProbability").value = market.assessment?.probability || 50;
-    document.getElementById("editBluf").value = market.assessment?.assessment || "";
-    document.getElementById("editDrivers").value = (market.assessment?.keyDrivers || []).join("\n");
-    document.getElementById("editRisks").value = (market.assessment?.counterFactors || []).join("\n");
-    
-    // Set stance based on probability
-    const prob = market.assessment?.probability || 50;
-    let stance = "uncertain";
-    if (prob >= 80) stance = "yes_high";
-    else if (prob >= 55) stance = "yes_lean";
-    else if (prob <= 20) stance = "no_high";
-    else if (prob <= 44) stance = "no_lean";
-    document.getElementById("editStance").value = stance;
-  }
-  
-  window.saveAssessmentEdit = async function() {
-    if (!selectedMarketId || !selectedMarketData) {
-      alert("No market selected");
-      return;
-    }
-    
-    const region = selectedMarketData.region;
-    const probability = parseInt(document.getElementById("editProbability").value);
-    const bluf = document.getElementById("editBluf").value.trim();
-    const drivers = document.getElementById("editDrivers").value.trim().split("\n").filter(d => d);
-    const risks = document.getElementById("editRisks").value.trim().split("\n").filter(r => r);
-    
-    try {
-      await update(ref(db, `polymarketMarkets/${region}/${selectedMarketId}/assessment`), {
-        probability,
-        assessment: bluf,
-        keyDrivers: drivers,
-        counterFactors: risks,
-        editedAt: Date.now(),
-        editedBy: currentUser.email
-      });
-      
-      alert("✅ Assessment updated!");
-      loadMarketsForEdit();
-      loadStats();
-    } catch (error) {
-      alert("Error: " + error.message);
-    }
-  };
-  
-  window.cancelEdit = function() {
-    selectedMarketId = null;
-    selectedMarketData = null;
-    document.getElementById("editForm").style.display = "none";
-    document.getElementById("editPlaceholder").style.display = "block";
-    document.querySelectorAll(".market-item").forEach(el => el.classList.remove("selected"));
-  };
-
-  // ==================== OSINT INGESTION ====================
-  
+  // ==================== OSINT ====================
   window.ingestOsintUrl = async function() {
     const region = document.getElementById("osintRegion").value;
     const url = document.getElementById("osintUrl").value.trim();
     const source = document.getElementById("osintSource").value.trim();
     const logsEl = document.getElementById("osintLogs");
     
-    if (!url) {
-      alert("Please enter a URL");
-      return;
-    }
+    if (!url) { alert("Please enter a URL"); return; }
     
     logsEl.style.display = "block";
     logsEl.innerHTML = '<span class="log-info">Analyzing URL...</span>\n';
     
     try {
       const idToken = await currentUser.getIdToken(true);
-      
-      const response = await fetch('/api/analyzeOsintUrl', {
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/analyzeOsintUrl', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
         body: JSON.stringify({ url, region, source })
       });
       
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       
       const result = await response.json();
-      logsEl.innerHTML += `<span class="log-success">✅ Ingested successfully!</span>\n`;
-      logsEl.innerHTML += `<span class="log-info">Packet ID: ${result.packetId || 'N/A'}</span>\n`;
-      
+      logsEl.innerHTML += `<span class="log-success">✅ Ingested! Packet ID: ${result.packetId || 'N/A'}</span>\n`;
       document.getElementById("osintUrl").value = "";
-      loadStats();
+      loadAllStats();
     } catch (error) {
       logsEl.innerHTML += `<span class="log-error">❌ Error: ${error.message}</span>\n`;
     }
@@ -1321,13 +2188,9 @@
     const title = document.getElementById("osintTitle").value.trim();
     const source = document.getElementById("osintSource").value.trim() || "Manual Entry";
     
-    if (!text) {
-      alert("Please enter some text");
-      return;
-    }
+    if (!text) { alert("Please enter some text"); return; }
     
     try {
-      // Save to osint_packets where RAG actually reads from
       await push(ref(db, `osint_packets/${region}/packets`), {
         headline: title || "Manual OSINT Entry",
         snippet: text.substring(0, 500),
@@ -1346,42 +2209,64 @@
       alert("✅ OSINT packet saved!");
       document.getElementById("osintText").value = "";
       document.getElementById("osintTitle").value = "";
-      loadStats();
+      loadAllStats();
     } catch (error) {
       alert("Error: " + error.message);
     }
   };
 
   // ==================== INDICATORS ====================
-  
   window.loadIndicators = async function() {
     const region = document.getElementById("indicatorRegion").value;
     const listEl = document.getElementById("indicatorList");
+    const statsEl = document.getElementById("indicatorStats");
+    
     listEl.innerHTML = '<p style="color: var(--text-muted)">Loading...</p>';
     
     try {
-      const snap = await get(ref(db, `indicators/${region}`));
-      const indicators = snap.val() || {};
+      const autoSnap = await get(ref(db, `indicators/${region}/_auto`));
+      const globalSnap = await get(ref(db, `indicators/${region}/_global`));
       
-      if (Object.keys(indicators).length === 0) {
-        listEl.innerHTML = '<p style="color: var(--text-muted)">No indicators found for this region</p>';
+      const autoIndicators = autoSnap.val() || {};
+      const globalIndicators = globalSnap.val() || {};
+      
+      const autoCount = Object.keys(autoIndicators).length;
+      const globalCount = Object.keys(globalIndicators).length;
+      
+      let escalation = 0, deescalation = 0;
+      
+      const all = { ...autoIndicators, ...globalIndicators };
+      Object.values(all).forEach(i => {
+        if (i.direction === 'escalation') escalation++;
+        else deescalation++;
+      });
+      
+      statsEl.innerHTML = `
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+          <div><strong>${autoCount}</strong> <span style="color: var(--text-muted)">Auto-extracted</span></div>
+          <div><strong>${globalCount}</strong> <span style="color: var(--text-muted)">Manual</span></div>
+          <div><span class="indicator-badge escalation">${escalation} Escalation</span></div>
+          <div><span class="indicator-badge deescalation">${deescalation} De-escalation</span></div>
+        </div>
+      `;
+      
+      if (Object.keys(all).length === 0) {
+        listEl.innerHTML = '<p style="color: var(--text-muted)">No indicators for this region</p>';
         return;
       }
       
-      listEl.innerHTML = "";
+      const sorted = Object.entries(all).sort((a, b) => (b[1].extractedAt || 0) - (a[1].extractedAt || 0));
       
-      for (const [id, indicator] of Object.entries(indicators)) {
-        const div = document.createElement("div");
-        div.className = "market-item";
-        div.innerHTML = `
-          <div class="market-question">${indicator.type || 'Unknown'}</div>
-          <div class="market-meta">
-            Confidence: ${indicator.confidence || 'N/A'}% | 
-            ${indicator.details?.substring(0, 50) || 'No details'}...
+      listEl.innerHTML = sorted.slice(0, 20).map(([id, ind]) => `
+        <div class="market-item" style="cursor: default;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <span class="indicator-badge ${ind.direction}">${ind.direction || 'unknown'}</span>
+            <span style="font-size: 11px; color: var(--text-muted);">${ind.source || 'Unknown'}</span>
           </div>
-        `;
-        listEl.appendChild(div);
-      }
+          <div class="market-question" style="margin-top: 8px;">${ind.type || 'Unknown type'}</div>
+          <div class="market-meta">${(ind.details || '').substring(0, 100)}...</div>
+        </div>
+      `).join('');
     } catch (error) {
       listEl.innerHTML = `<p style="color: var(--accent-red)">Error: ${error.message}</p>`;
     }
@@ -1390,42 +2275,218 @@
   window.addIndicator = async function() {
     const region = document.getElementById("indicatorRegion").value;
     const type = document.getElementById("indicatorType").value;
+    const direction = document.getElementById("indicatorDirection").value;
     const details = document.getElementById("indicatorDetails").value.trim();
     const confidence = parseInt(document.getElementById("indicatorConfidence").value);
-    const source = document.getElementById("indicatorSource").value.trim();
+    const source = document.getElementById("indicatorSourceName").value.trim();
     
-    if (!details) {
-      alert("Please enter indicator details");
-      return;
-    }
+    if (!details) { alert("Please enter indicator details"); return; }
     
     try {
-      const indicatorId = `manual_${Date.now()}`;
-      
-      await set(ref(db, `indicators/${region}/_global/${indicatorId}`), {
+      await push(ref(db, `indicators/${region}/_global`), {
         type,
+        direction,
         details,
         confidence,
         source,
         region,
-        direction: 'escalation', // Default, can be changed
         active: true,
         createdAt: Date.now(),
         createdBy: currentUser.email,
-        expiresAt: Date.now() + (7 * 24 * 60 * 60 * 1000) // 7 days
+        expiresAt: Date.now() + (7 * 24 * 60 * 60 * 1000)
       });
       
       alert("✅ Indicator added!");
       document.getElementById("indicatorDetails").value = "";
       loadIndicators();
-      loadStats();
+      loadAllStats();
     } catch (error) {
       alert("Error: " + error.message);
     }
   };
 
-  // ==================== DIAGNOSTICS ====================
+  // ==================== SCRAPERS ====================
+  window.runScraper = async function() {
+    const source = document.getElementById("scraperSource").value;
+    const region = document.getElementById("scraperRegion").value;
+    const maxReports = parseInt(document.getElementById("scraperMaxReports").value);
+    const logsEl = document.getElementById("scraperLogs");
+    
+    logsEl.style.display = "block";
+    logsEl.innerHTML = `<span class="log-info">🚀 Starting ${source} scraper...</span>\n`;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/runScraperNow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+        body: JSON.stringify({ source, region, maxReports })
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        logsEl.innerHTML += `<span class="log-success">✅ Complete!</span>\n`;
+        logsEl.innerHTML += `<span class="log-info">   Reports: ${data.reports}, Ingested: ${data.ingested}, Indicators: ${data.indicators}</span>\n`;
+        loadAllStats();
+      } else {
+        logsEl.innerHTML += `<span class="log-error">❌ Error: ${data.error}</span>\n`;
+      }
+    } catch (error) {
+      logsEl.innerHTML += `<span class="log-error">❌ Failed: ${error.message}</span>\n`;
+    }
+  };
   
+  window.loadScraperLogs = async function() {
+    const displayEl = document.getElementById("scraperLogsDisplay");
+    displayEl.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
+    
+    try {
+      const snap = await get(ref(db, 'scraper_logs'));
+      const logs = snap.val();
+      
+      if (!logs) {
+        displayEl.innerHTML = '<p style="color: var(--text-muted);">No scraper logs</p>';
+        return;
+      }
+      
+      const sortedKeys = Object.keys(logs).sort().reverse().slice(0, 5);
+      
+      displayEl.innerHTML = sortedKeys.map(key => {
+        const log = logs[key];
+        return `
+          <div class="market-item" style="cursor: default;">
+            <div class="market-question">📅 ${key}</div>
+            <div class="market-meta">
+              Reports: ${log.totalReports || 0} | Indicators: ${log.totalIndicators || 0}
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (error) {
+      displayEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${error.message}</p>`;
+    }
+  };
+  
+  window.loadSourceMatrix = async function() {
+    const displayEl = document.getElementById("sourceMatrixDisplay");
+    displayEl.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
+    
+    try {
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getSourceMatrix');
+      const data = await response.json();
+      
+      if (data.ok && data.sources) {
+        displayEl.innerHTML = Object.entries(data.sources)
+          .sort((a, b) => b[1].reliability - a[1].reliability)
+          .map(([key, source]) => `
+            <div class="market-item" style="cursor: default; border-left: 4px solid ${
+              source.reliability >= 0.8 ? 'var(--accent-green)' : 
+              source.reliability >= 0.6 ? 'var(--accent-yellow)' : 'var(--accent-red)'
+            };">
+              <div style="display: flex; justify-content: space-between;">
+                <strong>${source.name}</strong>
+                <span style="font-weight: 700;">${(source.reliability * 100).toFixed(0)}%</span>
+              </div>
+              <div class="market-meta">${source.category}</div>
+            </div>
+          `).join('');
+      }
+    } catch (error) {
+      displayEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${error.message}</p>`;
+    }
+  };
+
+  // ==================== HEALTH CHECK ====================
+  window.runHealthCheck = async function() {
+    const grid = document.getElementById("healthGrid");
+    grid.innerHTML = '<p style="color: var(--text-muted);">Running checks...</p>';
+    
+    const checks = [];
+    
+    // Check Firebase connection
+    try {
+      const testSnap = await get(ref(db, 'admins'));
+      checks.push({ name: 'Firebase Database', status: 'ok', detail: 'Connected' });
+    } catch (e) {
+      checks.push({ name: 'Firebase Database', status: 'error', detail: e.message });
+    }
+    
+    // Check API
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/forceAssessAllMarkets?region=ukraine&dryRun=true', {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      checks.push({ 
+        name: 'Cloud Functions API', 
+        status: response.ok ? 'ok' : 'error', 
+        detail: response.ok ? 'Responding' : `HTTP ${response.status}` 
+      });
+    } catch (e) {
+      checks.push({ name: 'Cloud Functions API', status: 'error', detail: e.message });
+    }
+    
+    // Check OSINT data
+    try {
+      const osintSnap = await get(ref(db, 'osint_packets/ukraine/packets'));
+      const count = osintSnap.val() ? Object.keys(osintSnap.val()).length : 0;
+      checks.push({ 
+        name: 'OSINT Pipeline', 
+        status: count > 0 ? 'ok' : 'warning', 
+        detail: `${count} packets (Ukraine)` 
+      });
+    } catch (e) {
+      checks.push({ name: 'OSINT Pipeline', status: 'error', detail: e.message });
+    }
+    
+    // Check Indicators
+    try {
+      const indSnap = await get(ref(db, 'indicators/ukraine/_auto'));
+      const count = indSnap.val() ? Object.keys(indSnap.val()).length : 0;
+      checks.push({ 
+        name: 'Auto Indicators', 
+        status: count > 0 ? 'ok' : 'warning', 
+        detail: `${count} active (Ukraine)` 
+      });
+    } catch (e) {
+      checks.push({ name: 'Auto Indicators', status: 'error', detail: e.message });
+    }
+    
+    // Check recent assessments
+    try {
+      const marketsSnap = await get(ref(db, 'polymarketMarkets/ukraine'));
+      const markets = marketsSnap.val() || {};
+      const now = Date.now();
+      const oneDayAgo = now - (24 * 60 * 60 * 1000);
+      let recent = 0;
+      Object.values(markets).forEach(m => {
+        if (m.assessment?.timestamp > oneDayAgo) recent++;
+      });
+      checks.push({ 
+        name: 'Assessment Engine', 
+        status: recent > 0 ? 'ok' : 'warning', 
+        detail: `${recent} assessed in 24h` 
+      });
+    } catch (e) {
+      checks.push({ name: 'Assessment Engine', status: 'error', detail: e.message });
+    }
+    
+    // Render
+    grid.innerHTML = checks.map(c => `
+      <div class="health-item">
+        <div class="health-icon ${c.status}">
+          ${c.status === 'ok' ? '✅' : c.status === 'warning' ? '⚠️' : '❌'}
+        </div>
+        <div class="health-details">
+          <div class="health-title">${c.name}</div>
+          <div class="health-status ${c.status}">${c.detail}</div>
+        </div>
+      </div>
+    `).join('');
+  };
+
+  // ==================== DIAGNOSTICS ====================
   window.runDiagnostics = async function() {
     const region = document.getElementById("diagRegion").value;
     const logsEl = document.getElementById("diagLogs");
@@ -1435,51 +2496,39 @@
     logsEl.innerHTML = '<span class="log-info">Running diagnostics...</span>\n';
     
     try {
-      // Check markets
       const marketsSnap = await get(ref(db, `polymarketMarkets/${region}`));
       const markets = marketsSnap.val() || {};
       const marketCount = Object.keys(markets).length;
       
-      let withAssessment = 0;
-      let stale = 0;
+      let withAssessment = 0, stale = 0;
       const now = Date.now();
       const oneDay = 24 * 60 * 60 * 1000;
       
-      for (const market of Object.values(markets)) {
-        if (market.assessment) {
+      Object.values(markets).forEach(m => {
+        if (m.assessment) {
           withAssessment++;
-          if (market.assessment.timestamp && (now - market.assessment.timestamp) > oneDay) {
-            stale++;
-          }
+          if (m.assessment.timestamp && (now - m.assessment.timestamp) > oneDay) stale++;
         }
-      }
+      });
       
       logsEl.innerHTML += `<span class="log-success">✅ Markets: ${marketCount}</span>\n`;
       logsEl.innerHTML += `<span class="log-info">   With assessment: ${withAssessment}</span>\n`;
       logsEl.innerHTML += `<span class="log-warning">   Stale (>24h): ${stale}</span>\n`;
       
-      // Check OSINT packets (correct path)
       const osintSnap = await get(ref(db, `osint_packets/${region}/packets`));
       const osintCount = osintSnap.val() ? Object.keys(osintSnap.val()).length : 0;
       logsEl.innerHTML += `<span class="log-info">📰 OSINT packets: ${osintCount}</span>\n`;
       
-      // Check indicators
-      const indicatorSnap = await get(ref(db, `indicators/${region}`));
-      const indicatorData = indicatorSnap.val() || {};
-      let indicatorCount = 0;
-      let autoCount = 0;
-      let globalCount = 0;
-      
-      if (indicatorData._auto) autoCount = Object.keys(indicatorData._auto).length;
-      if (indicatorData._global) globalCount = Object.keys(indicatorData._global).length;
-      indicatorCount = autoCount + globalCount;
-      
-      logsEl.innerHTML += `<span class="log-info">📈 Indicators: ${indicatorCount} (auto: ${autoCount}, global: ${globalCount})</span>\n`;
+      const autoSnap = await get(ref(db, `indicators/${region}/_auto`));
+      const globalSnap = await get(ref(db, `indicators/${region}/_global`));
+      const autoCount = autoSnap.val() ? Object.keys(autoSnap.val()).length : 0;
+      const globalCount = globalSnap.val() ? Object.keys(globalSnap.val()).length : 0;
+      logsEl.innerHTML += `<span class="log-info">📈 Indicators: ${autoCount} auto, ${globalCount} manual</span>\n`;
       
       logsEl.innerHTML += `<span class="log-success">\n✅ Diagnostics complete</span>\n`;
       
       dbStatusEl.innerHTML = `
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center;">
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center;">
           <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
             <div style="font-size: 24px; font-weight: 700; color: var(--accent);">${marketCount}</div>
             <div style="color: var(--text-muted); font-size: 12px;">Markets</div>
@@ -1489,12 +2538,15 @@
             <div style="color: var(--text-muted); font-size: 12px;">Assessed</div>
           </div>
           <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
-            <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);">${stale}</div>
-            <div style="color: var(--text-muted); font-size: 12px;">Stale</div>
+            <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);">${osintCount}</div>
+            <div style="color: var(--text-muted); font-size: 12px;">OSINT</div>
+          </div>
+          <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
+            <div style="font-size: 24px; font-weight: 700; color: var(--accent-purple);">${autoCount + globalCount}</div>
+            <div style="color: var(--text-muted); font-size: 12px;">Indicators</div>
           </div>
         </div>
       `;
-      
     } catch (error) {
       logsEl.innerHTML += `<span class="log-error">❌ Error: ${error.message}</span>\n`;
     }
@@ -1503,177 +2555,605 @@
   window.testApiConnection = async function() {
     const logsEl = document.getElementById("diagLogs");
     logsEl.style.display = "block";
-    logsEl.innerHTML = '<span class="log-info">Testing API connection...</span>\n';
+    logsEl.innerHTML = '<span class="log-info">Testing API...</span>\n';
     
     try {
       const idToken = await currentUser.getIdToken(true);
-      
-      const response = await fetch('/api/forceAssessAllMarkets?region=ukraine&dryRun=true', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${idToken}`
-        }
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/forceAssessAllMarkets?region=ukraine&dryRun=true', {
+        headers: { 'Authorization': `Bearer ${idToken}` }
       });
       
       if (response.ok) {
-        logsEl.innerHTML += `<span class="log-success">✅ API connection successful!</span>\n`;
-        const data = await response.json();
-        logsEl.innerHTML += `<span class="log-info">Response: ${JSON.stringify(data).substring(0, 200)}...</span>\n`;
+        logsEl.innerHTML += `<span class="log-success">✅ API responding!</span>\n`;
       } else {
         logsEl.innerHTML += `<span class="log-error">❌ API returned ${response.status}</span>\n`;
       }
     } catch (error) {
-      logsEl.innerHTML += `<span class="log-error">❌ Connection failed: ${error.message}</span>\n`;
+      logsEl.innerHTML += `<span class="log-error">❌ Failed: ${error.message}</span>\n`;
     }
   };
 
-  // ==================== SCRAPERS ====================
+  // ==================== PIPELINE ====================
+  window.refreshPipeline = async function() {
+    // This would aggregate pipeline data
+    // For now, just reload stats
+    loadAllStats();
+    loadPipelineIntel();
+  };
   
-  window.runScraper = async function() {
-    const source = document.getElementById("scraperSource").value;
-    const region = document.getElementById("scraperRegion").value;
-    const maxReports = parseInt(document.getElementById("scraperMaxReports").value);
-    const logsEl = document.getElementById("scraperLogs");
+  window.loadPipelineIntel = async function() {
+    const region = document.getElementById("pipelineRegion").value;
+    const container = document.getElementById("pipelineIntelList");
+    container.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
     
-    logsEl.style.display = "block";
-    logsEl.innerHTML = `<span class="log-info">🚀 Starting ${source} scraper for ${region}...</span>\n`;
-    logsEl.innerHTML += `<span class="log-info">   Max reports: ${maxReports}</span>\n`;
+    try {
+      const snap = await get(ref(db, `osint_packets/${region}/packets`));
+      const packets = snap.val() || {};
+      
+      const sorted = Object.entries(packets)
+        .sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0))
+        .slice(0, 20);
+      
+      if (sorted.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-muted);">No intel for this region</p>';
+        return;
+      }
+      
+      container.innerHTML = sorted.map(([id, p]) => `
+        <div class="intel-item">
+          <div class="intel-header">
+            <span class="intel-source">${p.source || 'Unknown'}</span>
+            <span class="intel-time">${timeAgo(p.timestamp)}</span>
+          </div>
+          <div class="intel-headline">${p.headline || 'No headline'}</div>
+          <div class="intel-snippet">${(p.snippet || p.content || '').substring(0, 150)}...</div>
+          <div style="margin-top: 8px; font-size: 11px; color: var(--text-muted);">
+            Reliability: ${p.reliability || '--'} | Strength: ${p.strength || '--'} | Direction: ${p.direction || '--'}
+          </div>
+        </div>
+      `).join('');
+    } catch (e) {
+      container.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+
+  // ==================== HELPERS ====================
+  function timeAgo(timestamp) {
+    if (!timestamp) return 'unknown';
+    const seconds = Math.floor((Date.now() - timestamp) / 1000);
+    if (seconds < 60) return 'just now';
+    if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+    if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+    return Math.floor(seconds / 86400) + 'd ago';
+  }
+
+  // ==================== TELEGRAM MANAGEMENT ====================
+  
+  window.loadTelegramChannels = async function() {
+    const container = document.getElementById('telegramChannelsList');
+    container.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
+    
+    if (!currentUser) {
+      container.innerHTML = '<p style="color: var(--accent-red);">Please log in first</p>';
+      return;
+    }
     
     try {
       const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels?action=list', {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
       
-      const response = await fetch('/api/runScraperNow', {
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`HTTP ${response.status}: ${text.substring(0, 100)}`);
+      }
+      
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error);
+      
+      const channels = data.channels || {};
+      const sorted = Object.entries(channels).sort((a, b) => a[0].localeCompare(b[0]));
+      
+      if (sorted.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-muted);">No channels configured. Add some above!</p>';
+        return;
+      }
+      
+      container.innerHTML = sorted.map(([username, config]) => `
+        <div class="intel-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px; background: var(--bg-secondary); border-radius: 8px;">
+          <div style="flex: 1;">
+            <div style="font-weight: 600; color: var(--text);">
+              @${username}
+              <span style="font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-left: 8px; background: ${config.active ? 'var(--accent-green)' : 'var(--accent-red)'}; color: white;">
+                ${config.active ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+              ${config.name || username} • ${config.region} • ${config.bias} • Reliability: ${config.reliability}
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-small" onclick="toggleTelegramChannel('${username}')" style="font-size: 11px;">
+              ${config.active ? '⏸️ Disable' : '▶️ Enable'}
+            </button>
+            <button class="btn btn-small" onclick="removeTelegramChannel('${username}')" style="font-size: 11px; background: var(--accent-red);">
+              🗑️
+            </button>
+          </div>
+        </div>
+      `).join('');
+      
+    } catch (e) {
+      container.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  }
+  
+  window.addTelegramChannel = async function() {
+    const username = document.getElementById('telegramNewChannel').value.trim();
+    if (!username) {
+      alert('Please enter a channel username');
+      return;
+    }
+    
+    const config = {
+      name: username.replace('@', ''),
+      region: document.getElementById('telegramNewRegion').value,
+      reliability: parseFloat(document.getElementById('telegramNewReliability').value),
+      bias: document.getElementById('telegramNewBias').value,
+      biasDirection: getBiasDirection(document.getElementById('telegramNewBias').value),
+      category: document.getElementById('telegramNewCategory').value,
+      language: document.getElementById('telegramNewLanguage').value,
+      active: true
+    };
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ source, region, maxReports })
+        body: JSON.stringify({ action: 'add', username, config })
+      });
+      
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error);
+      
+      document.getElementById('telegramNewChannel').value = '';
+      alert(`Added @${username.replace('@', '')}`);
+      loadTelegramChannels();
+      
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+  
+  function getBiasDirection(bias) {
+    const directions = {
+      'neutral': 0,
+      'pro-russian': -0.8,
+      'pro-ukraine': 0.8,
+      'pro-western': 0.6,
+      'anti-kremlin': 0.5
+    };
+    return directions[bias] || 0;
+  }
+  
+  window.toggleTelegramChannel = async function(username) {
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'toggle', username })
+      });
+      
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error);
+      
+      loadTelegramChannels();
+      
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+  
+  window.removeTelegramChannel = async function(username) {
+    if (!confirm(`Remove @${username}? This cannot be undone.`)) return;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'remove', username })
+      });
+      
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error);
+      
+      loadTelegramChannels();
+      
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+  
+  window.runTelegramScraper = async function() {
+    const btn = document.getElementById('btnRunTelegram');
+    const status = document.getElementById('telegramScraperStatus');
+    const logs = document.getElementById('telegramLogs');
+    
+    btn.disabled = true;
+    btn.textContent = '⏳ Running...';
+    status.textContent = 'Connecting to Telegram and scraping channels...';
+    logs.innerHTML = '<p style="color: var(--accent);">Starting Telegram scraper...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/runTelegramScraper', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        }
       });
       
       const data = await response.json();
       
-      if (data.ok) {
-        logsEl.innerHTML += `<span class="log-success">✅ Scraper completed!</span>\n`;
-        logsEl.innerHTML += `<span class="log-info">   Reports scraped: ${data.reports}</span>\n`;
-        logsEl.innerHTML += `<span class="log-info">   Reports ingested: ${data.ingested}</span>\n`;
-        logsEl.innerHTML += `<span class="log-success">   Indicators extracted: ${data.indicators}</span>\n`;
-        logsEl.innerHTML += `<span class="log-info">   Predictions tracked: ${data.predictions}</span>\n`;
-        
-        if (data.errors && data.errors.length > 0) {
-          logsEl.innerHTML += `<span class="log-warning">⚠️ Errors: ${data.errors.length}</span>\n`;
-          data.errors.forEach(e => {
-            logsEl.innerHTML += `<span class="log-error">   - ${e.report || 'Unknown'}: ${e.error}</span>\n`;
-          });
-        }
-      } else {
-        logsEl.innerHTML += `<span class="log-error">❌ Error: ${data.error}</span>\n`;
-      }
-    } catch (error) {
-      logsEl.innerHTML += `<span class="log-error">❌ Request failed: ${error.message}</span>\n`;
-    }
-  };
-  
-  window.loadSourceMatrix = async function() {
-    const displayEl = document.getElementById("sourceMatrixDisplay");
-    displayEl.innerHTML = '<p style="color: var(--text-muted);">Loading source matrix...</p>';
-    
-    try {
-      const response = await fetch('/api/getSourceMatrix');
-      const data = await response.json();
-      
-      if (data.ok) {
-        let html = '<div style="display: grid; gap: 10px;">';
-        
-        const sources = Object.entries(data.sources).sort((a, b) => b[1].reliability - a[1].reliability);
-        
-        for (const [key, source] of sources) {
-          const reliabilityColor = source.reliability >= 0.8 ? 'var(--accent-green)' : 
-                                   source.reliability >= 0.6 ? 'var(--accent-yellow)' : 'var(--accent-red)';
-          const biasLabel = source.biasDirection > 0.3 ? '🔵 Pro-Western' : 
-                           source.biasDirection < -0.3 ? '🔴 Pro-Russian' : '⚪ Neutral';
-          
-          html += `
-            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; border-left: 4px solid ${reliabilityColor};">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <strong>${source.name}</strong>
-                <span style="color: ${reliabilityColor}; font-weight: 700;">${(source.reliability * 100).toFixed(0)}%</span>
-              </div>
-              <div style="font-size: 12px; color: var(--text-muted);">
-                ${biasLabel} • ${source.category.replace('_', ' ')}
-              </div>
-              ${source.empiricalData && source.empiricalData.predictionsSampled > 0 ? `
-                <div style="font-size: 11px; color: var(--accent); margin-top: 5px;">
-                  📊 ${source.empiricalData.predictionsSampled} predictions tracked 
-                  (${(source.empiricalData.empiricalAccuracy * 100).toFixed(0)}% accurate)
-                </div>
-              ` : ''}
-            </div>
-          `;
-        }
-        
-        html += '</div>';
-        displayEl.innerHTML = html;
-      } else {
-        displayEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${data.error}</p>`;
-      }
-    } catch (error) {
-      displayEl.innerHTML = `<p style="color: var(--accent-red);">Failed to load: ${error.message}</p>`;
-    }
-  };
-  
-  window.loadScraperLogs = async function() {
-    const displayEl = document.getElementById("scraperLogsDisplay");
-    displayEl.innerHTML = '<p style="color: var(--text-muted);">Loading logs...</p>';
-    
-    try {
-      const logsSnap = await get(ref(db, 'scraper_logs'));
-      const logs = logsSnap.val();
-      
-      if (!logs) {
-        displayEl.innerHTML = '<p style="color: var(--text-muted);">No scraper logs found</p>';
-        return;
+      if (!data.ok) {
+        throw new Error(data.error || 'Unknown error');
       }
       
-      let html = '<div style="display: grid; gap: 10px;">';
+      status.innerHTML = `<span style="color: var(--accent-green);">✅ Complete!</span> ${data.ingested} messages ingested, ${data.skipped} skipped (duplicates)`;
       
-      // Get recent logs (last 5 days)
-      const sortedKeys = Object.keys(logs).sort().reverse().slice(0, 5);
+      logs.innerHTML = `
+        <div style="color: var(--accent-green);">✅ Telegram scraper completed</div>
+        <div>Channels scraped: ${data.channels}</div>
+        <div>Messages found: ${data.messages}</div>
+        <div>Messages ingested: ${data.ingested}</div>
+        <div>Duplicates skipped: ${data.skipped}</div>
+        <div>Errors: ${data.errors?.length || 0}</div>
+        ${data.errors?.length > 0 ? '<div style="color: var(--accent-red);">' + data.errors.map(e => e.error).join('<br>') + '</div>' : ''}
+      `;
       
-      for (const key of sortedKeys) {
-        const log = logs[key];
-        if (!log.sources) continue;
-        
-        const sourceCount = Object.keys(log.sources).length;
-        const totalReports = log.totalReports || 0;
-        const totalIndicators = log.totalIndicators || 0;
-        
-        html += `
-          <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <strong>📅 ${key}</strong>
-              <span style="color: var(--accent);">${totalReports} reports</span>
-            </div>
-            <div style="font-size: 12px; color: var(--text-muted);">
-              ${sourceCount} sources • ${totalIndicators} indicators extracted
-            </div>
-            <div style="font-size: 11px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px;">
-              ${Object.entries(log.sources).map(([name, data]) => `
-                <span style="background: var(--bg-card); padding: 2px 8px; border-radius: 4px;">
-                  ${name}: ${data.reports || 0}
-                </span>
-              `).join('')}
-            </div>
+    } catch (e) {
+      status.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+      logs.innerHTML = `<div style="color: var(--accent-red);">Error: ${e.message}</div>`;
+      
+      if (e.message.includes('TELEGRAM_SESSION')) {
+        logs.innerHTML += `
+          <div style="margin-top: 10px; padding: 10px; background: var(--bg-secondary); border-radius: 8px;">
+            <strong>Setup Required:</strong><br>
+            1. Run <code>telegram-auth.js</code> on your local PC<br>
+            2. Copy the session string<br>
+            3. Add it to Firebase Secrets as <code>TELEGRAM_SESSION</code><br>
+            4. Redeploy functions
           </div>
         `;
       }
-      
-      html += '</div>';
-      displayEl.innerHTML = html;
-    } catch (error) {
-      displayEl.innerHTML = `<p style="color: var(--accent-red);">Failed to load: ${error.message}</p>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🚀 Run Telegram Scraper Now';
     }
-  };
+  }
+  
+  // Load telegram channels when tab is shown
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      if (tab.dataset.tab === 'telegram') {
+        loadTelegramChannels();
+        checkTelegramSession();
+      }
+    });
+  });
+  
+  window.checkTelegramSession = async function() {
+    const statusEl = document.getElementById('sessionStatus');
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'checkSession' })
+      });
+      
+      const data = await response.json();
+      if (data.configured) {
+        statusEl.innerHTML = `<span style="color: var(--accent-green);">✅ Session configured (${data.length} chars)</span>`;
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ No session configured. Run telegram-auth.js and paste the session below.</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">Error checking session: ${e.message}</span>`;
+    }
+  }
+  
+  window.saveTelegramSession = async function() {
+    const session = document.getElementById('telegramSessionInput').value.trim();
+    if (!session) {
+      alert('Please paste a session string');
+      return;
+    }
+    
+    if (session.length < 100) {
+      alert('Session string seems too short. Make sure you copied the entire string.');
+      return;
+    }
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'saveSession', session })
+      });
+      
+      const data = await response.json();
+      if (data.ok) {
+        alert('Session saved successfully!');
+        document.getElementById('telegramSessionInput').value = '';
+        checkTelegramSession();
+      } else {
+        throw new Error(data.error);
+      }
+    } catch (e) {
+      alert('Error saving session: ' + e.message);
+    }
+  }
+
+</script>
+
+<div class="modal-overlay" id="deepAssessmentModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">📊 Deep Assessment</div>
+        <div class="modal-subtitle" id="deepModalQuestion">Loading...</div>
+      </div>
+      <button class="modal-close" onclick="closeDeepModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="deepModalBody">
+      <div style="text-align: center; padding: 40px;">
+        <div class="loading-spinner"></div>
+        <p style="color: var(--text-muted); margin-top: 15px;">Generating deep assessment...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DEEP ASSESSMENT ====================
+
+window.openDeepAssessment = async function(region, marketId, question) {
+  const modal = document.getElementById('deepAssessmentModal');
+  const questionEl = document.getElementById('deepModalQuestion');
+  const bodyEl = document.getElementById('deepModalBody');
+  
+  modal.classList.add('active');
+  questionEl.textContent = question || 'Loading...';
+  bodyEl.innerHTML = `
+    <div style="text-align: center; padding: 40px;">
+      <div class="loading-spinner"></div>
+      <p style="color: var(--text-muted); margin-top: 15px;">Generating deep assessment... This may take 30-60 seconds.</p>
+    </div>
+  `;
+  
+  try {
+    const idToken = await currentUser.getIdToken(true);
+    const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getDeepAssessment', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify({ region, marketId })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || `HTTP ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    if (!data.ok) {
+      throw new Error(data.error || 'Unknown error');
+    }
+    
+    renderDeepAssessment(data.deepAssessment, data.cached);
+    
+  } catch (error) {
+    bodyEl.innerHTML = `
+      <div style="text-align: center; padding: 40px; color: var(--accent-red);">
+        <p style="font-size: 18px;">❌ Error</p>
+        <p style="margin-top: 10px;">${error.message}</p>
+        <button class="btn" onclick="closeDeepModal()" style="margin-top: 20px;">Close</button>
+      </div>
+    `;
+  }
+};
+
+window.closeDeepModal = function() {
+  document.getElementById('deepAssessmentModal').classList.remove('active');
+};
+
+// Close modal on escape key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDeepModal();
+});
+
+// Close modal on overlay click
+document.getElementById('deepAssessmentModal').addEventListener('click', (e) => {
+  if (e.target.classList.contains('modal-overlay')) closeDeepModal();
+});
+
+function renderDeepAssessment(deep, cached) {
+  const bodyEl = document.getElementById('deepModalBody');
+  
+  const divergence = deep.divergenceAnalysis?.vsPolymarket || 0;
+  const divergenceSign = divergence > 0 ? '+' : '';
+  
+  bodyEl.innerHTML = `
+    ${cached ? '<div style="background: var(--bg-input); padding: 8px 12px; border-radius: 6px; font-size: 12px; color: var(--text-muted); margin-bottom: 15px;">📦 Cached assessment from ${new Date(deep.timestamp).toLocaleString()}</div>' : ''}
+    
+    <!-- Probability Display -->
+    <div class="probability-display">
+      <div class="prob-box">
+        <div class="prob-value aie">${deep.probability}%</div>
+        <div class="prob-label">AIE Assessment</div>
+      </div>
+      <div class="prob-box">
+        <div class="prob-value poly">${deep.polymarketBaseline}%</div>
+        <div class="prob-label">Polymarket</div>
+      </div>
+      <div class="prob-box">
+        <div class="prob-value divergence">${divergenceSign}${divergence}pp</div>
+        <div class="prob-label">Divergence</div>
+      </div>
+      <div class="prob-box">
+        <div class="prob-value" style="font-size: 18px; color: var(--text);">${deep.confidence}</div>
+        <div class="prob-label">Confidence</div>
+      </div>
+    </div>
+    
+    <!-- Executive Summary -->
+    <div class="deep-section">
+      <div class="deep-section-title">📋 Executive Summary</div>
+      <div class="deep-section-content">${deep.executiveSummary}</div>
+    </div>
+    
+    <!-- Detailed Analysis -->
+    <div class="deep-section">
+      <div class="deep-section-title">🔍 Detailed Analysis</div>
+      <div class="deep-section-content">${deep.detailedAnalysis?.replace(/\n/g, '<br><br>')}</div>
+    </div>
+    
+    <!-- Scenario Analysis -->
+    <div class="deep-section">
+      <div class="deep-section-title">📊 Scenario Analysis</div>
+      <div class="scenario-grid">
+        <div class="scenario-card bull">
+          <div class="scenario-header">
+            <span class="scenario-label">📈 Bull Case</span>
+            <span class="scenario-prob">${deep.scenarioAnalysis?.bullCase?.probability}%</span>
+          </div>
+          <div class="scenario-text">${deep.scenarioAnalysis?.bullCase?.scenario}</div>
+          <div class="scenario-triggers">
+            ${(deep.scenarioAnalysis?.bullCase?.triggers || []).map(t => `<span>${t}</span>`).join('')}
+          </div>
+        </div>
+        <div class="scenario-card base">
+          <div class="scenario-header">
+            <span class="scenario-label">📊 Base Case</span>
+            <span class="scenario-prob">${deep.scenarioAnalysis?.baseCase?.probability}%</span>
+          </div>
+          <div class="scenario-text">${deep.scenarioAnalysis?.baseCase?.scenario}</div>
+          <div class="scenario-triggers">
+            ${(deep.scenarioAnalysis?.baseCase?.triggers || []).map(t => `<span>${t}</span>`).join('')}
+          </div>
+        </div>
+        <div class="scenario-card bear">
+          <div class="scenario-header">
+            <span class="scenario-label">📉 Bear Case</span>
+            <span class="scenario-prob">${deep.scenarioAnalysis?.bearCase?.probability}%</span>
+          </div>
+          <div class="scenario-text">${deep.scenarioAnalysis?.bearCase?.scenario}</div>
+          <div class="scenario-triggers">
+            ${(deep.scenarioAnalysis?.bearCase?.triggers || []).map(t => `<span>${t}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Time Horizon -->
+    <div class="deep-section">
+      <div class="deep-section-title">⏱️ Time Horizon Analysis</div>
+      <div class="time-grid">
+        <div class="time-box">
+          <div class="time-label">Short-term (0-2 weeks)</div>
+          <div class="time-text">${deep.timeHorizonAnalysis?.shortTerm || 'N/A'}</div>
+        </div>
+        <div class="time-box">
+          <div class="time-label">Medium-term (2-8 weeks)</div>
+          <div class="time-text">${deep.timeHorizonAnalysis?.mediumTerm || 'N/A'}</div>
+        </div>
+        <div class="time-box">
+          <div class="time-label">By Close Date</div>
+          <div class="time-text">${deep.timeHorizonAnalysis?.byCloseDate || 'N/A'}</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Key Uncertainties -->
+    <div class="deep-section">
+      <div class="deep-section-title">⚠️ Key Uncertainties</div>
+      ${(deep.keyUncertainties || []).map(u => `
+        <div class="uncertainty-item">
+          <div class="uncertainty-factor">${u.factor}</div>
+          <div class="uncertainty-detail"><strong>Impact:</strong> ${u.impact}</div>
+          <div class="uncertainty-detail"><strong>Monitor:</strong> ${u.monitoringIndicator}</div>
+        </div>
+      `).join('')}
+    </div>
+    
+    <!-- Watch List -->
+    <div class="deep-section">
+      <div class="deep-section-title">👁️ Watch List</div>
+      <ul class="watch-list">
+        ${(deep.watchList || []).map(w => `<li>${w}</li>`).join('')}
+      </ul>
+    </div>
+    
+    <!-- Source Assessment -->
+    <div class="deep-section">
+      <div class="deep-section-title">📰 Source Assessment</div>
+      <div class="deep-section-content">
+        <p><strong>Strongest Evidence:</strong> ${deep.sourceAssessment?.strongestEvidence || 'N/A'}</p>
+        <p style="margin-top: 8px;"><strong>Conflicting Signals:</strong> ${deep.sourceAssessment?.conflictingSignals || 'None identified'}</p>
+        <p style="margin-top: 8px;"><strong>Information Gaps:</strong> ${deep.sourceAssessment?.informationGaps || 'None identified'}</p>
+      </div>
+    </div>
+    
+    <!-- Historical Context -->
+    ${deep.historicalContext ? `
+    <div class="deep-section">
+      <div class="deep-section-title">📚 Historical Context</div>
+      <div class="deep-section-content">${deep.historicalContext}</div>
+    </div>
+    ` : ''}
+    
+    <!-- Metadata -->
+    <div class="deep-metadata">
+      <span>Generated: ${new Date(deep.timestamp).toLocaleString()}</span>
+      <span>Model: ${deep.model}</span>
+      <span>Intelligence sources: ${deep.intelligenceUsed}</span>
+      ${deep.tokensUsed ? `<span>Tokens: ${deep.tokensUsed}</span>` : ''}
+    </div>
+  `;
+}
+
+// Generate deep assessment for a specific market
+window.generateDeepAssessment = async function(region, marketId, question) {
+  if (!confirm(`Generate a deep assessment for this market? This uses more API tokens and takes 30-60 seconds.`)) {
+    return;
+  }
+  openDeepAssessment(region, marketId, question);
+};
 </script>
 
 </body>
