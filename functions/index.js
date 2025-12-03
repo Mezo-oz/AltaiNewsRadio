@@ -17,6 +17,7 @@ const {
 // ============================================================
 
 const admin = require("firebase-admin");
+const timestamps = require('./timestamps.js');
 
 // Initialize admin immediately (required for auth to work)
 // This is fast - it's the database/openai/cheerio that are slow
@@ -25,6 +26,10 @@ if (!admin.apps.length) {
     databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com"
   });
 }
+
+// OpenTimestamps - blockchain verification
+const functions = require("firebase-functions");
+const timestampFunctions = timestamps.createTimestampFunctions(functions, admin);
 
 // Lazy database initialization (still helps with cold starts)
 let _db = null;
@@ -136,56 +141,251 @@ function getOpenAI() {
   return global._openaiClient;
 }
 
+// ============================================================
+// OPENAI RATE LIMITING
+// ============================================================
+
+const openaiUsage = {
+  requestCount: 0,
+  tokenCount: 0,
+  lastReset: Date.now(),
+  errors: []
+};
+
+function checkOpenAIRateLimit() {
+  const now = Date.now();
+  
+  // Reset every minute
+  if (now - openaiUsage.lastReset > 60000) {
+    openaiUsage.requestCount = 0;
+    openaiUsage.tokenCount = 0;
+    openaiUsage.lastReset = now;
+    openaiUsage.errors = [];
+  }
+  
+  if (openaiUsage.requestCount >= CONFIG.MAX_REQUESTS_PER_MINUTE) {
+    throw new Error(`OpenAI rate limit: ${CONFIG.MAX_REQUESTS_PER_MINUTE} requests/minute exceeded`);
+  }
+}
+
+/**
+ * Safe wrapper for OpenAI chat completions with rate limiting
+ */
+async function safeChatCompletion(messages, options = {}) {
+  checkOpenAIRateLimit();
+  
+  const openai = getOpenAI();
+  
+  // Enforce max tokens
+  const maxTokens = Math.min(
+    options.max_tokens || CONFIG.MAX_OPENAI_TOKENS_PER_REQUEST,
+    CONFIG.MAX_OPENAI_TOKENS_PER_REQUEST
+  );
+  
+  // Estimate input tokens (rough: ~4 chars per token)
+  const inputText = messages.map(m => m.content || '').join(' ');
+  const estimatedInputTokens = Math.ceil(inputText.length / 4);
+  
+  if (estimatedInputTokens > 8000) {
+    throw new Error(`Input too long: ~${estimatedInputTokens} tokens (max 8000)`);
+  }
+  
+  openaiUsage.requestCount++;
+  
+  const response = await openai.chat.completions.create({
+    model: options.model || "gpt-4o-mini",
+    messages,
+    temperature: options.temperature ?? 0.3,
+    max_tokens: maxTokens
+  });
+  
+  // Track usage
+  if (response.usage) {
+    openaiUsage.tokenCount += response.usage.total_tokens || 0;
+  }
+  
+  return response;
+}
+
+/**
+ * Safe wrapper for OpenAI embeddings with rate limiting
+ */
+async function safeEmbedding(text, model = "text-embedding-3-small") {
+  checkOpenAIRateLimit();
+  
+  const openai = getOpenAI();
+  
+  // Truncate text to prevent huge embedding requests
+  const truncatedText = text.substring(0, 8000);
+  
+  openaiUsage.requestCount++;
+  
+  const response = await openai.embeddings.create({
+    model,
+    input: truncatedText
+  });
+  
+  return response.data[0].embedding;
+}
+
 const runtimeOpts = {
   timeoutSeconds: 540,
   memory: '1GB'
 };
 
 // ============================================================
-// CORS HELPER FUNCTION - INLINE (NO EXTERNAL DEPENDENCY)
+// SECURITY CONFIGURATION
 // ============================================================
 
-const ALLOWED_ORIGINS = [
+const CONFIG = {
+  // Security limits
+  MAX_QUERY_RESULTS: 500,
+  MAX_EMBEDDING_SEARCH: 100,
+  MAX_OPENAI_TOKENS_PER_REQUEST: 4000,
+  MAX_REQUESTS_PER_MINUTE: 60,
+  
+  // Image proxy allowlist (SSRF protection)
+  ALLOWED_IMAGE_DOMAINS: [
+    'storage.googleapis.com',
+    'firebasestorage.googleapis.com',
+    'i.imgur.com',
+    'pbs.twimg.com',
+    'cdn.discordapp.com',
+    'media.discordapp.net',
+    'upload.wikimedia.org',
+    'polymarket.com',
+    'polymarket-upload.s3.us-east-2.amazonaws.com'
+  ],
+  
+  // Blocked URL patterns (SSRF protection)
+  BLOCKED_URL_PATTERNS: [
+    /^file:/i,
+    /^ftp:/i,
+    /^gopher:/i,
+    /localhost/i,
+    /127\.\d+\.\d+\.\d+/,
+    /\[::1\]/,
+    /169\.254\.\d+\.\d+/,  // AWS/GCP metadata
+    /10\.\d+\.\d+\.\d+/,   // Private networks
+    /172\.(1[6-9]|2\d|3[01])\.\d+\.\d+/,
+    /192\.168\.\d+\.\d+/,
+    /metadata\.google/i,
+    /metadata\.aws/i
+  ]
+};
+
+// ============================================================
+// CORS HELPER FUNCTION - SECURE VERSION
+// ============================================================
+
+const ALLOWED_ORIGINS = new Set([
   "https://altainewsrad.io",
+  "https://www.altainewsrad.io",
   "https://anrtestmap.web.app",
-  "https://anrtestmap.firebaseapp.com",
+  "https://anrtestmap.firebaseapp.com"
+]);
+
+const DEV_ORIGINS = new Set([
   "http://localhost:8000",
   "http://localhost:3000",
   "http://localhost:5000",
   "http://127.0.0.1:8000",
   "http://127.0.0.1:3000",
   "http://127.0.0.1:5000"
-];
+]);
 
 /**
- * Sets CORS headers and handles preflight requests
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
+ * Sets CORS headers for credentialed requests (strict origin checking)
  */
 function setCorsHeaders(req, res) {
   const origin = req.headers.origin;
   
-  // Allow any origin in the list, or allow all as fallback
-  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+  // Check production origins
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
     res.set('Access-Control-Allow-Origin', origin);
-  } else {
-    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Access-Control-Allow-Credentials', 'true');
+  } 
+  // Check dev origins only in non-production
+  else if (origin && process.env.NODE_ENV !== 'production' && DEV_ORIGINS.has(origin)) {
+    res.set('Access-Control-Allow-Origin', origin);
+    res.set('Access-Control-Allow-Credentials', 'true');
   }
+  // No origin match - don't set CORS headers (request will fail if credentials sent)
   
   res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept');
-  res.set('Access-Control-Allow-Credentials', 'true');
   res.set('Access-Control-Max-Age', '86400');
 }
 
+/**
+ * Sets CORS headers for public endpoints (no credentials)
+ */
+function setCorsHeadersPublic(req, res) {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type');
+}
+
 // ============================================================
-// ADMIN SECURITY – ONLY ALLOWED USERS CAN WRITE OSINT
+// ADMIN SECURITY - Database-only lookup
+// Admin users are stored at /admins/{uid} with { email: "..." }
 // ============================================================
-const ALTAI_ADMIN_EMAILS = new Set([
-  // TODO: replace with your real email(s), lowercased
-  "admin@altainewsrad.io"
-  // "second-admin@example.com",
-]);
+
+// Cache admin list for 5 minutes to reduce DB reads
+let _adminCache = { emails: new Set(), uids: new Set(), lastFetch: 0 };
+const ADMIN_CACHE_TTL = 5 * 60 * 1000;
+
+async function getAdminData() {
+  const now = Date.now();
+  
+  // Return cached if fresh
+  if (_adminCache.emails.size > 0 && (now - _adminCache.lastFetch) < ADMIN_CACHE_TTL) {
+    return _adminCache;
+  }
+  
+  try {
+    // Fetch from database
+    const snap = await getDb().ref('admins').once('value');
+    const admins = snap.val() || {};
+    
+    const emails = new Set();
+    const uids = new Set();
+    
+    // Add all admin entries
+    for (const [uid, data] of Object.entries(admins)) {
+      uids.add(uid);
+      if (data && data.email) {
+        emails.add(data.email.toLowerCase().trim());
+      }
+      // Also support simple boolean format: admins/{uid}: true
+      if (data === true) {
+        uids.add(uid);
+      }
+    }
+    
+    _adminCache = { emails, uids, lastFetch: now };
+    logger.info(`Admin cache refreshed: ${emails.size} emails, ${uids.size} UIDs`);
+    return _adminCache;
+    
+  } catch (err) {
+    logger.error("Failed to fetch admin list:", err);
+    // Return empty - will deny all if DB is down (fail secure)
+    return { emails: new Set(), uids: new Set() };
+  }
+}
+
+// Helper to check if a UID is admin
+async function isAdminUid(uid) {
+  const { uids } = await getAdminData();
+  return uids.has(uid);
+}
+
+// Helper to check if an email is admin
+async function isAdminEmail(email) {
+  if (!email) return false;
+  const { emails } = await getAdminData();
+  return emails.has(email.toLowerCase().trim());
+}
 
 // ============================================================
 // REGION BOUNDS FOR COORDINATE-BASED CLASSIFICATION
@@ -347,14 +547,25 @@ async function requireAdminUser(req) {
   try {
     const decoded = await admin.auth().verifyIdToken(token);
     const email = (decoded.email || "").toLowerCase();
-    const isAdminClaim = decoded.admin === true;
-
-    if (!isAdminClaim && (!email || !ALTAI_ADMIN_EMAILS.has(email))) {
-      logger.warn("requireAdminUser: unauthorized user:", email || decoded.uid);
-      return null;
+    const uid = decoded.uid;
+    
+    // Check admin claim first (most reliable, set via Admin SDK)
+    if (decoded.admin === true) {
+      return decoded;
+    }
+    
+    // Check if UID is in admins database
+    if (await isAdminUid(uid)) {
+      return decoded;
+    }
+    
+    // Check if email is in admins database
+    if (await isAdminEmail(email)) {
+      return decoded;
     }
 
-    return decoded; // you can use decoded.uid / decoded.email if needed
+    logger.warn("requireAdminUser: unauthorized user:", email || uid);
+    return null;
   } catch (err) {
     logger.error("requireAdminUser: token verification failed:", err);
     return null;
@@ -959,35 +1170,119 @@ exports.deleteMarkerMedia = onValueDeleted(
 // ============================================================
 // IMAGE PROXY
 // ============================================================
+// ============================================================
+// SSRF PROTECTION FOR IMAGE PROXY
+// ============================================================
+
+function isUrlSafe(urlString) {
+  try {
+    const parsed = new URL(urlString);
+    
+    // Only allow http/https
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return { safe: false, reason: 'Invalid protocol' };
+    }
+    
+    // Check blocked patterns (SSRF protection)
+    for (const pattern of CONFIG.BLOCKED_URL_PATTERNS) {
+      if (pattern.test(urlString)) {
+        return { safe: false, reason: 'Blocked URL pattern' };
+      }
+    }
+    
+    // Check domain allowlist
+    const hostname = parsed.hostname.toLowerCase();
+    const isAllowed = CONFIG.ALLOWED_IMAGE_DOMAINS.some(domain => 
+      hostname === domain || hostname.endsWith('.' + domain)
+    );
+    
+    if (!isAllowed) {
+      return { safe: false, reason: `Domain not allowed: ${hostname}` };
+    }
+    
+    return { safe: true };
+  } catch (e) {
+    return { safe: false, reason: 'Invalid URL' };
+  }
+}
+
 exports.imageProxy = onRequest(async (req, res) => {
+  // Use public CORS for image proxy (no credentials needed)
+  setCorsHeadersPublic(req, res);
+  if (req.method === "OPTIONS") return res.status(204).end();
+  
   try {
     const url =
       (req.query.url && String(req.query.url)) ||
       (req.body && req.body.url && String(req.body.url));
 
     if (!url) {
-      res.status(400).send("Missing 'url' parameter.");
+      res.status(400).json({ error: "Missing 'url' parameter." });
+      return;
+    }
+
+    // SSRF Protection: Validate URL
+    const urlCheck = isUrlSafe(url);
+    if (!urlCheck.safe) {
+      logger.warn(`imageProxy blocked: ${urlCheck.reason} - ${url}`);
+      res.status(403).json({ error: urlCheck.reason });
       return;
     }
 
     logger.info("Proxying image:", url);
 
-    const response = await fetch(url);
-    if (!response.ok) {
-      logger.error(`Image fetch failed: ${response.status} ${response.statusText}`);
-      res.status(response.status).send(`Failed: ${response.statusText}`);
-      return;
+    // Add timeout
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'SignalNoiseBot/1.0'
+        }
+      });
+      clearTimeout(timeout);
+      
+      if (!response.ok) {
+        logger.error(`Image fetch failed: ${response.status} ${response.statusText}`);
+        res.status(response.status).json({ error: `Failed: ${response.statusText}` });
+        return;
+      }
+
+      // Validate content type
+      const ct = response.headers.get("content-type") || "";
+      if (!ct.startsWith("image/")) {
+        res.status(400).json({ error: "URL does not return an image" });
+        return;
+      }
+
+      res.set("Content-Type", ct);
+      res.set("Cache-Control", "public, max-age=3600");
+      res.set("X-Content-Type-Options", "nosniff");
+
+      const buffer = Buffer.from(await response.arrayBuffer());
+      
+      // Size limit: 10MB
+      if (buffer.length > 10 * 1024 * 1024) {
+        res.status(413).json({ error: "Image too large" });
+        return;
+      }
+      
+      res.status(200).send(buffer);
+      
+    } catch (fetchErr) {
+      clearTimeout(timeout);
+      if (fetchErr.name === 'AbortError') {
+        res.status(504).json({ error: "Upstream timeout" });
+      } else {
+        throw fetchErr;
+      }
     }
-
-    const ct = response.headers.get("content-type") || "image/jpeg";
-    res.set("Content-Type", ct);
-    res.set("Cache-Control", "public, max-age=3600");
-
-    const buffer = Buffer.from(await response.arrayBuffer());
-    res.status(200).send(buffer);
+    
   } catch (err) {
     logger.error("imageProxy error:", err);
-    res.status(500).send("Internal Server Error");
+    res.status(500).json({ error: "Internal Server Error" });
   }
 });
 
@@ -2831,6 +3126,9 @@ exports.setAdmin = onRequest(
     secrets: [],   // <-- REQUIRED FIX so this function won't inherit OPENAI_API_KEY
   },
   async (req, res) => {
+    setCorsHeaders(req, res);
+    if (req.method === "OPTIONS") return res.status(204).end();
+    
     try {
       // Only allow existing Altai admins (by email or custom claim) to grant admin.
       const caller = await requireAdminUser(req);
@@ -2838,19 +3136,47 @@ exports.setAdmin = onRequest(
         return res.status(401).json({ error: "Unauthorized" });
       }
 
-      // If no uid is provided, default to the caller's UID.
-      const targetUid =
-        (req.method === "POST"
-          ? (req.body && (req.body.uid || req.body.targetUid))
-          : (req.query && (req.query.uid || req.query.targetUid))) || caller.uid;
+      const { targetUid, targetEmail, remove } = req.body || {};
+      
+      // If no uid is provided, look it up by email or default to caller
+      let uid = targetUid || (req.query && (req.query.uid || req.query.targetUid));
+      
+      if (!uid && targetEmail) {
+        try {
+          const userRecord = await admin.auth().getUserByEmail(targetEmail);
+          uid = userRecord.uid;
+        } catch (e) {
+          return res.status(404).json({ error: `User not found: ${targetEmail}` });
+        }
+      }
+      
+      if (!uid) uid = caller.uid;
 
-      if (!targetUid) {
-        return res.status(400).json({ error: "Missing uid" });
+      if (remove) {
+        // Remove admin
+        await admin.auth().setCustomUserClaims(uid, { admin: false });
+        await db.ref(`admins/${uid}`).remove();
+        _adminCache = { emails: new Set(), uids: new Set(), lastFetch: 0 };
+        logger.info(`Admin removed: ${uid} by ${caller.email}`);
+        return res.json({ ok: true, removed: uid });
       }
 
-      await admin.auth().setCustomUserClaims(targetUid, { admin: true });
+      // Add admin
+      await admin.auth().setCustomUserClaims(uid, { admin: true });
+      
+      // Also save to database
+      const email = targetEmail || (await admin.auth().getUser(uid)).email || "";
+      await db.ref(`admins/${uid}`).set({
+        email: email,
+        addedAt: Date.now(),
+        addedBy: caller.uid
+      });
+      
+      // Clear cache
+      _adminCache = { emails: new Set(), uids: new Set(), lastFetch: 0 };
 
-      return res.json({ ok: true, uid: targetUid });
+      logger.info(`Admin added: ${email} (${uid}) by ${caller.email}`);
+      return res.json({ ok: true, uid: uid, email: email });
     } catch (err) {
       console.error("setAdmin error:", err);
       return res.status(500).json({ error: String(err) });
@@ -4845,6 +5171,15 @@ exports.forceAssessAllMarkets = onRequest({
             assessedBy: 'forceAssessAllMarkets'
           });
           
+          // Auto-timestamp for blockchain verification
+          try {
+            const assessmentPath = `polymarketMarkets/${region}/${marketId}/assessment`;
+            await timestampFunctions.autoTimestampAssessment(assessmentPath, assessment);
+            logger.info(`✓ Timestamped ${marketId}`);
+          } catch (tsErr) {
+            logger.warn(`Timestamp failed for ${marketId}: ${tsErr.message}`);
+          }
+
           const duration = Date.now() - startTime;
           results.assessed++;
           logger.info(`✅ Assessed in ${duration}ms: ${market.question?.substring(0, 50)}...`);
@@ -5308,6 +5643,12 @@ exports.getDivergenceAlerts = onRequest({
   }
   
   try {
+    // Require admin for divergence alerts
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized - admin only" });
+    }
+    
     const { threshold = 15, region = null } = req.query;
     const thresholdPct = parseInt(threshold);
     
@@ -5938,6 +6279,12 @@ exports.getCalibrationStats = onRequest({
   }
   
   try {
+    // Require admin for calibration data
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized - admin only" });
+    }
+    
     const stats = await getAllCalibrationStats();
     
     if (!stats) {
@@ -5951,6 +6298,169 @@ exports.getCalibrationStats = onRequest({
     
   } catch (error) {
     logger.error("Calibration stats error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Backfill prediction snapshots from existing assessments
+ * This seeds the calibration loop with historical data
+ */
+async function backfillCalibrationSnapshots(region = null) {
+  const results = {
+    checked: 0,
+    snapshotsCreated: 0,
+    skipped: 0,
+    errors: 0,
+    byRegion: {}
+  };
+  
+  const regions = region ? [region] : ['ukraine', 'gaza', 'israel', 'iran', 'china', 'yemen', 'syria'];
+  
+  for (const r of regions) {
+    results.byRegion[r] = { checked: 0, created: 0, skipped: 0 };
+    
+    try {
+      // Get markets with assessments
+      const marketsSnap = await getDb().ref(`polymarketMarkets/${r}`).once('value');
+      const markets = marketsSnap.val() || {};
+      
+      for (const [marketId, market] of Object.entries(markets)) {
+        results.checked++;
+        results.byRegion[r].checked++;
+        
+        // Skip if no assessment
+        if (!market.assessment) {
+          results.skipped++;
+          results.byRegion[r].skipped++;
+          continue;
+        }
+        
+        const assessment = market.assessment;
+        const marketSlug = market.slug || marketId;
+        
+        // Check if snapshot already exists
+        const existingSnap = await getDb().ref(`predictionSnapshots/${r}/${marketSlug}/latest`).once('value');
+        if (existingSnap.exists()) {
+          results.skipped++;
+          results.byRegion[r].skipped++;
+          continue;
+        }
+        
+        // Create snapshot from existing assessment
+        const snapshot = {
+          finalProbability: assessment.probability ?? assessment.assessedProbability ?? 50,
+          mathProbability: assessment.mathProbability || null,
+          llmAdjustment: assessment.llmAdjustment || 0,
+          polymarketBaseline: assessment.polymarketBaseline || Math.round((market.outcomes?.[0]?.price || 0.5) * 100),
+          
+          // Indicator breakdown (if available)
+          indicators: assessment.indicatorBreakdown || [],
+          indicatorSummary: assessment.indicatorSummary || {},
+          
+          // Math breakdown
+          mathBreakdown: assessment.mathBreakdown || {},
+          
+          // Metadata
+          timestamp: assessment.timestamp || assessment.lastUpdated || Date.now(),
+          model: assessment.model || 'backfill',
+          version: assessment.version || 'backfill-1.0',
+          assessmentMode: assessment.assessmentMode || 'unknown',
+          backfilled: true
+        };
+        
+        // Save snapshot
+        const snapshotTimestamp = snapshot.timestamp;
+        await getDb().ref(`predictionSnapshots/${r}/${marketSlug}/${snapshotTimestamp}`).set(snapshot);
+        await getDb().ref(`predictionSnapshots/${r}/${marketSlug}/latest`).set(snapshot);
+        
+        results.snapshotsCreated++;
+        results.byRegion[r].created++;
+      }
+      
+    } catch (error) {
+      logger.error(`Backfill error for ${r}:`, error.message);
+      results.errors++;
+    }
+  }
+  
+  return results;
+}
+
+/**
+ * HTTP endpoint to run calibration backfill
+ */
+exports.backfillCalibration = onRequest({
+  timeoutSeconds: 300
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  try {
+    // Require admin
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized - admin only" });
+    }
+    
+    const region = req.query.region || null;
+    
+    logger.info(`Starting calibration backfill${region ? ` for ${region}` : ' for all regions'}`);
+    
+    const results = await backfillCalibrationSnapshots(region);
+    
+    logger.info(`Backfill complete: ${results.snapshotsCreated} snapshots created`);
+    
+    return res.json({
+      ok: true,
+      results
+    });
+    
+  } catch (error) {
+    logger.error("Backfill error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * HTTP endpoint to manually trigger scrapers for testing
+ * Note: For actual manual trigger, use the individual endpoints:
+ * - runTelegramScraper
+ * - runScraperNow (for news)
+ */
+exports.runScrapersNow = onRequest({
+  timeoutSeconds: 60
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  try {
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized - admin only" });
+    }
+    
+    return res.json({
+      ok: true,
+      message: "Use individual scraper endpoints instead",
+      endpoints: {
+        telegram: "/api/runTelegramScraper",
+        news: "/api/runScraperNow"
+      },
+      schedules: {
+        telegram: "Every 30 minutes",
+        news: "Daily at 2 AM UTC"
+      }
+    });
+    
+  } catch (error) {
+    logger.error("Error:", error);
     return res.status(500).json({ error: error.message });
   }
 });
@@ -11128,6 +11638,454 @@ exports.dailyIntelligenceScraper = onSchedule({
   return results;
 });
 
+/**
+ * Manual trigger for daily intelligence scraper
+ * Use this to test or force-run the scraper outside the schedule
+ */
+exports.runDailyScraperNow = onRequest({
+  timeoutSeconds: 540,
+  memory: "2GiB",
+  secrets: ["OPENAI_API_KEY"]
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  try {
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized - admin only" });
+    }
+    
+    const timestamp = new Date().toISOString();
+    logger.info("🤖 MANUAL TRIGGER: Starting daily intelligence scraper");
+    
+    const results = {
+      timestamp,
+      sources: {},
+      totalReports: 0,
+      totalIndicators: 0,
+      errors: [],
+      manualTrigger: true
+    };
+    
+    const openai = getOpenAI();
+    const db = admin.database();
+    
+    // Run a subset of scrapers for quick testing
+    // Reuters Ukraine
+    try {
+      logger.info("📰 Scraping Reuters (ukraine)...");
+      const reports = await scrapeReuters('ukraine', 5);
+      results.totalReports += reports.length;
+      
+      const classResult = await ingestWithClassification(reports, "REUTERS", openai, {
+        defaultRegion: 'ukraine',
+        minRelevance: 0.3
+      });
+      
+      results.sources['REUTERS_ukraine'] = { 
+        reports: reports.length, 
+        ingested: classResult.ingested,
+        filtered: classResult.filtered,
+        byRegion: classResult.byRegion,
+        success: true 
+      };
+      
+      logger.info(`✅ Reuters ukraine: ${reports.length} reports → ${classResult.ingested} ingested`);
+    } catch (error) {
+      logger.error(`❌ Reuters ukraine failed:`, error);
+      results.errors.push({ source: 'REUTERS_ukraine', error: error.message });
+    }
+    
+    // AP Ukraine
+    try {
+      logger.info("📰 Scraping AP (ukraine)...");
+      const reports = await scrapeAP('ukraine', 5);
+      results.totalReports += reports.length;
+      
+      const classResult = await ingestWithClassification(reports, "AP", openai, {
+        defaultRegion: 'ukraine',
+        minRelevance: 0.3
+      });
+      
+      results.sources['AP_ukraine'] = { 
+        reports: reports.length, 
+        ingested: classResult.ingested,
+        filtered: classResult.filtered,
+        byRegion: classResult.byRegion,
+        success: true 
+      };
+      
+      logger.info(`✅ AP ukraine: ${reports.length} reports → ${classResult.ingested} ingested`);
+    } catch (error) {
+      logger.error(`❌ AP ukraine failed:`, error);
+      results.errors.push({ source: 'AP_ukraine', error: error.message });
+    }
+    
+    // Save log
+    const dateKey = new Date().toISOString().split('T')[0] + '_manual';
+    await db.ref(`scraper_logs/${dateKey}`).set(results);
+    
+    logger.info(`✅ Manual scraper complete! Reports: ${results.totalReports}, Errors: ${results.errors.length}`);
+    
+    return res.json({
+      ok: true,
+      results
+    });
+    
+  } catch (error) {
+    logger.error("Manual scraper error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * BULLETPROOF SCRAPER HEALTH MONITOR
+ * Comprehensive health check for all data ingestion systems
+ */
+exports.getScraperHealth = onRequest({
+  timeoutSeconds: 60
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  try {
+    const db = admin.database();
+    const now = Date.now();
+    
+    const health = {
+      timestamp: new Date().toISOString(),
+      overall: 'healthy',
+      issues: [],
+      scrapers: {},
+      dataFlow: {},
+      recentActivity: {},
+      recommendations: []
+    };
+    
+    // ========================================
+    // 1. CHECK SCRAPER LOGS
+    // ========================================
+    const logsSnap = await db.ref('scraper_logs').orderByKey().limitToLast(10).once('value');
+    const logs = logsSnap.val() || {};
+    const logKeys = Object.keys(logs).sort().reverse();
+    
+    if (logKeys.length === 0) {
+      health.issues.push({ severity: 'critical', message: 'No scraper logs found - scrapers may never have run' });
+      health.overall = 'critical';
+    } else {
+      const lastLog = logs[logKeys[0]];
+      const lastRunDate = new Date(lastLog.timestamp);
+      const hoursSinceRun = (now - lastRunDate.getTime()) / (1000 * 60 * 60);
+      
+      health.scrapers.dailyIntelligence = {
+        lastRun: lastLog.timestamp,
+        hoursSinceRun: Math.round(hoursSinceRun * 10) / 10,
+        lastReports: lastLog.totalReports || 0,
+        lastErrors: lastLog.errors?.length || 0,
+        sources: lastLog.sources || {},
+        status: hoursSinceRun < 30 ? 'healthy' : hoursSinceRun < 50 ? 'warning' : 'critical'
+      };
+      
+      if (hoursSinceRun > 30) {
+        health.issues.push({ 
+          severity: hoursSinceRun > 50 ? 'critical' : 'warning', 
+          message: `Daily scraper hasn't run in ${Math.round(hoursSinceRun)} hours (should run every 24h at 2 AM UTC)` 
+        });
+        if (hoursSinceRun > 50) health.overall = 'critical';
+        else if (health.overall === 'healthy') health.overall = 'warning';
+      }
+      
+      if (lastLog.errors?.length > 0) {
+        health.issues.push({ 
+          severity: 'warning', 
+          message: `Last scraper run had ${lastLog.errors.length} errors`,
+          details: lastLog.errors.slice(0, 3)
+        });
+        if (health.overall === 'healthy') health.overall = 'warning';
+      }
+    }
+    
+    // ========================================
+    // 2. CHECK TELEGRAM SCRAPER
+    // ========================================
+    const telegramLogsSnap = await db.ref('telegram_scraper_logs').orderByKey().limitToLast(5).once('value');
+    const telegramLogs = telegramLogsSnap.val() || {};
+    const telegramKeys = Object.keys(telegramLogs).sort().reverse();
+    
+    if (telegramKeys.length === 0) {
+      health.scrapers.telegram = { status: 'unknown', message: 'No Telegram logs found' };
+    } else {
+      const lastTg = telegramLogs[telegramKeys[0]];
+      const lastTgTime = new Date(lastTg.timestamp);
+      const hoursSinceTg = (now - lastTgTime.getTime()) / (1000 * 60 * 60);
+      
+      health.scrapers.telegram = {
+        lastRun: lastTg.timestamp,
+        hoursSinceRun: Math.round(hoursSinceTg * 10) / 10,
+        lastMessages: lastTg.messages || 0,
+        lastIngested: lastTg.ingested || 0,
+        channels: lastTg.channels || 0,
+        status: hoursSinceTg < 1 ? 'healthy' : hoursSinceTg < 2 ? 'warning' : 'critical'
+      };
+      
+      if (hoursSinceTg > 1) {
+        health.issues.push({ 
+          severity: hoursSinceTg > 2 ? 'critical' : 'warning', 
+          message: `Telegram scraper hasn't run in ${Math.round(hoursSinceTg * 60)} minutes (should run every 30 min)` 
+        });
+        if (hoursSinceTg > 2 && health.overall !== 'critical') health.overall = 'critical';
+        else if (health.overall === 'healthy') health.overall = 'warning';
+      }
+    }
+    
+    // ========================================
+    // 3. CHECK DATA FRESHNESS BY LOCATION
+    // ========================================
+    const regions = ['ukraine', 'gaza', 'israel', 'iran', 'china', 'syria', 'yemen'];
+    
+    for (const region of regions) {
+      try {
+        // Check osint_packets
+        const packetsSnap = await db.ref(`osint_packets/${region}/packets`)
+          .orderByChild('timestamp')
+          .limitToLast(1)
+          .once('value');
+        const packets = packetsSnap.val() || {};
+        const packetValues = Object.values(packets);
+        
+        // Check intel/raw
+        const rawSnap = await db.ref(`intel/raw/${region}`)
+          .orderByChild('timestamp')
+          .limitToLast(1)
+          .once('value');
+        const rawData = rawSnap.val() || {};
+        const rawValues = Object.values(rawData);
+        
+        // Check intelEmbeddings (any source)
+        let embeddingTime = 0;
+        const embSnap = await db.ref('intelEmbeddings').once('value');
+        const embData = embSnap.val() || {};
+        for (const source of Object.keys(embData)) {
+          const regionEmb = embData[source]?.[region];
+          if (regionEmb) {
+            for (const emb of Object.values(regionEmb)) {
+              if (emb.createdAt > embeddingTime) embeddingTime = emb.createdAt;
+            }
+          }
+        }
+        
+        const latestPacket = packetValues[0]?.timestamp || packetValues[0]?.createdAt || 0;
+        const latestRaw = rawValues[0]?.timestamp || rawValues[0]?.createdAt || 0;
+        const latestData = Math.max(latestPacket, latestRaw, embeddingTime);
+        
+        const hoursSinceData = latestData > 0 ? (now - latestData) / (1000 * 60 * 60) : 999;
+        
+        health.dataFlow[region] = {
+          latestOsintPacket: latestPacket > 0 ? new Date(latestPacket).toISOString() : null,
+          latestIntelRaw: latestRaw > 0 ? new Date(latestRaw).toISOString() : null,
+          latestEmbedding: embeddingTime > 0 ? new Date(embeddingTime).toISOString() : null,
+          hoursSinceData: Math.round(hoursSinceData * 10) / 10,
+          status: hoursSinceData < 48 ? 'healthy' : hoursSinceData < 96 ? 'stale' : 'critical'
+        };
+        
+        if (hoursSinceData > 96 && region === 'ukraine') {
+          health.issues.push({ 
+            severity: 'critical', 
+            message: `No data for ${region} in ${Math.round(hoursSinceData)} hours` 
+          });
+          health.overall = 'critical';
+        }
+      } catch (e) {
+        health.dataFlow[region] = { error: e.message, status: 'error' };
+      }
+    }
+    
+    // ========================================
+    // 4. CHECK ASSESSMENTS USING DATA
+    // ========================================
+    try {
+      const forecastsSnap = await db.ref('forecasts/ukraine/markets').limitToFirst(10).once('value');
+      const forecasts = forecastsSnap.val() || {};
+      
+      let recentAssessments = 0;
+      let assessmentsWithIntel = 0;
+      
+      for (const [id, market] of Object.entries(forecasts)) {
+        if (market.assessment) {
+          const assessTime = market.assessment.timestamp || market.assessment.lastUpdated || 0;
+          if (now - assessTime < 48 * 60 * 60 * 1000) {
+            recentAssessments++;
+            if (market.assessment.intelligenceUsed > 0) {
+              assessmentsWithIntel++;
+            }
+          }
+        }
+      }
+      
+      health.recentActivity = {
+        assessmentsLast48h: recentAssessments,
+        assessmentsUsingIntel: assessmentsWithIntel,
+        intelUtilization: recentAssessments > 0 ? Math.round(assessmentsWithIntel / recentAssessments * 100) : 0
+      };
+    } catch (e) {
+      health.recentActivity = { error: e.message };
+    }
+    
+    // ========================================
+    // 5. GENERATE RECOMMENDATIONS
+    // ========================================
+    if (health.overall === 'critical') {
+      health.recommendations.push('🚨 IMMEDIATE: Check Firebase Functions logs for errors');
+      health.recommendations.push('🚨 IMMEDIATE: Run manual scraper from dashboard to test');
+    }
+    
+    if (health.scrapers.dailyIntelligence?.hoursSinceRun > 30) {
+      health.recommendations.push('Check that OPENAI_API_KEY secret is configured in Firebase');
+      health.recommendations.push('Check Firebase Functions deployment status');
+    }
+    
+    if (health.scrapers.telegram?.status !== 'healthy') {
+      health.recommendations.push('Check Telegram session in config/telegram_session');
+      health.recommendations.push('Re-run Telegram authentication if session expired');
+    }
+    
+    const staleRegions = Object.entries(health.dataFlow)
+      .filter(([_, d]) => d.status === 'stale' || d.status === 'critical')
+      .map(([r, _]) => r);
+    
+    if (staleRegions.length > 0) {
+      health.recommendations.push(`Add more sources for: ${staleRegions.join(', ')}`);
+    }
+    
+    return res.json({
+      ok: true,
+      health
+    });
+    
+  } catch (error) {
+    logger.error("Scraper health check error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Get data lineage - trace how intel flows through the system
+ */
+exports.getDataLineage = onRequest({
+  timeoutSeconds: 60
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  try {
+    const region = req.query.region || 'ukraine';
+    const hours = parseInt(req.query.hours) || 48;
+    const cutoff = Date.now() - (hours * 60 * 60 * 1000);
+    
+    const db = admin.database();
+    
+    const lineage = {
+      region,
+      timeframe: `Last ${hours} hours`,
+      stages: {
+        scraped: { count: 0, sources: {}, items: [] },
+        embedded: { count: 0, sources: {} },
+        indicators: { count: 0, types: {} },
+        usedInAssessments: { count: 0, markets: [] }
+      }
+    };
+    
+    // 1. Count scraped items
+    const packetsSnap = await db.ref(`osint_packets/${region}/packets`).once('value');
+    const packets = packetsSnap.val() || {};
+    
+    for (const [id, p] of Object.entries(packets)) {
+      const ts = p.timestamp || p.createdAt || 0;
+      if (ts > cutoff) {
+        lineage.stages.scraped.count++;
+        const src = p.source || 'unknown';
+        lineage.stages.scraped.sources[src] = (lineage.stages.scraped.sources[src] || 0) + 1;
+        
+        if (lineage.stages.scraped.items.length < 10) {
+          lineage.stages.scraped.items.push({
+            id,
+            source: src,
+            headline: p.headline?.substring(0, 60),
+            time: new Date(ts).toISOString()
+          });
+        }
+      }
+    }
+    
+    // 2. Count embeddings
+    const embSnap = await db.ref('intelEmbeddings').once('value');
+    const embData = embSnap.val() || {};
+    
+    for (const [source, regions] of Object.entries(embData)) {
+      const regionEmbs = regions[region] || {};
+      for (const emb of Object.values(regionEmbs)) {
+        if ((emb.createdAt || 0) > cutoff) {
+          lineage.stages.embedded.count++;
+          lineage.stages.embedded.sources[source] = (lineage.stages.embedded.sources[source] || 0) + 1;
+        }
+      }
+    }
+    
+    // 3. Count indicators
+    const indSnap = await db.ref(`indicators/${region}/_auto`).once('value');
+    const indicators = indSnap.val() || {};
+    
+    for (const ind of Object.values(indicators)) {
+      if ((ind.extractedAt || 0) > cutoff) {
+        lineage.stages.indicators.count++;
+        const type = ind.type || 'unknown';
+        lineage.stages.indicators.types[type] = (lineage.stages.indicators.types[type] || 0) + 1;
+      }
+    }
+    
+    // 4. Check assessments that used intel
+    const marketsSnap = await db.ref(`forecasts/${region}/markets`).once('value');
+    const markets = marketsSnap.val() || {};
+    
+    for (const [slug, market] of Object.entries(markets)) {
+      const assessment = market.assessment;
+      if (assessment) {
+        const ts = assessment.timestamp || assessment.lastUpdated || 0;
+        if (ts > cutoff && assessment.intelligenceUsed > 0) {
+          lineage.stages.usedInAssessments.count++;
+          if (lineage.stages.usedInAssessments.markets.length < 5) {
+            lineage.stages.usedInAssessments.markets.push({
+              slug,
+              question: market.question?.substring(0, 50),
+              intelUsed: assessment.intelligenceUsed,
+              probability: assessment.probability || assessment.assessedProbability
+            });
+          }
+        }
+      }
+    }
+    
+    return res.json({
+      ok: true,
+      lineage
+    });
+    
+  } catch (error) {
+    logger.error("Data lineage error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
 // ============================================================
 // MARKET DATA SCRAPER - Runs every 6 hours
 // Oil prices & weather (time-sensitive data)
@@ -11514,473 +12472,6 @@ exports.manageTelegramChannels = onRequest({
   }
 });
 
-// ============================================================
-// PREDICTION RESOLUTION CHECKER - Runs weekly
-// Checks if past predictions came true
-// ============================================================
-
-exports.resolvePredictions = onSchedule({
-  schedule: "0 6 * * 0",  // 6 AM UTC every Sunday
-  timeoutSeconds: 300,
-  memory: "512MiB",
-  secrets: ["OPENAI_API_KEY"]
-}, async (event) => {
-  const db = admin.database();
-  const openai = getOpenAI();
-  
-  logger.info("🔮 Starting prediction resolution check");
-  
-  const results = {
-    checked: 0,
-    resolved: 0,
-    correct: 0,
-    incorrect: 0,
-    expired: 0,
-    stillPending: 0
-  };
-  
-  // Check all regions
-  for (const region of REGIONS) {
-    try {
-      const predictionsSnap = await db.ref(`predictions/${region}`).once("value");
-      const predictions = predictionsSnap.val() || {};
-      
-      for (const [predId, pred] of Object.entries(predictions)) {
-        if (pred.status !== 'pending') continue;
-        
-        results.checked++;
-        
-        // Check if prediction has expired (past its timeframe)
-        const timeframeDate = new Date(pred.timeframe?.replace(/^by\s+/i, '') || '');
-        const now = new Date();
-        
-        if (timeframeDate && timeframeDate < now) {
-          // Prediction window has passed - need to resolve it
-          
-          try {
-            // Ask GPT to determine if prediction came true
-            const resolutionPrompt = `A source made this prediction. Determine if it came true.
-
-SOURCE: ${pred.sourceName}
-PREDICTION: "${pred.prediction}"
-TIMEFRAME: ${pred.timeframe}
-MADE ON: ${new Date(pred.extractedAt).toISOString().split('T')[0]}
-
-Based on your knowledge of events up to today, did this prediction come true?
-
-Return JSON:
-{
-  "outcome": "correct" | "incorrect" | "partially_correct" | "cannot_determine",
-  "explanation": "Brief explanation of what actually happened",
-  "confidence": "high" | "medium" | "low"
-}`;
-
-            const response = await openai.chat.completions.create({
-              model: "gpt-4o-mini",
-              messages: [{ role: "user", content: resolutionPrompt }],
-              temperature: 0.2,
-              max_tokens: 500
-            });
-            
-            const raw = response.choices[0].message.content.trim();
-            const jsonMatch = raw.match(/\{[\s\S]*\}/);
-            
-            if (jsonMatch) {
-              const resolution = JSON.parse(jsonMatch[0]);
-              
-              // Update prediction status
-              await db.ref(`predictions/${region}/${predId}`).update({
-                status: resolution.outcome === 'correct' ? 'correct' : 
-                       resolution.outcome === 'incorrect' ? 'incorrect' : 'expired',
-                resolvedAt: Date.now(),
-                resolution: resolution
-              });
-              
-              results.resolved++;
-              if (resolution.outcome === 'correct') results.correct++;
-              else if (resolution.outcome === 'incorrect') results.incorrect++;
-              else results.expired++;
-              
-              // Update source accuracy tracking
-              await updateSourceAccuracy(pred.sourceName, resolution.outcome);
-            }
-          } catch (error) {
-            logger.warn(`Failed to resolve prediction ${predId}:`, error.message);
-          }
-        } else {
-          results.stillPending++;
-        }
-      }
-    } catch (error) {
-      logger.error(`Error checking predictions for ${region}:`, error.message);
-    }
-  }
-  
-  logger.info(`🔮 Prediction resolution complete:`);
-  logger.info(`   Checked: ${results.checked}`);
-  logger.info(`   Resolved: ${results.resolved}`);
-  logger.info(`   Correct: ${results.correct}`);
-  logger.info(`   Incorrect: ${results.incorrect}`);
-  logger.info(`   Still pending: ${results.stillPending}`);
-  
-  // Save resolution log
-  await db.ref(`prediction_logs/${Date.now()}`).set(results);
-  
-  return results;
-});
-
-// ============================================================
-// UPDATE SOURCE ACCURACY TRACKING
-// ============================================================
-
-async function updateSourceAccuracy(sourceName, outcome) {
-  const db = admin.database();
-  const accuracyRef = db.ref(`source_accuracy/${sourceName}`);
-  
-  const snap = await accuracyRef.once("value");
-  const current = snap.val() || {
-    totalPredictions: 0,
-    correct: 0,
-    incorrect: 0,
-    partiallyCorrect: 0,
-    cannotDetermine: 0,
-    accuracyRate: null
-  };
-  
-  current.totalPredictions++;
-  
-  if (outcome === 'correct') current.correct++;
-  else if (outcome === 'incorrect') current.incorrect++;
-  else if (outcome === 'partially_correct') current.partiallyCorrect++;
-  else current.cannotDetermine++;
-  
-  // Calculate accuracy rate (only from resolvable predictions)
-  const resolvable = current.correct + current.incorrect + current.partiallyCorrect;
-  if (resolvable > 0) {
-    current.accuracyRate = (current.correct + (current.partiallyCorrect * 0.5)) / resolvable;
-  }
-  
-  current.lastUpdated = Date.now();
-  
-  await accuracyRef.set(current);
-  
-  logger.info(`📊 Updated source accuracy for ${sourceName}: ${(current.accuracyRate * 100).toFixed(1)}% (${resolvable} resolved)`);
-}
-
-// ============================================================
-// GET SOURCE ACCURACY (for use in assessments)
-// ============================================================
-
-async function getSourceAccuracyAdjustedReliability(sourceName) {
-  const db = admin.database();
-  const baseConfig = getSourceConfig(sourceName);
-  
-  try {
-    const snap = await db.ref(`source_accuracy/${sourceName}`).once("value");
-    const accuracy = snap.val();
-    
-    if (accuracy && accuracy.accuracyRate !== null && accuracy.totalPredictions >= 5) {
-      // Blend base reliability with empirical accuracy
-      // Weight empirical more as we get more data
-      const empiricalWeight = Math.min(0.5, accuracy.totalPredictions / 20);
-      const adjustedReliability = 
-        (baseConfig.reliability * (1 - empiricalWeight)) + 
-        (accuracy.accuracyRate * empiricalWeight);
-      
-      return {
-        baseReliability: baseConfig.reliability,
-        empiricalAccuracy: accuracy.accuracyRate,
-        adjustedReliability,
-        predictionsSampled: accuracy.totalPredictions,
-        confidence: accuracy.totalPredictions >= 20 ? 'high' : 'medium'
-      };
-    }
-  } catch (error) {
-    logger.warn(`Could not get accuracy for ${sourceName}:`, error.message);
-  }
-  
-  // Fallback to base config
-  return {
-    baseReliability: baseConfig.reliability,
-    empiricalAccuracy: null,
-    adjustedReliability: baseConfig.reliability,
-    predictionsSampled: 0,
-    confidence: 'low'
-  };
-}
-
-// ============================================================
-// MANUAL SCRAPER TRIGGER (for testing)
-// ============================================================
-
-exports.runScraperNow = onRequest({
-  secrets: ["OPENAI_API_KEY"],
-  timeoutSeconds: 540,
-  memory: "1GiB"
-}, async (req, res) => {
-  setCorsHeaders(req, res);
-  
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
-  
-  try {
-    const user = await requireAdminUser(req);
-    if (!user) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    
-    const body = req.body || {};
-    const source = body.source; // e.g., "REUTERS", "ISW", "AP"
-    const region = body.region || "ukraine";
-    const maxReports = body.maxReports || 5;
-    
-    const openai = getOpenAI();
-    
-    let reports = [];
-    
-    switch (source?.toUpperCase()) {
-      case 'REUTERS':
-        reports = await scrapeReuters(region, maxReports);
-        break;
-      case 'AP':
-        reports = await scrapeAP(region, maxReports);
-        break;
-      case 'ISW':
-        reports = await scrapeISW(region === 'ukraine' ? 'russia_ukraine' : region, maxReports);
-        break;
-      case 'CIT':
-        reports = await scrapeCIT(region, maxReports);
-        break;
-      case 'RYBAR':
-        reports = await scrapeRybar(region, maxReports);
-        break;
-      case 'UK_MOD':
-        reports = await scrapeUKMod(maxReports);
-        break;
-      // NEW SOURCES
-      case 'BBC':
-        reports = await scrapeBBC(region, maxReports);
-        break;
-      case 'AXIOS':
-        reports = await scrapeAxios(region, maxReports);
-        break;
-      case 'BLOOMBERG':
-        reports = await scrapeBloomberg(region, maxReports);
-        break;
-      case 'WSJ':
-        reports = await scrapeWSJ(region, maxReports);
-        break;
-      case 'ALJAZEERA':
-        reports = await scrapeAlJazeera(region, maxReports);
-        break;
-      case 'SCMP':
-        reports = await scrapeSCMP(region, maxReports);
-        break;
-      case 'MEDUZA':
-        reports = await scrapeMeduza(region, maxReports);
-        break;
-      case 'TASS':
-        reports = await scrapeTASS(region, maxReports);
-        break;
-      case 'KYIV_INDEPENDENT':
-        reports = await scrapeKyivIndependent(maxReports);
-        break;
-      case 'OIL':
-      case 'OIL_PRICES':
-        const oilData1 = await scrapeOilPrices();
-        return res.json({ ok: true, source: 'OIL_PRICES', data: oilData1 });
-      case 'WEATHER':
-      case 'UKRAINE_WEATHER':
-        const weatherData1 = await scrapeUkraineWeather();
-        return res.json({ ok: true, source: 'UKRAINE_WEATHER', data: weatherData1 });
-      default:
-        return res.status(400).json({ 
-          error: "Invalid source",
-          validSources: ["REUTERS", "AP", "ISW", "CIT", "RYBAR", "UK_MOD", "BBC", "AXIOS", "BLOOMBERG", "WSJ", "ALJAZEERA", "SCMP", "MEDUZA", "TASS", "KYIV_INDEPENDENT", "OIL_PRICES", "WEATHER"]
-        });
-    }
-    
-    if (reports.length === 0) {
-      return res.json({
-        ok: true,
-        source,
-        region,
-        message: "No reports found",
-        reports: 0
-      });
-    }
-    
-    const result = await ingestReportsEnhanced(reports, source, region, openai);
-    
-    return res.json({
-      ok: true,
-      source,
-      region,
-      reports: reports.length,
-      ingested: result.ingested,
-      indicators: result.indicatorsExtracted,
-      predictions: result.predictionsTracked,
-      errors: result.errors
-    });
-    
-  } catch (error) {
-    logger.error("runScraperNow error:", error);
-    return res.status(500).json({ error: error.message });
-  }
-});
-
-// ============================================================
-// VIEW SOURCE RELIABILITY MATRIX (API endpoint)
-// ============================================================
-
-exports.getSourceMatrix = onRequest({
-  timeoutSeconds: 30
-}, async (req, res) => {
-  setCorsHeaders(req, res);
-  
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
-  
-  try {
-    // Enhance with empirical accuracy data
-    const enhancedMatrix = {};
-    
-    for (const [key, config] of Object.entries(SOURCE_MATRIX)) {
-      const accuracy = await getSourceAccuracyAdjustedReliability(key);
-      enhancedMatrix[key] = {
-        ...config,
-        empiricalData: accuracy
-      };
-    }
-    
-    return res.json({
-      ok: true,
-      sources: enhancedMatrix,
-      totalSources: Object.keys(SOURCE_MATRIX).length
-    });
-    
-  } catch (error) {
-    logger.error("getSourceMatrix error:", error);
-    return res.status(500).json({ error: error.message });
-  }
-});
-
-// ============================================================
-// PREDICTION RESOLUTION CHECKER - Runs weekly
-// Checks if past predictions came true
-// ============================================================
-
-exports.resolvePredictions = onSchedule({
-  schedule: "0 6 * * 0",  // 6 AM UTC every Sunday
-  timeoutSeconds: 300,
-  memory: "512MiB",
-  secrets: ["OPENAI_API_KEY"]
-}, async (event) => {
-  const db = admin.database();
-  const openai = getOpenAI();
-  
-  logger.info("🔮 Starting prediction resolution check");
-  
-  const results = {
-    checked: 0,
-    resolved: 0,
-    correct: 0,
-    incorrect: 0,
-    expired: 0,
-    stillPending: 0
-  };
-  
-  // Check all regions
-  for (const region of REGIONS) {
-    try {
-      const predictionsSnap = await db.ref(`predictions/${region}`).once("value");
-      const predictions = predictionsSnap.val() || {};
-      
-      for (const [predId, pred] of Object.entries(predictions)) {
-        if (pred.status !== 'pending') continue;
-        
-        results.checked++;
-        
-        // Check if prediction has expired (past its timeframe)
-        const timeframeDate = new Date(pred.timeframe?.replace(/^by\s+/i, '') || '');
-        const now = new Date();
-        
-        if (timeframeDate && timeframeDate < now) {
-          // Prediction window has passed - need to resolve it
-          
-          try {
-            // Ask GPT to determine if prediction came true
-            const resolutionPrompt = `A source made this prediction. Determine if it came true.
-
-SOURCE: ${pred.sourceName}
-PREDICTION: "${pred.prediction}"
-TIMEFRAME: ${pred.timeframe}
-MADE ON: ${new Date(pred.extractedAt).toISOString().split('T')[0]}
-
-Based on your knowledge of events up to today, did this prediction come true?
-
-Return JSON:
-{
-  "outcome": "correct" | "incorrect" | "partially_correct" | "cannot_determine",
-  "explanation": "Brief explanation of what actually happened",
-  "confidence": "high" | "medium" | "low"
-}`;
-
-            const response = await openai.chat.completions.create({
-              model: "gpt-4o-mini",
-              messages: [{ role: "user", content: resolutionPrompt }],
-              temperature: 0.2,
-              max_tokens: 500
-            });
-            
-            const raw = response.choices[0].message.content.trim();
-            const jsonMatch = raw.match(/\{[\s\S]*\}/);
-            
-            if (jsonMatch) {
-              const resolution = JSON.parse(jsonMatch[0]);
-              
-              // Update prediction status
-              await db.ref(`predictions/${region}/${predId}`).update({
-                status: resolution.outcome === 'correct' ? 'correct' : 
-                       resolution.outcome === 'incorrect' ? 'incorrect' : 'expired',
-                resolvedAt: Date.now(),
-                resolution: resolution
-              });
-              
-              results.resolved++;
-              if (resolution.outcome === 'correct') results.correct++;
-              else if (resolution.outcome === 'incorrect') results.incorrect++;
-              else results.expired++;
-              
-              // Update source accuracy tracking
-              await updateSourceAccuracy(pred.sourceName, resolution.outcome);
-            }
-          } catch (error) {
-            logger.warn(`Failed to resolve prediction ${predId}:`, error.message);
-          }
-        } else {
-          results.stillPending++;
-        }
-      }
-    } catch (error) {
-      logger.error(`Error checking predictions for ${region}:`, error.message);
-    }
-  }
-  
-  logger.info(`🔮 Prediction resolution complete:`);
-  logger.info(`   Checked: ${results.checked}`);
-  logger.info(`   Resolved: ${results.resolved}`);
-  logger.info(`   Correct: ${results.correct}`);
-  logger.info(`   Incorrect: ${results.incorrect}`);
-  logger.info(`   Still pending: ${results.stillPending}`);
-  
-  // Save resolution log
-  await db.ref(`prediction_logs/${Date.now()}`).set(results);
-  
-  return results;
-});
 
 // ============================================================
 // PREDICTION RESOLUTION CHECKER - Runs weekly
@@ -12744,3 +13235,103 @@ exports.diagAssessmentStatus = onRequest({
     return res.status(500).json({ error: error.message });
   }
 });
+
+// ============================================================
+// ADMIN MANAGEMENT ENDPOINTS
+// ============================================================
+
+/**
+ * Bootstrap first admin - ONLY works if no admins exist yet
+ * This is a one-time setup endpoint
+ */
+exports.bootstrapAdmin = onRequest({
+  timeoutSeconds: 30
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  if (req.method === "OPTIONS") return res.status(204).end();
+  
+  try {
+    // Check if any admins exist
+    const adminsSnap = await db.ref("admins").once("value");
+    if (adminsSnap.exists() && Object.keys(adminsSnap.val() || {}).length > 0) {
+      return res.status(403).json({ 
+        error: "Admins already exist. Use setAdmin endpoint with existing admin credentials." 
+      });
+    }
+    
+    // Get the authenticated user
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+    
+    if (!token) {
+      return res.status(401).json({ error: "Authentication required. Include Bearer token." });
+    }
+    
+    const decoded = await admin.auth().verifyIdToken(token);
+    const uid = decoded.uid;
+    const email = decoded.email || "";
+    
+    // Set this user as the first admin
+    await db.ref(`admins/${uid}`).set({
+      email: email,
+      addedAt: Date.now(),
+      addedBy: "bootstrap"
+    });
+    
+    // Clear cache so new admin takes effect immediately
+    _adminCache = { emails: new Set(), uids: new Set(), lastFetch: 0 };
+    
+    logger.info(`First admin bootstrapped: ${email} (${uid})`);
+    
+    res.json({ 
+      success: true, 
+      message: "You are now an admin",
+      uid: uid,
+      email: email
+    });
+    
+  } catch (error) {
+    logger.error("bootstrapAdmin failed:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * List all admins - requires admin
+ */
+exports.listAdmins = onRequest({
+  timeoutSeconds: 30
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  if (req.method === "OPTIONS") return res.status(204).end();
+  
+  const user = await requireAdminUser(req);
+  if (!user) {
+    return res.status(401).json({ error: "Admin access required" });
+  }
+  
+  try {
+    const snap = await db.ref("admins").once("value");
+    const admins = snap.val() || {};
+    
+    const adminList = Object.entries(admins).map(([uid, data]) => ({
+      uid,
+      email: data.email || "(no email)",
+      addedAt: data.addedAt,
+      addedBy: data.addedBy
+    }));
+    
+    res.json({ admins: adminList, count: adminList.length });
+    
+  } catch (error) {
+    logger.error("listAdmins failed:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
+// OPENTIMESTAMPS - BLOCKCHAIN VERIFICATION
+// ============================================================
+exports.timestampAssessment = timestampFunctions.timestampAssessment;
+exports.verifyTimestamp = timestampFunctions.verifyTimestamp;
+exports.upgradeTimestamps = timestampFunctions.upgradeTimestamps;

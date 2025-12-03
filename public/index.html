@@ -2596,6 +2596,125 @@ html, body {
   border-color: rgba(255, 193, 7, 0.5);
 }
 
+/* =====================================================
+   MOBILE PANEL FIX
+   Add this CSS at the END of your <style> section
+   (after all other styles so it takes precedence)
+   ===================================================== */
+
+/* Fix for panels not showing on mobile */
+@media (max-width: 900px) {
+  /* Polymarket Panel - ensure it slides in from right correctly */
+  #polymarketPanel {
+    position: fixed !important;
+    top: 80px !important;
+    right: 0 !important;
+    left: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: calc(100vh - 80px) !important;
+    max-height: calc(100vh - 80px) !important;
+    border-radius: 0 !important;
+    transform: translateX(100%) !important;  /* Push off-screen to right */
+    z-index: 1000 !important;
+  }
+  
+  #polymarketPanel.open {
+    transform: translateX(0) !important;  /* Slide in */
+    opacity: 1 !important;
+  }
+  
+  /* Legend/Updates Panel - ensure it slides in from left correctly */
+  #legend {
+    position: fixed !important;
+    top: 80px !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: calc(100vh - 80px) !important;
+    max-height: calc(100vh - 80px) !important;
+    border-radius: 0 !important;
+    transform: translateX(-100%) !important;  /* Push off-screen to left */
+    z-index: 1000 !important;
+  }
+  
+  #legend.open {
+    transform: translateX(0) !important;  /* Slide in */
+    opacity: 1 !important;
+  }
+  
+  /* Ensure sidebar is above panels and always visible */
+  #anrSidebar {
+    position: fixed !important;
+    top: 10px !important;
+    left: 10px !important;
+    z-index: 1001 !important;
+    flex-direction: row !important;
+    height: auto !important;
+    width: auto !important;
+    padding: 10px 14px !important;
+    transform: none !important;
+  }
+  
+  .sidebar-menu {
+    flex-direction: row !important;
+    gap: 20px !important;
+  }
+  
+  .sidebar-logo {
+    display: none !important;  /* Hide logo on mobile to save space */
+  }
+  
+  .sidebar-tooltip {
+    display: none !important;  /* No tooltips on mobile */
+  }
+  
+  /* Make icons larger and easier to tap */
+  .sidebar-icon {
+    font-size: 24px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  
+  .sidebar-item {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  
+  /* Polymarket icon sizing */
+  .polymarket-icon {
+    width: 28px !important;
+    height: 28px !important;
+  }
+}
+
+/* Extra small screens */
+@media (max-width: 480px) {
+  #anrSidebar {
+    left: 5px !important;
+    top: 5px !important;
+    padding: 8px 10px !important;
+  }
+  
+  .sidebar-menu {
+    gap: 14px !important;
+  }
+  
+  #polymarketPanel,
+  #legend {
+    top: 70px !important;
+    height: calc(100vh - 70px) !important;
+    max-height: calc(100vh - 70px) !important;
+  }
+}
+
 </style>
 </head>
 <body>

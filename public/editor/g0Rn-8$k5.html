@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="googlebot" content="noindex, nofollow">
   <title>Altai Intelligence Engine - Admin Dashboard</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1320,6 +1322,7 @@
           <div class="card-subtitle">Self-improving indicator weights based on resolved market outcomes</div>
         </div>
         <button class="btn btn-primary" onclick="loadCalibrationStats()">🔄 Refresh</button>
+        <button class="btn btn-secondary" onclick="runCalibrationBackfill()" style="margin-left: 10px;">📥 Backfill Snapshots</button>
       </div>
       
       <div id="calibrationStats" style="padding: 10px;">
@@ -1621,20 +1624,39 @@
 
   <!-- ==================== SCRAPERS TAB ==================== -->
   <div class="tab-content" id="tab-scrapers">
+    <!-- Quick Actions Card -->
+    <div class="card" style="margin-bottom: 20px; border-left: 4px solid var(--accent);">
+      <div class="card-header">
+        <div>
+          <div class="card-title">⚡ Quick Actions</div>
+          <div class="card-subtitle">Manually trigger scrapers outside of schedule</div>
+        </div>
+      </div>
+      <div class="btn-group" style="padding: 15px;">
+        <button class="btn btn-primary" onclick="runFullDailyScraper()">🤖 Run Daily News Scraper</button>
+        <button class="btn btn-secondary" onclick="checkScraperHealth()">🩺 Check Scraper Health</button>
+      </div>
+      <div id="quickScraperResult" style="padding: 0 15px 15px; display: none;"></div>
+    </div>
+
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">🤖 Run Intelligence Scraper</div>
+          <div class="card-title">🤖 Run Individual Scraper</div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
             <label>Source</label>
             <select id="scraperSource">
+              <option value="REUTERS">Reuters</option>
+              <option value="AP">AP News</option>
               <option value="ISW">ISW (Institute for Study of War)</option>
               <option value="CIT">Conflict Intelligence Team</option>
               <option value="RYBAR">Rybar (Pro-Russian)</option>
               <option value="UK_MOD">UK Ministry of Defence</option>
+              <option value="BBC">BBC</option>
+              <option value="ALJAZEERA">Al Jazeera</option>
             </select>
           </div>
           <div class="form-group">
@@ -1643,6 +1665,8 @@
               <option value="ukraine">Ukraine</option>
               <option value="gaza">Gaza</option>
               <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
               <option value="syria">Syria</option>
               <option value="yemen">Yemen</option>
             </select>
@@ -1674,7 +1698,6 @@
     </div>
 
     <div class="card">
-      <div class="card-header">
         <div class="card-title">📋 Recent Scraper Runs</div>
       </div>
       <div id="scraperLogsDisplay">
@@ -1685,13 +1708,57 @@
 
   <!-- ==================== HEALTH TAB ==================== -->
   <div class="tab-content" id="tab-health">
+    <!-- Scraper Health Dashboard -->
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">🩺 System Health Check</div>
+          <div class="card-title">🩺 Scraper Health Monitor</div>
+          <div class="card-subtitle">Real-time status of all data ingestion systems</div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="loadScraperHealth()">🔄 Refresh Status</button>
+          <button class="btn btn-success" onclick="runFullDailyScraper()">▶️ Run Scrapers Now</button>
+        </div>
+      </div>
+      <div id="scraperHealthDisplay">
+        <p style="color: var(--text-muted);">Click "Refresh Status" to load health data...</p>
+      </div>
+      <div id="quickScraperResult" style="display: none; padding: 15px;"></div>
+    </div>
+
+    <!-- Data Lineage -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔗 Data Lineage</div>
+          <div class="card-subtitle">Track how intel flows through the system</div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <select id="lineageRegion" style="width: auto;" onchange="loadDataLineage()">
+            <option value="ukraine">Ukraine</option>
+            <option value="gaza">Gaza</option>
+            <option value="israel">Israel</option>
+            <option value="iran">Iran</option>
+            <option value="china">China</option>
+            <option value="syria">Syria</option>
+            <option value="yemen">Yemen</option>
+          </select>
+          <button class="btn btn-primary" onclick="loadDataLineage()">🔄 Load</button>
+        </div>
+      </div>
+      <div id="dataLineageDisplay">
+        <p style="color: var(--text-muted);">Select a region and click Load to see data flow...</p>
+      </div>
+    </div>
+
+    <!-- Legacy System Health -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">⚙️ System Components</div>
           <div class="card-subtitle">Verify all components are operational</div>
         </div>
-        <button class="btn btn-primary" onclick="runHealthCheck()">🔄 Run Check</button>
+        <button class="btn btn-secondary" onclick="runHealthCheck()">🔄 Run Check</button>
       </div>
 
       <div class="health-grid" id="healthGrid">
@@ -2177,6 +2244,11 @@
   // ==================== DIVERGENCE MONITOR ====================
   
   window.loadDivergenceAlerts = async function() {
+    if (!currentUser) {
+      alert('Please log in first');
+      return;
+    }
+    
     const threshold = document.getElementById('divergenceThreshold').value;
     const alertsDiv = document.getElementById('divergenceAlerts');
     const statsDiv = document.getElementById('divergenceStats');
@@ -2184,7 +2256,10 @@
     alertsDiv.innerHTML = '<p style="color: var(--text-muted);">Scanning markets...</p>';
     
     try {
-      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/getDivergenceAlerts?threshold=${threshold}`);
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/getDivergenceAlerts?threshold=${threshold}`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
       const data = await response.json();
       
       if (!data.ok) throw new Error(data.error);
@@ -2439,7 +2514,46 @@
   };
 
   // ==================== CALIBRATION ====================
+  window.runCalibrationBackfill = async function() {
+    if (!currentUser) {
+      alert('Please log in first');
+      return;
+    }
+    
+    if (!confirm('This will create prediction snapshots from all existing assessments. Continue?')) {
+      return;
+    }
+    
+    const statsDiv = document.getElementById('calibrationStats');
+    statsDiv.innerHTML = '<p style="color: var(--accent);">⏳ Running backfill... this may take a few minutes...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/backfillCalibration', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      const data = await response.json();
+      
+      if (!data.ok) throw new Error(data.error);
+      
+      alert(`Backfill complete!\n\nSnapshots created: ${data.results.snapshotsCreated}\nSkipped (existing): ${data.results.skipped}\nChecked: ${data.results.checked}`);
+      
+      // Reload stats
+      loadCalibrationStats();
+      
+    } catch (e) {
+      alert('Error: ' + e.message);
+      statsDiv.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+
   window.loadCalibrationStats = async function() {
+    if (!currentUser) {
+      alert('Please log in first');
+      return;
+    }
+    
     const statsDiv = document.getElementById('calibrationStats');
     const topDiv = document.getElementById('topIndicators');
     const underDiv = document.getElementById('underperformingIndicators');
@@ -2449,7 +2563,10 @@
     statsDiv.innerHTML = '<p style="color: var(--text-muted);">Loading calibration data...</p>';
     
     try {
-      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getCalibrationStats');
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getCalibrationStats', {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
       const data = await response.json();
       
       if (!data.ok) throw new Error(data.error);
@@ -2848,6 +2965,312 @@
   };
 
   // ==================== SCRAPERS ====================
+  window.runFullDailyScraper = async function() {
+    if (!currentUser) {
+      alert('Please log in first');
+      return;
+    }
+    
+    const resultDiv = document.getElementById('quickScraperResult');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<p style="color: var(--accent);">⏳ Running daily scraper... this may take a few minutes...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/runDailyScraperNow', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await response.json();
+      
+      if (!data.ok) throw new Error(data.error);
+      
+      const r = data.results;
+      resultDiv.innerHTML = `
+        <div style="background: var(--bg-tertiary); padding: 15px; border-radius: 8px; margin-top: 10px;">
+          <div style="color: var(--accent-green); font-weight: 600; margin-bottom: 10px;">✅ Scraper Complete!</div>
+          <div><strong>Total Reports:</strong> ${r.totalReports}</div>
+          <div><strong>Errors:</strong> ${r.errors?.length || 0}</div>
+          <div style="margin-top: 10px;"><strong>By Source:</strong></div>
+          ${Object.entries(r.sources || {}).map(([src, info]) => `
+            <div style="margin-left: 10px; font-size: 12px;">
+              • ${src}: ${info.reports} scraped → ${info.ingested} ingested
+            </div>
+          `).join('')}
+        </div>
+      `;
+      
+      // Refresh pipeline and health
+      refreshPipeline();
+      loadPipelineIntel();
+      loadScraperHealth();
+      
+    } catch (e) {
+      resultDiv.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${e.message}</p>`;
+    }
+  };
+  
+  window.loadScraperHealth = async function() {
+    const container = document.getElementById('scraperHealthDisplay');
+    if (!container) return;
+    
+    container.innerHTML = '<p style="color: var(--accent);">⏳ Loading health data...</p>';
+    
+    try {
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getScraperHealth');
+      const data = await response.json();
+      
+      if (!data.ok) throw new Error(data.error);
+      
+      const h = data.health;
+      const statusColors = {
+        healthy: 'var(--accent-green)',
+        warning: 'var(--accent-yellow)',
+        stale: 'var(--accent-yellow)',
+        critical: 'var(--accent-red)',
+        unknown: 'var(--text-muted)',
+        error: 'var(--accent-red)'
+      };
+      
+      const statusIcons = {
+        healthy: '✅',
+        warning: '⚠️',
+        stale: '⏰',
+        critical: '🚨',
+        unknown: '❓',
+        error: '❌'
+      };
+      
+      container.innerHTML = `
+        <!-- Overall Status -->
+        <div style="background: ${statusColors[h.overall]}22; border: 2px solid ${statusColors[h.overall]}; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+          <div style="font-size: 24px; font-weight: 700; color: ${statusColors[h.overall]}; margin-bottom: 5px;">
+            ${statusIcons[h.overall]} System Status: ${h.overall.toUpperCase()}
+          </div>
+          <div style="color: var(--text-muted); font-size: 12px;">Last checked: ${h.timestamp}</div>
+          ${h.issues.length > 0 ? `
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid ${statusColors[h.overall]}44;">
+              <div style="font-weight: 600; margin-bottom: 8px;">⚠️ Issues Detected:</div>
+              ${h.issues.map(i => `
+                <div style="background: var(--bg-tertiary); padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 13px;">
+                  <span style="color: ${statusColors[i.severity]}; font-weight: 600;">[${i.severity.toUpperCase()}]</span> ${i.message}
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+        
+        <!-- Scraper Status Cards -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 20px;">
+          <!-- Daily Scraper -->
+          <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span style="font-weight: 600;">📰 Daily News Scraper</span>
+              <span style="color: ${statusColors[h.scrapers.dailyIntelligence?.status || 'unknown']}; font-weight: 600;">
+                ${statusIcons[h.scrapers.dailyIntelligence?.status || 'unknown']} ${(h.scrapers.dailyIntelligence?.status || 'unknown').toUpperCase()}
+              </span>
+            </div>
+            ${h.scrapers.dailyIntelligence ? `
+              <div style="font-size: 12px; color: var(--text-muted);">
+                <div>Last run: ${h.scrapers.dailyIntelligence.lastRun || 'Never'}</div>
+                <div>Hours since run: ${h.scrapers.dailyIntelligence.hoursSinceRun || '--'}</div>
+                <div>Reports last run: ${h.scrapers.dailyIntelligence.lastReports || 0}</div>
+                <div>Errors last run: ${h.scrapers.dailyIntelligence.lastErrors || 0}</div>
+              </div>
+            ` : '<div style="font-size: 12px; color: var(--text-muted);">No data available</div>'}
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
+              Schedule: Daily at 2 AM UTC
+            </div>
+          </div>
+          
+          <!-- Telegram Scraper -->
+          <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span style="font-weight: 600;">📱 Telegram Scraper</span>
+              <span style="color: ${statusColors[h.scrapers.telegram?.status || 'unknown']}; font-weight: 600;">
+                ${statusIcons[h.scrapers.telegram?.status || 'unknown']} ${(h.scrapers.telegram?.status || 'unknown').toUpperCase()}
+              </span>
+            </div>
+            ${h.scrapers.telegram ? `
+              <div style="font-size: 12px; color: var(--text-muted);">
+                <div>Last run: ${h.scrapers.telegram.lastRun || 'Never'}</div>
+                <div>Hours since run: ${h.scrapers.telegram.hoursSinceRun || '--'}</div>
+                <div>Messages last run: ${h.scrapers.telegram.lastMessages || 0}</div>
+                <div>Channels active: ${h.scrapers.telegram.channels || 0}</div>
+              </div>
+            ` : '<div style="font-size: 12px; color: var(--text-muted);">No data available</div>'}
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
+              Schedule: Every 30 minutes
+            </div>
+          </div>
+        </div>
+        
+        <!-- Data Flow by Region -->
+        <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+          <div style="font-weight: 600; margin-bottom: 15px;">🌍 Data Freshness by Region</div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+            ${Object.entries(h.dataFlow || {}).map(([region, d]) => `
+              <div style="background: var(--bg-secondary); padding: 10px; border-radius: 6px; border-left: 3px solid ${statusColors[d.status] || 'var(--text-muted)'};">
+                <div style="font-weight: 600; text-transform: capitalize;">${region}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">
+                  ${d.hoursSinceData !== undefined ? `${d.hoursSinceData}h ago` : d.error || 'No data'}
+                </div>
+                <div style="font-size: 10px; color: ${statusColors[d.status]};">${statusIcons[d.status] || ''} ${d.status || 'unknown'}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        
+        <!-- Intel Utilization -->
+        ${h.recentActivity ? `
+        <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+          <div style="font-weight: 600; margin-bottom: 10px;">📊 Intel Utilization (Last 48h)</div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center;">
+            <div>
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent);">${h.recentActivity.assessmentsLast48h || 0}</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Assessments</div>
+            </div>
+            <div>
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-green);">${h.recentActivity.assessmentsUsingIntel || 0}</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Used Intel</div>
+            </div>
+            <div>
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);">${h.recentActivity.intelUtilization || 0}%</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Utilization</div>
+            </div>
+          </div>
+        </div>
+        ` : ''}
+        
+        <!-- Recommendations -->
+        ${h.recommendations?.length > 0 ? `
+        <div style="background: var(--accent-yellow)11; border: 1px solid var(--accent-yellow); border-radius: 8px; padding: 15px;">
+          <div style="font-weight: 600; margin-bottom: 10px;">💡 Recommendations</div>
+          ${h.recommendations.map(r => `
+            <div style="font-size: 13px; margin-bottom: 6px;">• ${r}</div>
+          `).join('')}
+        </div>
+        ` : ''}
+      `;
+      
+    } catch (e) {
+      container.innerHTML = `<p style="color: var(--accent-red);">❌ Error loading health data: ${e.message}</p>`;
+    }
+  };
+  
+  window.loadDataLineage = async function() {
+    const container = document.getElementById('dataLineageDisplay');
+    if (!container) return;
+    
+    const region = document.getElementById('lineageRegion')?.value || 'ukraine';
+    container.innerHTML = '<p style="color: var(--accent);">⏳ Loading data lineage...</p>';
+    
+    try {
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/getDataLineage?region=${region}&hours=48`);
+      const data = await response.json();
+      
+      if (!data.ok) throw new Error(data.error);
+      
+      const l = data.lineage;
+      
+      container.innerHTML = `
+        <div style="margin-bottom: 15px; font-size: 12px; color: var(--text-muted);">
+          Region: <strong style="text-transform: capitalize;">${l.region}</strong> | Timeframe: ${l.timeframe}
+        </div>
+        
+        <!-- Data Pipeline Flow -->
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+          <div style="background: var(--bg-tertiary); padding: 15px 20px; border-radius: 8px; text-align: center; flex: 1; min-width: 100px;">
+            <div style="font-size: 28px; font-weight: 700; color: var(--accent);">${l.stages.scraped.count}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Scraped</div>
+          </div>
+          <div style="color: var(--text-muted);">→</div>
+          <div style="background: var(--bg-tertiary); padding: 15px 20px; border-radius: 8px; text-align: center; flex: 1; min-width: 100px;">
+            <div style="font-size: 28px; font-weight: 700; color: var(--accent-green);">${l.stages.embedded.count}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Embedded</div>
+          </div>
+          <div style="color: var(--text-muted);">→</div>
+          <div style="background: var(--bg-tertiary); padding: 15px 20px; border-radius: 8px; text-align: center; flex: 1; min-width: 100px;">
+            <div style="font-size: 28px; font-weight: 700; color: var(--accent-yellow);">${l.stages.indicators.count}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Indicators</div>
+          </div>
+          <div style="color: var(--text-muted);">→</div>
+          <div style="background: var(--bg-tertiary); padding: 15px 20px; border-radius: 8px; text-align: center; flex: 1; min-width: 100px;">
+            <div style="font-size: 28px; font-weight: 700; color: var(--accent-red);">${l.stages.usedInAssessments.count}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Used in Assessments</div>
+          </div>
+        </div>
+        
+        <!-- Sources Breakdown -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+          <div style="background: var(--bg-tertiary); padding: 15px; border-radius: 8px;">
+            <div style="font-weight: 600; margin-bottom: 10px;">📰 By Source</div>
+            ${Object.entries(l.stages.scraped.sources || {}).length > 0 ? 
+              Object.entries(l.stages.scraped.sources).map(([src, count]) => `
+                <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border);">
+                  <span>${src}</span>
+                  <span style="font-weight: 600;">${count}</span>
+                </div>
+              `).join('') : '<div style="font-size: 12px; color: var(--text-muted);">No data in timeframe</div>'}
+          </div>
+          
+          <div style="background: var(--bg-tertiary); padding: 15px; border-radius: 8px;">
+            <div style="font-weight: 600; margin-bottom: 10px;">🎯 Indicator Types</div>
+            ${Object.entries(l.stages.indicators.types || {}).length > 0 ? 
+              Object.entries(l.stages.indicators.types).slice(0, 8).map(([type, count]) => `
+                <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border);">
+                  <span>${type.replace(/_/g, ' ')}</span>
+                  <span style="font-weight: 600;">${count}</span>
+                </div>
+              `).join('') : '<div style="font-size: 12px; color: var(--text-muted);">No indicators in timeframe</div>'}
+          </div>
+        </div>
+        
+        <!-- Recent Items -->
+        ${l.stages.scraped.items?.length > 0 ? `
+        <div style="margin-top: 15px; background: var(--bg-tertiary); padding: 15px; border-radius: 8px;">
+          <div style="font-weight: 600; margin-bottom: 10px;">📋 Recent Items</div>
+          ${l.stages.scraped.items.map(item => `
+            <div style="font-size: 12px; padding: 8px; background: var(--bg-secondary); border-radius: 4px; margin-bottom: 6px;">
+              <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--accent);">${item.source}</span>
+                <span style="color: var(--text-muted);">${item.time?.split('T')[1]?.substring(0,5) || ''}</span>
+              </div>
+              <div style="margin-top: 4px;">${item.headline || 'No headline'}</div>
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+        
+        <!-- Markets Using Intel -->
+        ${l.stages.usedInAssessments.markets?.length > 0 ? `
+        <div style="margin-top: 15px; background: var(--bg-tertiary); padding: 15px; border-radius: 8px;">
+          <div style="font-weight: 600; margin-bottom: 10px;">🎯 Markets Using Intel</div>
+          ${l.stages.usedInAssessments.markets.map(m => `
+            <div style="font-size: 12px; padding: 8px; background: var(--bg-secondary); border-radius: 4px; margin-bottom: 6px;">
+              <div>${m.question}...</div>
+              <div style="color: var(--text-muted); margin-top: 4px;">
+                Intel used: ${m.intelUsed} | Probability: ${m.probability}%
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ` : ''}
+      `;
+      
+    } catch (e) {
+      container.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${e.message}</p>`;
+    }
+  };
+  
+  window.checkScraperHealth = async function() {
+    // This now just calls the full health loader
+    await loadScraperHealth();
+  };
+
   window.runScraper = async function() {
     const source = document.getElementById("scraperSource").value;
     const region = document.getElementById("scraperRegion").value;

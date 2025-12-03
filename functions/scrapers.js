@@ -495,6 +495,89 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+/**
+ * BULLETPROOF RETRY WRAPPER
+ * Wraps any async function with retry logic, exponential backoff, and error logging
+ */
+async function withRetry(fn, options = {}) {
+  const {
+    maxRetries = 3,
+    initialDelayMs = 1000,
+    maxDelayMs = 30000,
+    backoffMultiplier = 2,
+    operationName = 'operation',
+    onRetry = null
+  } = options;
+  
+  let lastError;
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      
+      const isRetryable = 
+        error.code === 'ECONNRESET' ||
+        error.code === 'ETIMEDOUT' ||
+        error.code === 'ENOTFOUND' ||
+        error.code === 'EAI_AGAIN' ||
+        error.message?.includes('timeout') ||
+        error.message?.includes('ECONNREFUSED') ||
+        error.message?.includes('socket hang up') ||
+        error.message?.includes('network') ||
+        error.response?.status >= 500 ||
+        error.response?.status === 429;
+      
+      if (!isRetryable || attempt === maxRetries) {
+        logger.error(`${operationName} failed after ${attempt} attempts:`, error.message);
+        throw error;
+      }
+      
+      const delay = Math.min(initialDelayMs * Math.pow(backoffMultiplier, attempt - 1), maxDelayMs);
+      logger.warn(`${operationName} attempt ${attempt} failed, retrying in ${delay}ms:`, error.message);
+      
+      if (onRetry) {
+        onRetry(attempt, error, delay);
+      }
+      
+      await sleep(delay);
+    }
+  }
+  
+  throw lastError;
+}
+
+/**
+ * Safe fetch wrapper with timeout and retry
+ */
+async function safeFetch(url, options = {}) {
+  const { timeout = 30000, ...fetchOptions } = options;
+  
+  return withRetry(async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    
+    try {
+      const response = await fetch(url, {
+        ...fetchOptions,
+        signal: controller.signal
+      });
+      
+      if (!response.ok && response.status >= 500) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
+      return response;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }, {
+    maxRetries: 3,
+    operationName: `fetch ${url.substring(0, 50)}...`
+  });
+}
+
 function chunkText(text, maxLength = 1500) {
   const chunks = [];
   const sentences = text.split(/[.!?]+/);
@@ -677,31 +760,31 @@ async function savePrediction(prediction, sourceName, region, reportUrl) {
 // ============================================================
 
 async function scrapeReuters(region, maxReports = 10) {
-  const reports = [];
-  
-  const regionQueries = {
-    ukraine: 'Ukraine+war+Russia',
-    gaza: 'Gaza+Israel+Hamas',
-    israel: 'Israel+military',
-    china: 'China+Taiwan+military',
-    iran: 'Iran+nuclear+military',
-    syria: 'Syria+conflict',
-    yemen: 'Yemen+Houthi',
-    south_korea: 'North+Korea+South+Korea'
-  };
-  
-  const query = regionQueries[region] || region;
-  
-  // Use Google News RSS filtered for Reuters
-  const rssUrl = `https://news.google.com/rss/search?q=${query}+site:reuters.com&hl=en-US&gl=US&ceid=US:en`;
-  
-  try {
+  return withRetry(async () => {
+    const reports = [];
+    
+    const regionQueries = {
+      ukraine: 'Ukraine+war+Russia',
+      gaza: 'Gaza+Israel+Hamas',
+      israel: 'Israel+military',
+      china: 'China+Taiwan+military',
+      iran: 'Iran+nuclear+military',
+      syria: 'Syria+conflict',
+      yemen: 'Yemen+Houthi',
+      south_korea: 'North+Korea+South+Korea'
+    };
+    
+    const query = regionQueries[region] || region;
+    
+    // Use Google News RSS filtered for Reuters
+    const rssUrl = `https://news.google.com/rss/search?q=${query}+site:reuters.com&hl=en-US&gl=US&ceid=US:en`;
+    
     const response = await axios.get(rssUrl, {
       headers: { 
         'User-Agent': 'Mozilla/5.0 (compatible; AltaiBot/1.0)',
         'Accept': 'application/rss+xml'
       },
-      timeout: 15000
+      timeout: 30000
     });
     
     const $ = cheerio.load(response.data, { xmlMode: true });
@@ -728,36 +811,41 @@ async function scrapeReuters(region, maxReports = 10) {
     
     await sleep(1000);
     
-  } catch (error) {
-    logger.error('Error scraping Reuters:', error.message);
-  }
-  
-  // Fetch full content for each article
-  for (const report of reports) {
-    try {
-      const response = await axios.get(report.url, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
-        timeout: 15000
-      });
-      
-      const $ = cheerio.load(response.data);
-      
-      // Reuters article content selectors
-      const content = $('article').text().trim() ||
-                     $('[data-testid="paragraph"]').map((_, el) => $(el).text()).get().join(' ') ||
-                     $('.article-body').text().trim();
-      
-      report.content = content.substring(0, 10000);
-      
-      await sleep(1000);
-      
-    } catch (error) {
-      logger.warn(`Failed to fetch Reuters article ${report.url}:`, error.message);
-      report.content = report.summary; // Fall back to RSS description
+    // Fetch full content for each article (with individual retry)
+    for (const report of reports) {
+      try {
+        await withRetry(async () => {
+          const response = await axios.get(report.url, {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            timeout: 20000
+          });
+          
+          const $ = cheerio.load(response.data);
+          
+          // Reuters article content selectors
+          const content = $('article').text().trim() ||
+                         $('[data-testid="paragraph"]').map((_, el) => $(el).text()).get().join(' ') ||
+                         $('.article-body').text().trim();
+          
+          report.content = content.substring(0, 10000);
+        }, {
+          maxRetries: 2,
+          operationName: `fetch Reuters article`
+        });
+        
+        await sleep(1000);
+        
+      } catch (error) {
+        logger.warn(`Failed to fetch Reuters article ${report.url}:`, error.message);
+        report.content = report.summary; // Fall back to RSS description
+      }
     }
-  }
-  
-  return reports.filter(r => r.content && r.content.length > 100);
+    
+    return reports.filter(r => r.content && r.content.length > 100);
+  }, {
+    maxRetries: 3,
+    operationName: `scrapeReuters(${region})`
+  });
 }
 
 // ============================================================
@@ -765,30 +853,30 @@ async function scrapeReuters(region, maxReports = 10) {
 // ============================================================
 
 async function scrapeAP(region, maxReports = 10) {
-  const reports = [];
-  
-  const regionQueries = {
-    ukraine: 'Ukraine+Russia+war',
-    gaza: 'Gaza+Israel',
-    israel: 'Israel+military',
-    china: 'China+Taiwan',
-    iran: 'Iran+nuclear',
-    syria: 'Syria+conflict',
-    yemen: 'Yemen+Houthi'
-  };
-  
-  const query = regionQueries[region] || region;
-  
-  // Use Google News RSS filtered for AP
-  const rssUrl = `https://news.google.com/rss/search?q=${query}+site:apnews.com&hl=en-US&gl=US&ceid=US:en`;
-  
-  try {
+  return withRetry(async () => {
+    const reports = [];
+    
+    const regionQueries = {
+      ukraine: 'Ukraine+Russia+war',
+      gaza: 'Gaza+Israel',
+      israel: 'Israel+military',
+      china: 'China+Taiwan',
+      iran: 'Iran+nuclear',
+      syria: 'Syria+conflict',
+      yemen: 'Yemen+Houthi'
+    };
+    
+    const query = regionQueries[region] || region;
+    
+    // Use Google News RSS filtered for AP
+    const rssUrl = `https://news.google.com/rss/search?q=${query}+site:apnews.com&hl=en-US&gl=US&ceid=US:en`;
+    
     const response = await axios.get(rssUrl, {
       headers: { 
         'User-Agent': 'Mozilla/5.0 (compatible; AltaiBot/1.0)',
         'Accept': 'application/rss+xml'
       },
-      timeout: 15000
+      timeout: 30000
     });
     
     const $ = cheerio.load(response.data, { xmlMode: true });
@@ -814,36 +902,41 @@ async function scrapeAP(region, maxReports = 10) {
     
     await sleep(1000);
     
-  } catch (error) {
-    logger.error('Error scraping AP:', error.message);
-  }
-  
-  // Fetch full content
-  for (const report of reports) {
-    try {
-      const response = await axios.get(report.url, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
-        timeout: 15000
-      });
-      
-      const $ = cheerio.load(response.data);
-      
-      // AP article selectors
-      const content = $('article').text().trim() ||
-                     $('.RichTextStoryBody').text().trim() ||
-                     $('[data-key="article-body"]').text().trim();
-      
-      report.content = content.substring(0, 10000);
-      
-      await sleep(1000);
-      
-    } catch (error) {
-      logger.warn(`Failed to fetch AP article ${report.url}:`, error.message);
-      report.content = report.summary;
+    // Fetch full content (with individual retry)
+    for (const report of reports) {
+      try {
+        await withRetry(async () => {
+          const response = await axios.get(report.url, {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            timeout: 20000
+          });
+          
+          const $ = cheerio.load(response.data);
+          
+          // AP article selectors
+          const content = $('article').text().trim() ||
+                         $('.RichTextStoryBody').text().trim() ||
+                         $('[data-key="article-body"]').text().trim();
+          
+          report.content = content.substring(0, 10000);
+        }, {
+          maxRetries: 2,
+          operationName: `fetch AP article`
+        });
+        
+        await sleep(1000);
+        
+      } catch (error) {
+        logger.warn(`Failed to fetch AP article ${report.url}:`, error.message);
+        report.content = report.summary;
+      }
     }
-  }
-  
-  return reports.filter(r => r.content && r.content.length > 100);
+    
+    return reports.filter(r => r.content && r.content.length > 100);
+  }, {
+    maxRetries: 3,
+    operationName: `scrapeAP(${region})`
+  });
 }
 
 // ============================================================
@@ -1232,6 +1325,40 @@ async function ingestReportsEnhanced(reports, sourceName, region, openai) {
           hasPredictions: predictions.predictions.length > 0
         },
         scrapedAt: Date.now(),
+        createdAt: Date.now()
+      });
+
+      // 4b. 🆕 ALSO save to osint_packets for admin dashboard visibility!
+      const packetId = `news_${chunkId}`;
+      await db.ref(`osint_packets/${region}/packets/${packetId}`).set({
+        headline: report.title || text.substring(0, 100),
+        snippet: text.substring(0, 500),
+        content: text.substring(0, 3000),
+        source: sourceName,
+        sourceUrl: report.url || null,
+        reliability: sourceConfig.reliability,
+        strength: 0.5,
+        impact: 'medium',
+        direction: 'neutral',
+        timestamp: Date.now(),
+        reportDate: reportDate,
+        eventDate: eventDates.mostRecentEvent || reportDate,
+        category: report.category || 'news',
+        tags: report.tags || [],
+        embedding: embedding,
+        createdAt: Date.now()
+      });
+
+      // 4c. 🆕 ALSO save to intel/raw for complete visibility
+      await db.ref(`intel/raw/${region}/${packetId}`).set({
+        headline: report.title || text.substring(0, 100),
+        snippet: text.substring(0, 500),
+        content: text.substring(0, 3000),
+        source: sourceName,
+        sourceUrl: report.url || null,
+        reliability: sourceConfig.reliability,
+        timestamp: Date.now(),
+        reportDate: reportDate,
         createdAt: Date.now()
       });
 

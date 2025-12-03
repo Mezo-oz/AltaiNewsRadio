@@ -96,34 +96,34 @@
     },
 
     "indicators": {
-    ".read": true,
-    ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+      ".read": true,
+      ".write": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())"
     },
 
     "marketIndicators": {
-  ".read": true,
-  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
-},
+      ".read": true,
+      ".write": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())"
+    },
 
-"scraper_logs": {
-  ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
-  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
-},
+    "scraper_logs": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
 
-"predictions": {
-  ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
-  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
-},
+    "predictions": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
 
-"prediction_logs": {
-  ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
-  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
-},
+    "prediction_logs": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
 
-"source_accuracy": {
-  ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
-  ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
-},
+    "source_accuracy": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
 
     "intel": {
       "raw": {
@@ -139,50 +139,53 @@
 
     "intelEmbeddings": {
       ".read": "auth != null && auth.token.admin === true",   
-      ".write": "auth.token.admin === true || auth.uid === null" 
+      ".write": "auth != null && auth.token.admin === true",
+      "$source": {
+        "$region": {
+          ".indexOn": ["scrapedAt", "createdAt"]
+        }
+      }
     },
 
     "featureEmbeddings": {
       ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth.token.admin === true || auth.uid === null"
+      ".write": "auth != null && auth.token.admin === true",
+      ".indexOn": ["region", "timestamp"]
     },
 
     "marketEmbeddings": {
       ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth.token.admin === true || auth.uid === null"
+      ".write": "auth != null && auth.token.admin === true"
     },
 
     "forecastEmbeddings": {
       ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth.token.admin === true || auth.uid === null"
+      ".write": "auth != null && auth.token.admin === true"
     },
 
     "markets": {
       ".read": true,
-      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+      ".write": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())"
     },
+    
     "forecasts": {
       ".read": true,
-      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+      ".write": "auth != null && auth.token.admin === true"
     },
+    
     "map_features": {
       ".read": true,
-      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+      ".write": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())"
     },
     
     "osint_packets": {
       ".read": true,
-      ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+      ".write": "auth != null && auth.token.admin === true",
       "$region": {
-        ".read": true,
-        ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+        ".indexOn": ["timestamp"],
         "packets": {
-          ".read": true,
-          ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
           "$packetId": {
-            ".read": true,
-            ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
-            ".validate": "newData.hasChildren(['headline', 'snippet', 'reliability', 'strength', 'impact', 'direction'])"
+            ".validate": "newData.hasChildren(['headline', 'snippet'])"
           }
         }
       }
@@ -190,16 +193,15 @@
     
     "intelligence_cache": {
       ".read": true,
-      ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+      ".write": "auth != null && auth.token.admin === true",
       "$region": {
-        ".read": true,
-        ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+        ".indexOn": ["timestamp"]
       }
     },
 
     "admin_logs": {
-      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
-      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
     },
     
     "users": {
@@ -221,12 +223,12 @@
           ".write": "auth != null && auth.token.admin === true",
 
           "status": {
-            ".write": "auth.uid === null"   
+            ".write": "auth != null && auth.token.admin === true"
           },
 
           "logs": {
             "$logId": {
-              ".write": "auth.uid === null"  
+              ".write": "auth != null && auth.token.admin === true"
             }
           }
         },
@@ -236,6 +238,77 @@
           ".write": "auth != null && auth.token.admin === true"
         }
       }
+    },
+
+    "predictionSnapshots": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true",
+      "$region": {
+        ".indexOn": ["timestamp"]
+      }
+    },
+
+    "indicatorPerformance": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "llmCalibration": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "calibrationCurve": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "telegram_channels": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "telegram_scraper_logs": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "telegram_messages": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true",
+      "$region": {
+        ".indexOn": ["messageId", "timestamp"]
+      }
+    },
+
+    "osint_cache": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "deep_assessment_stats": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "deep_assessment_cache": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('admins').child(auth.uid).exists())",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "deep_assessment_logs": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "resolution_logs": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "config": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
     }
   }
 }

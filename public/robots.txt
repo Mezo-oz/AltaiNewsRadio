@@ -1,15 +1,17 @@
+# Altai Intelligence Engine - robots.txt
+# https://altainewsrad.io
+
 User-agent: *
 Allow: /
 
-# Prevent crawling of internal Firebase or storage URLs
-Disallow: /__/ 
-Disallow: /firebase/
-Disallow: /storage/
+# Block admin and sensitive paths
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /admin-dashboard.html
+Disallow: /editor/
+Disallow: /api/
 
-# No blocking of /ru — allow full Yandex + Google indexing
-Allow: /ru/
-
-# Sitemap index for all languages
-Sitemap: https://altainewsrad.io/sitemap-index.xml
-
-
+# Sitemaps
+Sitemap: https://altainewsrad.io/sitemap-news.xml
+Sitemap: https://altainewsrad.io/sitemap-events.xml
+Sitemap: https://altainewsrad.io/sitemap-images.xml
