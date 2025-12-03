@@ -2663,7 +2663,7 @@ Be thorough but precise. Cite specific intelligence where relevant. JSON only, n
     indicatorSummary: {
       escalationCount: indicators.length,
       deescalationCount: counterIndicators.length,
-      netSignal: weights.netSignal
+      netSignal: Number.isFinite(weights.netSignal) ? weights.netSignal : 0
     },
     
     // Comparison to short assessment
@@ -2783,29 +2783,6 @@ exports.getDeepAssessment = onRequest({
       });
     }
     
-    // Generate new deep assessment
-    // Note: This endpoint allows unauthenticated access for viewing
-    // but only generates new assessments if user is admin
-    const user = await requireAdminUser(req);
-    
-    if (!user && !existingDeep) {
-      return res.status(401).json({ 
-        error: "No existing assessment. Admin login required to generate." 
-      });
-    }
-    
-    if (!user) {
-      // Return stale assessment for non-admins
-      return res.json({
-        ok: true,
-        cached: true,
-        stale: true,
-        marketId,
-        region,
-        deepAssessment: existingDeep
-      });
-    }
-    
     logger.info(`Generating deep assessment for ${marketId} in ${region}`);
     
     const openai = getOpenAI();
@@ -2814,13 +2791,31 @@ exports.getDeepAssessment = onRequest({
     // Save to market
     await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(deepAssessment);
     
-    return res.json({
-      ok: true,
-      cached: false,
-      marketId,
-      region,
-      deepAssessment
-    });
+    // Auto-timestamp for blockchain verification
+    try {
+      const assessmentPath = `polymarketMarkets/${region}/${marketId}/deepAssessment`;
+      await timestampFunctions.autoTimestampAssessment(assessmentPath, deepAssessment);
+      logger.info(`✓ Timestamped deep assessment for ${marketId}`);
+      
+      // Fetch updated with _timestamp
+      const updatedSnap = await db.ref(assessmentPath).once('value');
+      return res.json({
+        ok: true,
+        cached: false,
+        marketId,
+        region,
+        deepAssessment: updatedSnap.val()
+      });
+    } catch (tsErr) {
+      logger.warn(`Timestamp failed: ${tsErr.message}`);
+      return res.json({
+        ok: true,
+        cached: false,
+        marketId,
+        region,
+        deepAssessment
+      });
+    }
     
   } catch (error) {
     logger.error("Get deep assessment error:", error);
@@ -4769,9 +4764,9 @@ If you deviate significantly from ${mathProb.probabilityPct}%, explain why.
     assessment.indicatorSummary = {
       escalationCount: indicators.length,
       deescalationCount: counterIndicators.length,
-      netSignal: weights.netSignal,
-      avgStrength: weights.avgStrength,
-      dominantDirection: weights.dominantDirection
+      netSignal: Number.isFinite(weights.netSignal) ? weights.netSignal : 0,
+      avgStrength: Number.isFinite(weights.avgStrength) ? weights.avgStrength : 0,
+      dominantDirection: weights.dominantDirection || 'neutral'
     };
     
     // Override confidence for GPT_FALLBACK mode
@@ -5321,8 +5316,8 @@ async function calculateIndicatorWeights(indicators, counterIndicators, useCalib
   // Process escalation indicators (direction = +1)
   for (const ind of indicators) {
     const direction = +1;
-    const strength = ind.strength ?? ind.confidence ?? 0.5;  // How strong is this signal
-    const baseWeight = ind.weight || ind.baseWeight || 0.05;  // Base weight for type
+    const strength = Number(ind.strength ?? ind.confidence ?? 0.5) || 0.5;  // How strong is this signal
+    const baseWeight = Number(ind.weight || ind.baseWeight || 0.05) || 0.05;  // Base weight for type
     
     // 🆕 Get calibrated weight if available
     let weight = baseWeight;
@@ -5353,8 +5348,8 @@ async function calculateIndicatorWeights(indicators, counterIndicators, useCalib
   // Process de-escalation indicators (direction = -1)
   for (const ind of counterIndicators) {
     const direction = -1;
-    const strength = ind.strength ?? ind.confidence ?? 0.5;
-    const baseWeight = ind.weight || ind.baseWeight || 0.05;
+    const strength = Number(ind.strength ?? ind.confidence ?? 0.5) || 0.5;
+    const baseWeight = Number(ind.weight || ind.baseWeight || 0.05) || 0.05;
     
     // 🆕 Get calibrated weight if available
     let weight = baseWeight;
@@ -6642,10 +6637,10 @@ JSON only, no markdown.`;
     indicatorSummary: {
       escalationCount: indicators.length,
       deescalationCount: counterIndicators.length,
-      netSignal: weights.netSignal,
-      netDelta: weights.netDelta,
-      avgStrength: weights.avgStrength,
-      dominantDirection: weights.dominantDirection
+      netSignal: Number.isFinite(weights.netSignal) ? weights.netSignal : 0,
+      netDelta: Number.isFinite(weights.netDelta) ? weights.netDelta : 0,
+      avgStrength: Number.isFinite(weights.avgStrength) ? weights.avgStrength : 0,
+      dominantDirection: weights.dominantDirection || 'neutral'
     },
     // Full per-indicator breakdown for transparency
     indicatorBreakdown: weights.breakdown?.slice(0, 10) || [],  // Top 10 to avoid bloat

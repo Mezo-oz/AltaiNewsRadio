@@ -1500,6 +1500,7 @@ textarea.form-input {
         <div class="category-tabs" id="categoryTabs">
           <div class="category-tab active" data-category="military">⚔️ Military</div>
           <div class="category-tab" data-category="news">📰 News</div>
+          <div class="category-tab" data-category="markets">📈 Markets</div>
           <div class="category-tab" data-category="humanitarian">🏥 Humanitarian</div>
           <div class="category-tab" data-category="infrastructure">🏗️ Infrastructure</div>
           <div class="category-tab" data-category="other">📌 Other</div>
@@ -1708,6 +1709,7 @@ const EVENT_CATEGORIES = {
       { value: "missile_strike", label: "🚀 Missile Strike", icon: "explosion" },
       { value: "drone_strike", label: "🛸 Drone Strike", icon: "airplane" },
       { value: "ground_assault", label: "⚔️ Ground Assault", icon: "crossed_swords" },
+      { value: "fighter_engagement", label: "🛩️ Fighter Engagement", icon: "fighter" },
       { value: "naval_action", label: "🚢 Naval Action", icon: "marker" },
       { value: "territory_captured", label: "🏴 Territory Captured", icon: "marker" },
       { value: "territory_lost", label: "🏳️ Territory Lost", icon: "marker" },
@@ -1723,6 +1725,15 @@ const EVENT_CATEGORIES = {
       { value: "analysis", label: "📊 Analysis/Report", icon: "newspaper" },
       { value: "unverified_report", label: "❓ Unverified Report", icon: "caution" },
       { value: "osint_report", label: "🛰️ OSINT Report", icon: "newspaper" }
+    ]
+  },
+  markets: {
+    label: "📈 Markets & Predictions",
+    events: [
+      { value: "market_movement", label: "📊 Market Movement", icon: "polymarket" },
+      { value: "prediction_update", label: "🎯 Prediction Update", icon: "polymarket" },
+      { value: "market_resolution", label: "✅ Market Resolved", icon: "polymarket" },
+      { value: "divergence_alert", label: "⚠️ Divergence Alert", icon: "polymarket" }
     ]
   },
   humanitarian: {

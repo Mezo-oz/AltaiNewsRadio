@@ -2715,6 +2715,164 @@ html, body {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   BLOCKCHAIN VERIFICATION BADGE
+   ═══════════════════════════════════════════════════════════════ */
+.blockchain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.blockchain-badge:hover {
+  transform: translateY(-1px);
+}
+
+.blockchain-badge.confirmed {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.2) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #10b981;
+}
+
+.blockchain-badge.confirmed:hover {
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+}
+
+.blockchain-badge.pending {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.2) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #f59e0b;
+}
+
+.blockchain-badge.none {
+  background: rgba(100, 116, 139, 0.1);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  color: #64748b;
+}
+
+@keyframes pulse-pending {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.blockchain-badge.pending .badge-icon {
+  animation: pulse-pending 2s infinite;
+}
+
+/* Verification Modal */
+.verification-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 10001;
+  justify-content: center;
+  align-items: center;
+}
+
+.verification-modal.active {
+  display: flex;
+}
+
+.verification-content {
+  background: linear-gradient(135deg, #1a2438 0%, #151d2e 100%);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 16px;
+  width: 90%;
+  max-width: 480px;
+  padding: 24px;
+  color: #e2e8f0;
+}
+
+.verification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.verification-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.verification-close {
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.verification-close:hover {
+  color: #e2e8f0;
+}
+
+.verification-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.verification-label {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.verification-value {
+  font-family: monospace;
+  font-size: 12px;
+  color: #e2e8f0;
+  text-align: right;
+  max-width: 60%;
+  word-break: break-all;
+}
+
+.verification-hash {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 12px;
+  border-radius: 8px;
+  margin: 16px 0;
+  font-family: monospace;
+  font-size: 10px;
+  word-break: break-all;
+  color: #00d4ff;
+}
+
+.verification-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-top: 16px;
+}
+
+.verification-status.confirmed {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #10b981;
+}
+
+.verification-status.pending {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #f59e0b;
+}
+
 </style>
 </head>
 <body>
@@ -6018,11 +6176,9 @@ document.querySelector("[data-panel='polymarket']")
   .addEventListener("click", () => {
     loadTerritoryStats();
   });
+
 </script>
 
-<!-- ============================================================
-     PAYWALL MODAL - ADD THIS BEFORE </body>
-     ============================================================ -->
 <div class="paywall-overlay" id="paywallOverlay">
   <div class="paywall-modal">
     <div class="paywall-icon">🔓</div>
@@ -6086,6 +6242,104 @@ document.querySelector("[data-panel='polymarket']")
 </div>
 
 <script>
+// ═══════════════════════════════════════════════════════════════
+// BLOCKCHAIN VERIFICATION BADGE
+// ═══════════════════════════════════════════════════════════════
+
+let currentTimestampData = null;
+
+function createBlockchainBadgeHTML(timestamp) {
+  if (!timestamp) {
+    return `<span class="blockchain-badge none" onclick="showVerificationModal()">
+      <span class="badge-icon">🔗</span> Not Verified
+    </span>`;
+  }
+  
+  const isConfirmed = timestamp.status === 'confirmed';
+  
+  if (isConfirmed) {
+    return `<span class="blockchain-badge confirmed" onclick="showVerificationModal()">
+      <span class="badge-icon">₿</span> Blockchain Verified
+    </span>`;
+  } else {
+    return `<span class="blockchain-badge pending" onclick="showVerificationModal()">
+      <span class="badge-icon">⏳</span> Pending Verification
+    </span>`;
+  }
+}
+
+function showVerificationModal() {
+  const modal = document.getElementById('verificationModal');
+  const title = document.getElementById('verificationTitle');
+  const body = document.getElementById('verificationBody');
+  
+  const ts = currentTimestampData;
+  
+  if (!ts) {
+    title.textContent = '🔗 Not Verified';
+    body.innerHTML = `
+      <p style="color: #94a3b8; margin: 20px 0;">This assessment has not been timestamped to the blockchain yet.</p>
+      <p style="color: #64748b; font-size: 12px;">Timestamping provides cryptographic proof that the assessment existed at a specific time and has not been modified.</p>
+    `;
+    modal.classList.add('active');
+    return;
+  }
+  
+  const isConfirmed = ts.status === 'confirmed';
+  const submittedDate = new Date(ts.submittedAt).toLocaleString();
+  const confirmedDate = ts.confirmedAt ? new Date(ts.confirmedAt).toLocaleString() : 'Pending (~1-2 hours)';
+  
+  title.innerHTML = isConfirmed ? '₿ Blockchain Verified' : '⏳ Pending Verification';
+  
+  body.innerHTML = `
+    <div class="verification-status ${ts.status}">
+      <span>${isConfirmed ? '✓' : '⏳'}</span>
+      <span>${isConfirmed 
+        ? 'This assessment is cryptographically anchored to the Bitcoin blockchain' 
+        : 'Awaiting Bitcoin block confirmation (typically 1-2 hours)'
+      }</span>
+    </div>
+    
+    <div class="verification-row">
+      <span class="verification-label">Submitted</span>
+      <span class="verification-value">${submittedDate}</span>
+    </div>
+    
+    <div class="verification-row">
+      <span class="verification-label">Confirmed</span>
+      <span class="verification-value">${confirmedDate}</span>
+    </div>
+    
+    <div class="verification-row">
+      <span class="verification-label">Method</span>
+      <span class="verification-value">OpenTimestamps → Bitcoin</span>
+    </div>
+    
+    <div style="margin-top: 16px;">
+      <span class="verification-label">SHA-256 Hash</span>
+      <div class="verification-hash">${ts.hash}</div>
+    </div>
+    
+    <div style="font-size: 12px; color: #64748b; margin-top: 16px;">
+      <strong>What does this mean?</strong><br>
+      This assessment's content was hashed and submitted to OpenTimestamps, 
+      which anchors it to the Bitcoin blockchain. This provides cryptographic 
+      proof that the assessment existed at the submitted time and has not 
+      been modified since.
+    </div>
+    
+    <a href="https://opentimestamps.org/" target="_blank" style="display: block; text-align: center; margin-top: 16px; color: #00d4ff; text-decoration: none; font-size: 13px;">
+      Learn more about OpenTimestamps →
+    </a>
+  `;
+  
+  modal.classList.add('active');
+}
+
+function closeVerificationModal() {
+  document.getElementById('verificationModal').classList.remove('active');
+}
+
 // ==================== DEEP ANALYSIS FUNCTIONS ====================
 async function openDeepAnalysis(region, marketId, question) {
   const modal = document.getElementById('deepModalOverlay');
@@ -6153,11 +6407,19 @@ document.getElementById('deepModalOverlay').addEventListener('click', (e) => {
 function renderDeepAnalysis(deep, cached) {
   const bodyEl = document.getElementById('deepModalBody');
   
+  // Store timestamp data for verification modal
+  currentTimestampData = deep._timestamp || null;
+  
   const divergence = deep.divergenceAnalysis?.vsPolymarket || (deep.probability - deep.polymarketBaseline) || 0;
   const sign = divergence > 0 ? '+' : '';
   
+  const badgeHTML = createBlockchainBadgeHTML(deep._timestamp);
+  
   bodyEl.innerHTML = `
-    ${cached ? '<div style="background: #0f172a; padding: 8px 12px; border-radius: 6px; font-size: 11px; color: #64748b; margin-bottom: 15px;">📦 Cached from ' + new Date(deep.timestamp).toLocaleString() + '</div>' : ''}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+      ${cached ? '<div style="background: #0f172a; padding: 8px 12px; border-radius: 6px; font-size: 11px; color: #64748b;">📦 Cached from ' + new Date(deep.timestamp).toLocaleString() + '</div>' : '<div></div>'}
+      ${badgeHTML}
+    </div>
     
     <div class="deep-prob-row">
       <div class="deep-prob-box">
@@ -6257,6 +6519,17 @@ function renderDeepAnalysis(deep, cached) {
 
 <!-- Stripe.js - ADD THIS TOO -->
 <script src="https://js.stripe.com/v3/"></script>
+
+<!-- Blockchain Verification Modal -->
+<div class="verification-modal" id="verificationModal">
+  <div class="verification-content">
+    <div class="verification-header">
+      <h3 id="verificationTitle">₿ Blockchain Verified</h3>
+      <button class="verification-close" onclick="closeVerificationModal()">×</button>
+    </div>
+    <div id="verificationBody"></div>
+  </div>
+</div>
 
 </body>
 </html>
