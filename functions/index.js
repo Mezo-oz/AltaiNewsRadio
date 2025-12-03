@@ -2616,6 +2616,20 @@ Provide a comprehensive assessment in JSON format:
     "edgeConfidence": "<low|medium|high> - how confident in the divergence"
   },
   
+  "redTeam": {
+    "wrongScenarios": [
+      "<Scenario 1 where this prediction fails>",
+      "<Scenario 2 where this prediction fails>",
+      "<Scenario 3 where this prediction fails>"
+    ],
+    "flipTriggers": [
+      "<Specific event that would flip YES→NO or NO→YES>"
+    ],
+    "blindSpots": "<What information might we be missing or misinterpreting?>",
+    "manipulationRisks": "<Any market manipulation, disinfo, or bias concerns>",
+    "overconfidenceCheck": "<Why might we be overconfident in this assessment?>"
+  },
+  
   "watchList": [
     "<specific event or indicator to monitor>",
     "<specific event or indicator to monitor>"
@@ -3596,6 +3610,159 @@ function buildISWUrl(date) {
   return `https://understandingwar.org/backgrounder/russian-offensive-campaign-assessment-${month}-${day}-${year}`;
 }
 
+function buildISWUrlForType(date, reportType) {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  
+  const months = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december'
+  ];
+  
+  const month = months[d.getMonth()];
+  const day = d.getDate();
+  const year = d.getFullYear();
+  
+  const patterns = {
+    ukraine: `russian-offensive-campaign-assessment-${month}-${day}-${year}`,
+    iran: `iran-update-${month}-${day}-${year}`
+  };
+  
+  const pattern = patterns[reportType];
+  if (!pattern) return null;
+  
+  return `https://understandingwar.org/backgrounder/${pattern}`;
+}
+
+function buildISWUrlForType(date, reportType) {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  
+  const months = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december'
+  ];
+  
+  const month = months[d.getMonth()];
+  const day = d.getDate();
+  const year = d.getFullYear();
+  
+  const patterns = {
+    ukraine: `russian-offensive-campaign-assessment-${month}-${day}-${year}`,
+    iran: `iran-update-${month}-${day}-${year}`
+  };
+  
+  const pattern = patterns[reportType];
+  if (!pattern) return null;
+  
+  return `https://understandingwar.org/backgrounder/${pattern}`;
+}
+
+// Detect if content is relevant to a specific region
+function detectRegionRelevance(text) {
+  const regionKeywords = {
+    // Primary regions
+    iran: [
+      'iran', 'iranian', 'irgc', 'tehran', 'khamenei', 'raisi', 
+      'quds force', 'islamic republic', 'persian gulf'
+    ],
+    israel: [
+      'israel', 'israeli', 'idf', 'netanyahu', 'tel aviv', 'jerusalem',
+      'hezbollah', 'nasrallah', 'lebanese', 'lebanon', 'golan'
+    ],
+    gaza: [
+      'gaza', 'hamas', 'palestinian', 'west bank', 'rafah', 
+      'khan younis', 'islamic jihad', 'pij'
+    ],
+    syria: [
+      'syria', 'syrian', 'assad', 'damascus', 'aleppo', 'idlib',
+      'deir ez-zor', 'sdf', 'kurdish', 'hts'
+    ],
+    yemen: [
+      'yemen', 'yemeni', 'houthi', 'sanaa', 'aden', 'red sea',
+      'bab al-mandeb', 'ansarallah'
+    ],
+    ukraine: [
+      'ukraine', 'ukrainian', 'kyiv', 'zelensky', 'donbas', 
+      'crimea', 'kherson', 'bakhmut', 'zaporizhzhia'
+    ],
+    // Iraq - maps to middle_east
+    middle_east: [
+      'iraq', 'iraqi', 'baghdad', 'kata\'ib hezbollah', 
+      'popular mobilization', 'pmf', 'militia'
+    ]
+  };
+  
+  const textLower = (text || '').toLowerCase();
+  const relevance = {};
+  
+  for (const [region, keywords] of Object.entries(regionKeywords)) {
+    const matches = keywords.filter(kw => textLower.includes(kw));
+    if (matches.length > 0) {
+      relevance[region] = matches.length;
+    }
+  }
+  
+  return relevance;
+}
+
+async function tryFetchISWReport(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      if (response.status === 404) {
+        return null;
+      }
+      throw new Error(`ISW fetch failed: ${response.status}`);
+    }
+    
+    const html = await response.text();
+    
+    let text = html
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+      .replace(/<header[^>]*>.*?<\/header>/gis, '')
+      .replace(/<nav[^>]*>.*?<\/nav>/gis, '')
+      .replace(/<footer[^>]*>.*?<\/footer>/gis, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    
+    return text;
+  } catch (err) {
+    logger.warn(`ISW fetch attempt failed: ${url}`, { error: err.message });
+    return null;
+  }
+}
+
+// Try to fetch a report, return null if 404
+async function tryFetchISWReport(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      if (response.status === 404) {
+        return null;
+      }
+      throw new Error(`ISW fetch failed: ${response.status}`);
+    }
+    
+    const html = await response.text();
+    
+    let text = html
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+      .replace(/<header[^>]*>.*?<\/header>/gis, '')
+      .replace(/<nav[^>]*>.*?<\/nav>/gis, '')
+      .replace(/<footer[^>]*>.*?<\/footer>/gis, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    
+    return text;
+  } catch (err) {
+    logger.warn(`ISW fetch attempt failed: ${url}`, { error: err.message });
+    return null;
+  }
+}
+
 async function fetchISWReport(url) {
   const response = await fetch(url);
   if (!response.ok) {
@@ -4094,55 +4261,385 @@ exports.ingestISWReport = onRequest(
 
 exports.autoFetchISW = onSchedule(
   {
-    schedule: "0 12 * * *", // Daily at 12pm UTC (7am EST, typical ISW publish time)
+    schedule: "0 12 * * *", // Daily at 12pm UTC
     timeZone: "UTC",
     secrets: ["OPENAI_API_KEY"],
     timeoutSeconds: 540,
     memory: "1GiB"
   },
   async () => {
+    const results = {
+      ukraine: { fetched: false, sections: 0 },
+      iran: { fetched: false, sections: 0 },
+      crossPosted: []
+    };
+    
     try {
-      logger.info("autoFetchISW: starting daily fetch");
+      logger.info("autoFetchISW: starting multi-region fetch");
 
+      // Try yesterday and today
+      const dates = [];
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
-      const dateStr = yesterday.toISOString().split('T')[0];
+      dates.push(yesterday);
+      dates.push(new Date());
 
-      const url = buildISWUrl(dateStr);
-      
-      logger.info("autoFetchISW: attempting fetch", { url, date: dateStr });
-
-      const reportText = await fetchISWReport(url);
-      const sections = await chunkReportByTopics(reportText, "ISW");
-
-      logger.info("autoFetchISW: chunked report", { 
-        sections: sections.length,
-        date: dateStr
-      });
-
-      // Process sections
-      for (const section of sections) {
-        try {
-          await processSectionToOsint(section, "ukraine", "ISW", dateStr);
-        } catch (err) {
-          logger.error("autoFetchISW: section failed", {
-            title: section.title,
-            error: String(err)
+      // ========================================
+      // 1. FETCH UKRAINE REPORTS (Daily)
+      // ========================================
+      for (const date of dates) {
+        if (results.ukraine.fetched) break;
+        
+        const dateStr = date.toISOString().split('T')[0];
+        const url = buildISWUrlForType(date, 'ukraine');
+        
+        logger.info("autoFetchISW: trying Ukraine report", { url, date: dateStr });
+        
+        const reportText = await tryFetchISWReport(url);
+        if (reportText) {
+          const sections = await chunkReportByTopics(reportText, "ISW");
+          
+          logger.info("autoFetchISW: Ukraine report found", { 
+            sections: sections.length,
+            date: dateStr
           });
+
+          for (const section of sections) {
+            try {
+              const relevance = detectRegionRelevance(section.content || section.text || '');
+              
+              // Always post to Ukraine
+              await processSectionToOsint(section, "ukraine", "ISW", dateStr);
+              results.ukraine.sections++;
+              
+              // Cross-post to Israel if highly relevant
+              if (relevance.israel && relevance.israel >= 3) {
+                await processSectionToOsint(section, "israel", "ISW", dateStr);
+                results.crossPosted.push({ from: 'ukraine', to: 'israel' });
+              }
+              
+              // Cross-post to Iran if highly relevant  
+              if (relevance.iran && relevance.iran >= 3) {
+                await processSectionToOsint(section, "iran", "ISW", dateStr);
+                results.crossPosted.push({ from: 'ukraine', to: 'iran' });
+              }
+              
+            } catch (err) {
+              logger.error("autoFetchISW: Ukraine section failed", {
+                title: section.title,
+                error: String(err)
+              });
+            }
+          }
+          
+          results.ukraine.fetched = true;
         }
       }
 
-      logger.info("autoFetchISW: completed", { 
-        date: dateStr,
-        sections: sections.length
-      });
+      // ========================================
+      // 2. FETCH IRAN UPDATES (check last 3 days)
+      // ========================================
+      const iranDates = [];
+      for (let i = 0; i < 3; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        iranDates.push(d);
+      }
+      
+      for (const date of iranDates) {
+        if (results.iran.fetched) break;
+        
+        const dateStr = date.toISOString().split('T')[0];
+        const url = buildISWUrlForType(date, 'iran');
+        
+        // Check if already processed
+        const existingSnap = await db.ref(`intel/raw/ISW/iran/${dateStr.replace(/-/g, '_')}`).once('value');
+        if (existingSnap.exists()) {
+          continue;
+        }
+        
+        logger.info("autoFetchISW: trying Iran report", { url, date: dateStr });
+        
+        const reportText = await tryFetchISWReport(url);
+        if (reportText) {
+          const sections = await chunkReportByTopics(reportText, "ISW");
+          
+          logger.info("autoFetchISW: Iran report found", { 
+            sections: sections.length,
+            date: dateStr
+          });
+
+          for (const section of sections) {
+            try {
+              const relevance = detectRegionRelevance(section.content || section.text || '');
+              
+              // Post to Iran
+              await processSectionToOsint(section, "iran", "ISW", dateStr);
+              results.iran.sections++;
+              
+              // Cross-post to ALL relevant regions (ISW Iran Update covers many)
+              if (relevance.israel && relevance.israel >= 2) {
+                await processSectionToOsint(section, "israel", "ISW", dateStr);
+                results.crossPosted.push({ from: 'iran', to: 'israel' });
+              }
+              if (relevance.gaza && relevance.gaza >= 2) {
+                await processSectionToOsint(section, "gaza", "ISW", dateStr);
+                results.crossPosted.push({ from: 'iran', to: 'gaza' });
+              }
+              if (relevance.syria && relevance.syria >= 2) {
+                await processSectionToOsint(section, "syria", "ISW", dateStr);
+                results.crossPosted.push({ from: 'iran', to: 'syria' });
+              }
+              if (relevance.yemen && relevance.yemen >= 2) {
+                await processSectionToOsint(section, "yemen", "ISW", dateStr);
+                results.crossPosted.push({ from: 'iran', to: 'yemen' });
+              }
+              if (relevance.middle_east && relevance.middle_east >= 2) {
+                await processSectionToOsint(section, "middle_east", "ISW", dateStr);
+                results.crossPosted.push({ from: 'iran', to: 'middle_east' });
+              }
+              
+            } catch (err) {
+              logger.error("autoFetchISW: Iran section failed", {
+                title: section.title,
+                error: String(err)
+              });
+            }
+          }
+          
+          results.iran.fetched = true;
+        }
+      }
+
+      logger.info("autoFetchISW: completed", results);
 
     } catch (err) {
       logger.error("autoFetchISW failed:", err);
-      // Don't throw - we don't want to crash the scheduler
     }
   }
 );
+
+exports.runISWScraperNow = onRequest({
+  timeoutSeconds: 540,
+  memory: "1GiB",
+  secrets: ["OPENAI_API_KEY"],
+  invoker: "public"
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  if (req.method === "OPTIONS") return res.status(204).end();
+  
+  try {
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    
+    const results = {
+      ukraine: { fetched: false, sections: 0, url: null },
+      iran: { fetched: false, sections: 0, url: null },
+      crossPosted: []
+    };
+    
+    // Try last 3 days for each report type
+    const dates = [];
+    for (let i = 0; i < 3; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      dates.push(d);
+    }
+    
+    // Fetch Ukraine
+    for (const date of dates) {
+      if (results.ukraine.fetched) break;
+      
+      const dateStr = date.toISOString().split('T')[0];
+      const url = buildISWUrlForType(date, 'ukraine');
+      results.ukraine.url = url;
+      
+      const reportText = await tryFetchISWReport(url);
+      if (reportText) {
+        const sections = await chunkReportByTopics(reportText, "ISW");
+        
+        for (const section of sections) {
+          try {
+            const relevance = detectRegionRelevance(section.content || section.text || '');
+            
+            await processSectionToOsint(section, "ukraine", "ISW", dateStr);
+            results.ukraine.sections++;
+            
+            if (relevance.israel && relevance.israel >= 3) {
+              await processSectionToOsint(section, "israel", "ISW", dateStr);
+              results.crossPosted.push({ to: 'israel' });
+            }
+            if (relevance.iran && relevance.iran >= 3) {
+              await processSectionToOsint(section, "iran", "ISW", dateStr);
+              results.crossPosted.push({ to: 'iran' });
+            }
+          } catch (err) {
+            logger.error("ISW section failed", { error: String(err) });
+          }
+        }
+        results.ukraine.fetched = true;
+      }
+    }
+    
+    // Fetch Iran
+    for (const date of dates) {
+      if (results.iran.fetched) break;
+      
+      const dateStr = date.toISOString().split('T')[0];
+      const url = buildISWUrlForType(date, 'iran');
+      results.iran.url = url;
+      
+      const reportText = await tryFetchISWReport(url);
+      if (reportText) {
+        const sections = await chunkReportByTopics(reportText, "ISW");
+        
+        for (const section of sections) {
+          try {
+            const relevance = detectRegionRelevance(section.content || section.text || '');
+            
+            await processSectionToOsint(section, "iran", "ISW", dateStr);
+            results.iran.sections++;
+            
+            if (relevance.israel && relevance.israel >= 2) {
+              await processSectionToOsint(section, "israel", "ISW", dateStr);
+              results.crossPosted.push({ to: 'israel' });
+            }
+            if (relevance.yemen && relevance.yemen >= 2) {
+              await processSectionToOsint(section, "yemen", "ISW", dateStr);
+              results.crossPosted.push({ to: 'yemen' });
+            }
+          } catch (err) {
+            logger.error("ISW section failed", { error: String(err) });
+          }
+        }
+        results.iran.fetched = true;
+      }
+    }
+    
+    return res.json({ 
+      ok: true, 
+      results,
+      message: `Ukraine: ${results.ukraine.sections} sections, Iran: ${results.iran.sections} sections, Cross-posts: ${results.crossPosted.length}`
+    });
+    
+  } catch (error) {
+    logger.error("runISWScraperNow error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+exports.runISWScraperNow_v2 = onRequest({
+  timeoutSeconds: 540,
+  memory: "1GiB",
+  secrets: ["OPENAI_API_KEY"],
+  invoker: "public"
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  if (req.method === "OPTIONS") return res.status(204).end();
+  
+  try {
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    
+    const results = {
+      ukraine: { fetched: false, sections: 0, url: null },
+      iran: { fetched: false, sections: 0, url: null },
+      crossPosted: []
+    };
+    
+    // Try last 3 days for each report type
+    const dates = [];
+    for (let i = 0; i < 3; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      dates.push(d);
+    }
+    
+    // Fetch Ukraine
+    for (const date of dates) {
+      if (results.ukraine.fetched) break;
+      
+      const dateStr = date.toISOString().split('T')[0];
+      const url = buildISWUrlForType(date, 'ukraine');
+      results.ukraine.url = url;
+      
+      const reportText = await tryFetchISWReport(url);
+      if (reportText) {
+        const sections = await chunkReportByTopics(reportText, "ISW");
+        
+        for (const section of sections) {
+          try {
+            const relevance = detectRegionRelevance(section.content || section.text || '');
+            
+            await processSectionToOsint(section, "ukraine", "ISW", dateStr);
+            results.ukraine.sections++;
+            
+            if (relevance.israel && relevance.israel >= 3) {
+              await processSectionToOsint(section, "israel", "ISW", dateStr);
+              results.crossPosted.push({ to: 'israel' });
+            }
+            if (relevance.iran && relevance.iran >= 3) {
+              await processSectionToOsint(section, "iran", "ISW", dateStr);
+              results.crossPosted.push({ to: 'iran' });
+            }
+          } catch (err) {
+            logger.error("ISW section failed", { error: String(err) });
+          }
+        }
+        results.ukraine.fetched = true;
+      }
+    }
+    
+    // Fetch Iran
+    for (const date of dates) {
+      if (results.iran.fetched) break;
+      
+      const dateStr = date.toISOString().split('T')[0];
+      const url = buildISWUrlForType(date, 'iran');
+      results.iran.url = url;
+      
+      const reportText = await tryFetchISWReport(url);
+      if (reportText) {
+        const sections = await chunkReportByTopics(reportText, "ISW");
+        
+        for (const section of sections) {
+          try {
+            const relevance = detectRegionRelevance(section.content || section.text || '');
+            
+            await processSectionToOsint(section, "iran", "ISW", dateStr);
+            results.iran.sections++;
+            
+            if (relevance.israel && relevance.israel >= 2) {
+              await processSectionToOsint(section, "israel", "ISW", dateStr);
+              results.crossPosted.push({ to: 'israel' });
+            }
+            if (relevance.yemen && relevance.yemen >= 2) {
+              await processSectionToOsint(section, "yemen", "ISW", dateStr);
+              results.crossPosted.push({ to: 'yemen' });
+            }
+          } catch (err) {
+            logger.error("ISW section failed", { error: String(err) });
+          }
+        }
+        results.iran.fetched = true;
+      }
+    }
+    
+    return res.json({ 
+      ok: true, 
+      results,
+      message: `Ukraine: ${results.ukraine.sections} sections, Iran: ${results.iran.sections} sections, Cross-posts: ${results.crossPosted.length}`
+    });
+    
+  } catch (error) {
+    logger.error("runISWScraperNow error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
 
 // ============================================================
 // ALTAI INTELLIGENCE ENGINE (AIE) – GPT-5.1 REGION + MARKET INTEL
@@ -4171,9 +4668,78 @@ function clamp(x, min, max) {
 }
 
 async function loadRawIntel(regionId) {
-  const snap = await db.ref(`intel/raw/${regionId}`).once("value");
-  const data = snap.val() || {};
-  return Object.entries(data).map(([id, v]) => ({ id, ...v }));
+  const allIntel = [];
+  
+  // 1. Primary source: intel/raw/{region}
+  try {
+    const rawSnap = await db.ref(`intel/raw/${regionId}`).once("value");
+    const rawData = rawSnap.val() || {};
+    Object.entries(rawData).forEach(([id, v]) => {
+      allIntel.push({ id, source: 'intel_raw', ...v });
+    });
+  } catch (err) {
+    logger.warn(`loadRawIntel: failed to load intel/raw/${regionId}:`, err.message);
+  }
+  
+  // 2. OSINT Packets (where dailyIntelligenceScraper stores data!)
+  try {
+    const osintSnap = await db.ref(`osint_packets/${regionId}/packets`)
+      .orderByChild('timestamp')
+      .limitToLast(200)
+      .once("value");
+    const osintData = osintSnap.val() || {};
+    Object.entries(osintData).forEach(([id, v]) => {
+      allIntel.push({
+        id,
+        source: 'osint_packets',
+        summary: v.headline || v.snippet || '',
+        fullText: v.content || v.snippet || '',
+        sourceName: v.source || 'unknown',
+        sourceReliability: v.reliability || v.sourceReliability || 0.5,
+        sourceImportance: v.importance || v.sourceImportance || 0.5,
+        signalDirection: v.signalDirection || 0,
+        signalStrength: v.strength || v.signalStrength || 0.5,
+        impactLevel: v.impact || 'medium',
+        timestamp: v.timestamp || v.scrapedAt || Date.now(),
+        ...v
+      });
+    });
+  } catch (err) {
+    logger.warn(`loadRawIntel: failed to load osint_packets/${regionId}:`, err.message);
+  }
+  
+  // 3. Intel Embeddings (historical ISW data is stored here!)
+  const embeddingSources = ['ISW', 'REUTERS', 'AP', 'BBC'];
+  for (const source of embeddingSources) {
+    try {
+      const embSnap = await db.ref(`intelEmbeddings/${source}/${regionId}`)
+        .limitToLast(100)
+        .once("value");
+      const embData = embSnap.val() || {};
+      Object.entries(embData).forEach(([id, v]) => {
+        const meta = v.metadata || {};
+        allIntel.push({
+          id,
+          source: 'intelEmbeddings',
+          summary: v.text?.substring(0, 200) || '',
+          fullText: v.text || '',
+          sourceName: meta.source || source,
+          sourceReliability: meta.sourceReliability || 0.7,
+          sourceImportance: meta.sourceImportance || 0.6,
+          signalDirection: 0,
+          signalStrength: 0.5,
+          impactLevel: 'medium',
+          timestamp: v.scrapedAt || v.createdAt || Date.now(),
+          ...meta
+        });
+      });
+    } catch (err) {
+      // Silently skip missing embedding sources
+    }
+  }
+  
+  logger.info(`loadRawIntel(${regionId}): loaded ${allIntel.length} total intel items`);
+  return allIntel;
 }
 
 function computeIntelWeights(rawIntel) {
@@ -4197,7 +4763,10 @@ function computeIntelWeights(rawIntel) {
     const srcReliability = typeof item.sourceReliability === "number"
       ? clamp(item.sourceReliability, 0, 1)
       : 0.5;
-
+    // Add after srcReliability:
+    const srcImportance = typeof item.sourceImportance === "number"
+      ? clamp(item.sourceImportance, 0, 1)
+      : 0.5;
     // Strength (0–1)
     const strength = typeof item.signalStrength === "number"
       ? clamp(item.signalStrength, 0, 1)
@@ -4215,7 +4784,7 @@ function computeIntelWeights(rawIntel) {
     if (impact === "high") impactFactor = 1.2;
     else if (impact === "medium") impactFactor = 1.1;
 
-    const baseWeight = srcReliability * strength * recencyFactor;
+    const baseWeight = srcReliability * srcImportance * strength * recencyFactor;
     const weighted = baseWeight * impactFactor;
 
     total += weighted;
@@ -4731,11 +5300,13 @@ If you deviate significantly from ${mathProb.probabilityPct}%, explain why.
     console.log(`Assessment complete: ${mode}, ${probability}% (math anchor was ${mathProb.probabilityPct}%)`);
     
     // ========================================
-    // 🆕 Add math backbone metadata
+    // Add math backbone metadata
     // ========================================
-    assessment.mathProbability = mathProb.probabilityPct;
+    assessment.mathProbability = Number.isFinite(mathProb.probabilityPct) ? mathProb.probabilityPct : null;
     assessment.mathBreakdown = mathProb.breakdown;
-    assessment.llmAdjustment = probability - mathProb.probabilityPct;
+    assessment.llmAdjustment = Number.isFinite(probability) && Number.isFinite(mathProb.probabilityPct) 
+      ? probability - mathProb.probabilityPct 
+      : null;
     assessment.wasClamped = wasClamped;
     assessment.allowedRange = { min: minAllowed, max: maxAllowed };
     
@@ -4825,8 +5396,14 @@ If you deviate significantly from ${mathProb.probabilityPct}%, explain why.
     // Add citations array to assessment
     assessment.sourceCitations = sourceCitations;
     
-    // 🆕 Save prediction snapshot for calibration loop
-    await savePredictionSnapshot(regionId, market.slug || market.marketId || '', assessment);
+    // 🆕 Save prediction snapshot for calibration loop (with full context for backtesting)
+    await savePredictionSnapshot(regionId, market.slug || market.marketId || '', assessment, {
+      market: market,
+      osintPackets: ragData?.osint || [],
+      indicators: [...(indicators || []), ...(counterIndicators || [])],
+      assessmentMode: mode,
+      osintCutoffTime: Date.now()
+    });
     
     return assessment;
     
@@ -4838,7 +5415,7 @@ If you deviate significantly from ${mathProb.probabilityPct}%, explain why.
     const fallbackProb = mathProb?.probabilityPct || 50;
     
     return {
-      probability: fallbackProb,           // 🆕 Standardized field
+      probability: fallbackProb,           // Standardized field
       assessedProbability: fallbackProb,   // Legacy field
       mathProbability: mathProb?.probabilityPct || null,
       reasoning: `Error generating assessment: ${error.message}`,
@@ -5841,36 +6418,113 @@ exports.reviewHighDivergence = onRequest({
  * Save a prediction snapshot for later calibration
  * Called every time an assessment is generated
  */
-async function savePredictionSnapshot(region, marketSlug, assessment) {
+/**
+ * Save a complete prediction snapshot for backtesting and calibration
+ * This captures EVERYTHING the model "saw" at assessment time
+ * 
+ * @param {string} region - Region code
+ * @param {string} marketSlug - Market identifier
+ * @param {Object} assessment - The assessment result
+ * @param {Object} context - Additional context (market, OSINT, indicators used)
+ */
+async function savePredictionSnapshot(region, marketSlug, assessment, context = {}) {
   try {
     const timestamp = Date.now();
+    
+    // Build comprehensive snapshot for backtesting
     const snapshot = {
-      // Prediction details
+      // ============ CORE PREDICTION ============
       finalProbability: assessment.probability ?? assessment.assessedProbability,
+      confidence: assessment.confidence || 'medium',
+      
+      // Math components (if using hybrid model)
       mathProbability: assessment.mathProbability || null,
       llmAdjustment: assessment.llmAdjustment || 0,
-      polymarketBaseline: assessment.polymarketBaseline || null,
+      polymarketBaseline: assessment.polymarketBaseline || context.market?.outcomes?.[0]?.price * 100 || null,
       
-      // Indicator breakdown (what fired and contributed)
-      indicators: assessment.indicatorBreakdown || [],
+      // ============ MARKET STATE AT ASSESSMENT ============
+      marketState: {
+        question: context.market?.question || null,
+        slug: marketSlug,
+        polymarketPrice: context.market?.outcomes?.[0]?.price || null,
+        volume: context.market?.volume || null,
+        endDate: context.market?.endDate || null,
+        category: context.market?.category || null
+      },
+      
+      // ============ OSINT USED (for time-pure backtesting) ============
+      osintUsed: (context.osintPackets || []).slice(0, 20).map(p => ({
+        id: p.id || null,
+        source: p.source,
+        headline: p.headline || p.snippet?.substring(0, 100),
+        timestamp: p.timestamp || p.createdAt,
+        reliability: p.reliability,
+        direction: p.direction
+      })),
+      osintCount: context.osintPackets?.length || 0,
+      osintCutoffTime: context.osintCutoffTime || timestamp,
+      
+      // ============ INDICATORS ACTIVE AT ASSESSMENT ============
+      indicatorsUsed: (context.indicators || []).slice(0, 30).map(ind => ({
+        type: ind.type,
+        direction: ind.direction,
+        confidence: ind.confidence,
+        weight: ind.weight || ind.baseWeight,
+        details: ind.details?.substring(0, 150),
+        extractedAt: ind.extractedAt || ind.createdAt,
+        source: ind.source
+      })),
+      indicatorCount: context.indicators?.length || 0,
+      indicatorBreakdown: assessment.indicatorBreakdown || [],
       indicatorSummary: assessment.indicatorSummary || {},
       
-      // Math breakdown
+      // ============ LLM REASONING (for analysis) ============
+      reasoning: assessment.reasoning || assessment.narrative?.substring(0, 500) || null,
+      keyFactors: assessment.keyFactors || assessment.drivers || [],
+      scenarioAnalysis: assessment.scenarios || null,
+      
+      // ============ MATH BREAKDOWN ============
       mathBreakdown: assessment.mathBreakdown || {},
       
-      // Metadata
+      // ============ METADATA ============
       timestamp,
-      model: assessment.model || 'unknown',
-      version: assessment.version || 'unknown',
-      assessmentMode: assessment.assessmentMode || 'unknown'
+      assessedAt: new Date(timestamp).toISOString(),
+      model: assessment.model || 'gpt-4o',
+      version: '2.0', // Version with full snapshot
+      assessmentMode: assessment.assessmentMode || context.assessmentMode || 'auto',
+      region,
+      
+      // ============ DATA QUALITY METRICS ============
+      dataQuality: {
+        osintFreshness: calculateFreshness(context.osintPackets, timestamp),
+        indicatorCoverage: context.indicators?.length > 10 ? 'good' : context.indicators?.length > 3 ? 'moderate' : 'limited',
+        hasRecentOsint: (context.osintPackets || []).some(p => (timestamp - (p.timestamp || 0)) < 24 * 60 * 60 * 1000),
+        dataScore: calculateDataScore(context)
+      },
+      
+      // ============ FOR CALIBRATION LATER ============
+      // These get filled in when market resolves
+      resolution: null,
+      resolvedAt: null,
+      brierScore: null,
+      wasCorrect: null
     };
     
+    // Save timestamped snapshot (for history)
     await getDb().ref(`predictionSnapshots/${region}/${marketSlug}/${timestamp}`).set(snapshot);
     
-    // Also keep a "latest" pointer for quick access
+    // Update "latest" pointer for quick access
     await getDb().ref(`predictionSnapshots/${region}/${marketSlug}/latest`).set(snapshot);
     
-    logger.info(`Saved prediction snapshot for ${region}/${marketSlug}: ${snapshot.finalProbability}%`);
+    // Also index by date for efficient querying
+    const dateKey = new Date(timestamp).toISOString().split('T')[0];
+    await getDb().ref(`snapshotIndex/${region}/${dateKey}/${marketSlug}`).set({
+      timestamp,
+      probability: snapshot.finalProbability,
+      confidence: snapshot.confidence
+    });
+    
+    logger.info(`📸 Saved prediction snapshot for ${region}/${marketSlug}: ${snapshot.finalProbability}% (${snapshot.osintCount} OSINT, ${snapshot.indicatorCount} indicators)`);
     return snapshot;
     
   } catch (error) {
@@ -5878,6 +6532,1110 @@ async function savePredictionSnapshot(region, marketSlug, assessment) {
     return null;
   }
 }
+
+/**
+ * Calculate average freshness of OSINT packets (hours)
+ */
+function calculateFreshness(osintPackets, now) {
+  if (!osintPackets || osintPackets.length === 0) return null;
+  
+  const ages = osintPackets.map(p => {
+    const ts = p.timestamp || p.createdAt || 0;
+    return (now - ts) / (1000 * 60 * 60); // hours
+  }).filter(a => a > 0 && a < 10000); // Filter invalid
+  
+  if (ages.length === 0) return null;
+  return Math.round(ages.reduce((a, b) => a + b, 0) / ages.length);
+}
+
+/**
+ * Calculate overall data quality score (0-100)
+ */
+function calculateDataScore(context) {
+  let score = 50; // Base score
+  
+  const osintCount = context.osintPackets?.length || 0;
+  const indicatorCount = context.indicators?.length || 0;
+  
+  // OSINT contribution (up to +25)
+  if (osintCount >= 20) score += 25;
+  else if (osintCount >= 10) score += 20;
+  else if (osintCount >= 5) score += 15;
+  else if (osintCount >= 1) score += 5;
+  
+  // Indicator contribution (up to +25)
+  if (indicatorCount >= 15) score += 25;
+  else if (indicatorCount >= 10) score += 20;
+  else if (indicatorCount >= 5) score += 15;
+  else if (indicatorCount >= 1) score += 5;
+  
+  return Math.min(100, score);
+}
+
+// ============================================================
+// META-CALIBRATOR SYSTEM
+// Learns from resolved predictions to calibrate future probabilities
+// ============================================================
+
+/**
+ * Calibration bucket definitions
+ * Each bucket tracks: predicted count, actual YES count, calibration adjustment
+ */
+const CALIBRATION_BUCKETS = [
+  { name: 'bucket_0_10', min: 0, max: 10, midpoint: 5 },
+  { name: 'bucket_10_20', min: 10, max: 20, midpoint: 15 },
+  { name: 'bucket_20_30', min: 20, max: 30, midpoint: 25 },
+  { name: 'bucket_30_40', min: 30, max: 40, midpoint: 35 },
+  { name: 'bucket_40_50', min: 40, max: 50, midpoint: 45 },
+  { name: 'bucket_50_60', min: 50, max: 60, midpoint: 55 },
+  { name: 'bucket_60_70', min: 60, max: 70, midpoint: 65 },
+  { name: 'bucket_70_80', min: 70, max: 80, midpoint: 75 },
+  { name: 'bucket_80_90', min: 80, max: 90, midpoint: 85 },
+  { name: 'bucket_90_100', min: 90, max: 100, midpoint: 95 }
+];
+
+/**
+ * Get the calibration bucket for a probability
+ */
+function getCalibrationBucket(probability) {
+  for (const bucket of CALIBRATION_BUCKETS) {
+    if (probability >= bucket.min && probability < bucket.max) {
+      return bucket;
+    }
+  }
+  // Handle edge case of exactly 100%
+  return CALIBRATION_BUCKETS[CALIBRATION_BUCKETS.length - 1];
+}
+
+/**
+ * Build/update calibration model from resolved prediction snapshots
+ * Uses histogram binning method for interpretability
+ * 
+ * @param {string} region - Region to build calibration for (or 'global' for all)
+ * @returns {Object} Calibration model with per-bucket adjustments
+ */
+async function buildCalibrationModel(region = 'global') {
+  const db = getDb();
+  
+  // Initialize empty calibration model
+  const model = {
+    region,
+    buckets: {},
+    totalSamples: 0,
+    lastUpdated: Date.now(),
+    method: 'histogram_binning',
+    plattParams: null // Will add Platt scaling if enough data
+  };
+  
+  // Initialize buckets
+  for (const bucket of CALIBRATION_BUCKETS) {
+    model.buckets[bucket.name] = {
+      min: bucket.min,
+      max: bucket.max,
+      midpoint: bucket.midpoint,
+      predictedCount: 0,
+      actualYesCount: 0,
+      actualRate: null,
+      adjustment: 0,
+      confidence: 'low'
+    };
+  }
+  
+  // Collect resolved snapshots
+  const regions = region === 'global' 
+    ? ['ukraine', 'gaza', 'israel', 'iran', 'china', 'syria', 'yemen']
+    : [region];
+  
+  const allSnapshots = [];
+  
+  for (const r of regions) {
+    try {
+      const snap = await db.ref(`predictionSnapshots/${r}`).once('value');
+      const markets = snap.val() || {};
+      
+      for (const [slug, marketData] of Object.entries(markets)) {
+        // Get all timestamped snapshots (not just 'latest')
+        for (const [key, snapshot] of Object.entries(marketData)) {
+          if (key === 'latest') continue;
+          
+          // Only use resolved snapshots with valid data
+          if (snapshot.resolution && snapshot.finalProbability !== null && snapshot.finalProbability !== undefined) {
+            allSnapshots.push({
+              region: r,
+              marketSlug: slug,
+              probability: snapshot.finalProbability,
+              outcome: snapshot.actualOutcome || (snapshot.resolution === 'YES'),
+              brierScore: snapshot.brierScore,
+              timestamp: snapshot.timestamp
+            });
+          }
+        }
+      }
+    } catch (e) {
+      logger.warn(`Error loading snapshots for ${r}:`, e.message);
+    }
+  }
+  
+  logger.info(`Building calibration model from ${allSnapshots.length} resolved snapshots`);
+  model.totalSamples = allSnapshots.length;
+  
+  if (allSnapshots.length < 10) {
+    logger.warn('Insufficient data for calibration (<10 resolved snapshots)');
+    model.status = 'insufficient_data';
+    return model;
+  }
+  
+  // Populate buckets
+  for (const snapshot of allSnapshots) {
+    const bucket = getCalibrationBucket(snapshot.probability);
+    const bucketData = model.buckets[bucket.name];
+    
+    bucketData.predictedCount++;
+    if (snapshot.outcome) {
+      bucketData.actualYesCount++;
+    }
+  }
+  
+  // Calculate actual rates and adjustments
+  for (const bucket of CALIBRATION_BUCKETS) {
+    const b = model.buckets[bucket.name];
+    
+    if (b.predictedCount > 0) {
+      b.actualRate = Math.round((b.actualYesCount / b.predictedCount) * 100);
+      b.adjustment = b.actualRate - bucket.midpoint;
+      
+      // Confidence based on sample size
+      if (b.predictedCount >= 20) {
+        b.confidence = 'high';
+      } else if (b.predictedCount >= 10) {
+        b.confidence = 'medium';
+      } else if (b.predictedCount >= 5) {
+        b.confidence = 'low';
+      } else {
+        b.confidence = 'very_low';
+      }
+    }
+  }
+  
+  // Try Platt scaling if we have enough data
+  if (allSnapshots.length >= 30) {
+    model.plattParams = fitPlattScaling(allSnapshots);
+  }
+  
+  model.status = 'ready';
+  
+  // Save to database
+  await db.ref(`calibration/${region}/model`).set(model);
+  logger.info(`Calibration model saved for ${region}: ${model.totalSamples} samples`);
+  
+  return model;
+}
+
+/**
+ * Fit Platt scaling parameters using logistic regression
+ * p_calibrated = 1 / (1 + exp(A * p_raw + B))
+ * 
+ * Uses simple gradient descent to find A, B
+ */
+function fitPlattScaling(snapshots) {
+  // Convert to arrays
+  const predictions = snapshots.map(s => s.probability / 100); // 0-1
+  const outcomes = snapshots.map(s => s.outcome ? 1 : 0);
+  
+  // Initialize parameters
+  let A = 0;
+  let B = 0;
+  const learningRate = 0.1;
+  const iterations = 1000;
+  
+  // Gradient descent
+  for (let iter = 0; iter < iterations; iter++) {
+    let gradA = 0;
+    let gradB = 0;
+    
+    for (let i = 0; i < predictions.length; i++) {
+      const p = predictions[i];
+      const y = outcomes[i];
+      const sigmoid = 1 / (1 + Math.exp(-(A * p + B)));
+      const error = sigmoid - y;
+      
+      gradA += error * p;
+      gradB += error;
+    }
+    
+    gradA /= predictions.length;
+    gradB /= predictions.length;
+    
+    A -= learningRate * gradA;
+    B -= learningRate * gradB;
+  }
+  
+  // Calculate calibration error with fitted params
+  let totalError = 0;
+  for (let i = 0; i < predictions.length; i++) {
+    const calibrated = 1 / (1 + Math.exp(-(A * predictions[i] + B)));
+    totalError += Math.pow(calibrated - outcomes[i], 2);
+  }
+  const mse = totalError / predictions.length;
+  
+  return {
+    A: A,
+    B: B,
+    mse: mse,
+    samples: predictions.length
+  };
+}
+
+/**
+ * Apply calibration to a raw probability
+ * 
+ * @param {number} rawProbability - Raw probability (0-100)
+ * @param {Object} calibrationModel - Calibration model from buildCalibrationModel
+ * @param {string} method - 'histogram' or 'platt'
+ * @returns {Object} { calibrated, adjustment, confidence, method }
+ */
+function applyCalibration(rawProbability, calibrationModel, method = 'histogram') {
+  if (!calibrationModel || calibrationModel.status !== 'ready') {
+    return {
+      calibrated: rawProbability,
+      adjustment: 0,
+      confidence: 'none',
+      method: 'uncalibrated',
+      reason: 'No calibration model available'
+    };
+  }
+  
+  // Platt scaling method
+  if (method === 'platt' && calibrationModel.plattParams) {
+    const { A, B } = calibrationModel.plattParams;
+    const p = rawProbability / 100;
+    const calibratedRaw = 1 / (1 + Math.exp(-(A * p + B)));
+    const calibrated = Math.round(calibratedRaw * 100);
+    
+    return {
+      calibrated: Math.max(1, Math.min(99, calibrated)),
+      adjustment: calibrated - rawProbability,
+      confidence: calibrationModel.plattParams.samples >= 50 ? 'high' : 'medium',
+      method: 'platt_scaling',
+      plattParams: { A, B }
+    };
+  }
+  
+  // Histogram binning method (default)
+  const bucket = getCalibrationBucket(rawProbability);
+  const bucketData = calibrationModel.buckets[bucket.name];
+  
+  if (!bucketData || bucketData.predictedCount === 0) {
+    return {
+      calibrated: rawProbability,
+      adjustment: 0,
+      confidence: 'none',
+      method: 'histogram_no_data',
+      reason: `No data for ${bucket.name} bucket`
+    };
+  }
+  
+  // Apply adjustment (but dampen it based on confidence)
+  let adjustmentFactor = 1.0;
+  if (bucketData.confidence === 'low') adjustmentFactor = 0.5;
+  else if (bucketData.confidence === 'very_low') adjustmentFactor = 0.25;
+  else if (bucketData.confidence === 'medium') adjustmentFactor = 0.75;
+  
+  const dampedAdjustment = Math.round(bucketData.adjustment * adjustmentFactor);
+  const calibrated = Math.max(1, Math.min(99, rawProbability + dampedAdjustment));
+  
+  return {
+    calibrated,
+    adjustment: dampedAdjustment,
+    rawAdjustment: bucketData.adjustment,
+    confidence: bucketData.confidence,
+    method: 'histogram_binning',
+    bucket: bucket.name,
+    bucketStats: {
+      predicted: bucketData.predictedCount,
+      actualYes: bucketData.actualYesCount,
+      actualRate: bucketData.actualRate
+    }
+  };
+}
+
+/**
+ * Get the current calibration model for a region
+ */
+async function getCalibrationModel(region = 'global') {
+  const db = getDb();
+  const snap = await db.ref(`calibration/${region}/model`).once('value');
+  return snap.val();
+}
+
+/**
+ * HTTP Endpoint: Build/rebuild calibration model
+ */
+exports.buildCalibration = onRequest({
+  timeoutSeconds: 120
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const region = req.query.region || req.body?.region || 'global';
+  
+  try {
+    logger.info(`Building calibration model for ${region}...`);
+    const model = await buildCalibrationModel(region);
+    
+    res.json({
+      ok: true,
+      region,
+      model: {
+        status: model.status,
+        totalSamples: model.totalSamples,
+        method: model.method,
+        buckets: model.buckets,
+        plattParams: model.plattParams,
+        lastUpdated: model.lastUpdated
+      }
+    });
+  } catch (error) {
+    logger.error('Error building calibration:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * HTTP Endpoint: Get calibration model and stats
+ */
+exports.getCalibration = onRequest({
+  timeoutSeconds: 30
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const region = req.query.region || 'global';
+  
+  try {
+    const model = await getCalibrationModel(region);
+    
+    if (!model) {
+      return res.json({
+        ok: true,
+        region,
+        status: 'no_model',
+        message: 'No calibration model found. Run buildCalibration first.'
+      });
+    }
+    
+    // Calculate summary stats
+    const bucketStats = Object.values(model.buckets || {});
+    const withData = bucketStats.filter(b => b.predictedCount > 0);
+    
+    const summary = {
+      totalBuckets: bucketStats.length,
+      bucketsWithData: withData.length,
+      avgAdjustment: withData.length > 0 
+        ? Math.round(withData.reduce((sum, b) => sum + Math.abs(b.adjustment), 0) / withData.length)
+        : 0,
+      overconfidentBuckets: withData.filter(b => b.adjustment < -5).length,
+      underconfidentBuckets: withData.filter(b => b.adjustment > 5).length,
+      wellCalibratedBuckets: withData.filter(b => Math.abs(b.adjustment) <= 5).length
+    };
+    
+    res.json({
+      ok: true,
+      region,
+      model,
+      summary
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * HTTP Endpoint: Apply calibration to a probability
+ */
+exports.calibrateProbability = onRequest({
+  timeoutSeconds: 10
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const probability = parseFloat(req.query.probability || req.body?.probability);
+  const region = req.query.region || req.body?.region || 'global';
+  const method = req.query.method || req.body?.method || 'histogram';
+  
+  if (isNaN(probability) || probability < 0 || probability > 100) {
+    return res.status(400).json({ error: 'Invalid probability (must be 0-100)' });
+  }
+  
+  try {
+    const model = await getCalibrationModel(region);
+    const result = applyCalibration(probability, model, method);
+    
+    res.json({
+      ok: true,
+      raw: probability,
+      ...result
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * SCHEDULED: Weekly calibration model rebuild
+ * Runs every Sunday at 8 AM UTC
+ */
+exports.scheduledCalibrationRebuild = onSchedule({
+  schedule: "0 8 * * 0", // Sunday at 8 AM UTC
+  timeZone: "UTC",
+  timeoutSeconds: 300
+}, async (event) => {
+  logger.info("🔄 Starting scheduled calibration model rebuild...");
+  
+  const regions = ['global', 'ukraine', 'gaza', 'israel', 'iran', 'china'];
+  const results = {};
+  
+  for (const region of regions) {
+    try {
+      const model = await buildCalibrationModel(region);
+      results[region] = {
+        status: model.status,
+        samples: model.totalSamples
+      };
+      logger.info(`✅ ${region}: ${model.totalSamples} samples, status: ${model.status}`);
+    } catch (error) {
+      results[region] = { status: 'error', error: error.message };
+      logger.error(`❌ ${region}: ${error.message}`);
+    }
+  }
+  
+  // Log results
+  await getDb().ref(`calibration_rebuild_logs/${new Date().toISOString().split('T')[0]}`).set({
+    timestamp: Date.now(),
+    results
+  });
+  
+  logger.info("✅ Scheduled calibration rebuild complete");
+});
+
+// ============================================================
+// UNCERTAINTY QUANTIFICATION SYSTEM
+// Estimates epistemic (model) and aleatoric (inherent) uncertainty
+// ============================================================
+
+/**
+ * Run multiple LLM samples to estimate uncertainty
+ * 
+ * @param {Object} market - Market object
+ * @param {string} region - Region code
+ * @param {Object} context - Assessment context (intel, indicators, etc.)
+ * @param {Object} openai - OpenAI client
+ * @param {number} numSamples - Number of samples to run (default 5)
+ * @returns {Object} Uncertainty metrics
+ */
+async function quantifyUncertainty(market, region, context, openai, numSamples = 5) {
+  const temperatures = [0.2, 0.4, 0.6, 0.8, 1.0].slice(0, numSamples);
+  const samples = [];
+  
+  // Build a simplified prompt for sampling
+  const prompt = buildUncertaintySamplingPrompt(market, context);
+  
+  // Run parallel samples at different temperatures
+  const samplePromises = temperatures.map(async (temp, idx) => {
+    try {
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o-mini", // Use mini for speed/cost on samples
+        messages: [{ role: "user", content: prompt }],
+        temperature: temp,
+        max_tokens: 300
+      });
+      
+      const text = response.choices[0]?.message?.content || '';
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        return {
+          temperature: temp,
+          probability: parsed.probability,
+          confidence: parsed.confidence,
+          success: true
+        };
+      }
+      return { temperature: temp, success: false };
+    } catch (e) {
+      return { temperature: temp, success: false, error: e.message };
+    }
+  });
+  
+  const results = await Promise.all(samplePromises);
+  const validSamples = results.filter(r => r.success && r.probability >= 0 && r.probability <= 100);
+  
+  if (validSamples.length < 2) {
+    return {
+      available: false,
+      reason: 'Insufficient valid samples',
+      samplesAttempted: numSamples,
+      samplesValid: validSamples.length
+    };
+  }
+  
+  // Calculate statistics
+  const probs = validSamples.map(s => s.probability);
+  const mean = probs.reduce((a, b) => a + b, 0) / probs.length;
+  const variance = probs.reduce((sum, p) => sum + Math.pow(p - mean, 2), 0) / probs.length;
+  const stdDev = Math.sqrt(variance);
+  const min = Math.min(...probs);
+  const max = Math.max(...probs);
+  const range = max - min;
+  
+  // Calculate entropy (measure of spread/uncertainty)
+  // Higher entropy = more uncertain
+  const normalizedProbs = probs.map(p => p / 100);
+  const entropy = -normalizedProbs.reduce((sum, p) => {
+    if (p > 0 && p < 1) {
+      return sum + (p * Math.log2(p) + (1-p) * Math.log2(1-p));
+    }
+    return sum;
+  }, 0) / probs.length;
+  
+  // Classify uncertainty level
+  let uncertaintyLevel;
+  if (stdDev < 3) {
+    uncertaintyLevel = 'low';
+  } else if (stdDev < 7) {
+    uncertaintyLevel = 'moderate';
+  } else if (stdDev < 12) {
+    uncertaintyLevel = 'high';
+  } else {
+    uncertaintyLevel = 'very_high';
+  }
+  
+  // Calculate confidence interval (95%)
+  const ci95 = {
+    lower: Math.max(0, Math.round(mean - 1.96 * stdDev)),
+    upper: Math.min(100, Math.round(mean + 1.96 * stdDev))
+  };
+  
+  // Epistemic uncertainty (from model disagreement across temperatures)
+  // High variance across temperatures = high epistemic uncertainty
+  const epistemicUncertainty = stdDev;
+  
+  // Aleatoric uncertainty (from confidence ratings and data quality)
+  const confidenceScores = validSamples.map(s => {
+    if (s.confidence === 'high') return 1;
+    if (s.confidence === 'medium') return 0.5;
+    return 0.25;
+  });
+  const avgConfidence = confidenceScores.reduce((a, b) => a + b, 0) / confidenceScores.length;
+  const aleatoricUncertainty = (1 - avgConfidence) * 20; // Scale to roughly match epistemic
+  
+  // Combined uncertainty score (0-100, higher = more uncertain)
+  const combinedUncertainty = Math.min(100, Math.round(
+    (epistemicUncertainty * 2) + (aleatoricUncertainty * 1.5) + (range * 0.5)
+  ));
+  
+  return {
+    available: true,
+    
+    // Core statistics
+    mean: Math.round(mean * 10) / 10,
+    stdDev: Math.round(stdDev * 10) / 10,
+    variance: Math.round(variance * 10) / 10,
+    min,
+    max,
+    range,
+    
+    // Confidence interval
+    ci95,
+    
+    // Uncertainty breakdown
+    epistemicUncertainty: Math.round(epistemicUncertainty * 10) / 10,
+    aleatoricUncertainty: Math.round(aleatoricUncertainty * 10) / 10,
+    combinedUncertainty,
+    uncertaintyLevel,
+    
+    // Entropy
+    entropy: Math.round(entropy * 100) / 100,
+    
+    // Sample details
+    samples: validSamples,
+    samplesValid: validSamples.length,
+    samplesAttempted: numSamples,
+    
+    // Recommendations
+    recommendation: getUncertaintyRecommendation(uncertaintyLevel, epistemicUncertainty, aleatoricUncertainty)
+  };
+}
+
+/**
+ * Build a simplified prompt for uncertainty sampling
+ */
+function buildUncertaintySamplingPrompt(market, context) {
+  const indicatorSummary = (context.indicators || []).slice(0, 5).map(ind => 
+    `- ${ind.type}: ${ind.direction}`
+  ).join('\n');
+  
+  const osintSummary = (context.osintPackets || []).slice(0, 3).map(p =>
+    `- ${p.source}: ${p.headline?.substring(0, 80) || 'No headline'}`
+  ).join('\n');
+  
+  return `Quick probability assessment for prediction market.
+
+QUESTION: ${market.question}
+
+KEY INDICATORS:
+${indicatorSummary || 'None available'}
+
+RECENT INTEL:
+${osintSummary || 'None available'}
+
+POLYMARKET PRICE: ${market.outcomes?.[0]?.price ? Math.round(market.outcomes[0].price * 100) + '%' : 'Unknown'}
+
+Respond with JSON only:
+{
+  "probability": <0-100>,
+  "confidence": "<low|medium|high>",
+  "brief": "<one sentence reasoning>"
+}`;
+}
+
+/**
+ * Get recommendation based on uncertainty analysis
+ */
+function getUncertaintyRecommendation(level, epistemic, aleatoric) {
+  if (level === 'very_high') {
+    if (epistemic > aleatoric) {
+      return 'Very high model uncertainty. Consider gathering more data or waiting for clearer signals.';
+    }
+    return 'Very high inherent uncertainty. This market may be fundamentally unpredictable.';
+  }
+  
+  if (level === 'high') {
+    if (epistemic > aleatoric) {
+      return 'High epistemic uncertainty. More intelligence data could reduce uncertainty.';
+    }
+    return 'High aleatoric uncertainty. Event outcome is inherently uncertain.';
+  }
+  
+  if (level === 'moderate') {
+    return 'Moderate uncertainty. Prediction is reasonably reliable but monitor for changes.';
+  }
+  
+  return 'Low uncertainty. Model is confident in this prediction.';
+}
+
+/**
+ * Calculate indicator agreement/disagreement
+ * Higher disagreement = higher uncertainty
+ */
+function calculateIndicatorDisagreement(indicators, counterIndicators) {
+  const escCount = indicators?.length || 0;
+  const deescCount = counterIndicators?.length || 0;
+  const total = escCount + deescCount;
+  
+  if (total === 0) {
+    return { disagreement: 0.5, reason: 'No indicators available' };
+  }
+  
+  // Perfect agreement = all pointing same direction
+  // Perfect disagreement = 50/50 split
+  const balance = Math.min(escCount, deescCount) / Math.max(escCount, deescCount, 1);
+  
+  return {
+    disagreement: balance, // 0 = full agreement, 1 = full disagreement
+    escalation: escCount,
+    deescalation: deescCount,
+    dominant: escCount > deescCount ? 'escalation' : (deescCount > escCount ? 'deescalation' : 'neutral')
+  };
+}
+
+/**
+ * HTTP Endpoint: Run uncertainty quantification for a market
+ */
+exports.quantifyMarketUncertainty = onRequest({
+  timeoutSeconds: 60,
+  secrets: ["OPENAI_API_KEY"]
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const region = req.query.region || req.body?.region;
+  const marketSlug = req.query.marketSlug || req.body?.marketSlug;
+  const numSamples = parseInt(req.query.samples || req.body?.samples || '5');
+  
+  if (!region || !marketSlug) {
+    return res.status(400).json({ error: 'Missing region or marketSlug' });
+  }
+  
+  try {
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const db = getDb();
+    
+    // Get market data
+    const marketSnap = await db.ref(`polymarketMarkets/${region}/${marketSlug}`).once('value');
+    const market = marketSnap.val();
+    
+    if (!market) {
+      return res.status(404).json({ error: 'Market not found' });
+    }
+    
+    // Get context data
+    const osintSnap = await db.ref(`osint_packets/${region}/packets`).orderByChild('timestamp').limitToLast(10).once('value');
+    const osintPackets = Object.values(osintSnap.val() || {});
+    
+    const indSnap = await db.ref(`indicators/${region}/_auto`).once('value');
+    const indicators = Object.values(indSnap.val() || {});
+    
+    const counterIndSnap = await db.ref(`indicators/${region}/_global`).once('value');
+    const counterIndicators = Object.values(counterIndSnap.val() || {}).filter(i => i.direction === 'deescalation');
+    
+    const context = {
+      osintPackets,
+      indicators,
+      counterIndicators
+    };
+    
+    // Run uncertainty quantification
+    const uncertainty = await quantifyUncertainty(market, region, context, openai, numSamples);
+    
+    // Also calculate indicator disagreement
+    const indicatorDisagreement = calculateIndicatorDisagreement(indicators, counterIndicators);
+    
+    // Save uncertainty analysis
+    await db.ref(`uncertaintyAnalysis/${region}/${marketSlug}`).set({
+      timestamp: Date.now(),
+      marketQuestion: market.question,
+      ...uncertainty,
+      indicatorDisagreement
+    });
+    
+    res.json({
+      ok: true,
+      region,
+      marketSlug,
+      marketQuestion: market.question,
+      uncertainty,
+      indicatorDisagreement
+    });
+    
+  } catch (error) {
+    logger.error('Uncertainty quantification error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Quick uncertainty check (without full sampling)
+ * Uses heuristics based on available data
+ */
+function quickUncertaintyEstimate(context, assessment) {
+  let uncertaintyScore = 30; // Base uncertainty
+  const factors = [];
+  
+  // Factor 1: Data availability
+  const osintCount = context.osintPackets?.length || 0;
+  const indicatorCount = (context.indicators?.length || 0) + (context.counterIndicators?.length || 0);
+  
+  if (osintCount < 3) {
+    uncertaintyScore += 15;
+    factors.push('Limited OSINT data');
+  }
+  if (indicatorCount < 3) {
+    uncertaintyScore += 10;
+    factors.push('Few indicators available');
+  }
+  
+  // Factor 2: Data freshness
+  const freshOsint = (context.osintPackets || []).filter(p => 
+    (Date.now() - (p.timestamp || 0)) < 48 * 60 * 60 * 1000
+  ).length;
+  
+  if (freshOsint < 2) {
+    uncertaintyScore += 10;
+    factors.push('No recent intelligence');
+  }
+  
+  // Factor 3: Indicator disagreement
+  const escCount = context.indicators?.length || 0;
+  const deescCount = context.counterIndicators?.length || 0;
+  
+  if (escCount > 0 && deescCount > 0) {
+    const balance = Math.min(escCount, deescCount) / Math.max(escCount, deescCount);
+    if (balance > 0.5) {
+      uncertaintyScore += 15;
+      factors.push('Conflicting indicators');
+    }
+  }
+  
+  // Factor 4: Divergence from market
+  if (assessment?.divergence && Math.abs(assessment.divergence) > 15) {
+    uncertaintyScore += 10;
+    factors.push('Large divergence from market');
+  }
+  
+  // Factor 5: Probability near 50%
+  const prob = assessment?.probability || 50;
+  if (prob > 40 && prob < 60) {
+    uncertaintyScore += 10;
+    factors.push('Probability near 50% (high inherent uncertainty)');
+  }
+  
+  // Cap at 100
+  uncertaintyScore = Math.min(100, uncertaintyScore);
+  
+  // Classify level
+  let level;
+  if (uncertaintyScore < 35) level = 'low';
+  else if (uncertaintyScore < 50) level = 'moderate';
+  else if (uncertaintyScore < 70) level = 'high';
+  else level = 'very_high';
+  
+  return {
+    score: uncertaintyScore,
+    level,
+    factors,
+    method: 'heuristic'
+  };
+}
+
+/**
+ * HTTP Endpoint: List markets for a region (for UI autocomplete)
+ */
+exports.listMarketsForRegion = onRequest({
+  timeoutSeconds: 30
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const region = req.query.region || 'ukraine';
+  const limit = parseInt(req.query.limit || '50');
+  
+  try {
+    const db = getDb();
+    const snap = await db.ref(`polymarketMarkets/${region}`).once('value');
+    const markets = snap.val() || {};
+    
+    const marketList = Object.entries(markets).map(([slug, market]) => ({
+      slug,
+      question: market.question,
+      probability: market.outcomes?.[0]?.price ? Math.round(market.outcomes[0].price * 100) : null,
+      hasAssessment: !!market.assessment,
+      endDate: market.endDate
+    })).slice(0, limit);
+    
+    res.json({
+      ok: true,
+      region,
+      count: marketList.length,
+      markets: marketList
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Link all prediction snapshots for a market to its resolution outcome
+ * This enables the calibration loop by filling in ground truth
+ * 
+ * @param {string} region - Region code
+ * @param {string} marketSlug - Market identifier  
+ * @param {Object} resolution - Resolution data (outcome, resolvedAt, etc.)
+ */
+async function linkSnapshotsToResolution(region, marketSlug, resolution) {
+  try {
+    const outcomeYes = resolution.outcome === 'YES' || resolution.outcomeBoolean === true;
+    const resolvedAt = resolution.resolvedAt || Date.now();
+    
+    // Get all snapshots for this market
+    const snapshotsRef = getDb().ref(`predictionSnapshots/${region}/${marketSlug}`);
+    const snap = await snapshotsRef.once('value');
+    const snapshots = snap.val() || {};
+    
+    let linkedCount = 0;
+    const updates = {};
+    
+    for (const [timestamp, snapshot] of Object.entries(snapshots)) {
+      // Skip 'latest' pointer and already-resolved snapshots
+      if (timestamp === 'latest' || snapshot.resolution) continue;
+      
+      const prob = snapshot.finalProbability;
+      if (prob === null || prob === undefined) continue;
+      
+      // Calculate Brier score: (prediction - outcome)^2
+      const prediction = prob / 100;
+      const outcome = outcomeYes ? 1 : 0;
+      const brierScore = Math.pow(prediction - outcome, 2);
+      
+      // Determine if prediction was "correct" (predicted direction matches outcome)
+      const predictedYes = prob > 50;
+      const wasCorrect = predictedYes === outcomeYes;
+      
+      // Prepare update
+      updates[`${timestamp}/resolution`] = resolution.outcome;
+      updates[`${timestamp}/resolvedAt`] = resolvedAt;
+      updates[`${timestamp}/brierScore`] = parseFloat(brierScore.toFixed(4));
+      updates[`${timestamp}/wasCorrect`] = wasCorrect;
+      updates[`${timestamp}/actualOutcome`] = outcomeYes;
+      
+      linkedCount++;
+    }
+    
+    // Apply all updates
+    if (Object.keys(updates).length > 0) {
+      await snapshotsRef.update(updates);
+    }
+    
+    logger.info(`🔗 Linked ${linkedCount} snapshots to resolution for ${region}/${marketSlug} (${resolution.outcome})`);
+    return linkedCount;
+    
+  } catch (error) {
+    logger.warn(`Failed to link snapshots to resolution: ${error.message}`);
+    return 0;
+  }
+}
+
+/**
+ * HTTP Endpoint: Manually link snapshots to a resolution
+ * Useful for backfilling or correcting resolution linkages
+ */
+exports.linkSnapshotsToResolution = onRequest({
+  timeoutSeconds: 60
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const { region, marketSlug, outcome } = req.body || req.query;
+  
+  if (!region || !marketSlug || !outcome) {
+    return res.status(400).json({ error: 'Missing region, marketSlug, or outcome' });
+  }
+  
+  const resolution = {
+    outcome: outcome.toUpperCase(),
+    outcomeBoolean: outcome.toUpperCase() === 'YES',
+    resolvedAt: Date.now()
+  };
+  
+  const linkedCount = await linkSnapshotsToResolution(region, marketSlug, resolution);
+  
+  res.json({ 
+    ok: true, 
+    linkedCount,
+    region,
+    marketSlug,
+    resolution 
+  });
+});
+
+/**
+ * HTTP Endpoint: Get prediction snapshots for a market or region
+ */
+exports.getPredictionSnapshots = onRequest({
+  timeoutSeconds: 30
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const region = req.query.region || req.body?.region;
+  const marketSlug = req.query.marketSlug || req.body?.marketSlug;
+  const limit = parseInt(req.query.limit || '20');
+  const resolvedOnly = req.query.resolvedOnly === 'true';
+  
+  if (!region) {
+    return res.status(400).json({ error: 'Missing region parameter' });
+  }
+  
+  try {
+    let snapshots = [];
+    
+    if (marketSlug) {
+      // Get snapshots for a specific market
+      const snap = await getDb().ref(`predictionSnapshots/${region}/${marketSlug}`)
+        .orderByKey()
+        .limitToLast(limit)
+        .once('value');
+      
+      const data = snap.val() || {};
+      snapshots = Object.entries(data)
+        .filter(([key]) => key !== 'latest')
+        .map(([timestamp, snapshot]) => ({
+          timestamp: parseInt(timestamp),
+          marketSlug,
+          ...snapshot
+        }))
+        .sort((a, b) => b.timestamp - a.timestamp);
+    } else {
+      // Get recent snapshots across all markets in region
+      const snap = await getDb().ref(`predictionSnapshots/${region}`).once('value');
+      const markets = snap.val() || {};
+      
+      for (const [slug, marketSnapshots] of Object.entries(markets)) {
+        if (marketSnapshots.latest) {
+          snapshots.push({
+            marketSlug: slug,
+            ...marketSnapshots.latest
+          });
+        }
+      }
+      
+      snapshots = snapshots
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+        .slice(0, limit);
+    }
+    
+    // Filter to resolved only if requested
+    if (resolvedOnly) {
+      snapshots = snapshots.filter(s => s.resolution);
+    }
+    
+    // Calculate aggregate stats
+    const resolved = snapshots.filter(s => s.resolution);
+    const stats = {
+      total: snapshots.length,
+      resolved: resolved.length,
+      avgBrier: resolved.length > 0 
+        ? (resolved.reduce((sum, s) => sum + (s.brierScore || 0), 0) / resolved.length).toFixed(4)
+        : null,
+      accuracyPct: resolved.length > 0
+        ? Math.round((resolved.filter(s => s.wasCorrect).length / resolved.length) * 100)
+        : null
+    };
+    
+    res.json({
+      ok: true,
+      region,
+      marketSlug: marketSlug || 'all',
+      stats,
+      snapshots
+    });
+    
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 /**
  * Get indicator performance stats
@@ -6550,10 +8308,18 @@ ASSESSMENT RULES (STRICT):
 3. Rate your reasoning confidence separately from the probability
 
 4. Consider:
-   • Recent events (weight higher)
+   • Recent events (weight HIGHER - see freshness scores)
    • Source credibility
    • Market manipulation risk (thin liquidity = more risk)
    • Timeline to close date
+
+═══════════════════════════════════════════════════════════
+🔴 ADVERSARIAL ANALYSIS (RED TEAM) - REQUIRED:
+═══════════════════════════════════════════════════════════
+You MUST also provide:
+• 3 scenarios where your prediction would be WRONG
+• What new information would cause you to flip your prediction
+• Any manipulation/misinformation risks affecting this market
 
 Provide assessment as JSON:
 {
@@ -6565,7 +8331,16 @@ Provide assessment as JSON:
   "scenarioPath": [{"step": "...", "likelihood": "high|medium|low"}],
   "keyDrivers": ["factor1", "factor2", "factor3"],
   "counterFactors": ["counter1", "counter2"],
-  "dataQuality": "<low|moderate|high>"
+  "dataQuality": "<low|moderate|high>",
+  "redTeam": {
+    "wrongScenarios": [
+      "<Scenario 1 where prediction fails>",
+      "<Scenario 2 where prediction fails>",
+      "<Scenario 3 where prediction fails>"
+    ],
+    "flipTriggers": ["<Event that would flip YES→NO or vice versa>"],
+    "manipulationRisks": "<Any market manipulation or misinfo concerns>"
+  }
 }
 
 JSON only, no markdown.`;
@@ -6623,9 +8398,11 @@ JSON only, no markdown.`;
     triggerDeepReview: divergenceInfo.triggerReview,
     
     // 🆕 Math backbone data
-    mathProbability: mathProb.probabilityPct,
+    mathProbability: Number.isFinite(mathProb.probabilityPct) ? mathProb.probabilityPct : null,
     mathBreakdown: mathProb.breakdown,
-    llmAdjustment: finalProbability - mathProb.probabilityPct,
+    llmAdjustment: Number.isFinite(finalProbability) && Number.isFinite(mathProb.probabilityPct) 
+  ? finalProbability - mathProb.probabilityPct 
+  : null,
     
     // Intel metadata
     intelligenceUsed: relevantIntel.length,
@@ -6655,8 +8432,81 @@ JSON only, no markdown.`;
     timestamp: Date.now()
   };
   
-  // 🆕 Save prediction snapshot for calibration loop (marketSlug already defined above)
-  await savePredictionSnapshot(region, marketSlug, result);
+  // ========================================
+  // 11. 🆕 APPLY META-CALIBRATION
+  // ========================================
+  try {
+    const calibrationModel = await getCalibrationModel(region);
+    if (calibrationModel && calibrationModel.status === 'ready') {
+      const calibration = applyCalibration(finalProbability, calibrationModel, 'histogram');
+      
+      result.calibration = {
+        rawProbability: finalProbability,
+        calibratedProbability: calibration.calibrated,
+        adjustment: calibration.adjustment,
+        confidence: calibration.confidence,
+        method: calibration.method,
+        bucket: calibration.bucket,
+        bucketStats: calibration.bucketStats
+      };
+      
+      // Update the main probability to the calibrated value
+      result.probability = calibration.calibrated;
+      result.uncalibratedProbability = finalProbability;
+      
+      logger.info(`Calibration applied: ${finalProbability}% → ${calibration.calibrated}% (${calibration.adjustment > 0 ? '+' : ''}${calibration.adjustment}%)`);
+    } else {
+      result.calibration = {
+        rawProbability: finalProbability,
+        calibratedProbability: finalProbability,
+        adjustment: 0,
+        confidence: 'none',
+        method: 'uncalibrated',
+        reason: 'No calibration model available'
+      };
+    }
+  } catch (calibError) {
+    logger.warn(`Calibration error (using raw probability): ${calibError.message}`);
+    result.calibration = {
+      rawProbability: finalProbability,
+      calibratedProbability: finalProbability,
+      adjustment: 0,
+      confidence: 'none',
+      method: 'error',
+      error: calibError.message
+    };
+  }
+  
+  // ========================================
+  // 12. 🆕 UNCERTAINTY QUANTIFICATION (Quick Heuristic)
+  // ========================================
+  const uncertaintyContext = {
+    osintPackets: relevantIntel.filter(i => i._type === 'osint' || !i._type),
+    indicators: indicators,
+    counterIndicators: counterIndicators
+  };
+  
+  result.uncertainty = quickUncertaintyEstimate(uncertaintyContext, result);
+  
+  // Add confidence interval estimate based on uncertainty
+  const uncertaintyMargin = Math.round(result.uncertainty.score / 5); // 0-20% margin based on uncertainty
+  result.confidenceInterval = {
+    lower: Math.max(1, result.probability - uncertaintyMargin),
+    upper: Math.min(99, result.probability + uncertaintyMargin),
+    margin: uncertaintyMargin,
+    level: result.uncertainty.level
+  };
+  
+  logger.info(`Uncertainty: ${result.uncertainty.score} (${result.uncertainty.level}) - CI: ${result.confidenceInterval.lower}-${result.confidenceInterval.upper}%`);
+  
+  // 🆕 Save prediction snapshot for calibration loop (with full context for backtesting)
+  await savePredictionSnapshot(region, marketSlug, result, {
+    market: market,
+    osintPackets: relevantIntel.filter(i => i._type === 'osint' || !i._type), // OSINT items
+    indicators: [...(indicators || []), ...(counterIndicators || [])],
+    assessmentMode: 'unified-bayesian',
+    osintCutoffTime: Date.now()
+  });
   
   return result;
 }
@@ -6919,12 +8769,93 @@ async function getUnifiedIntelligence(question, region, limit = 15) {
 /**
  * Format unified intel for the assessment prompt
  */
+/**
+ * Calculate freshness weight for OSINT/intel based on age
+ * Uses exponential decay with configurable half-life
+ * 
+ * @param {number} timestamp - When the intel was created/scraped
+ * @param {number} halfLifeHours - Hours until weight is halved (default 48h)
+ * @returns {Object} { weight: 0-1, label: string, ageHours: number }
+ */
+function calculateFreshnessWeight(timestamp, halfLifeHours = 48) {
+  if (!timestamp || timestamp <= 0) {
+    return { weight: 0.5, label: '⚪ Unknown', ageHours: null };
+  }
+  
+  const ageMs = Date.now() - timestamp;
+  const ageHours = ageMs / (1000 * 60 * 60);
+  
+  // Exponential decay: weight = 0.5^(age/halfLife)
+  // At halfLife hours, weight = 0.5
+  // At 2x halfLife, weight = 0.25
+  // At 3x halfLife, weight = 0.125
+  const weight = Math.pow(0.5, ageHours / halfLifeHours);
+  
+  // Human-readable labels
+  let label;
+  if (ageHours < 6) {
+    label = '🔴 VERY FRESH';
+  } else if (ageHours < 24) {
+    label = '🟠 Fresh';
+  } else if (ageHours < 72) {
+    label = '🟡 Recent';
+  } else if (ageHours < 168) {
+    label = '🟢 This week';
+  } else {
+    label = '⚪ Older';
+  }
+  
+  return {
+    weight: Math.max(0.1, weight), // Minimum weight of 0.1
+    label,
+    ageHours: Math.round(ageHours)
+  };
+}
+
+/**
+ * Apply timeliness weighting to intel array and sort by weighted relevance
+ * 
+ * @param {Array} intelArray - Array of intel items
+ * @param {number} halfLifeHours - Decay half-life (default 48h for fast-moving conflicts)
+ * @returns {Array} Sorted array with freshness weights applied
+ */
+function applyTimelinessWeighting(intelArray, halfLifeHours = 48) {
+  if (!intelArray || intelArray.length === 0) return [];
+  
+  return intelArray.map(intel => {
+    const ts = intel.timestamp || intel.createdAt || intel.extractedAt || 0;
+    const freshness = calculateFreshnessWeight(ts, halfLifeHours);
+    
+    // Combine semantic relevance (if present) with freshness
+    const semanticScore = intel.relevanceScore || intel.similarity || 0.5;
+    const combinedScore = (semanticScore * 0.6) + (freshness.weight * 0.4);
+    
+    return {
+      ...intel,
+      freshness,
+      combinedScore,
+      _timeliness: {
+        ageHours: freshness.ageHours,
+        freshnessWeight: freshness.weight,
+        freshnessLabel: freshness.label,
+        semanticScore,
+        combinedScore
+      }
+    };
+  }).sort((a, b) => b.combinedScore - a.combinedScore); // Sort by combined score
+}
+
 function formatUnifiedIntelForPrompt(intelArray) {
   if (!intelArray || intelArray.length === 0) {
     return 'No relevant intelligence found.';
   }
   
-  return intelArray.map((intel, i) => {
+  // Apply timeliness weighting if not already done
+  const weightedIntel = intelArray[0]?._timeliness 
+    ? intelArray 
+    : applyTimelinessWeighting(intelArray);
+  
+  return weightedIntel.map((intel, i) => {
     const typeLabel = {
       'osint': '📰 OSINT',
       'cache': '📍 MAP INTEL',
@@ -6932,11 +8863,18 @@ function formatUnifiedIntelForPrompt(intelArray) {
       'indicator_global': '📊 INDICATOR'
     }[intel._type] || '📋 INTEL';
     
-    const age = intel.timestamp ? 
-      Math.round((Date.now() - intel.timestamp) / (1000 * 60 * 60)) + 'h ago' : 
-      'unknown age';
+    // Use freshness label if available
+    const freshnessLabel = intel._timeliness?.freshnessLabel || '';
+    const ageStr = intel._timeliness?.ageHours !== null 
+      ? `${intel._timeliness.ageHours}h ago` 
+      : (intel.timestamp ? Math.round((Date.now() - intel.timestamp) / (1000 * 60 * 60)) + 'h ago' : 'unknown age');
     
-    return `[${i+1}] ${typeLabel} | ${intel.source} | ${age}
+    // Show timeliness weight to LLM so it can factor in freshness
+    const weightInfo = intel._timeliness 
+      ? ` | Freshness: ${Math.round(intel._timeliness.freshnessWeight * 100)}%` 
+      : '';
+    
+    return `[${i+1}] ${typeLabel} | ${intel.source} | ${freshnessLabel} ${ageStr}${weightInfo}
 ${intel.headline}
 ${intel.content.substring(0, 300)}${intel.content.length > 300 ? '...' : ''}`;
   }).join('\n\n');
@@ -9198,6 +11136,253 @@ exports.backfillMarkerRegions = onRequest(
     }
   }
 );
+
+exports.backfillISWIran = onRequest({
+  timeoutSeconds: 540,
+  memory: "1GiB",
+  secrets: ["OPENAI_API_KEY"],
+  invoker: "public"
+}, async (req, res) => {
+  // Permissive CORS for admin endpoint
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === "OPTIONS") return res.status(204).end();
+  
+  try {
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    
+    const { startDate, endDate, maxReports = 30 } = req.body || {};
+    
+    // Default to last 90 days if not specified
+    const end = endDate ? new Date(endDate) : new Date();
+    const start = startDate ? new Date(startDate) : new Date(end.getTime() - 90 * 24 * 60 * 60 * 1000);
+    
+    const results = {
+      attempted: 0,
+      found: 0,
+      ingested: 0,
+      errors: [],
+      reports: []
+    };
+    
+    const months = [
+      'january', 'february', 'march', 'april', 'may', 'june',
+      'july', 'august', 'september', 'october', 'november', 'december'
+    ];
+    
+    // Generate dates to try
+    const dates = [];
+    let current = new Date(start);
+    while (current <= end && dates.length < maxReports * 3) {
+      dates.push(new Date(current));
+      current.setDate(current.getDate() + 1);
+    }
+    
+    logger.info(`Backfill ISW Iran: checking ${dates.length} dates from ${start.toISOString()} to ${end.toISOString()}`);
+    
+    for (const date of dates) {
+      if (results.found >= maxReports) break;
+      
+      const month = months[date.getMonth()];
+      const day = date.getDate();
+      const year = date.getFullYear();
+      const dateStr = date.toISOString().split('T')[0];
+      
+      // ISW Iran Update URL pattern
+      const url = `https://understandingwar.org/backgrounder/iran-update-${month}-${day}-${year}`;
+      
+      results.attempted++;
+      
+      try {
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+          if (response.status !== 404) {
+            results.errors.push({ date: dateStr, error: `HTTP ${response.status}` });
+          }
+          continue; // 404 is expected for days without reports
+        }
+        
+        const html = await response.text();
+        
+        // Extract text content
+        let text = html
+          .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+          .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+          .replace(/<header[^>]*>.*?<\/header>/gis, '')
+          .replace(/<nav[^>]*>.*?<\/nav>/gis, '')
+          .replace(/<footer[^>]*>.*?<\/footer>/gis, '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        
+        if (text.length < 500) {
+          results.errors.push({ date: dateStr, error: 'Content too short' });
+          continue;
+        }
+        
+        results.found++;
+        results.reports.push({ date: dateStr, url, contentLength: text.length });
+        
+        // Chunk and process
+        const sections = await chunkReportByTopics(text, "ISW");
+        
+        for (const section of sections) {
+          try {
+            // Store to Iran region
+            await processSectionToOsint(section, "iran", "ISW", dateStr);
+            results.ingested++;
+            
+            // Cross-post to ALL relevant regions
+            const textLower = (section.content || section.text || '').toLowerCase();
+            
+            // Israel/Lebanon content
+            const israelKeywords = ['israel', 'israeli', 'idf', 'hezbollah', 'nasrallah', 'lebanon'];
+            if (israelKeywords.filter(kw => textLower.includes(kw)).length >= 2) {
+              await processSectionToOsint(section, "israel", "ISW", dateStr);
+            }
+            
+            // Gaza/Palestinian content
+            const gazaKeywords = ['gaza', 'hamas', 'palestinian', 'west bank', 'rafah'];
+            if (gazaKeywords.filter(kw => textLower.includes(kw)).length >= 2) {
+              await processSectionToOsint(section, "gaza", "ISW", dateStr);
+            }
+            
+            // Syria content
+            const syriaKeywords = ['syria', 'syrian', 'assad', 'damascus', 'aleppo', 'idlib'];
+            if (syriaKeywords.filter(kw => textLower.includes(kw)).length >= 2) {
+              await processSectionToOsint(section, "syria", "ISW", dateStr);
+            }
+            
+            // Yemen/Houthi content
+            const yemenKeywords = ['houthi', 'yemen', 'red sea', 'sanaa'];
+            if (yemenKeywords.filter(kw => textLower.includes(kw)).length >= 2) {
+              await processSectionToOsint(section, "yemen", "ISW", dateStr);
+            }
+            
+            // Iraq content
+            const iraqKeywords = ['iraq', 'iraqi', 'baghdad', 'militia', 'pmf'];
+            if (iraqKeywords.filter(kw => textLower.includes(kw)).length >= 2) {
+              await processSectionToOsint(section, "middle_east", "ISW", dateStr);
+            }
+            
+          } catch (err) {
+            results.errors.push({ date: dateStr, section: section.title, error: err.message });
+          }
+        }
+        
+        // Rate limit - wait between successful fetches
+        await new Promise(r => setTimeout(r, 1000));
+        
+      } catch (err) {
+        results.errors.push({ date: dateStr, error: err.message });
+      }
+    }
+    
+    logger.info(`Backfill ISW Iran complete:`, results);
+    
+    return res.json({
+      ok: true,
+      message: `Found ${results.found} reports, ingested ${results.ingested} sections`,
+      results
+    });
+    
+  } catch (error) {
+    logger.error("backfillISWIran error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+exports.runRegionScraperNow = onRequest({
+  timeoutSeconds: 1800,  // 30 minutes
+  memory: "2GiB",
+  secrets: ["OPENAI_API_KEY"],
+  invoker: "public"
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  if (req.method === "OPTIONS") return res.status(204).end();
+  
+  try {
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    
+    // Get the region parameter (optional - defaults to all)
+    const { region } = req.body || {};
+    
+    logger.info(`Manual daily scraper triggered by ${user.email}`, { region: region || 'all' });
+    
+    // Run a subset of the daily scraper for specified region or all
+    const results = {
+      timestamp: new Date().toISOString(),
+      sources: {},
+      totalReports: 0,
+      totalIndicators: 0,
+      errors: []
+    };
+    
+    const openai = getOpenAI();
+    
+    // ISW for specified region or both
+    const iswRegions = region ? [region] : ['iran', 'china'];
+    
+    for (const iswRegion of iswRegions) {
+      try {
+        logger.info(`🏛️ Scraping ISW (${iswRegion})...`);
+        const reports = await scrapeISW(iswRegion, 5);
+        results.sources[`ISW_${iswRegion}`] = { reports: reports.length, success: true };
+        results.totalReports += reports.length;
+        
+        if (reports.length > 0) {
+          const ingestResult = await ingestReportsEnhanced(reports, "ISW", iswRegion, openai);
+          results.totalIndicators += ingestResult.indicatorsExtracted || 0;
+        }
+        
+        logger.info(`✅ ISW ${iswRegion}: ${reports.length} reports`);
+      } catch (error) {
+        logger.error(`❌ ISW ${iswRegion} failed:`, error);
+        results.errors.push({ source: `ISW_${iswRegion}`, error: error.message });
+      }
+    }
+    
+    // Also scrape Reuters for the region
+    const reutersRegions = region ? [region] : ['iran', 'gaza', 'china'];
+    
+    for (const rRegion of reutersRegions) {
+      try {
+        logger.info(`📰 Scraping Reuters (${rRegion})...`);
+        const reports = await scrapeReuters(rRegion, 5);
+        results.sources[`Reuters_${rRegion}`] = { reports: reports.length, success: true };
+        results.totalReports += reports.length;
+        
+        if (reports.length > 0) {
+          const ingestResult = await ingestReportsEnhanced(reports, "REUTERS", rRegion, openai);
+          results.totalIndicators += ingestResult.indicatorsExtracted || 0;
+        }
+        
+        logger.info(`✅ Reuters ${rRegion}: ${reports.length} reports`);
+      } catch (error) {
+        logger.error(`❌ Reuters ${rRegion} failed:`, error);
+        results.errors.push({ source: `Reuters_${rRegion}`, error: error.message });
+      }
+    }
+    
+    return res.json({
+      ok: true,
+      message: `Scraped ${results.totalReports} reports, extracted ${results.totalIndicators} indicators`,
+      results
+    });
+    
+  } catch (error) {
+    logger.error("runDailyScraperNow error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
 
 // ============================================================
 // REINDEX ALL FEATURES FOR RAG (Utility endpoint)
@@ -11646,7 +13831,10 @@ exports.runDailyScraperNow = onRequest({
   memory: "2GiB",
   secrets: ["OPENAI_API_KEY"]
 }, async (req, res) => {
-  setCorsHeaders(req, res);
+  // Permissive CORS for admin endpoint
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   
   if (req.method === 'OPTIONS') {
     return res.status(204).send('');
@@ -12741,6 +14929,504 @@ exports.checkMarketResolutions = onSchedule({
 });
 
 /**
+ * SCHEDULED FUNCTION: Sync market data from Polymarket Gamma API
+ * Runs at 7 AM UTC daily (1 hour after resolution check)
+ * This fetches LIVE data from Polymarket to:
+ * 1. Detect newly resolved markets
+ * 2. Update current prices
+ * 3. Calculate accuracy metrics
+ */
+exports.scheduledGammaSync = onSchedule({
+  schedule: "0 7 * * *", // 7 AM UTC daily
+  timeZone: "UTC",
+  timeoutSeconds: 540
+}, async (event) => {
+  logger.info("🔄 Starting scheduled Polymarket Gamma API sync...");
+  
+  const regions = [
+    'ukraine', 'gaza', 'israel', 'iran', 'china', 'syria', 
+    'yemen', 'south_korea', 'india_pakistan', 'venezuela'
+  ];
+  
+  const results = {
+    checked: 0,
+    updated: 0,
+    newlyResolved: 0,
+    pricesUpdated: 0,
+    errors: 0,
+    details: []
+  };
+  
+  for (const region of regions) {
+    try {
+      const regionResult = await syncRegionFromGamma(region);
+      results.checked += regionResult.checked;
+      results.updated += regionResult.updated;
+      results.newlyResolved += regionResult.newlyResolved;
+      results.pricesUpdated += regionResult.pricesUpdated;
+      results.errors += regionResult.errors;
+      results.details.push({ region, ...regionResult });
+    } catch (error) {
+      logger.error(`Error syncing ${region} from Gamma:`, error);
+      results.errors++;
+    }
+  }
+  
+  logger.info(`✅ Gamma sync complete: ${results.newlyResolved} newly resolved, ${results.pricesUpdated} prices updated`);
+  
+  // Save sync log
+  await db.ref(`gamma_sync_logs/${new Date().toISOString().split('T')[0]}`).set({
+    timestamp: Date.now(),
+    ...results
+  });
+});
+
+// ============================================================
+// RETROSPECTIVE CALIBRATION (BACKTESTING)
+// Run "blind" assessments against resolved markets to tune the model
+// ============================================================
+
+/**
+ * Fetch resolved/closed markets from Polymarket Gamma API for a region
+ */
+async function fetchClosedMarketsFromGamma(region, limit = 100) {
+  const regionKeywords = {
+    'ukraine': ['ukraine', 'russia', 'kyiv', 'crimea', 'donbas', 'zelensky', 'putin'],
+    'gaza': ['gaza', 'hamas', 'palestinian', 'israel'],
+    'israel': ['israel', 'netanyahu', 'idf', 'hezbollah'],
+    'iran': ['iran', 'tehran', 'khamenei', 'revolutionary guard', 'irgc'],
+    'china': ['china', 'taiwan', 'xi jinping', 'beijing', 'pla'],
+    'syria': ['syria', 'assad', 'damascus'],
+    'yemen': ['yemen', 'houthi', 'saudi'],
+    'south_korea': ['korea', 'kim jong', 'pyongyang'],
+    'india_pakistan': ['india', 'pakistan', 'kashmir', 'modi'],
+    'venezuela': ['venezuela', 'maduro', 'caracas']
+  };
+  
+  const keywords = regionKeywords[region] || [region];
+  const closedMarkets = [];
+  
+  try {
+    // Fetch closed markets
+    const url = `${GAMMA_MARKETS_URL}?closed=true&limit=${limit}`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    
+    const allMarkets = await res.json();
+    if (!Array.isArray(allMarkets)) return [];
+    
+    // Filter to region-relevant markets
+    for (const market of allMarkets) {
+      const questionLower = (market.question || '').toLowerCase();
+      const descLower = (market.description || '').toLowerCase();
+      
+      const isRelevant = keywords.some(kw => 
+        questionLower.includes(kw.toLowerCase()) || 
+        descLower.includes(kw.toLowerCase())
+      );
+      
+      if (isRelevant && market.resolved) {
+        closedMarkets.push(market);
+      }
+    }
+    
+    logger.info(`Found ${closedMarkets.length} closed ${region} markets from Gamma`);
+    return closedMarkets;
+  } catch (e) {
+    logger.error(`Error fetching closed markets for ${region}:`, e);
+    return [];
+  }
+}
+
+/**
+ * Run a "blind" assessment - LLM predicts without knowing the outcome
+ * Uses ONLY data that would have been available BEFORE the market resolved
+ * 
+ * @param {Object} market - The resolved market from Gamma API
+ * @param {string} region - Region code
+ * @param {Object} openai - OpenAI client
+ * @param {number} cutoffBuffer - Hours before resolution to cut off data (default 24h)
+ */
+async function runBlindAssessment(market, region, openai, cutoffBuffer = 24) {
+  // Get the resolution timestamp - this is our "no data after this" boundary
+  const resolvedAt = market.endDate ? new Date(market.endDate).getTime() : 
+                     market.resolvedAt ? new Date(market.resolvedAt).getTime() :
+                     Date.now();
+  
+  // Data cutoff = resolution time minus buffer (e.g., 24 hours before)
+  const dataCutoff = resolvedAt - (cutoffBuffer * 60 * 60 * 1000);
+  
+  logger.info(`  📅 Data cutoff: ${new Date(dataCutoff).toISOString()} (${cutoffBuffer}h before resolution)`);
+  
+  // Get indicators that existed BEFORE the cutoff
+  const autoIndSnap = await db.ref(`indicators/${region}/_auto`).once('value');
+  const globalIndSnap = await db.ref(`indicators/${region}/_global`).once('value');
+  
+  const allIndicators = [
+    ...Object.values(autoIndSnap.val() || {}),
+    ...Object.values(globalIndSnap.val() || {})
+  ];
+  
+  // Filter to only indicators that existed before cutoff
+  const validIndicators = allIndicators.filter(ind => {
+    const indTime = ind.extractedAt || ind.createdAt || 0;
+    return indTime > 0 && indTime < dataCutoff;
+  });
+  
+  logger.info(`  📊 Indicators: ${validIndicators.length}/${allIndicators.length} valid (before cutoff)`);
+  
+  // Get OSINT packets that existed BEFORE the cutoff
+  const osintSnap = await db.ref(`osint_packets/${region}/packets`).once('value');
+  const allOsint = Object.values(osintSnap.val() || {});
+  
+  // Filter to only OSINT from before cutoff
+  const validOsint = allOsint.filter(p => {
+    const osintTime = p.timestamp || p.createdAt || 0;
+    return osintTime > 0 && osintTime < dataCutoff;
+  }).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)); // Most recent first
+  
+  logger.info(`  📰 OSINT: ${validOsint.length}/${allOsint.length} valid (before cutoff)`);
+  
+  // If we have very little historical data, note it
+  const dataQuality = validIndicators.length < 3 || validOsint.length < 5 ? 'limited' : 'adequate';
+  
+  // Build context from TIME-VALID data only
+  const indicatorSummary = validIndicators.slice(0, 15).map(ind => {
+    const age = Math.round((dataCutoff - (ind.extractedAt || ind.createdAt || 0)) / (1000 * 60 * 60 * 24));
+    return `- ${ind.type}: ${ind.details?.substring(0, 100)} (${ind.direction}, ${age}d old)`;
+  }).join('\n');
+  
+  const osintSummary = validOsint.slice(0, 10).map(p => {
+    const age = Math.round((dataCutoff - (p.timestamp || 0)) / (1000 * 60 * 60 * 24));
+    return `- [${p.source}] (${age}d ago) ${p.headline || p.snippet?.substring(0, 100)}`;
+  }).join('\n');
+  
+  // Get the Polymarket price at assessment time (if we have historical, otherwise use what Gamma gives us)
+  const historicalPrice = market.outcomePrices ? 
+    Math.round(parseFloat(market.outcomePrices[0]) * 100) : 50;
+  
+  const prompt = `You are an intelligence analyst making a probability assessment.
+
+IMPORTANT: This is a HISTORICAL backtest. You are assessing this market as if it were ${new Date(dataCutoff).toISOString().split('T')[0]}.
+Do NOT use any knowledge of events after this date.
+
+MARKET QUESTION:
+"${market.question}"
+
+MARKET CONTEXT:
+- Current Polymarket price: ${historicalPrice}% YES
+- Data as of: ${new Date(dataCutoff).toISOString().split('T')[0]}
+
+INDICATORS FOR ${region.toUpperCase()} (from before assessment date):
+${indicatorSummary || 'No indicators available from this time period'}
+
+INTELLIGENCE REPORTS (from before assessment date):
+${osintSummary || 'No intelligence available from this time period'}
+
+Based ONLY on the information above (treating it as if this is your current date), estimate the probability that the answer will be YES.
+
+CRITICAL INSTRUCTIONS:
+- Be precise with your probability estimate
+- Consider base rates and historical patterns  
+- Account for uncertainty given limited data
+- Do NOT factor in ANY events or information you may know happened after ${new Date(dataCutoff).toISOString().split('T')[0]}
+- This is a blind test - pretend you don't know the outcome
+
+Respond with JSON:
+{
+  "probability": <number 0-100>,
+  "confidence": "<high|medium|low>",
+  "reasoning": "<brief explanation based only on provided data>",
+  "keyFactors": ["<factor1>", "<factor2>"],
+  "dataLimitations": "<any concerns about data quality/quantity>"
+}`;
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.3,
+      max_tokens: 600
+    });
+    
+    const text = response.choices[0]?.message?.content || '';
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    
+    if (jsonMatch) {
+      const result = JSON.parse(jsonMatch[0]);
+      result.dataQuality = dataQuality;
+      result.validIndicators = validIndicators.length;
+      result.validOsint = validOsint.length;
+      result.dataCutoff = new Date(dataCutoff).toISOString();
+      return result;
+    }
+    return null;
+  } catch (e) {
+    logger.error(`Blind assessment failed:`, e);
+    return null;
+  }
+}
+
+/**
+ * HTTP ENDPOINT: Run retrospective calibration (backtesting)
+ * Tests the model against already-resolved markets
+ */
+exports.runRetrospectiveCalibration = onRequest({
+  timeoutSeconds: 540,
+  memory: "1GiB",
+  secrets: ["OPENAI_API_KEY"]
+}, async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const region = req.query.region || req.body?.region || 'ukraine';
+  const limit = parseInt(req.query.limit || req.body?.limit || '20');
+  const dryRun = req.query.dryRun === 'true' || req.body?.dryRun === true;
+  const cutoffHours = parseInt(req.query.cutoffHours || req.body?.cutoffHours || '24');
+  
+  logger.info(`🔬 Starting retrospective calibration for ${region}`);
+  logger.info(`   Limit: ${limit}, DryRun: ${dryRun}, Data cutoff: ${cutoffHours}h before resolution`);
+  
+  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  
+  const results = {
+    region,
+    settings: {
+      limit,
+      cutoffHours,
+      dryRun
+    },
+    marketsAnalyzed: 0,
+    dataQuality: {
+      adequate: 0,
+      limited: 0,
+      avgIndicators: 0,
+      avgOsint: 0
+    },
+    predictions: [],
+    accuracy: {
+      correct: 0,
+      incorrect: 0,
+      brierSum: 0,
+      avgBrier: null
+    },
+    calibration: {
+      bucket_0_20: { predicted: 0, actual: 0 },
+      bucket_20_40: { predicted: 0, actual: 0 },
+      bucket_40_60: { predicted: 0, actual: 0 },
+      bucket_60_80: { predicted: 0, actual: 0 },
+      bucket_80_100: { predicted: 0, actual: 0 }
+    }
+  };
+  
+  try {
+    // Fetch closed markets from Polymarket
+    const closedMarkets = await fetchClosedMarketsFromGamma(region, limit);
+    
+    if (closedMarkets.length === 0) {
+      return res.json({ 
+        ok: true, 
+        message: `No closed markets found for ${region}`,
+        results 
+      });
+    }
+    
+    logger.info(`Processing ${closedMarkets.length} closed markets with ${cutoffHours}h data cutoff...`);
+    
+    let totalIndicators = 0;
+    let totalOsint = 0;
+    
+    for (const market of closedMarkets) {
+      try {
+        // Determine actual outcome
+        const actualOutcome = market.outcome === 'Yes' || 
+          (market.outcomePrices && parseFloat(market.outcomePrices[0]) >= 0.99);
+        
+        // Run blind assessment with time-bounded data
+        const assessment = await runBlindAssessment(market, region, openai, cutoffHours);
+        
+        if (!assessment) {
+          logger.warn(`Failed to assess: ${market.question?.substring(0, 50)}`);
+          continue;
+        }
+        
+        results.marketsAnalyzed++;
+        
+        // Track data quality
+        if (assessment.dataQuality === 'adequate') results.dataQuality.adequate++;
+        else results.dataQuality.limited++;
+        totalIndicators += assessment.validIndicators || 0;
+        totalOsint += assessment.validOsint || 0;
+        
+        // Calculate Brier score
+        const prediction = assessment.probability / 100;
+        const outcome = actualOutcome ? 1 : 0;
+        const brier = Math.pow(prediction - outcome, 2);
+        
+        // Track accuracy
+        const predictedYes = assessment.probability > 50;
+        const wasCorrect = predictedYes === actualOutcome;
+        
+        if (wasCorrect) results.accuracy.correct++;
+        else results.accuracy.incorrect++;
+        results.accuracy.brierSum += brier;
+        
+        // Update calibration buckets
+        const prob = assessment.probability;
+        let bucket;
+        if (prob < 20) bucket = 'bucket_0_20';
+        else if (prob < 40) bucket = 'bucket_20_40';
+        else if (prob < 60) bucket = 'bucket_40_60';
+        else if (prob < 80) bucket = 'bucket_60_80';
+        else bucket = 'bucket_80_100';
+        
+        results.calibration[bucket].predicted++;
+        if (actualOutcome) results.calibration[bucket].actual++;
+        
+        // Store prediction details with data quality info
+        results.predictions.push({
+          question: market.question,
+          slug: market.slug,
+          predicted: assessment.probability,
+          confidence: assessment.confidence,
+          actual: actualOutcome ? 'YES' : 'NO',
+          correct: wasCorrect,
+          brier: brier.toFixed(4),
+          reasoning: assessment.reasoning?.substring(0, 200),
+          dataQuality: assessment.dataQuality,
+          dataCutoff: assessment.dataCutoff,
+          validIndicators: assessment.validIndicators,
+          validOsint: assessment.validOsint,
+          dataLimitations: assessment.dataLimitations
+        });
+        
+        logger.info(`✓ ${market.question?.substring(0, 40)}... | Predicted: ${assessment.probability}% | Actual: ${actualOutcome ? 'YES' : 'NO'} | ${wasCorrect ? '✅' : '❌'} | Data: ${assessment.dataQuality}`);
+        
+        // Rate limit
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+      } catch (e) {
+        logger.warn(`Error processing market:`, e.message);
+      }
+    }
+    
+    // Calculate final stats
+    if (results.marketsAnalyzed > 0) {
+      results.accuracy.avgBrier = (results.accuracy.brierSum / results.marketsAnalyzed).toFixed(4);
+      results.accuracy.accuracyPct = Math.round((results.accuracy.correct / results.marketsAnalyzed) * 100);
+      results.dataQuality.avgIndicators = Math.round(totalIndicators / results.marketsAnalyzed);
+      results.dataQuality.avgOsint = Math.round(totalOsint / results.marketsAnalyzed);
+    }
+    
+    // Calculate calibration curve (actual % vs predicted % for each bucket)
+    for (const bucket of Object.keys(results.calibration)) {
+      const b = results.calibration[bucket];
+      if (b.predicted > 0) {
+        b.actualPct = Math.round((b.actual / b.predicted) * 100);
+      }
+    }
+    
+    // Save results (unless dry run)
+    if (!dryRun) {
+      await db.ref(`calibration_runs/${region}/${Date.now()}`).set({
+        timestamp: Date.now(),
+        timePure: true, // Flag that this was run with time-bounded data
+        ...results
+      });
+      
+      // Update global calibration curve
+      await updateCalibrationCurve(region, results.calibration);
+    }
+    
+    logger.info(`🔬 Retrospective calibration complete for ${region}`);
+    logger.info(`   Markets: ${results.marketsAnalyzed}, Accuracy: ${results.accuracy.accuracyPct}%, Avg Brier: ${results.accuracy.avgBrier}`);
+    logger.info(`   Data Quality: ${results.dataQuality.adequate} adequate, ${results.dataQuality.limited} limited`);
+    logger.info(`   Avg data per market: ${results.dataQuality.avgIndicators} indicators, ${results.dataQuality.avgOsint} OSINT`);
+    
+    res.json({ ok: true, results });
+    
+  } catch (error) {
+    logger.error("Retrospective calibration error:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Update the calibration curve based on retrospective results
+ */
+async function updateCalibrationCurve(region, newCalibration) {
+  const curveRef = db.ref(`calibration/${region}/curve`);
+  const snap = await curveRef.once('value');
+  const existing = snap.val() || {
+    bucket_0_20: { totalPredicted: 0, totalActual: 0 },
+    bucket_20_40: { totalPredicted: 0, totalActual: 0 },
+    bucket_40_60: { totalPredicted: 0, totalActual: 0 },
+    bucket_60_80: { totalPredicted: 0, totalActual: 0 },
+    bucket_80_100: { totalPredicted: 0, totalActual: 0 }
+  };
+  
+  // Merge new data
+  for (const bucket of Object.keys(newCalibration)) {
+    existing[bucket].totalPredicted += newCalibration[bucket].predicted;
+    existing[bucket].totalActual += newCalibration[bucket].actual;
+    
+    // Calculate calibration adjustment
+    if (existing[bucket].totalPredicted > 0) {
+      const expectedMidpoint = {
+        'bucket_0_20': 10,
+        'bucket_20_40': 30,
+        'bucket_40_60': 50,
+        'bucket_60_80': 70,
+        'bucket_80_100': 90
+      }[bucket];
+      
+      const actualPct = (existing[bucket].totalActual / existing[bucket].totalPredicted) * 100;
+      existing[bucket].actualPct = Math.round(actualPct);
+      existing[bucket].adjustment = Math.round(actualPct - expectedMidpoint);
+    }
+  }
+  
+  existing.lastUpdated = Date.now();
+  await curveRef.set(existing);
+  
+  logger.info(`Updated calibration curve for ${region}`);
+}
+
+/**
+ * HTTP ENDPOINT: Get calibration data for a region
+ */
+exports.getCalibrationData = onRequest({
+  timeoutSeconds: 30
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const region = req.query.region || 'ukraine';
+  
+  try {
+    const curveSnap = await db.ref(`calibration/${region}/curve`).once('value');
+    const runsSnap = await db.ref(`calibration_runs/${region}`).orderByKey().limitToLast(10).once('value');
+    
+    res.json({
+      ok: true,
+      region,
+      calibrationCurve: curveSnap.val(),
+      recentRuns: runsSnap.val()
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
  * Check resolutions for a single region
  */
 async function checkRegionResolutions(region) {
@@ -12881,6 +15567,235 @@ exports.checkResolutionsNow = onRequest({
     res.status(500).json({ error: error.message });
   }
 });
+
+/**
+ * Fetch a single market from Polymarket Gamma API by slug
+ */
+async function fetchMarketFromGamma(slug) {
+  try {
+    // Query by slug (e.g., "china-coup-attempt-before-2027")
+    const url = `${GAMMA_MARKETS_URL}?slug=${encodeURIComponent(slug)}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      return data[0];
+    }
+    return null;
+  } catch (e) {
+    logger.warn(`Failed to fetch market ${slug} from Gamma:`, e.message);
+    return null;
+  }
+}
+
+/**
+ * HTTP ENDPOINT: Sync market resolutions from Polymarket Gamma API
+ * This fetches LIVE data from Polymarket to check if markets have resolved
+ */
+exports.syncMarketResolutions = onRequest({
+  timeoutSeconds: 540, // 9 minutes for thorough sync
+  cors: true
+}, async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  const region = req.query.region || req.body?.region;
+  
+  logger.info(`🔄 Starting market resolution sync from Polymarket Gamma API${region ? ` for ${region}` : ''}`);
+  
+  try {
+    const regions = region ? [region] : [
+      'ukraine', 'gaza', 'israel', 'iran', 'china', 'syria', 
+      'yemen', 'south_korea', 'india_pakistan', 'venezuela'
+    ];
+    
+    const results = {
+      checked: 0,
+      updated: 0,
+      newlyResolved: 0,
+      pricesUpdated: 0,
+      errors: 0,
+      details: []
+    };
+    
+    for (const r of regions) {
+      const regionResult = await syncRegionFromGamma(r);
+      results.checked += regionResult.checked;
+      results.updated += regionResult.updated;
+      results.newlyResolved += regionResult.newlyResolved;
+      results.pricesUpdated += regionResult.pricesUpdated;
+      results.errors += regionResult.errors;
+      results.details.push({ region: r, ...regionResult });
+    }
+    
+    // Log the sync
+    await db.ref(`sync_logs/${new Date().toISOString().replace(/[:.]/g, '-')}`).set({
+      timestamp: Date.now(),
+      type: 'gamma_resolution_sync',
+      ...results
+    });
+    
+    logger.info(`✅ Sync complete: ${results.newlyResolved} newly resolved, ${results.pricesUpdated} prices updated`);
+    
+    res.json({ ok: true, ...results });
+  } catch (error) {
+    logger.error("Error syncing from Gamma:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * Sync a single region's markets from Polymarket Gamma API
+ * Uses slug to query Gamma API (stored in our DB as market key or slug field)
+ */
+async function syncRegionFromGamma(region) {
+  const results = {
+    checked: 0,
+    updated: 0,
+    newlyResolved: 0,
+    pricesUpdated: 0,
+    errors: 0
+  };
+  
+  // Get all our tracked markets for this region
+  const snapshot = await db.ref(`polymarketMarkets/${region}`).once('value');
+  const markets = snapshot.val() || {};
+  
+  for (const [marketId, market] of Object.entries(markets)) {
+    results.checked++;
+    
+    try {
+      // Skip if already resolved (no need to re-check)
+      if (market.resolution) continue;
+      
+      // Use slug field if available, otherwise use the marketId (which is often the slug)
+      const slug = market.slug || marketId;
+      
+      // Fetch current status from Polymarket
+      const gammaMarket = await fetchMarketFromGamma(slug);
+      
+      if (!gammaMarket) {
+        // Market not found - might have different slug format
+        logger.debug(`Market not found in Gamma: ${slug}`);
+        continue;
+      }
+      
+      const updates = {};
+      let hasUpdates = false;
+      
+      // Check if market is now closed/resolved
+      if (gammaMarket.closed === true || gammaMarket.resolved === true) {
+        // Market has resolved! Calculate accuracy metrics
+        const outcome = gammaMarket.outcome === 'Yes' || 
+                       (gammaMarket.outcomePrices && parseFloat(gammaMarket.outcomePrices[0]) >= 0.99);
+        
+        const aieProb = market.assessment?.probability ?? market.assessment?.assessedProbability;
+        const polyFinalProb = gammaMarket.outcomePrices ? 
+          Math.round(parseFloat(gammaMarket.outcomePrices[0]) * 100) : 
+          Math.round((market.outcomes?.[0]?.price || 0.5) * 100);
+        
+        let aieBrier = null;
+        let polyBrier = null;
+        
+        if (aieProb !== null && aieProb !== undefined) {
+          aieBrier = calculateBrierScore(aieProb, outcome);
+          polyBrier = calculateBrierScore(polyFinalProb, outcome);
+        }
+        
+        updates.resolution = {
+          outcome: outcome ? 'YES' : 'NO',
+          outcomeBoolean: outcome,
+          resolvedAt: Date.now(),
+          resolvedFromGamma: true,
+          
+          // AIE metrics
+          aiePrediction: aieProb,
+          aieBrierScore: aieBrier,
+          aieCorrect: aieProb !== null ? (
+            (outcome && aieProb > 50) || (!outcome && aieProb < 50)
+          ) : null,
+          
+          // Polymarket final (from Gamma API)
+          polymarketFinal: polyFinalProb,
+          polyBrierScore: polyBrier,
+          
+          // Comparison
+          aieBeatsPolymarket: aieBrier !== null && polyBrier !== null ? 
+            aieBrier < polyBrier : null,
+          
+          // Source data
+          gammaData: {
+            closed: gammaMarket.closed,
+            resolved: gammaMarket.resolved,
+            outcome: gammaMarket.outcome,
+            outcomePrices: gammaMarket.outcomePrices,
+            endDate: gammaMarket.endDate
+          }
+        };
+        
+        results.newlyResolved++;
+        hasUpdates = true;
+        
+        logger.info(`🎯 Resolved from Gamma: ${market.question?.substring(0, 50)}... → ${updates.resolution.outcome}`);
+        logger.info(`   AIE: ${aieProb}% (Brier: ${aieBrier?.toFixed(4)}), Poly: ${polyFinalProb}% (Brier: ${polyBrier?.toFixed(4)})`);
+        
+        // 🆕 Link all prediction snapshots to this resolution for calibration
+        try {
+          const linkedCount = await linkSnapshotsToResolution(region, marketId, updates.resolution);
+          if (linkedCount > 0) {
+            logger.info(`   📸 Linked ${linkedCount} prediction snapshots to resolution`);
+          }
+        } catch (linkError) {
+          logger.warn(`   ⚠️ Failed to link snapshots: ${linkError.message}`);
+        };
+      } else {
+        // Market still open - update prices if changed
+        if (gammaMarket.outcomePrices) {
+          const newYesPrice = parseFloat(gammaMarket.outcomePrices[0]) || 0.5;
+          const newNoPrice = parseFloat(gammaMarket.outcomePrices[1]) || 0.5;
+          const oldYesPrice = market.outcomes?.[0]?.price || 0.5;
+          
+          // Only update if price changed significantly (>1%)
+          if (Math.abs(newYesPrice - oldYesPrice) > 0.01) {
+            updates.outcomes = [
+              { name: 'Yes', price: newYesPrice },
+              { name: 'No', price: newNoPrice }
+            ];
+            updates.lastPriceSync = Date.now();
+            results.pricesUpdated++;
+            hasUpdates = true;
+          }
+        }
+        
+        // Update end date if available
+        if (gammaMarket.endDate && gammaMarket.endDate !== market.endDate) {
+          updates.endDate = gammaMarket.endDate;
+          hasUpdates = true;
+        }
+      }
+      
+      if (hasUpdates) {
+        await db.ref(`polymarketMarkets/${region}/${marketId}`).update(updates);
+        results.updated++;
+      }
+      
+    } catch (e) {
+      logger.warn(`Error processing market ${marketId}:`, e.message);
+      results.errors++;
+    }
+    
+    // Rate limit to avoid hammering Gamma API
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  
+  return results;
+}
 
 /**
  * HTTP ENDPOINT: Get accuracy statistics
@@ -13627,3 +16542,150 @@ exports.createPortalSession = onRequest({
 exports.timestampAssessment = timestampFunctions.timestampAssessment;
 exports.verifyTimestamp = timestampFunctions.verifyTimestamp;
 exports.upgradeTimestamps = timestampFunctions.upgradeTimestamps;
+exports.autoUpgradeTimestamps = onSchedule({
+  schedule: "0 */6 * * *",  // Every 6 hours
+  timeZone: "UTC",
+  timeoutSeconds: 300,
+  memory: "512MiB"
+}, async () => {
+  try {
+    logger.info("🔗 Starting automatic timestamp upgrade check");
+    
+    // Call the existing upgradeTimestamps function
+    const result = await timestampFunctions.upgradeTimestamps();
+    
+    logger.info("✅ Timestamp upgrade complete", {
+      checked: result?.checked || 0,
+      upgraded: result?.upgraded || 0,
+      stillPending: result?.stillPending || 0
+    });
+    
+    return result;
+  } catch (err) {
+    logger.error("❌ Timestamp upgrade failed:", err);
+    throw err;
+  }
+});
+
+// ============================================================
+// DIAGNOSTIC TOOLS
+// ============================================================
+exports.diagnoseIntelData = onRequest({
+  timeoutSeconds: 60,
+  memory: "256MiB",
+  invoker: "public"
+}, async (req, res) => {
+  // Permissive CORS for admin endpoint
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === "OPTIONS") return res.status(204).end();
+  
+  try {
+    const user = await requireAdminUser(req);
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    
+    const { region = 'iran' } = req.body || req.query;
+    
+    const results = {
+      region,
+      timestamp: new Date().toISOString(),
+      dataSources: {}
+    };
+    
+    // Check intel/raw/{region}
+    try {
+      const snap = await db.ref(`intel/raw/${region}`).once('value');
+      const data = snap.val() || {};
+      const keys = Object.keys(data);
+      results.dataSources['intel/raw'] = {
+        count: keys.length,
+        sample: keys.slice(0, 3),
+        hasData: keys.length > 0
+      };
+    } catch (e) {
+      results.dataSources['intel/raw'] = { error: e.message };
+    }
+    
+    // Check osint_packets/{region}/packets
+    try {
+      const snap = await db.ref(`osint_packets/${region}/packets`).once('value');
+      const data = snap.val() || {};
+      const keys = Object.keys(data);
+      results.dataSources['osint_packets'] = {
+        count: keys.length,
+        sample: keys.slice(0, 3),
+        hasData: keys.length > 0
+      };
+    } catch (e) {
+      results.dataSources['osint_packets'] = { error: e.message };
+    }
+    
+    // Check intelEmbeddings/ISW/{region}
+    try {
+      const snap = await db.ref(`intelEmbeddings/ISW/${region}`).once('value');
+      const data = snap.val() || {};
+      const keys = Object.keys(data);
+      results.dataSources['intelEmbeddings/ISW'] = {
+        count: keys.length,
+        sample: keys.slice(0, 3),
+        hasData: keys.length > 0
+      };
+    } catch (e) {
+      results.dataSources['intelEmbeddings/ISW'] = { error: e.message };
+    }
+    
+    // Check indicators/{region}/_auto
+    try {
+      const snap = await db.ref(`indicators/${region}/_auto`).once('value');
+      const data = snap.val() || {};
+      const keys = Object.keys(data);
+      results.dataSources['indicators/_auto'] = {
+        count: keys.length,
+        sample: keys.slice(0, 3),
+        hasData: keys.length > 0
+      };
+    } catch (e) {
+      results.dataSources['indicators/_auto'] = { error: e.message };
+    }
+    
+    // Check intelligence_cache/{region}
+    try {
+      const snap = await db.ref(`intelligence_cache/${region}`).once('value');
+      const data = snap.val() || {};
+      const keys = Object.keys(data);
+      results.dataSources['intelligence_cache'] = {
+        count: keys.length,
+        sample: keys.slice(0, 3),
+        hasData: keys.length > 0
+      };
+    } catch (e) {
+      results.dataSources['intelligence_cache'] = { error: e.message };
+    }
+    
+    // Summary
+    const totalData = Object.values(results.dataSources)
+      .filter(d => d.count)
+      .reduce((sum, d) => sum + d.count, 0);
+    
+    results.summary = {
+      totalItems: totalData,
+      sourcesWithData: Object.entries(results.dataSources)
+        .filter(([_, d]) => d.hasData)
+        .map(([name]) => name),
+      recommendation: totalData < 50 
+        ? 'LOW DATA - Run backfill and scrapers before assessing'
+        : totalData < 200
+        ? 'MODERATE DATA - Results may be unreliable'
+        : 'GOOD DATA - Ready for assessment'
+    };
+    
+    return res.json(results);
+    
+  } catch (error) {
+    logger.error("diagnoseIntelData error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});

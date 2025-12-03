@@ -1295,11 +1295,36 @@
         <div class="btn-group">
           <button class="btn btn-primary" onclick="loadAccuracyStats()">🔄 Refresh</button>
           <button class="btn btn-warning" onclick="checkResolutionsNow()">🔍 Check Resolutions</button>
+          <button class="btn" style="background: linear-gradient(135deg, #06b6d4, #0891b2);" onclick="syncFromPolymarket()">🔄 Sync from Polymarket</button>
         </div>
       </div>
+      <div id="syncStatus" style="display: none; padding: 10px; margin-bottom: 15px; border-radius: 8px; background: var(--bg-input);"></div>
       
       <div id="accuracyByRegion">
         <p style="color: var(--text-muted);">Loading accuracy data...</p>
+      </div>
+    </div>
+    
+    <!-- NEW: Upcoming Market Resolutions -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">📅 Upcoming Market Close Dates</div>
+          <div class="card-subtitle">Markets grouped by when they'll resolve</div>
+        </div>
+        <select id="upcomingRegionFilter" onchange="loadUpcomingResolutions()" style="width: auto; margin-left: 10px;">
+          <option value="all">All Regions</option>
+          <option value="ukraine">Ukraine</option>
+          <option value="gaza">Gaza</option>
+          <option value="israel">Israel</option>
+          <option value="iran">Iran</option>
+          <option value="china">China</option>
+          <option value="syria">Syria</option>
+          <option value="yemen">Yemen</option>
+        </select>
+      </div>
+      <div id="upcomingResolutions" style="max-height: 400px; overflow-y: auto;">
+        <p style="color: var(--text-muted);">Click Refresh to load upcoming market resolutions...</p>
       </div>
     </div>
 
@@ -1315,7 +1340,92 @@
 
   <!-- ==================== CALIBRATION TAB ==================== -->
   <div class="tab-content" id="tab-calibration">
-    <div class="card">
+    <!-- NEW: Retrospective Calibration / Backtesting -->
+    <div class="card" style="border-left: 4px solid var(--accent-purple);">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔬 Retrospective Calibration (Backtesting)</div>
+          <div class="card-subtitle">Test the model against already-resolved Polymarket markets using TIME-BOUNDED data</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid var(--accent-yellow);">
+          <strong>⚠️ Time Purity:</strong> Only OSINT and indicators from <em>before</em> the market resolved are used. 
+          This prevents data leakage and gives a legitimate backtest.
+        </div>
+        
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+          <div class="form-group" style="margin: 0;">
+            <label>Region</label>
+            <select id="retroRegion" style="width: 150px;">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+              <option value="syria">Syria</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Markets to Test</label>
+            <select id="retroLimit" style="width: 100px;">
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Data Cutoff</label>
+            <select id="retroCutoff" style="width: 140px;" title="Only use data from X hours before market resolution">
+              <option value="24" selected>24h before</option>
+              <option value="48">48h before</option>
+              <option value="72">72h before</option>
+              <option value="168">1 week before</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="runRetrospectiveCalibration(false)" style="background: linear-gradient(135deg, #a78bfa, #7c3aed);">
+            🧪 Run Backtest
+          </button>
+          <button class="btn btn-secondary" onclick="runRetrospectiveCalibration(true)">
+            👁️ Dry Run (Preview)
+          </button>
+        </div>
+        
+        <div id="retroStatus" style="display: none; margin-top: 15px; padding: 15px; background: var(--bg-input); border-radius: 8px;"></div>
+        
+        <div id="retroResults" style="display: none; margin-top: 15px;">
+          <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 20px;">
+            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 28px; font-weight: 700; color: var(--accent);" id="retroMarketsCount">--</div>
+              <div style="color: var(--text-muted); font-size: 12px;">Markets Tested</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 28px; font-weight: 700; color: var(--accent-green);" id="retroAccuracy">--%</div>
+              <div style="color: var(--text-muted); font-size: 12px;">Accuracy</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 28px; font-weight: 700; color: var(--accent-yellow);" id="retroBrier">--</div>
+              <div style="color: var(--text-muted); font-size: 12px;">Avg Brier Score</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 28px; font-weight: 700; color: var(--accent-purple);" id="retroCorrect">--</div>
+              <div style="color: var(--text-muted); font-size: 12px;">Correct / Incorrect</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 28px; font-weight: 700; color: var(--accent);" id="retroDataQuality">--</div>
+              <div style="color: var(--text-muted); font-size: 12px;">Data Quality</div>
+            </div>
+          </div>
+          
+          <div class="card-title" style="margin-bottom: 10px;">📊 Individual Predictions</div>
+          <div id="retroPredictions" style="max-height: 400px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" style="margin-top: 20px;">
       <div class="card-header">
         <div>
           <div class="card-title">🧠 Calibration Loop</div>
@@ -1370,6 +1480,229 @@
         </div>
         <div id="calibrationCurve" style="padding: 15px;">
           <p style="color: var(--text-muted);">Loading...</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Prediction Snapshots -->
+    <div class="card" style="margin-top: 20px; border-left: 4px solid var(--accent-green);">
+      <div class="card-header">
+        <div>
+          <div class="card-title">📸 Prediction Snapshots</div>
+          <div class="card-subtitle">Historical predictions captured with full context for backtesting</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+          <div class="form-group" style="margin: 0;">
+            <label>Region</label>
+            <select id="snapshotRegion" style="width: 150px;">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+              <option value="syria">Syria</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Filter</label>
+            <select id="snapshotFilter" style="width: 120px;">
+              <option value="all">All</option>
+              <option value="resolved">Resolved Only</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="loadPredictionSnapshots()">📸 Load Snapshots</button>
+        </div>
+        
+        <div id="snapshotStats" style="display: none; margin-bottom: 15px;">
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent);" id="snapshotTotal">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Total Snapshots</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-green);" id="snapshotResolved">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Resolved</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);" id="snapshotBrier">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Avg Brier</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-purple);" id="snapshotAccuracy">--%</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Accuracy</div>
+            </div>
+          </div>
+        </div>
+        
+        <div id="snapshotList" style="max-height: 400px; overflow-y: auto;">
+          <p style="color: var(--text-muted);">Click "Load Snapshots" to view prediction history...</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Meta-Calibrator -->
+    <div class="card" style="margin-top: 20px; border-left: 4px solid #f59e0b;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🎯 Meta-Calibrator</div>
+          <div class="card-subtitle">Learns from resolved predictions to ensure "70% means 70%"</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #f59e0b;">
+          <strong>How it works:</strong> The calibrator analyzes resolved predictions to learn systematic biases. 
+          If the model says "70%" but events only happen 55% of the time, it learns to adjust down.
+        </div>
+        
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+          <div class="form-group" style="margin: 0;">
+            <label>Region</label>
+            <select id="calibratorRegion" style="width: 150px;">
+              <option value="global">Global (All Regions)</option>
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="loadCalibrator()" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+            📊 Load Calibrator
+          </button>
+          <button class="btn btn-secondary" onclick="buildCalibrator()">
+            🔨 Rebuild Model
+          </button>
+          <button class="btn btn-secondary" onclick="testCalibration()">
+            🧪 Test Calibration
+          </button>
+        </div>
+        
+        <div id="calibratorStatus" style="display: none; margin-bottom: 15px; padding: 12px; background: var(--bg-input); border-radius: 8px;"></div>
+        
+        <div id="calibratorResults" style="display: none;">
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px;">
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent);" id="calibratorSamples">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Training Samples</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-green);" id="calibratorWellCalibrated">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Well-Calibrated Buckets</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);" id="calibratorAvgAdj">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Avg Adjustment</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700;" id="calibratorStatus2">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Status</div>
+            </div>
+          </div>
+          
+          <div class="card-title" style="margin-bottom: 10px;">📊 Calibration Buckets</div>
+          <div id="calibratorBuckets" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;"></div>
+          
+          <div id="plattScaling" style="margin-top: 20px; display: none;">
+            <div class="card-title" style="margin-bottom: 10px;">📈 Platt Scaling Parameters</div>
+            <div id="plattParams" style="background: var(--bg-input); padding: 15px; border-radius: 8px; font-family: monospace;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Uncertainty Quantification -->
+    <div class="card" style="margin-top: 20px; border-left: 4px solid #8b5cf6;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🎲 Uncertainty Quantification</div>
+          <div class="card-subtitle">Measure prediction confidence via LLM sampling and indicator analysis</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #8b5cf6;">
+          <strong>Two types of uncertainty:</strong><br>
+          • <strong>Epistemic</strong> (model uncertainty) - Can be reduced with more data<br>
+          • <strong>Aleatoric</strong> (inherent randomness) - Cannot be reduced, event is fundamentally uncertain
+        </div>
+        
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+          <div class="form-group" style="margin: 0;">
+            <label>Region</label>
+            <select id="uncertaintyRegion" style="width: 150px;" onchange="loadMarketsForUncertainty()">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+              <option value="syria">Syria</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Market</label>
+            <select id="uncertaintyMarketSelect" style="width: 300px;" onchange="document.getElementById('uncertaintyMarket').value = this.value">
+              <option value="">-- Select a market or type slug below --</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Or enter slug</label>
+            <input type="text" id="uncertaintyMarket" placeholder="e.g., ukraine-ceasefire-2025" style="width: 200px;">
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Samples</label>
+            <select id="uncertaintySamples" style="width: 80px;">
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="7">7</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="runUncertaintyAnalysis()" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9);">
+            🎲 Analyze Uncertainty
+          </button>
+        </div>
+        
+        <div id="uncertaintyStatus" style="display: none; margin-bottom: 15px; padding: 12px; background: var(--bg-input); border-radius: 8px;"></div>
+        
+        <div id="uncertaintyResults" style="display: none;">
+          <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 20px;">
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent);" id="uncertMean">--%</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Mean Probability</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: #8b5cf6;" id="uncertStdDev">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Std Deviation</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);" id="uncertCI">--%</div>
+              <div style="color: var(--text-muted); font-size: 11px;">95% CI</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700;" id="uncertLevel">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Uncertainty Level</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-green);" id="uncertScore">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Combined Score</div>
+            </div>
+          </div>
+          
+          <div class="grid-2">
+            <div>
+              <div class="card-title" style="margin-bottom: 10px;">📊 Uncertainty Breakdown</div>
+              <div id="uncertaintyBreakdown" style="background: var(--bg-input); padding: 15px; border-radius: 8px;"></div>
+            </div>
+            <div>
+              <div class="card-title" style="margin-bottom: 10px;">🎯 LLM Samples</div>
+              <div id="uncertaintySamplesList" style="background: var(--bg-input); padding: 15px; border-radius: 8px; max-height: 200px; overflow-y: auto;"></div>
+            </div>
+          </div>
+          
+          <div id="uncertaintyRecommendation" style="margin-top: 15px; padding: 15px; background: var(--bg-input); border-radius: 8px; border-left: 4px solid #8b5cf6;"></div>
         </div>
       </div>
     </div>
@@ -1431,6 +1764,24 @@
 
         <button class="btn btn-primary" onclick="ingestOsintText()">📥 Ingest Text</button>
       </div>
+    </div>
+    
+    <!-- Iran Diagnostic Section -->
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🇮🇷 Iran Data Tools</div>
+          <div class="card-subtitle">Diagnose and backfill Iran intelligence data</div>
+        </div>
+      </div>
+      
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+        <button class="btn" onclick="diagnoseIranData()">🔍 Diagnose Iran Data</button>
+        <button class="btn btn-primary" onclick="backfillISWIran()">📚 Backfill ISW Iran</button>
+        <button class="btn" onclick="runDailyScraperForIran()">🤖 Run Daily Scraper</button>
+      </div>
+      
+      <div id="iranDiagnosticResult" class="log-output" style="display: none;"></div>
     </div>
   </div>
 
@@ -1526,7 +1877,7 @@
           </div>
           <div class="form-group">
             <label>Region</label>
-            <select id="telegramNewRegion">
+            <select id="telegramNewRegion" onchange="updateBiasOptions()">
               <option value="ukraine">Ukraine</option>
               <option value="gaza">Gaza</option>
               <option value="israel">Israel</option>
@@ -1534,6 +1885,14 @@
               <option value="china">China</option>
               <option value="yemen">Yemen</option>
               <option value="syria">Syria</option>
+              <option value="venezuela">Venezuela</option>
+              <option value="thailand_cambodia">Thailand/Cambodia</option>
+              <option value="india_pakistan">India/Pakistan</option>
+              <option value="south_korea">South Korea</option>
+              <option value="turkey">Turkey</option>
+              <option value="sudan">Sudan</option>
+              <option value="myanmar">Myanmar</option>
+              <option value="mali">Mali</option>
             </select>
           </div>
         </div>
@@ -1541,16 +1900,73 @@
         <div class="form-row">
           <div class="form-group">
             <label>Reliability (0-1)</label>
-            <input type="number" id="telegramNewReliability" value="0.5" min="0" max="1" step="0.05">
+            <input type="number" id="telegramNewReliability" value="0.6" min="0" max="1" step="0.05" title="How accurate is this source? (0=unreliable, 1=very accurate)">
           </div>
+          <div class="form-group">
+            <label>Importance (0-1)</label>
+            <input type="number" id="telegramNewImportance" value="0.5" min="0" max="1" step="0.05" title="How much weight should this source have? (0=low, 1=high)">
+          </div>
+        </div>
+
+        <div class="form-row">
           <div class="form-group">
             <label>Bias</label>
             <select id="telegramNewBias">
               <option value="neutral">Neutral</option>
-              <option value="pro-russian">Pro-Russian</option>
-              <option value="pro-ukraine">Pro-Ukrainian</option>
-              <option value="pro-western">Pro-Western</option>
-              <option value="anti-kremlin">Anti-Kremlin</option>
+              <optgroup label="Ukraine/Russia">
+                <option value="pro-russian">Pro-Russian</option>
+                <option value="pro-ukraine">Pro-Ukrainian</option>
+                <option value="anti-kremlin">Anti-Kremlin</option>
+              </optgroup>
+              <optgroup label="Israel/Gaza">
+                <option value="pro-israel">Pro-Israel</option>
+                <option value="pro-palestinian">Pro-Palestinian</option>
+                <option value="pro-hamas">Pro-Hamas</option>
+                <option value="anti-hamas">Anti-Hamas</option>
+                <option value="israeli-gov">Israeli Government</option>
+                <option value="israeli-opposition">Israeli Opposition</option>
+              </optgroup>
+              <optgroup label="Iran">
+                <option value="pro-iran">Pro-Iran/Regime</option>
+                <option value="anti-iran">Anti-Iran/Regime</option>
+                <option value="iranian-opposition">Iranian Opposition</option>
+                <option value="pro-irgc">Pro-IRGC</option>
+              </optgroup>
+              <optgroup label="China/Asia">
+                <option value="pro-china">Pro-China/CCP</option>
+                <option value="anti-china">Anti-China/CCP</option>
+                <option value="pro-taiwan">Pro-Taiwan</option>
+                <option value="chinese-state">Chinese State Media</option>
+                <option value="pro-north-korea">Pro-North Korea</option>
+                <option value="pro-south-korea">Pro-South Korea</option>
+                <option value="pro-india">Pro-India</option>
+                <option value="pro-pakistan">Pro-Pakistan</option>
+              </optgroup>
+              <optgroup label="Yemen">
+                <option value="pro-houthi">Pro-Houthi</option>
+                <option value="anti-houthi">Anti-Houthi</option>
+                <option value="pro-saudi">Pro-Saudi Coalition</option>
+              </optgroup>
+              <optgroup label="Syria">
+                <option value="pro-assad">Pro-Assad</option>
+                <option value="anti-assad">Anti-Assad/Opposition</option>
+                <option value="pro-turkish">Pro-Turkish</option>
+                <option value="kurdish">Kurdish/SDF</option>
+              </optgroup>
+              <optgroup label="Latin America">
+                <option value="pro-maduro">Pro-Maduro</option>
+                <option value="anti-maduro">Anti-Maduro/Opposition</option>
+              </optgroup>
+              <optgroup label="Africa">
+                <option value="pro-government">Pro-Government</option>
+                <option value="pro-rebel">Pro-Rebel/Opposition</option>
+                <option value="pro-junta">Pro-Military Junta</option>
+              </optgroup>
+              <optgroup label="General">
+                <option value="pro-western">Pro-Western</option>
+                <option value="state-media">State Media</option>
+                <option value="independent">Independent</option>
+              </optgroup>
             </select>
           </div>
         </div>
@@ -1570,9 +1986,22 @@
           <div class="form-group">
             <label>Language</label>
             <select id="telegramNewLanguage">
+              <option value="en">English</option>
               <option value="ru">Russian</option>
               <option value="uk">Ukrainian</option>
-              <option value="en">English</option>
+              <option value="ar">Arabic</option>
+              <option value="he">Hebrew</option>
+              <option value="fa">Persian/Farsi</option>
+              <option value="zh">Chinese</option>
+              <option value="tr">Turkish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="es">Spanish</option>
+              <option value="ko">Korean</option>
+              <option value="hi">Hindi</option>
+              <option value="ur">Urdu</option>
+              <option value="th">Thai</option>
+              <option value="pt">Portuguese</option>
             </select>
           </div>
         </div>
@@ -1585,6 +2014,25 @@
           🚀 Run Telegram Scraper Now
         </button>
         <p id="telegramScraperStatus" style="margin-top: 10px; color: var(--text-muted); font-size: 13px;"></p>
+        
+        <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+          <button class="btn" onclick="runISWScraper()" id="btnRunISW" style="background: #3b82f6;">
+            📰 Run ISW Scraper
+          </button>
+          <button class="btn" onclick="upgradeTimestamps()" id="btnUpgradeTimestamps" style="background: #f59e0b;">
+            🔗 Check Timestamps
+          </button>
+        </div>
+        
+        <div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+          <button class="btn" onclick="runDailyScraper('iran')" id="btnRunDailyIran" style="background: #10b981;">
+            🇮🇷 Scrape Iran Intel
+          </button>
+          <button class="btn" onclick="backfillISWIran()" id="btnBackfillIran" style="background: #8b5cf6;">
+            📚 Backfill ISW Iran (90 days)
+          </button>
+        </div>
+        <p id="extraScraperStatus" style="margin-top: 10px; color: var(--text-muted); font-size: 13px;"></p>
         
         <hr style="margin: 20px 0; border-color: var(--border);">
         
@@ -1604,7 +2052,27 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">📡 Active Channels</div>
-          <button class="btn btn-small" onclick="loadTelegramChannels()">🔄 Refresh</button>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <select id="channelRegionFilter" onchange="filterChannelsByRegion()" style="padding: 6px 10px; border-radius: 6px; background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text); font-size: 12px;">
+              <option value="all">All Regions</option>
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+              <option value="yemen">Yemen</option>
+              <option value="syria">Syria</option>
+              <option value="venezuela">Venezuela</option>
+              <option value="thailand_cambodia">Thailand/Cambodia</option>
+              <option value="india_pakistan">India/Pakistan</option>
+              <option value="south_korea">South Korea</option>
+              <option value="turkey">Turkey</option>
+              <option value="sudan">Sudan</option>
+              <option value="myanmar">Myanmar</option>
+              <option value="mali">Mali</option>
+            </select>
+            <button class="btn btn-small" onclick="loadTelegramChannels()">🔄 Refresh</button>
+          </div>
         </div>
         <div id="telegramChannelsList" style="max-height: 500px; overflow-y: auto;">
           <p style="color: var(--text-muted);">Loading channels...</p>
@@ -1809,12 +2277,12 @@
   </div>
 </div>
 
-<!-- Firebase SDKs -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-  import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-  import { getDatabase, ref, get, set, push, update, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+<!-- Firebase SDKs - Using Compat for better reliability -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 
+<script>
   const firebaseConfig = {
     apiKey: "AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw",
     authDomain: "anrtestmap.firebaseapp.com",
@@ -1825,12 +2293,22 @@
     appId: "1:550110308968:web:740afd126d9cc07b2ca9dd"
   };
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getDatabase(app);
-  const googleProvider = new GoogleAuthProvider();
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.database();
+  const googleProvider = new firebase.auth.GoogleAuthProvider();
 
-  let currentUser = null;
+  // Expose Firebase functions globally
+  window.db = db;
+  window.auth = auth;
+  window.currentUser = null;
+
+  // Helper functions that match the old API
+  window.fbRef = (database, path) => database.ref(path);
+  window.fbGet = (ref) => ref.once('value');
+  window.fbSet = (ref, value) => ref.set(value);
+  window.fbPush = (ref, value) => ref.push(value);
+  window.fbUpdate = (ref, value) => ref.update(value);
 
   const ALL_REGIONS = [
     'ukraine', 'gaza', 'israel', 'syria', 'yemen', 'iran', 
@@ -1840,33 +2318,84 @@
 
   // ==================== AUTH ====================
   window.signInWithGoogle = async function() {
-    try { await signInWithPopup(auth, googleProvider); } 
+    try { await auth.signInWithPopup(googleProvider); } 
     catch (error) { alert("Sign in failed: " + error.message); }
   };
 
-  window.logout = function() { signOut(auth); };
+  window.signOutUser = async function() {
+    try { await auth.signOut(); } 
+    catch (error) { alert("Sign out failed: " + error.message); }
+  };
 
-  onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      document.getElementById("authScreen").style.display = "flex";
-      document.getElementById("mainApp").style.display = "none";
-      return;
+  // Listen for auth state changes
+  auth.onAuthStateChanged(async (user) => {
+    window.currentUser = user;
+    const authScreen = document.getElementById("authScreen");
+    const mainApp = document.getElementById("mainApp");
+    const userEmailEl = document.getElementById("userEmail");
+
+    if (user) {
+      try {
+        // Check if user is admin using REST API (WebSockets are blocked)
+        const idToken = await user.getIdToken(true);
+        const response = await fetch(`https://anrtestmap-default-rtdb.firebaseio.com/admins/${user.uid}.json?auth=${idToken}`);
+        const adminData = await response.json();
+        
+        if (adminData && !adminData.error) {
+          authScreen.style.display = "none";
+          mainApp.style.display = "block";
+          if (userEmailEl) userEmailEl.textContent = user.email;
+          loadAllStats();
+        } else {
+          alert("Access denied. Admin privileges required.\n\nYour UID: " + user.uid);
+          auth.signOut();
+        }
+      } catch (e) {
+        console.error("Admin check failed:", e);
+        alert("Error checking admin status: " + e.message);
+      }
+    } else {
+      authScreen.style.display = "flex";
+      mainApp.style.display = "none";
+      window.currentUser = null;
     }
-    
-    const adminSnap = await get(ref(db, `admins/${user.uid}`));
-    if (!adminSnap.val()) {
-      alert("Admin access required.\n\nYour UID: " + user.uid);
-      signOut(auth);
-      return;
-    }
-    
-    currentUser = user;
-    document.getElementById("authScreen").style.display = "none";
-    document.getElementById("mainApp").style.display = "block";
-    document.getElementById("userEmail").textContent = user.email;
-    
-    loadAllStats();
   });
+
+  window.logout = function() { auth.signOut(); };
+
+  // ==================== REST API HELPER ====================
+  // Use REST API because WebSockets are blocked on this network
+  window.firebaseREST = async function(path, shallow = false) {
+    if (!currentUser) throw new Error('Not logged in');
+    const idToken = await currentUser.getIdToken();
+    const url = `https://anrtestmap-default-rtdb.firebaseio.com/${path}.json?auth=${idToken}${shallow ? '&shallow=true' : ''}`;
+    const response = await fetch(url);
+    const data = await response.json();
+    if (data && data.error) throw new Error(data.error);
+    return data;
+  };
+  
+  // REST API write (POST = push, PUT = set, PATCH = update)
+  window.firebaseRESTWrite = async function(path, data, method = 'PUT') {
+    if (!currentUser) throw new Error('Not logged in');
+    const idToken = await currentUser.getIdToken();
+    const url = `https://anrtestmap-default-rtdb.firebaseio.com/${path}.json?auth=${idToken}`;
+    const response = await fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (result && result.error) throw new Error(result.error);
+    return result;
+  };
+  
+  // Push helper (generates new key)
+  window.firebaseRESTPush = (path, data) => firebaseRESTWrite(path, data, 'POST');
+  // Set helper (overwrites)
+  window.firebaseRESTSet = (path, data) => firebaseRESTWrite(path, data, 'PUT');
+  // Update helper (merges)
+  window.firebaseRESTUpdate = (path, data) => firebaseRESTWrite(path, data, 'PATCH');
 
   // ==================== TABS ====================
   document.querySelectorAll(".nav-tab").forEach(tab => {
@@ -1878,37 +2407,79 @@
     document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
     document.querySelector(`[data-tab="${tabId}"]`)?.classList.add("active");
     document.getElementById(`tab-${tabId}`)?.classList.add("active");
+    
+    // Auto-load data for tabs
+    switch(tabId) {
+      case 'pipeline':
+        loadPipelineStats();
+        loadPipelineIntel();
+        break;
+      case 'indicators':
+        loadIndicators();
+        break;
+      case 'accuracy':
+        loadAccuracyStats();
+        loadUpcomingResolutions();
+        break;
+      case 'calibration':
+        loadCalibrationStats();
+        break;
+      case 'osint':
+        loadSourceMatrix();
+        break;
+      case 'telegram':
+        loadTelegramChannels();
+        break;
+      case 'scrapers':
+        loadScraperLogs();
+        break;
+      case 'health':
+        loadScraperHealth();
+        loadDataLineage();
+        break;
+    }
   };
 
   // ==================== LOAD ALL STATS ====================
   async function loadAllStats() {
     let totalMarkets = 0, assessed24h = 0, totalOsint = 0, totalIndicators = 0, resolved = 0;
     
+    console.log('Loading all stats via REST API...');
+    
     for (const region of ALL_REGIONS) {
       try {
-        const marketsSnap = await get(ref(db, `polymarketMarkets/${region}`));
-        if (marketsSnap.val()) {
-          const markets = Object.values(marketsSnap.val());
-          totalMarkets += markets.length;
+        // Use REST API instead of WebSocket SDK
+        const markets = await firebaseREST(`polymarketMarkets/${region}`);
+        if (markets) {
+          const marketList = Object.values(markets);
+          totalMarkets += marketList.length;
           
           const now = Date.now();
           const oneDayAgo = now - (24 * 60 * 60 * 1000);
           
-          markets.forEach(m => {
+          marketList.forEach(m => {
             if (m.assessment?.timestamp > oneDayAgo) assessed24h++;
             if (m.resolution) resolved++;
           });
         }
         
-        const osintSnap = await get(ref(db, `osint_packets/${region}/packets`));
-        if (osintSnap.val()) totalOsint += Object.keys(osintSnap.val()).length;
+        // Get OSINT count (shallow to just get keys)
+        const osint = await firebaseREST(`osint_packets/${region}/packets`, true);
+        if (osint) totalOsint += Object.keys(osint).length;
         
-        const indAutoSnap = await get(ref(db, `indicators/${region}/_auto`));
-        const indGlobalSnap = await get(ref(db, `indicators/${region}/_global`));
-        if (indAutoSnap.val()) totalIndicators += Object.keys(indAutoSnap.val()).length;
-        if (indGlobalSnap.val()) totalIndicators += Object.keys(indGlobalSnap.val()).length;
-      } catch (e) { console.warn(`Error loading ${region}:`, e); }
+        // Get indicator counts (shallow)
+        const indAuto = await firebaseREST(`indicators/${region}/_auto`, true);
+        const indGlobal = await firebaseREST(`indicators/${region}/_global`, true);
+        if (indAuto) totalIndicators += Object.keys(indAuto).length;
+        if (indGlobal) totalIndicators += Object.keys(indGlobal).length;
+        
+        console.log(`${region}: ${markets ? Object.keys(markets).length : 0} markets`);
+      } catch (e) { 
+        console.warn(`Error loading ${region}:`, e.message); 
+      }
     }
+    
+    console.log('Stats loaded:', { totalMarkets, assessed24h, totalOsint, totalIndicators, resolved });
     
     document.getElementById("statMarkets").textContent = totalMarkets;
     document.getElementById("statMarketsDetail").textContent = `${ALL_REGIONS.length} regions`;
@@ -1933,10 +2504,10 @@
       const assessments = [];
       
       for (const region of ['ukraine', 'gaza', 'israel', 'iran']) {
-        const snap = await get(ref(db, `polymarketMarkets/${region}`));
-        if (!snap.val()) continue;
+        const markets = await firebaseREST(`polymarketMarkets/${region}`);
+        if (!markets) continue;
         
-        Object.entries(snap.val()).forEach(([id, market]) => {
+        Object.entries(markets).forEach(([id, market]) => {
           if (market.assessment?.timestamp) {
             assessments.push({
               region,
@@ -1992,10 +2563,10 @@
       const intel = [];
       
       for (const region of ['ukraine', 'gaza', 'israel']) {
-        const snap = await get(ref(db, `osint_packets/${region}/packets`));
-        if (!snap.val()) continue;
+        const packets = await firebaseREST(`osint_packets/${region}/packets`);
+        if (!packets) continue;
         
-        Object.entries(snap.val()).forEach(([id, packet]) => {
+        Object.entries(packets).forEach(([id, packet]) => {
           intel.push({ region, ...packet });
         });
       }
@@ -2037,8 +2608,7 @@
     statusDiv.innerHTML = '';
     
     try {
-      const snap = await get(ref(db, `polymarketMarkets/${region}`));
-      const markets = snap.val() || {};
+      const markets = await firebaseREST(`polymarketMarkets/${region}`);
       
       // Cache for later use
       deepMarketsCache = markets;
@@ -2472,11 +3042,16 @@
       // Recent resolutions
       const resDiv = document.getElementById("recentResolutions");
       if (data.recentResolutions && data.recentResolutions.length > 0) {
-        resDiv.innerHTML = data.recentResolutions.map(r => `
+        resDiv.innerHTML = data.recentResolutions.map(r => {
+          const resolvedDate = r.resolvedAt ? new Date(r.resolvedAt).toLocaleDateString() : 'Unknown';
+          return `
           <div class="resolution-card ${r.outcome.toLowerCase()}">
             <div class="resolution-header">
               <div class="resolution-question">${r.question}</div>
-              <span class="resolution-outcome ${r.outcome.toLowerCase()}">${r.outcome}</span>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 11px; color: var(--text-muted);">${resolvedDate}</span>
+                <span class="resolution-outcome ${r.outcome.toLowerCase()}">${r.outcome}</span>
+              </div>
             </div>
             <div class="resolution-stats">
               <div class="resolution-stat ${r.aieBeatsPolymarket ? 'winner' : ''}">
@@ -2488,9 +3063,12 @@
               <div class="resolution-stat">
                 ${r.aieBeatsPolymarket ? '✅ AIE Won' : '❌ Market Won'}
               </div>
+              <div class="resolution-stat" style="color: var(--text-muted);">
+                Region: ${r.region}
+              </div>
             </div>
           </div>
-        `).join('');
+        `}).join('');
       }
     } catch (e) {
       console.warn("Could not load accuracy stats:", e);
@@ -2510,6 +3088,724 @@
       loadAllStats();
     } catch (e) {
       alert('Error: ' + e.message);
+    }
+  };
+
+  // Sync market data from Polymarket Gamma API
+  window.syncFromPolymarket = async function() {
+    const statusEl = document.getElementById('syncStatus');
+    statusEl.style.display = 'block';
+    statusEl.innerHTML = '<span style="color: var(--accent);">🔄 Syncing from Polymarket Gamma API... This may take a few minutes.</span>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/syncMarketResolutions', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        statusEl.innerHTML = `
+          <div style="color: var(--accent-green);">
+            <strong>✅ Sync Complete!</strong><br>
+            📊 Checked: ${data.checked} markets<br>
+            🎯 Newly Resolved: ${data.newlyResolved}<br>
+            💹 Prices Updated: ${data.pricesUpdated}<br>
+            ${data.errors > 0 ? `⚠️ Errors: ${data.errors}` : ''}
+          </div>
+        `;
+        
+        // Refresh accuracy stats
+        loadAccuracyStats();
+        loadAllStats();
+        loadUpcomingResolutions();
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.error || 'Unknown error'}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+
+  // Run Retrospective Calibration (Backtesting)
+  window.runRetrospectiveCalibration = async function(dryRun = false) {
+    const region = document.getElementById('retroRegion').value;
+    const limit = document.getElementById('retroLimit').value;
+    const cutoffHours = document.getElementById('retroCutoff').value;
+    const statusEl = document.getElementById('retroStatus');
+    const resultsEl = document.getElementById('retroResults');
+    
+    statusEl.style.display = 'block';
+    resultsEl.style.display = 'none';
+    statusEl.innerHTML = `<span style="color: var(--accent);">🔬 Running ${dryRun ? 'dry run' : 'backtest'} on ${limit} closed ${region} markets...<br>Using data from ${cutoffHours}h before resolution (time-pure). This may take a few minutes.</span>`;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/runRetrospectiveCalibration?region=${region}&limit=${limit}&cutoffHours=${cutoffHours}&dryRun=${dryRun}`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        const r = data.results;
+        
+        if (r.marketsAnalyzed === 0) {
+          statusEl.innerHTML = `<span style="color: var(--accent-yellow);">⚠️ No closed markets found for ${region}. Try a different region or check Polymarket for resolved markets.</span>`;
+          return;
+        }
+        
+        statusEl.innerHTML = `<span style="color: var(--accent-green);">✅ Backtest complete! ${dryRun ? '(Dry run - no changes saved)' : 'Calibration updated.'}<br>
+          <small>Data cutoff: ${cutoffHours}h before resolution | Avg data per market: ${r.dataQuality?.avgIndicators || 0} indicators, ${r.dataQuality?.avgOsint || 0} OSINT</small></span>`;
+        resultsEl.style.display = 'block';
+        
+        // Update stats
+        document.getElementById('retroMarketsCount').textContent = r.marketsAnalyzed;
+        document.getElementById('retroAccuracy').textContent = r.accuracy.accuracyPct + '%';
+        document.getElementById('retroBrier').textContent = r.accuracy.avgBrier;
+        document.getElementById('retroCorrect').textContent = `${r.accuracy.correct} / ${r.accuracy.incorrect}`;
+        
+        // Data quality display
+        const dq = r.dataQuality || {};
+        document.getElementById('retroDataQuality').textContent = `${dq.adequate || 0}/${r.marketsAnalyzed}`;
+        document.getElementById('retroDataQuality').title = `${dq.adequate || 0} adequate, ${dq.limited || 0} limited data`;
+        
+        // Show individual predictions with data quality
+        const predictionsEl = document.getElementById('retroPredictions');
+        if (r.predictions && r.predictions.length > 0) {
+          predictionsEl.innerHTML = r.predictions.map(p => `
+            <div class="market-item" style="cursor: default; border-left: 4px solid ${p.correct ? 'var(--accent-green)' : 'var(--accent-red)'};">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div class="market-question">${p.question?.substring(0, 70)}...</div>
+                <span style="font-weight: 700; color: ${p.correct ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                  ${p.correct ? '✅' : '❌'}
+                </span>
+              </div>
+              <div class="market-meta">
+                <strong>Predicted:</strong> ${p.predicted}% (${p.confidence}) | 
+                <strong>Actual:</strong> ${p.actual} | 
+                <strong>Brier:</strong> ${p.brier}
+              </div>
+              <div style="margin-top: 5px; font-size: 11px; color: var(--text-muted);">
+                📊 Data: ${p.validIndicators || 0} indicators, ${p.validOsint || 0} OSINT (${p.dataQuality || 'unknown'}) | 
+                📅 Cutoff: ${p.dataCutoff ? new Date(p.dataCutoff).toLocaleDateString() : 'N/A'}
+              </div>
+              ${p.reasoning ? `<div style="margin-top: 5px; font-size: 11px; color: var(--text-muted); font-style: italic;">"${p.reasoning}"</div>` : ''}
+              ${p.dataLimitations ? `<div style="margin-top: 3px; font-size: 10px; color: var(--accent-yellow);">⚠️ ${p.dataLimitations}</div>` : ''}
+            </div>
+          `).join('');
+        } else {
+          predictionsEl.innerHTML = '<p style="color: var(--text-muted);">No predictions to show</p>';
+        }
+        
+        // Show calibration buckets
+        if (r.calibration) {
+          const calibrationCurveEl = document.getElementById('calibrationCurve');
+          calibrationCurveEl.innerHTML = `
+            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; text-align: center;">
+              ${Object.entries(r.calibration).map(([bucket, data]) => {
+                const label = bucket.replace('bucket_', '').replace('_', '-') + '%';
+                const actualPct = data.actualPct || 0;
+                const expectedMid = parseInt(bucket.split('_')[1]) + 10; // e.g., bucket_0_20 -> 10%
+                const isCalibrated = Math.abs(actualPct - expectedMid) < 15;
+                return `
+                  <div style="background: var(--bg-input); padding: 10px; border-radius: 6px; border: 2px solid ${isCalibrated ? 'var(--accent-green)' : 'var(--accent-yellow)'};">
+                    <div style="font-weight: 600; color: var(--accent);">${label}</div>
+                    <div style="font-size: 20px; font-weight: 700; color: ${isCalibrated ? 'var(--accent-green)' : 'var(--accent-yellow)'};">${actualPct}%</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">actual (n=${data.predicted})</div>
+                    <div style="font-size: 10px; color: var(--text-muted);">expected: ~${expectedMid}%</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted);">
+              <strong>Reading:</strong> When the model predicts 60-80%, events should actually happen ~70% of the time. 
+              Green = well-calibrated, Yellow = needs adjustment.
+            </div>
+          `;
+        }
+        
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.error || 'Unknown error'}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Load Prediction Snapshots
+  window.loadPredictionSnapshots = async function() {
+    const region = document.getElementById('snapshotRegion').value;
+    const filter = document.getElementById('snapshotFilter').value;
+    const listEl = document.getElementById('snapshotList');
+    const statsEl = document.getElementById('snapshotStats');
+    
+    listEl.innerHTML = '<p style="color: var(--accent);">📸 Loading snapshots...</p>';
+    
+    try {
+      // First try Cloud Function
+      let data;
+      try {
+        const idToken = await currentUser.getIdToken(true);
+        const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/getPredictionSnapshots?region=${region}&resolvedOnly=${filter === 'resolved'}&limit=50`, {
+          headers: { 'Authorization': `Bearer ${idToken}` }
+        });
+        data = await response.json();
+      } catch (cfError) {
+        // Fallback to REST API
+        const snapshots = await firebaseREST(`predictionSnapshots/${region}`, true);
+        if (!snapshots) {
+          data = { ok: true, snapshots: [], stats: { total: 0, resolved: 0 } };
+        } else {
+          const allSnapshots = [];
+          for (const [slug, marketData] of Object.entries(snapshots)) {
+            if (marketData.latest) {
+              allSnapshots.push({ marketSlug: slug, ...marketData.latest });
+            }
+          }
+          const resolved = allSnapshots.filter(s => s.resolution);
+          data = {
+            ok: true,
+            snapshots: allSnapshots.slice(0, 50),
+            stats: {
+              total: allSnapshots.length,
+              resolved: resolved.length,
+              avgBrier: resolved.length > 0 ? (resolved.reduce((sum, s) => sum + (s.brierScore || 0), 0) / resolved.length).toFixed(4) : null,
+              accuracyPct: resolved.length > 0 ? Math.round((resolved.filter(s => s.wasCorrect).length / resolved.length) * 100) : null
+            }
+          };
+        }
+      }
+      
+      if (data.ok) {
+        statsEl.style.display = 'block';
+        document.getElementById('snapshotTotal').textContent = data.stats?.total || 0;
+        document.getElementById('snapshotResolved').textContent = data.stats?.resolved || 0;
+        document.getElementById('snapshotBrier').textContent = data.stats?.avgBrier || '--';
+        document.getElementById('snapshotAccuracy').textContent = data.stats?.accuracyPct ? data.stats.accuracyPct + '%' : '--%';
+        
+        const snapshots = data.snapshots || [];
+        
+        if (snapshots.length === 0) {
+          listEl.innerHTML = '<p style="color: var(--text-muted);">No snapshots found for this region. Snapshots are created when assessments are made.</p>';
+          return;
+        }
+        
+        listEl.innerHTML = snapshots.map(s => {
+          const hasResolution = s.resolution || s.wasCorrect !== undefined;
+          const borderColor = hasResolution 
+            ? (s.wasCorrect ? 'var(--accent-green)' : 'var(--accent-red)') 
+            : 'var(--accent)';
+          
+          return `
+            <div class="market-item" style="cursor: default; border-left: 4px solid ${borderColor};">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div class="market-question">${s.marketState?.question || s.marketSlug || 'Unknown market'}</div>
+                ${hasResolution ? `
+                  <span style="font-weight: 700; color: ${s.wasCorrect ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                    ${s.wasCorrect ? '✅' : '❌'}
+                  </span>
+                ` : '<span style="color: var(--text-muted);">⏳</span>'}
+              </div>
+              <div class="market-meta">
+                <strong>Predicted:</strong> ${s.finalProbability}% | 
+                <strong>Confidence:</strong> ${s.confidence || 'N/A'} |
+                <strong>Polymarket:</strong> ${s.marketState?.polymarketPrice ? Math.round(s.marketState.polymarketPrice * 100) + '%' : 'N/A'}
+                ${hasResolution ? ` | <strong>Brier:</strong> ${s.brierScore?.toFixed(4) || 'N/A'}` : ''}
+              </div>
+              <div style="margin-top: 5px; font-size: 11px; color: var(--text-muted);">
+                📅 ${s.assessedAt ? new Date(s.assessedAt).toLocaleString() : 'Unknown'} |
+                📊 ${s.osintCount || 0} OSINT, ${s.indicatorCount || 0} indicators |
+                🎯 Data score: ${s.dataQuality?.dataScore || 'N/A'}
+              </div>
+              ${s.reasoning ? `<div style="margin-top: 5px; font-size: 11px; color: var(--text-muted); font-style: italic;">"${s.reasoning.substring(0, 150)}..."</div>` : ''}
+            </div>
+          `;
+        }).join('');
+        
+      } else {
+        listEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${data.error || 'Failed to load snapshots'}</p>`;
+      }
+    } catch (e) {
+      listEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+  
+  // Load Calibrator
+  window.loadCalibrator = async function() {
+    const region = document.getElementById('calibratorRegion').value;
+    const statusEl = document.getElementById('calibratorStatus');
+    const resultsEl = document.getElementById('calibratorResults');
+    
+    statusEl.style.display = 'block';
+    statusEl.innerHTML = '<span style="color: var(--accent);">📊 Loading calibration model...</span>';
+    resultsEl.style.display = 'none';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/getCalibration?region=${region}`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        if (data.status === 'no_model') {
+          statusEl.innerHTML = '<span style="color: var(--accent-yellow);">⚠️ No calibration model found. Click "Rebuild Model" to create one.</span>';
+          return;
+        }
+        
+        const model = data.model;
+        const summary = data.summary;
+        
+        statusEl.innerHTML = `<span style="color: var(--accent-green);">✅ Calibration model loaded (${model.status})</span>`;
+        resultsEl.style.display = 'block';
+        
+        // Update stats
+        document.getElementById('calibratorSamples').textContent = model.totalSamples || 0;
+        document.getElementById('calibratorWellCalibrated').textContent = summary?.wellCalibratedBuckets || '--';
+        document.getElementById('calibratorAvgAdj').textContent = (summary?.avgAdjustment || 0) + '%';
+        document.getElementById('calibratorStatus2').textContent = model.status === 'ready' ? '✅ Ready' : '⏳ ' + model.status;
+        document.getElementById('calibratorStatus2').style.color = model.status === 'ready' ? 'var(--accent-green)' : 'var(--accent-yellow)';
+        
+        // Render buckets
+        const bucketsEl = document.getElementById('calibratorBuckets');
+        const buckets = Object.entries(model.buckets || {}).sort((a, b) => a[1].min - b[1].min);
+        
+        bucketsEl.innerHTML = buckets.map(([name, b]) => {
+          const isCalibrated = Math.abs(b.adjustment || 0) <= 5;
+          const isOverconfident = (b.adjustment || 0) < -5;
+          const borderColor = isCalibrated ? 'var(--accent-green)' : (isOverconfident ? 'var(--accent-red)' : 'var(--accent-yellow)');
+          const label = isCalibrated ? '✅' : (isOverconfident ? '📉 Over' : '📈 Under');
+          
+          return `
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center; border: 2px solid ${borderColor};">
+              <div style="font-weight: 600; color: var(--accent); font-size: 12px;">${b.min}-${b.max}%</div>
+              <div style="font-size: 20px; font-weight: 700; margin: 5px 0;">
+                ${b.actualRate !== null ? b.actualRate + '%' : '--'}
+              </div>
+              <div style="font-size: 10px; color: var(--text-muted);">actual (n=${b.predictedCount})</div>
+              <div style="font-size: 11px; margin-top: 5px; color: ${borderColor};">
+                ${label} ${b.adjustment > 0 ? '+' : ''}${b.adjustment || 0}%
+              </div>
+              <div style="font-size: 9px; color: var(--text-muted);">conf: ${b.confidence}</div>
+            </div>
+          `;
+        }).join('');
+        
+        // Show Platt scaling if available
+        const plattEl = document.getElementById('plattScaling');
+        const plattParamsEl = document.getElementById('plattParams');
+        
+        if (model.plattParams) {
+          plattEl.style.display = 'block';
+          plattParamsEl.innerHTML = `
+            <div>A = ${model.plattParams.A.toFixed(4)}</div>
+            <div>B = ${model.plattParams.B.toFixed(4)}</div>
+            <div>MSE = ${model.plattParams.mse.toFixed(6)}</div>
+            <div>Samples = ${model.plattParams.samples}</div>
+            <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted);">
+              Formula: p_calibrated = 1 / (1 + exp(-(A × p_raw + B)))
+            </div>
+          `;
+        } else {
+          plattEl.style.display = 'none';
+        }
+        
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.error}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Build/Rebuild Calibrator
+  window.buildCalibrator = async function() {
+    const region = document.getElementById('calibratorRegion').value;
+    const statusEl = document.getElementById('calibratorStatus');
+    
+    statusEl.style.display = 'block';
+    statusEl.innerHTML = '<span style="color: var(--accent);">🔨 Building calibration model from resolved predictions...</span>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/buildCalibration?region=${region}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        statusEl.innerHTML = `<span style="color: var(--accent-green);">✅ Model built with ${data.model.totalSamples} samples!</span>`;
+        // Reload to show results
+        setTimeout(() => loadCalibrator(), 500);
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.error}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Test Calibration
+  window.testCalibration = async function() {
+    const region = document.getElementById('calibratorRegion').value;
+    const testProb = prompt('Enter a probability to calibrate (0-100):', '70');
+    
+    if (!testProb) return;
+    
+    const prob = parseFloat(testProb);
+    if (isNaN(prob) || prob < 0 || prob > 100) {
+      alert('Invalid probability. Enter a number between 0 and 100.');
+      return;
+    }
+    
+    const statusEl = document.getElementById('calibratorStatus');
+    statusEl.style.display = 'block';
+    statusEl.innerHTML = '<span style="color: var(--accent);">🧪 Testing calibration...</span>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/calibrateProbability?probability=${prob}&region=${region}`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        const adj = data.adjustment > 0 ? '+' + data.adjustment : data.adjustment;
+        statusEl.innerHTML = `
+          <div style="color: var(--accent-green);">
+            <strong>🧪 Calibration Test Result:</strong><br>
+            Raw: ${data.raw}% → Calibrated: <strong>${data.calibrated}%</strong> (${adj}%)<br>
+            Method: ${data.method} | Confidence: ${data.confidence}
+            ${data.bucket ? `<br>Bucket: ${data.bucket} (n=${data.bucketStats?.predicted || 0}, actual=${data.bucketStats?.actualRate || 0}%)` : ''}
+          </div>
+        `;
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.error}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Run Uncertainty Analysis
+  window.runUncertaintyAnalysis = async function() {
+    const region = document.getElementById('uncertaintyRegion').value;
+    let marketSlug = document.getElementById('uncertaintyMarket').value;
+    
+    // Fallback to dropdown if input is empty
+    if (!marketSlug) {
+      marketSlug = document.getElementById('uncertaintyMarketSelect').value;
+    }
+    
+    const samples = document.getElementById('uncertaintySamples').value;
+    const statusEl = document.getElementById('uncertaintyStatus');
+    const resultsEl = document.getElementById('uncertaintyResults');
+    
+    if (!marketSlug) {
+      alert('Please select or enter a market');
+      return;
+    }
+    
+    statusEl.style.display = 'block';
+    resultsEl.style.display = 'none';
+    statusEl.innerHTML = `<span style="color: var(--accent);">🎲 Running ${samples} LLM samples to quantify uncertainty... This takes 10-30 seconds.</span>`;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/quantifyMarketUncertainty?region=${region}&marketSlug=${marketSlug}&samples=${samples}`, {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok && data.uncertainty?.available) {
+        const u = data.uncertainty;
+        
+        statusEl.innerHTML = `<span style="color: var(--accent-green);">✅ Uncertainty analysis complete for: ${data.marketQuestion?.substring(0, 60)}...</span>`;
+        resultsEl.style.display = 'block';
+        
+        // Update stats
+        document.getElementById('uncertMean').textContent = u.mean + '%';
+        document.getElementById('uncertStdDev').textContent = '±' + u.stdDev;
+        document.getElementById('uncertCI').textContent = u.ci95.lower + '-' + u.ci95.upper + '%';
+        
+        // Level with color
+        const levelColors = {
+          'low': 'var(--accent-green)',
+          'moderate': 'var(--accent-yellow)',
+          'high': 'var(--accent-red)',
+          'very_high': '#dc2626'
+        };
+        document.getElementById('uncertLevel').textContent = u.uncertaintyLevel.replace('_', ' ').toUpperCase();
+        document.getElementById('uncertLevel').style.color = levelColors[u.uncertaintyLevel] || 'var(--text)';
+        
+        document.getElementById('uncertScore').textContent = u.combinedUncertainty;
+        
+        // Breakdown
+        const breakdownEl = document.getElementById('uncertaintyBreakdown');
+        breakdownEl.innerHTML = `
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div>
+              <div style="font-weight: 600; margin-bottom: 5px;">Epistemic (Model)</div>
+              <div style="font-size: 24px; font-weight: 700; color: #8b5cf6;">${u.epistemicUncertainty}</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Can be reduced with more data</div>
+            </div>
+            <div>
+              <div style="font-weight: 600; margin-bottom: 5px;">Aleatoric (Inherent)</div>
+              <div style="font-size: 24px; font-weight: 700; color: #f59e0b;">${u.aleatoricUncertainty}</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Inherent randomness</div>
+            </div>
+          </div>
+          <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border);">
+            <div style="display: flex; justify-content: space-between;">
+              <span>Range:</span>
+              <span>${u.min}% - ${u.max}% (${u.range} pts)</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Entropy:</span>
+              <span>${u.entropy}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Valid Samples:</span>
+              <span>${u.samplesValid} / ${u.samplesAttempted}</span>
+            </div>
+          </div>
+        `;
+        
+        // Samples list
+        const samplesEl = document.getElementById('uncertaintySamplesList');
+        samplesEl.innerHTML = u.samples.map((s, i) => `
+          <div style="display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border);">
+            <span>Sample ${i+1} (temp=${s.temperature})</span>
+            <span style="font-weight: 600;">${s.probability}% <span style="color: var(--text-muted); font-weight: normal;">(${s.confidence})</span></span>
+          </div>
+        `).join('');
+        
+        // Recommendation
+        const recEl = document.getElementById('uncertaintyRecommendation');
+        recEl.innerHTML = `<strong>💡 Recommendation:</strong> ${u.recommendation}`;
+        
+        // Indicator disagreement
+        if (data.indicatorDisagreement) {
+          const ind = data.indicatorDisagreement;
+          recEl.innerHTML += `<br><br><strong>📊 Indicator Agreement:</strong> ${ind.escalation} escalation vs ${ind.deescalation} de-escalation signals (${ind.dominant} dominant)`;
+        }
+        
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-yellow);">⚠️ ${data.uncertainty?.reason || data.error || 'Could not quantify uncertainty'}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Load markets for uncertainty dropdown
+  window.loadMarketsForUncertainty = async function() {
+    const region = document.getElementById('uncertaintyRegion').value;
+    const select = document.getElementById('uncertaintyMarketSelect');
+    
+    select.innerHTML = '<option value="">Loading markets...</option>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/listMarketsForRegion?region=${region}&limit=50`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok && data.markets) {
+        select.innerHTML = '<option value="">-- Select a market --</option>' + 
+          data.markets.map(m => `
+            <option value="${m.slug}">${m.question?.substring(0, 60)}... (${m.probability || '?'}%)</option>
+          `).join('');
+      } else {
+        select.innerHTML = '<option value="">Failed to load markets</option>';
+      }
+    } catch (e) {
+      select.innerHTML = '<option value="">Error loading markets</option>';
+    }
+  };
+  
+  // Auto-load markets when page loads (if on calibration tab)
+  setTimeout(() => {
+    if (document.getElementById('uncertaintyRegion')) {
+      loadMarketsForUncertainty();
+    }
+  }, 1000);
+
+  // NEW: Load upcoming market resolutions grouped by date
+  window.loadUpcomingResolutions = async function() {
+    console.log('loadUpcomingResolutions called');
+    const container = document.getElementById('upcomingResolutions');
+    const regionFilter = document.getElementById('upcomingRegionFilter');
+    
+    // Check if elements exist
+    if (!container) {
+      console.error('upcomingResolutions container not found');
+      return;
+    }
+    
+    const filterValue = regionFilter?.value || 'all';
+    console.log('Filter value:', filterValue);
+    container.innerHTML = '<p style="color: var(--accent);">⏳ Loading upcoming resolutions...</p>';
+    
+    try {
+      const regionsToCheck = filterValue === 'all' ? ALL_REGIONS : [filterValue];
+      const now = Date.now();
+      const marketsByDate = {};
+      let totalMarkets = 0;
+      let marketsWithDates = 0;
+      
+      for (const region of regionsToCheck) {
+        try {
+          console.log(`Loading markets for ${region}...`);
+          // Use REST API instead of WebSocket
+          const markets = await firebaseREST(`polymarketMarkets/${region}`);
+          if (!markets) continue;
+          console.log(`${region}: ${Object.keys(markets).length} markets found`);
+          
+          for (const [id, market] of Object.entries(markets)) {
+            totalMarkets++;
+            
+            // Skip already resolved markets
+            if (market.resolution) continue;
+            
+            // Get end date
+            const endDate = market.endDate;
+            if (!endDate) continue;
+            
+            marketsWithDates++;
+            
+            // Format date for grouping
+            const dateStr = new Date(endDate).toISOString().split('T')[0];
+            
+            if (!marketsByDate[dateStr]) {
+              marketsByDate[dateStr] = [];
+            }
+            
+            // Get current AIE prediction
+            const aieProb = market.assessment?.probability ?? market.assessment?.assessedProbability;
+            const polyProb = Math.round((market.outcomes?.[0]?.price || 0.5) * 100);
+            
+            marketsByDate[dateStr].push({
+              region,
+              id,
+              question: market.question,
+              endDate,
+              aieProb,
+              polyProb,
+              isPast: endDate < now
+            });
+          }
+        } catch (regionError) {
+          console.warn(`Error loading ${region}:`, regionError);
+        }
+      }
+      
+      // Sort dates
+      const sortedDates = Object.keys(marketsByDate).sort();
+      console.log('Sorted dates:', sortedDates.length, 'Total markets:', totalMarkets, 'With dates:', marketsWithDates);
+      
+      if (sortedDates.length === 0) {
+        container.innerHTML = `
+          <p style="color: var(--text-muted);">No markets with close dates found.</p>
+          <p style="color: var(--text-muted); font-size: 12px; margin-top: 8px;">
+            Debug: ${totalMarkets} total markets checked, ${marketsWithDates} have endDate field.
+            <br>Markets may not have endDate populated from Polymarket API.
+          </p>
+        `;
+        return;
+      }
+      
+      // Group into time buckets
+      const pastDue = [];
+      const thisWeek = [];
+      const thisMonth = [];
+      const later = [];
+      
+      const oneWeek = now + 7 * 24 * 60 * 60 * 1000;
+      const oneMonth = now + 30 * 24 * 60 * 60 * 1000;
+      
+      for (const dateStr of sortedDates) {
+        const markets = marketsByDate[dateStr];
+        const dateTs = new Date(dateStr).getTime();
+        
+        for (const m of markets) {
+          if (dateTs < now) {
+            pastDue.push({ ...m, dateStr });
+          } else if (dateTs < oneWeek) {
+            thisWeek.push({ ...m, dateStr });
+          } else if (dateTs < oneMonth) {
+            thisMonth.push({ ...m, dateStr });
+          } else {
+            later.push({ ...m, dateStr });
+          }
+        }
+      }
+      
+      const renderMarketList = (markets, title, color) => {
+        if (markets.length === 0) return '';
+        return `
+          <div style="margin-bottom: 20px;">
+            <div style="font-weight: 600; color: ${color}; margin-bottom: 10px; padding: 8px 12px; background: ${color}22; border-radius: 6px;">
+              ${title} (${markets.length})
+            </div>
+            ${markets.map(m => `
+              <div style="padding: 10px 12px; background: var(--bg-input); border-radius: 6px; margin-bottom: 8px; border-left: 3px solid ${color};">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div style="flex: 1;">
+                    <div style="font-weight: 500; margin-bottom: 4px;">${(m.question || '').substring(0, 80)}${(m.question || '').length > 80 ? '...' : ''}</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">
+                      ${m.region} • Closes: ${m.dateStr}
+                    </div>
+                  </div>
+                  <div style="text-align: right; min-width: 100px;">
+                    <div style="font-size: 12px;">
+                      <span style="color: var(--accent);">AIE: ${m.aieProb ?? '--'}%</span>
+                    </div>
+                    <div style="font-size: 12px;">
+                      <span style="color: var(--accent-yellow);">Poly: ${m.polyProb}%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      };
+      
+      container.innerHTML = 
+        renderMarketList(pastDue, '⚠️ Past Due (Check for Resolution)', 'var(--accent-red)') +
+        renderMarketList(thisWeek, '📅 Resolving This Week', 'var(--accent-yellow)') +
+        renderMarketList(thisMonth, '📆 Resolving This Month', 'var(--accent)') +
+        renderMarketList(later.slice(0, 20), '🔮 Later', 'var(--text-muted)');
+      
+      if (later.length > 20) {
+        container.innerHTML += `<p style="color: var(--text-muted); text-align: center;">+ ${later.length - 20} more markets...</p>`;
+      }
+      
+    } catch (error) {
+      console.error('loadUpcomingResolutions error:', error);
+      container.innerHTML = `<p style="color: var(--accent-red);">❌ Error loading upcoming resolutions: ${error.message}</p><p style="font-size: 11px; color: var(--text-muted);">Check browser console for details.</p>`;
     }
   };
 
@@ -2850,7 +4146,7 @@
     if (!text) { alert("Please enter some text"); return; }
     
     try {
-      await push(ref(db, `osint_packets/${region}/packets`), {
+      await firebaseRESTPush(`osint_packets/${region}/packets`, {
         headline: title || "Manual OSINT Entry",
         snippet: text.substring(0, 500),
         content: text,
@@ -2874,6 +4170,196 @@
     }
   };
 
+  // ==================== IRAN DIAGNOSTIC TOOLS ====================
+  window.diagnoseIranData = async function() {
+    console.log('diagnoseIranData started');
+    const resultEl = document.getElementById('iranDiagnosticResult');
+    resultEl.style.display = 'block';
+    
+    if (!currentUser) {
+      resultEl.innerHTML = '<p style="color: var(--accent-red);">❌ Please log in first</p>';
+      return;
+    }
+    
+    console.log('User logged in:', currentUser.email);
+    resultEl.innerHTML = '<p style="color: var(--accent);">🔍 Diagnosing Iran data sources...</p>';
+    
+    try {
+      // Get auth token for REST API
+      const idToken = await currentUser.getIdToken(true);
+      const baseUrl = 'https://anrtestmap-default-rtdb.firebaseio.com';
+      
+      // Helper function for REST API reads
+      const readPath = async (path) => {
+        try {
+          const response = await fetch(`${baseUrl}/${path}.json?auth=${idToken}&shallow=true`);
+          const data = await response.json();
+          if (data && data.error) return { count: 0, error: data.error };
+          return { count: data ? Object.keys(data).length : 0 };
+        } catch (e) {
+          return { count: 0, error: e.message };
+        }
+      };
+      
+      const dataSources = {};
+      let totalItems = 0;
+      
+      console.log('Reading via REST API...');
+      
+      // Check intel/raw/iran
+      dataSources['intel/raw'] = await readPath('intel/raw/iran');
+      totalItems += dataSources['intel/raw'].count;
+      console.log('intel/raw/iran:', dataSources['intel/raw'].count);
+      
+      // Check osint_packets/iran/packets
+      dataSources['osint_packets'] = await readPath('osint_packets/iran/packets');
+      totalItems += dataSources['osint_packets'].count;
+      console.log('osint_packets:', dataSources['osint_packets'].count);
+      
+      // Check intelEmbeddings/ISW/iran
+      dataSources['intelEmbeddings/ISW'] = await readPath('intelEmbeddings/ISW/iran');
+      totalItems += dataSources['intelEmbeddings/ISW'].count;
+      console.log('intelEmbeddings:', dataSources['intelEmbeddings/ISW'].count);
+      
+      // Check indicators/iran/_auto
+      dataSources['indicators/_auto'] = await readPath('indicators/iran/_auto');
+      totalItems += dataSources['indicators/_auto'].count;
+      console.log('indicators/_auto:', dataSources['indicators/_auto'].count);
+      
+      // Check intelligence_cache/iran
+      dataSources['intelligence_cache'] = await readPath('intelligence_cache/iran');
+      totalItems += dataSources['intelligence_cache'].count;
+      console.log('intelligence_cache:', dataSources['intelligence_cache'].count);
+      
+      console.log('All reads complete. Total:', totalItems);
+      
+      // Determine recommendation
+      let recommendation = '';
+      let statusColor = 'var(--accent-green)';
+      if (totalItems < 10) {
+        recommendation = '🔴 CRITICAL: Very little data. Run backfill immediately.';
+        statusColor = 'var(--accent-red)';
+      } else if (totalItems < 50) {
+        recommendation = '🟡 MODERATE: Limited data. Consider running backfill.';
+        statusColor = 'var(--accent-yellow)';
+      } else {
+        recommendation = '🟢 GOOD: Sufficient data for assessments.';
+        statusColor = 'var(--accent-green)';
+      }
+      
+      resultEl.innerHTML = `
+        <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
+          <div style="font-weight: 600; color: var(--accent); margin-bottom: 10px;">🇮🇷 Iran Data Diagnosis</div>
+          <div><strong>intel/raw/iran:</strong> ${dataSources['intel/raw']?.count || 0} items ${dataSources['intel/raw']?.error ? '⚠️' : ''}</div>
+          <div><strong>osint_packets/iran:</strong> ${dataSources['osint_packets']?.count || 0} items ${dataSources['osint_packets']?.error ? '⚠️' : ''}</div>
+          <div><strong>intelEmbeddings/ISW/iran:</strong> ${dataSources['intelEmbeddings/ISW']?.count || 0} items ${dataSources['intelEmbeddings/ISW']?.error ? '⚠️' : ''}</div>
+          <div><strong>indicators/iran/_auto:</strong> ${dataSources['indicators/_auto']?.count || 0} items ${dataSources['indicators/_auto']?.error ? '⚠️' : ''}</div>
+          <div><strong>intelligence_cache/iran:</strong> ${dataSources['intelligence_cache']?.count || 0} items ${dataSources['intelligence_cache']?.error ? '⚠️' : ''}</div>
+          <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+            <strong>Total data items:</strong> <span style="color: var(--accent-green);">${totalItems}</span>
+          </div>
+          <div style="margin-top: 8px; padding: 8px 12px; background: ${statusColor}22; border-radius: 6px; color: ${statusColor}; font-weight: 500;">
+            ${recommendation}
+          </div>
+        </div>
+      `;
+    } catch (error) {
+      console.error('diagnoseIranData error:', error);
+      resultEl.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${error.message}</p>`;
+    }
+  };
+  
+  window.backfillISWIran = async function() {
+    const resultEl = document.getElementById('iranDiagnosticResult');
+    resultEl.style.display = 'block';
+    
+    if (!currentUser) {
+      resultEl.innerHTML = '<p style="color: var(--accent-red);">❌ Please log in first</p>';
+      return;
+    }
+    
+    if (!confirm('Backfill 90 days of ISW Iran data? This may take 2-5 minutes.')) return;
+    
+    resultEl.innerHTML = '<p style="color: var(--accent);">📚 Backfilling ISW Iran data... This may take 2-5 minutes. Please wait.</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/backfillISWIran', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ maxReports: 30 })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) throw new Error(data.error);
+      
+      const r = data.results || {};
+      resultEl.innerHTML = `
+        <div style="background: var(--accent-green)22; border: 1px solid var(--accent-green); padding: 15px; border-radius: 8px;">
+          <div style="font-weight: 600; color: var(--accent-green); margin-bottom: 10px;">✅ Backfill Complete!</div>
+          <div><strong>Dates checked:</strong> ${r.attempted || 0}</div>
+          <div><strong>Reports found:</strong> ${r.found || 0}</div>
+          <div><strong>Sections ingested:</strong> ${r.ingested || 0}</div>
+          ${r.errors?.length > 0 ? `<div style="color: var(--accent-yellow); margin-top: 5px;"><strong>Warnings:</strong> ${r.errors.length}</div>` : ''}
+          <div style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+            Now run Force Assess on Iran markets to use this data.
+          </div>
+        </div>
+      `;
+      
+      loadAllStats();
+    } catch (error) {
+      resultEl.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${error.message}</p>`;
+    }
+  };
+  
+  window.runDailyScraperForIran = async function() {
+    const resultEl = document.getElementById('iranDiagnosticResult');
+    resultEl.style.display = 'block';
+    
+    if (!currentUser) {
+      resultEl.innerHTML = '<p style="color: var(--accent-red);">❌ Please log in first</p>';
+      return;
+    }
+    
+    if (!confirm('Run daily scraper now? This scrapes all sources and may take 5+ minutes.')) return;
+    
+    resultEl.innerHTML = '<p style="color: var(--accent);">🤖 Running daily scraper... This may take 5+ minutes.</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/runDailyScraperNow', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) throw new Error(data.error);
+      
+      resultEl.innerHTML = `
+        <div style="background: var(--accent-green)22; border: 1px solid var(--accent-green); padding: 15px; border-radius: 8px;">
+          <div style="font-weight: 600; color: var(--accent-green); margin-bottom: 10px;">✅ Scraper Complete!</div>
+          <div><strong>Total reports:</strong> ${data.totalReports || data.results?.totalReports || 'N/A'}</div>
+          <div style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+            Check the Pipeline tab to see new intel.
+          </div>
+        </div>
+      `;
+      
+      loadAllStats();
+    } catch (error) {
+      resultEl.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${error.message}</p>`;
+    }
+  };
+
   // ==================== INDICATORS ====================
   window.loadIndicators = async function() {
     const region = document.getElementById("indicatorRegion").value;
@@ -2883,11 +4369,8 @@
     listEl.innerHTML = '<p style="color: var(--text-muted)">Loading...</p>';
     
     try {
-      const autoSnap = await get(ref(db, `indicators/${region}/_auto`));
-      const globalSnap = await get(ref(db, `indicators/${region}/_global`));
-      
-      const autoIndicators = autoSnap.val() || {};
-      const globalIndicators = globalSnap.val() || {};
+      const autoIndicators = await firebaseREST(`indicators/${region}/_auto`) || {};
+      const globalIndicators = await firebaseREST(`indicators/${region}/_global`) || {};
       
       const autoCount = Object.keys(autoIndicators).length;
       const globalCount = Object.keys(globalIndicators).length;
@@ -2942,7 +4425,7 @@
     if (!details) { alert("Please enter indicator details"); return; }
     
     try {
-      await push(ref(db, `indicators/${region}/_global`), {
+      await firebaseRESTPush(`indicators/${region}/_global`, {
         type,
         direction,
         details,
@@ -3307,8 +4790,7 @@
     displayEl.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
     
     try {
-      const snap = await get(ref(db, 'scraper_logs'));
-      const logs = snap.val();
+      const logs = await firebaseREST('scraper_logs');
       
       if (!logs) {
         displayEl.innerHTML = '<p style="color: var(--text-muted);">No scraper logs</p>';
@@ -3369,10 +4851,10 @@
     
     const checks = [];
     
-    // Check Firebase connection
+    // Check Firebase connection via REST
     try {
-      const testSnap = await get(ref(db, 'admins'));
-      checks.push({ name: 'Firebase Database', status: 'ok', detail: 'Connected' });
+      const admins = await firebaseREST('admins', true);
+      checks.push({ name: 'Firebase Database', status: 'ok', detail: 'Connected (REST API)' });
     } catch (e) {
       checks.push({ name: 'Firebase Database', status: 'error', detail: e.message });
     }
@@ -3394,8 +4876,8 @@
     
     // Check OSINT data
     try {
-      const osintSnap = await get(ref(db, 'osint_packets/ukraine/packets'));
-      const count = osintSnap.val() ? Object.keys(osintSnap.val()).length : 0;
+      const osint = await firebaseREST('osint_packets/ukraine/packets', true);
+      const count = osint ? Object.keys(osint).length : 0;
       checks.push({ 
         name: 'OSINT Pipeline', 
         status: count > 0 ? 'ok' : 'warning', 
@@ -3407,8 +4889,8 @@
     
     // Check Indicators
     try {
-      const indSnap = await get(ref(db, 'indicators/ukraine/_auto'));
-      const count = indSnap.val() ? Object.keys(indSnap.val()).length : 0;
+      const indicators = await firebaseREST('indicators/ukraine/_auto', true);
+      const count = indicators ? Object.keys(indicators).length : 0;
       checks.push({ 
         name: 'Auto Indicators', 
         status: count > 0 ? 'ok' : 'warning', 
@@ -3420,8 +4902,7 @@
     
     // Check recent assessments
     try {
-      const marketsSnap = await get(ref(db, 'polymarketMarkets/ukraine'));
-      const markets = marketsSnap.val() || {};
+      const markets = await firebaseREST('polymarketMarkets/ukraine') || {};
       const now = Date.now();
       const oneDayAgo = now - (24 * 60 * 60 * 1000);
       let recent = 0;
@@ -3461,8 +4942,7 @@
     logsEl.innerHTML = '<span class="log-info">Running diagnostics...</span>\n';
     
     try {
-      const marketsSnap = await get(ref(db, `polymarketMarkets/${region}`));
-      const markets = marketsSnap.val() || {};
+      const markets = await firebaseREST(`polymarketMarkets/${region}`) || {};
       const marketCount = Object.keys(markets).length;
       
       let withAssessment = 0, stale = 0;
@@ -3480,14 +4960,14 @@
       logsEl.innerHTML += `<span class="log-info">   With assessment: ${withAssessment}</span>\n`;
       logsEl.innerHTML += `<span class="log-warning">   Stale (>24h): ${stale}</span>\n`;
       
-      const osintSnap = await get(ref(db, `osint_packets/${region}/packets`));
-      const osintCount = osintSnap.val() ? Object.keys(osintSnap.val()).length : 0;
+      const osint = await firebaseREST(`osint_packets/${region}/packets`, true);
+      const osintCount = osint ? Object.keys(osint).length : 0;
       logsEl.innerHTML += `<span class="log-info">📰 OSINT packets: ${osintCount}</span>\n`;
       
-      const autoSnap = await get(ref(db, `indicators/${region}/_auto`));
-      const globalSnap = await get(ref(db, `indicators/${region}/_global`));
-      const autoCount = autoSnap.val() ? Object.keys(autoSnap.val()).length : 0;
-      const globalCount = globalSnap.val() ? Object.keys(globalSnap.val()).length : 0;
+      const autoInd = await firebaseREST(`indicators/${region}/_auto`, true);
+      const globalInd = await firebaseREST(`indicators/${region}/_global`, true);
+      const autoCount = autoInd ? Object.keys(autoInd).length : 0;
+      const globalCount = globalInd ? Object.keys(globalInd).length : 0;
       logsEl.innerHTML += `<span class="log-info">📈 Indicators: ${autoCount} auto, ${globalCount} manual</span>\n`;
       
       logsEl.innerHTML += `<span class="log-success">\n✅ Diagnostics complete</span>\n`;
@@ -3540,10 +5020,114 @@
 
   // ==================== PIPELINE ====================
   window.refreshPipeline = async function() {
-    // This would aggregate pipeline data
-    // For now, just reload stats
-    loadAllStats();
+    loadPipelineStats();
     loadPipelineIntel();
+  };
+  
+  // NEW: Load pipeline visualization stats
+  window.loadPipelineStats = async function() {
+    // Show loading state
+    const osintBySourceEl = document.getElementById('osintBySource');
+    const indicatorsByTypeEl = document.getElementById('indicatorsByType');
+    if (osintBySourceEl) osintBySourceEl.innerHTML = '<p style="color: var(--accent);">⏳ Loading sources...</p>';
+    if (indicatorsByTypeEl) indicatorsByTypeEl.innerHTML = '<p style="color: var(--accent);">⏳ Loading indicators...</p>';
+    
+    try {
+      let totalOsint = 0, totalIndicators = 0, totalAssessments = 0;
+      const sourceCounts = {};
+      const indicatorTypes = {};
+      
+      for (const region of ALL_REGIONS) {
+        try {
+          // Count OSINT packets
+          const packets = await firebaseREST(`osint_packets/${region}/packets`);
+          if (packets) {
+            const packetList = Object.values(packets);
+            totalOsint += packetList.length;
+            packetList.forEach(p => {
+              const src = p.source || 'Unknown';
+              sourceCounts[src] = (sourceCounts[src] || 0) + 1;
+            });
+          }
+          
+          // Count indicators
+          const indAuto = await firebaseREST(`indicators/${region}/_auto`);
+          const indGlobal = await firebaseREST(`indicators/${region}/_global`);
+          if (indAuto) {
+            Object.values(indAuto).forEach(ind => {
+              totalIndicators++;
+              const type = ind.type || 'Unknown';
+              indicatorTypes[type] = (indicatorTypes[type] || 0) + 1;
+            });
+          }
+          if (indGlobal) {
+            Object.values(indGlobal).forEach(ind => {
+              totalIndicators++;
+              const type = ind.type || 'Unknown';
+              indicatorTypes[type] = (indicatorTypes[type] || 0) + 1;
+            });
+          }
+          
+          // Count assessments (from markets)
+          const markets = await firebaseREST(`polymarketMarkets/${region}`);
+          if (markets) {
+            Object.values(markets).forEach(m => {
+              if (m.assessment) totalAssessments++;
+            });
+          }
+        } catch (e) { console.warn(`Pipeline stats error for ${region}:`, e); }
+      }
+      
+      // Update pipeline visualization
+      const scrapersEl = document.querySelector('#pipelineScrapers .pipeline-count');
+      const osintEl = document.querySelector('#pipelineOsint .pipeline-count');
+      const indicatorsEl = document.querySelector('#pipelineIndicators .pipeline-count');
+      const ragEl = document.querySelector('#pipelineRAG .pipeline-count');
+      const assessEl = document.querySelector('#pipelineAssessments .pipeline-count');
+      
+      if (scrapersEl) scrapersEl.textContent = Object.keys(sourceCounts).length;
+      if (osintEl) osintEl.textContent = totalOsint;
+      if (indicatorsEl) indicatorsEl.textContent = totalIndicators;
+      if (ragEl) ragEl.textContent = '--'; // RAG queries would need separate tracking
+      if (assessEl) assessEl.textContent = totalAssessments;
+      
+      // Populate OSINT by Source
+      if (osintBySourceEl) {
+        const sortedSources = Object.entries(sourceCounts).sort((a, b) => b[1] - a[1]);
+        if (sortedSources.length === 0) {
+          osintBySourceEl.innerHTML = '<p style="color: var(--text-muted);">No OSINT data yet. Run scrapers to populate.</p>';
+        } else {
+          osintBySourceEl.innerHTML = sortedSources.map(([src, count]) => `
+            <div style="display: flex; justify-content: space-between; padding: 8px 12px; background: var(--bg-input); border-radius: 6px; margin-bottom: 6px;">
+              <span style="font-weight: 500;">${src}</span>
+              <span style="color: var(--accent);">${count}</span>
+            </div>
+          `).join('');
+        }
+      }
+      
+      // Populate Indicators by Type
+      if (indicatorsByTypeEl) {
+        const sortedTypes = Object.entries(indicatorTypes).sort((a, b) => b[1] - a[1]);
+        if (sortedTypes.length === 0) {
+          indicatorsByTypeEl.innerHTML = '<p style="color: var(--text-muted);">No indicators yet. Run assessments to extract.</p>';
+        } else {
+          indicatorsByTypeEl.innerHTML = sortedTypes.map(([type, count]) => `
+            <div style="display: flex; justify-content: space-between; padding: 8px 12px; background: var(--bg-input); border-radius: 6px; margin-bottom: 6px;">
+              <span style="font-weight: 500;">${type}</span>
+              <span style="color: var(--accent-green);">${count}</span>
+            </div>
+          `).join('');
+        }
+      }
+      
+      console.log('Pipeline stats loaded:', { totalOsint, totalIndicators, totalAssessments, sources: Object.keys(sourceCounts).length });
+      
+    } catch (error) {
+      console.error('loadPipelineStats error:', error);
+      if (osintBySourceEl) osintBySourceEl.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${error.message}</p>`;
+      if (indicatorsByTypeEl) indicatorsByTypeEl.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${error.message}</p>`;
+    }
   };
   
   window.loadPipelineIntel = async function() {
@@ -3552,8 +5136,7 @@
     container.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
     
     try {
-      const snap = await get(ref(db, `osint_packets/${region}/packets`));
-      const packets = snap.val() || {};
+      const packets = await firebaseREST(`osint_packets/${region}/packets`) || {};
       
       const sorted = Object.entries(packets)
         .sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0))
@@ -3594,6 +5177,9 @@
 
   // ==================== TELEGRAM MANAGEMENT ====================
   
+  // Store channels globally for filtering
+  let allTelegramChannels = {};
+
   window.loadTelegramChannels = async function() {
     const container = document.getElementById('telegramChannelsList');
     container.innerHTML = '<p style="color: var(--text-muted);">Loading...</p>';
@@ -3617,41 +5203,84 @@
       const data = await response.json();
       if (!data.ok) throw new Error(data.error);
       
-      const channels = data.channels || {};
-      const sorted = Object.entries(channels).sort((a, b) => a[0].localeCompare(b[0]));
-      
-      if (sorted.length === 0) {
-        container.innerHTML = '<p style="color: var(--text-muted);">No channels configured. Add some above!</p>';
-        return;
-      }
-      
-      container.innerHTML = sorted.map(([username, config]) => `
-        <div class="intel-item" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px; background: var(--bg-secondary); border-radius: 8px;">
-          <div style="flex: 1;">
-            <div style="font-weight: 600; color: var(--text);">
-              @${username}
-              <span style="font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-left: 8px; background: ${config.active ? 'var(--accent-green)' : 'var(--accent-red)'}; color: white;">
-                ${config.active ? 'Active' : 'Inactive'}
-              </span>
-            </div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
-              ${config.name || username} • ${config.region} • ${config.bias} • Reliability: ${config.reliability}
-            </div>
-          </div>
-          <div style="display: flex; gap: 8px;">
-            <button class="btn btn-small" onclick="toggleTelegramChannel('${username}')" style="font-size: 11px;">
-              ${config.active ? '⏸️ Disable' : '▶️ Enable'}
-            </button>
-            <button class="btn btn-small" onclick="removeTelegramChannel('${username}')" style="font-size: 11px; background: var(--accent-red);">
-              🗑️
-            </button>
-          </div>
-        </div>
-      `).join('');
+      allTelegramChannels = data.channels || {};
+      renderTelegramChannels();
       
     } catch (e) {
       container.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
     }
+  }
+
+  function renderTelegramChannels() {
+    const container = document.getElementById('telegramChannelsList');
+    const filter = document.getElementById('channelRegionFilter')?.value || 'all';
+    
+    let filtered = Object.entries(allTelegramChannels);
+    
+    if (filter !== 'all') {
+      filtered = filtered.filter(([username, config]) => config.region === filter);
+    }
+    
+    // Sort by region first, then by username
+    const sorted = filtered.sort((a, b) => {
+      const regionCompare = (a[1].region || '').localeCompare(b[1].region || '');
+      if (regionCompare !== 0) return regionCompare;
+      return a[0].localeCompare(b[0]);
+    });
+    
+    if (sorted.length === 0) {
+      container.innerHTML = filter === 'all' 
+        ? '<p style="color: var(--text-muted);">No channels configured. Add some above!</p>'
+        : `<p style="color: var(--text-muted);">No channels for ${filter}. Add some above!</p>`;
+      return;
+    }
+
+    // Count by region for summary
+    const regionCounts = {};
+    Object.values(allTelegramChannels).forEach(c => {
+      regionCounts[c.region] = (regionCounts[c.region] || 0) + 1;
+    });
+    
+    const summary = filter === 'all' 
+      ? `<div style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px; padding: 8px; background: var(--bg-primary); border-radius: 6px;">
+          📊 ${Object.keys(allTelegramChannels).length} total channels: 
+          ${Object.entries(regionCounts).map(([r, c]) => `${r}: ${c}`).join(' • ')}
+        </div>`
+      : '';
+    
+    container.innerHTML = summary + sorted.map(([username, config]) => `
+      <div class="intel-item" data-region="${config.region}" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-bottom: 8px; background: var(--bg-secondary); border-radius: 8px;">
+        <div style="flex: 1;">
+          <div style="font-weight: 600; color: var(--text);">
+            @${username}
+            <span style="font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-left: 8px; background: ${config.active ? 'var(--accent-green)' : 'var(--accent-red)'}; color: white;">
+              ${config.active ? 'Active' : 'Inactive'}
+            </span>
+            <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-left: 4px; background: var(--accent); color: white;">
+              ${config.region || 'unknown'}
+            </span>
+          </div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+            ${config.name || username} • 
+            <span onclick="editChannelBias('${username}', '${config.bias}')" style="cursor: pointer; text-decoration: underline dotted;" title="Click to edit bias">${config.bias || 'neutral'}</span> • 
+            Rel: <span onclick="editChannelReliability('${username}', ${config.reliability || 0.5})" style="cursor: pointer; text-decoration: underline dotted;" title="Click to edit reliability (accuracy)">${config.reliability || 0.5}</span> • 
+            Imp: <span onclick="editChannelImportance('${username}', ${config.importance || 0.5})" style="cursor: pointer; text-decoration: underline dotted;" title="Click to edit importance (weight)">${config.importance || 0.5}</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-small" onclick="toggleTelegramChannel('${username}')" style="font-size: 11px;">
+            ${config.active ? '⏸️ Disable' : '▶️ Enable'}
+          </button>
+          <button class="btn btn-small" onclick="removeTelegramChannel('${username}')" style="font-size: 11px; background: var(--accent-red);">
+            🗑️
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.filterChannelsByRegion = function() {
+    renderTelegramChannels();
   }
   
   window.addTelegramChannel = async function() {
@@ -3665,6 +5294,7 @@
       name: username.replace('@', ''),
       region: document.getElementById('telegramNewRegion').value,
       reliability: parseFloat(document.getElementById('telegramNewReliability').value),
+      importance: parseFloat(document.getElementById('telegramNewImportance').value),
       bias: document.getElementById('telegramNewBias').value,
       biasDirection: getBiasDirection(document.getElementById('telegramNewBias').value),
       category: document.getElementById('telegramNewCategory').value,
@@ -3695,13 +5325,88 @@
     }
   }
   
+  // Region-specific default languages
+  const regionDefaultLanguages = {
+    ukraine: 'ru',
+    gaza: 'ar',
+    israel: 'he',
+    iran: 'fa',
+    china: 'zh',
+    yemen: 'ar',
+    syria: 'ar',
+    venezuela: 'es',
+    thailand_cambodia: 'th',
+    india_pakistan: 'hi',
+    south_korea: 'ko',
+    turkey: 'tr',
+    sudan: 'ar',
+    myanmar: 'en',
+    mali: 'fr'
+  };
+
+  // Update default language when region changes
+  function updateBiasOptions() {
+    const region = document.getElementById('telegramNewRegion').value;
+    const languageSelect = document.getElementById('telegramNewLanguage');
+    
+    // Set default language for region
+    const defaultLang = regionDefaultLanguages[region] || 'en';
+    languageSelect.value = defaultLang;
+  }
+  
+  // Initialize on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    updateBiasOptions();
+  });
+
   function getBiasDirection(bias) {
     const directions = {
+      // Universal
       'neutral': 0,
+      'pro-western': 0.6,
+      'state-media': -0.3,
+      'independent': 0.1,
+      // Ukraine
       'pro-russian': -0.8,
       'pro-ukraine': 0.8,
-      'pro-western': 0.6,
-      'anti-kremlin': 0.5
+      'anti-kremlin': 0.5,
+      // Gaza/Israel
+      'pro-israel': 0.7,
+      'pro-palestinian': -0.7,
+      'pro-hamas': -0.9,
+      'anti-hamas': 0.5,
+      'israeli-gov': 0.8,
+      'israeli-opposition': 0.3,
+      // Iran
+      'pro-iran': -0.8,
+      'anti-iran': 0.7,
+      'iranian-opposition': 0.6,
+      'pro-irgc': -0.9,
+      // China/Asia
+      'pro-china': -0.8,
+      'anti-china': 0.7,
+      'pro-taiwan': 0.7,
+      'chinese-state': -0.9,
+      'pro-north-korea': -0.9,
+      'pro-south-korea': 0.6,
+      'pro-india': 0.3,
+      'pro-pakistan': -0.3,
+      // Yemen
+      'pro-houthi': -0.8,
+      'anti-houthi': 0.6,
+      'pro-saudi': 0.5,
+      // Syria
+      'pro-assad': -0.7,
+      'anti-assad': 0.6,
+      'pro-turkish': 0.3,
+      'kurdish': 0.4,
+      // Latin America
+      'pro-maduro': -0.7,
+      'anti-maduro': 0.6,
+      // Africa
+      'pro-government': 0,
+      'pro-rebel': -0.3,
+      'pro-junta': -0.5
     };
     return directions[bias] || 0;
   }
@@ -3746,6 +5451,128 @@
       if (!data.ok) throw new Error(data.error);
       
       loadTelegramChannels();
+      
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+  
+  window.editChannelReliability = async function(username, currentReliability) {
+    const newReliability = prompt(`Edit reliability for @${username}\n\nReliability = How accurate is this source?\n\nCurrent: ${currentReliability}\nEnter new value (0-1):`, currentReliability);
+    
+    if (newReliability === null) return; // Cancelled
+    
+    const value = parseFloat(newReliability);
+    if (isNaN(value) || value < 0 || value > 1) {
+      alert('Please enter a valid number between 0 and 1');
+      return;
+    }
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'update', username, updates: { reliability: value } })
+      });
+      
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error);
+      
+      // Reload channels to show updated value
+      loadTelegramChannels();
+      
+      alert(`Updated @${username} reliability to ${value}`);
+      
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+
+  window.editChannelImportance = async function(username, currentImportance) {
+    const newImportance = prompt(`Edit importance for @${username}\n\nImportance = How much weight should this source have?\n(e.g., official govt sources may be low reliability but high importance)\n\nCurrent: ${currentImportance}\nEnter new value (0-1):`, currentImportance);
+    
+    if (newImportance === null) return; // Cancelled
+    
+    const value = parseFloat(newImportance);
+    if (isNaN(value) || value < 0 || value > 1) {
+      alert('Please enter a valid number between 0 and 1');
+      return;
+    }
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'update', username, updates: { importance: value } })
+      });
+      
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error);
+      
+      loadTelegramChannels();
+      alert(`Updated @${username} importance to ${value}`);
+      
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+
+  window.editChannelBias = async function(username, currentBias) {
+    const biasOptions = [
+      'neutral', 
+      // Ukraine
+      'pro-russian', 'pro-ukraine', 'anti-kremlin',
+      // Israel/Gaza
+      'pro-israel', 'pro-palestinian', 'pro-hamas', 'anti-hamas', 'israeli-gov', 'israeli-opposition',
+      // Iran
+      'pro-iran', 'anti-iran', 'iranian-opposition', 'pro-irgc',
+      // China/Asia
+      'pro-china', 'anti-china', 'pro-taiwan', 'chinese-state', 'pro-north-korea', 'pro-south-korea', 'pro-india', 'pro-pakistan',
+      // Yemen
+      'pro-houthi', 'anti-houthi', 'pro-saudi',
+      // Syria
+      'pro-assad', 'anti-assad', 'pro-turkish', 'kurdish',
+      // Latin America
+      'pro-maduro', 'anti-maduro',
+      // Africa
+      'pro-government', 'pro-rebel', 'pro-junta',
+      // General
+      'pro-western', 'state-media', 'independent'
+    ];
+    
+    const newBias = prompt(`Edit bias for @${username}\n\nCurrent: ${currentBias}\n\nOptions:\n${biasOptions.join(', ')}\n\nEnter new bias:`, currentBias);
+    
+    if (newBias === null) return; // Cancelled
+    
+    if (!biasOptions.includes(newBias)) {
+      alert('Invalid bias option. Please use one of the listed options.');
+      return;
+    }
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/manageTelegramChannels', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action: 'update', username, updates: { bias: newBias, biasDirection: getBiasDirection(newBias) } })
+      });
+      
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.error);
+      
+      loadTelegramChannels();
+      alert(`Updated @${username} bias to ${newBias}`);
       
     } catch (e) {
       alert('Error: ' + e.message);
@@ -3808,6 +5635,113 @@
     } finally {
       btn.disabled = false;
       btn.textContent = '🚀 Run Telegram Scraper Now';
+    }
+  }
+  
+  window.runISWScraper = async function() {
+    const btn = document.getElementById('btnRunISW');
+    const status = document.getElementById('extraScraperStatus');
+    
+    btn.disabled = true;
+    btn.textContent = '⏳ Running...';
+    status.textContent = 'Fetching ISW reports (Ukraine + Iran)...';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/runISWScraperNow', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (!data.ok) {
+        throw new Error(data.error || 'Unknown error');
+      }
+      
+      status.innerHTML = `<span style="color: var(--accent-green);">✅ ISW Complete!</span> ${data.message}`;
+      
+    } catch (e) {
+      status.innerHTML = `<span style="color: var(--accent-red);">❌ ISW Error: ${e.message}</span>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📰 Run ISW Scraper';
+    }
+  }
+  
+  window.upgradeTimestamps = async function() {
+    const btn = document.getElementById('btnUpgradeTimestamps');
+    const status = document.getElementById('extraScraperStatus');
+    
+    btn.disabled = true;
+    btn.textContent = '⏳ Checking...';
+    status.textContent = 'Checking pending timestamps on Bitcoin blockchain...';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/upgradeTimestamps', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      const upgraded = data.upgraded || 0;
+      const checked = data.checked || 0;
+      const stillPending = data.stillPending || 0;
+      
+      status.innerHTML = `<span style="color: var(--accent-green);">🔗 Timestamps:</span> ${checked} checked, ${upgraded} upgraded, ${stillPending} still pending`;
+      
+    } catch (e) {
+      status.innerHTML = `<span style="color: var(--accent-red);">❌ Timestamp Error: ${e.message}</span>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔗 Check Timestamps';
+    }
+  }
+  
+  window.runDailyScraper = async function(region) {
+    const btn = document.getElementById('btnRunDailyIran');
+    const status = document.getElementById('extraScraperStatus');
+    
+    btn.disabled = true;
+    btn.textContent = '⏳ Scraping...';
+    status.textContent = `Scraping ISW + Reuters for ${region}... (this takes 2-3 minutes)`;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/runDailyScraperNow', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ region })
+      });
+      
+      const data = await response.json();
+      
+      if (!data.ok) {
+        throw new Error(data.error || 'Unknown error');
+      }
+      
+      status.innerHTML = `<span style="color: var(--accent-green);">✅ ${data.message}</span>`;
+      
+    } catch (e) {
+      status.innerHTML = `<span style="color: var(--accent-red);">❌ Scraper Error: ${e.message}</span>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🇮🇷 Scrape Iran Intel';
     }
   }
   

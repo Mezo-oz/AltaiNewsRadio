@@ -2529,53 +2529,6 @@ html, body {
   color: white;
 }
 
-/* DEV TEST MODE TOGGLE */
-.dev-premium-toggle {
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  background: rgba(0, 0, 0, 0.85);
-  padding: 12px 16px;
-  border-radius: 10px;
-  z-index: 9999;
-  font-size: 12px;
-  color: #ccc;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-  border: 1px solid #333;
-}
-
-.dev-premium-toggle label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.dev-premium-toggle input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
-}
-
-.dev-premium-toggle .status {
-  font-weight: 700;
-  margin-left: 8px;
-}
-
-.dev-premium-toggle .status.free { color: #ff9800; }
-.dev-premium-toggle .status.premium { color: #4caf50; }
-
-/* Test mode notice in paywall */
-.paywall-test-notice {
-  background: rgba(255, 152, 0, 0.15);
-  border: 1px dashed #ff9800;
-  border-radius: 8px;
-  padding: 12px;
-  margin-top: 15px;
-  font-size: 12px;
-  color: #ff9800;
-}
-
 .market-item.locked::after {
   content: '🔒 PREMIUM';
   position: absolute;
@@ -2874,6 +2827,9 @@ html, body {
 }
 
 </style>
+
+<!-- Stripe.js -->
+<script src="https://js.stripe.com/v3/"></script>
 </head>
 <body>
 <!-- Left Sidebar -->
@@ -3195,7 +3151,6 @@ RADIO
   <a href="https://x.com/AltaiNewsRadio" target="_blank"><i class="fab fa-twitter"></i></a>
   <a href="https://t.me/altainewsradio" target="_blank"><i class="fab fa-telegram-plane"></i></a>
   <a href="https://www.instagram.com/altainewsradio/" target="_blank"><i class="fab fa-instagram"></i></a>
-  <a href="https://patreon.com/AltaiNewsRadio" target="_blank"><i class="fab fa-patreon"></i></a>
   <a href="https://buymeacoffee.com/altainewsradio" target="_blank"><i class="fas fa-mug-hot"></i></a>
 </div>
 
@@ -5817,8 +5772,8 @@ function renderTerritoryStats(stats) {
   }
 }
 
-    // ============================================================
-// PAYWALL & STRIPE INTEGRATION - ADD TO YOUR <script> SECTION
+// ============================================================
+// PAYWALL & STRIPE INTEGRATION
 // ============================================================
 
 // ============================================================
@@ -5828,8 +5783,8 @@ function renderTerritoryStats(stats) {
 window.isPremiumUser = false;  // Use window for global access
 const FREE_MARKETS_PER_REGION = 5;
 
-// DEV MODE: Set to false for production
-const DEV_MODE = true;
+// DEV MODE: Set to true for testing premium locally
+const DEV_MODE = false;
 
 // ============================================================
 // TEST MODE TOGGLE (Dev only)
@@ -6006,10 +5961,23 @@ async function handleSubscribe() {
 }
 
 // Check if user has premium subscription (via Stripe API)
+// Admins automatically get premium access
+const ADMIN_EMAILS = [
+  'anthony@altai.la',
+  'anthony.nader@gmail.com'
+];
+
 async function checkStripeSubscription() {
   try {
     if (typeof auth === 'undefined' || !auth.currentUser) {
       return { isPremium: false };
+    }
+    
+    // Admin bypass - admins always get premium
+    const userEmail = auth.currentUser.email;
+    if (ADMIN_EMAILS.includes(userEmail)) {
+      console.log('🔓 Admin user detected - premium access granted');
+      return { isPremium: true, isAdmin: true };
     }
     
     const token = await auth.currentUser.getIdToken();
@@ -6076,12 +6044,18 @@ async function updatePremiumUI() {
   
   if (status.isPremium) {
     window.isPremiumUser = true;
-    console.log('✅ Premium user active');
+    console.log(status.isAdmin ? '🔓 Admin premium access' : '✅ Premium user active');
     
-    // Update subscribe buttons to "Manage Subscription"
+    // Update subscribe buttons
     document.querySelectorAll('.subscribe-btn').forEach(btn => {
-      btn.textContent = '⚙️ Manage Subscription';
-      btn.onclick = openCustomerPortal;
+      if (status.isAdmin) {
+        btn.textContent = '👑 Admin Access';
+        btn.onclick = null;
+        btn.style.cursor = 'default';
+      } else {
+        btn.textContent = '⚙️ Manage Subscription';
+        btn.onclick = openCustomerPortal;
+      }
     });
     
     // Remove market limits
@@ -6291,13 +6265,93 @@ async function openDeepAnalysis(region, marketId, question) {
   
   modal.classList.add('active');
   questionEl.textContent = question || 'Loading...';
+  
+  // Enhanced loading UI with animated progress
   bodyEl.innerHTML = `
     <div class="deep-loading">
       <div class="deep-loading-spinner"></div>
-      <p>Generating deep analysis...</p>
-      <p style="font-size: 12px; margin-top: 10px;">This may take 30-60 seconds</p>
+      <p style="font-size: 16px; margin-bottom: 20px;">🧠 Generating Deep Analysis</p>
+      
+      <div id="analysisProgress" style="text-align: left; max-width: 280px; margin: 0 auto;">
+        <div class="progress-step active" id="step1">
+          <span class="step-icon">🔄</span>
+          <span class="step-text">Loading intel packets...</span>
+        </div>
+        <div class="progress-step" id="step2">
+          <span class="step-icon">⏳</span>
+          <span class="step-text">Cross-referencing sources</span>
+        </div>
+        <div class="progress-step" id="step3">
+          <span class="step-icon">⏳</span>
+          <span class="step-text">Analyzing signals & trends</span>
+        </div>
+        <div class="progress-step" id="step4">
+          <span class="step-icon">⏳</span>
+          <span class="step-text">Generating assessment</span>
+        </div>
+      </div>
+      
+      <p style="font-size: 12px; color: #64748b; margin-top: 20px;">
+        This typically takes 30-60 seconds
+      </p>
     </div>
+    
+    <style>
+      .progress-step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 0;
+        color: #64748b;
+        font-size: 13px;
+        transition: all 0.3s ease;
+      }
+      .progress-step.active {
+        color: #a78bfa;
+      }
+      .progress-step.done {
+        color: #4ade80;
+      }
+      .progress-step .step-icon {
+        width: 20px;
+        text-align: center;
+      }
+      .progress-step.active .step-icon {
+        animation: pulse 1s infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+    </style>
   `;
+  
+  // Animate progress steps
+  const steps = ['step1', 'step2', 'step3', 'step4'];
+  let currentStep = 0;
+  
+  const progressInterval = setInterval(() => {
+    if (currentStep < steps.length) {
+      // Mark current as done
+      const current = document.getElementById(steps[currentStep]);
+      if (current) {
+        current.classList.remove('active');
+        current.classList.add('done');
+        current.querySelector('.step-icon').textContent = '✓';
+      }
+      
+      currentStep++;
+      
+      // Activate next
+      if (currentStep < steps.length) {
+        const next = document.getElementById(steps[currentStep]);
+        if (next) {
+          next.classList.add('active');
+          next.querySelector('.step-icon').textContent = '🔄';
+        }
+      }
+    }
+  }, 8000); // Progress every 8 seconds
   
   try {
     const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getDeepAssessment', {
@@ -6305,6 +6359,8 @@ async function openDeepAnalysis(region, marketId, question) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ region, marketId })
     });
+    
+    clearInterval(progressInterval);
     
     if (!response.ok) {
       const error = await response.json();
@@ -6320,6 +6376,7 @@ async function openDeepAnalysis(region, marketId, question) {
     renderDeepAnalysis(data.deepAssessment, data.cached);
     
   } catch (error) {
+    clearInterval(progressInterval);
     bodyEl.innerHTML = `
       <div style="text-align: center; padding: 40px;">
         <p style="font-size: 18px; color: #f87171;">❌ ${error.message}</p>
@@ -6459,9 +6516,6 @@ function renderDeepAnalysis(deep, cached) {
   `;
 }
 </script>
-
-<!-- Stripe.js - ADD THIS TOO -->
-<script src="https://js.stripe.com/v3/"></script>
 
 <!-- Blockchain Verification Modal -->
 <div class="verification-modal" id="verificationModal">
