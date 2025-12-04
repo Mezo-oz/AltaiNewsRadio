@@ -63,6 +63,7 @@ const polymarket = require('./polymarket');
 exports.refreshPolymarketMarkets = polymarket.refreshPolymarketMarkets;
 exports.refreshPolymarketMarkets_manual = polymarket.refreshPolymarketMarkets_manual;
 exports.fixMarketStances = polymarket.fixMarketStances;
+exports.importResolvedMarkets = polymarket.importResolvedMarkets;
 
 // ============================================================
 // DIVERGENCE MODULE (AIE vs market comparison)
@@ -137,6 +138,15 @@ exports.summarizeLongFormIntel = scrapers.summarizeLongFormIntel;
 exports.manageTelegramChannels = scrapers.manageTelegramChannels;
 exports.getScraperHealth = scrapers.getScraperHealth;
 exports.getDataLineage = scrapers.getDataLineage;
+
+// ============================================================
+// RELIABILITY MODULE (learning subsystem)
+// ============================================================
+const reliability = require('./reliability');
+exports.getReliabilityStats = reliability.getReliabilityStats;
+exports.learnFromMarket = reliability.learnFromMarket;
+exports.backfillLearning = reliability.backfillLearning;
+exports.resetLearning = reliability.resetLearning;
 
 // ============================================================
 // MAIN MODULE (remaining functions - to be split further)

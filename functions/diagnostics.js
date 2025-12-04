@@ -22,7 +22,7 @@ const SOURCE_MATRIX = {
 };
 
 // ============================================================
-// HTTP: Get source matrix with empirical accuracy
+// HTTP: Get source matrix with empirical accuracy + learned reliabilities
 // ============================================================
 exports.getSourceMatrix = onRequest({
   timeoutSeconds: 30
@@ -34,50 +34,69 @@ exports.getSourceMatrix = onRequest({
   }
   
   try {
-    // Cache source matrix for 1 hour (rarely changes)
+    // Cache source matrix for 10 min (includes learning data now)
     const result = await cachedGet(
-      'source:matrix',
+      'source:matrix:v2',
       async () => {
         const db = getDb();
         const enhancedMatrix = {};
         
+        // Try to get learned reliabilities
+        let learnedReliabilities = {};
+        try {
+          const reliability = require('./reliability');
+          learnedReliabilities = await reliability.getAllSourceReliabilities();
+        } catch (e) {
+          logger.warn('Could not load learned reliabilities:', e.message);
+        }
+        
         for (const [key, config] of Object.entries(SOURCE_MATRIX)) {
-          let empiricalData = null;
+          // Start with static config
+          const entry = {
+            ...config,
+            staticReliability: config.reliability
+          };
+          
+          // Add learned data if available
+          const learned = learnedReliabilities[key];
+          if (learned && learned.source === 'learned') {
+            entry.learnedReliability = learned.reliability;
+            entry.effectiveReliability = learned.reliability;
+            entry.learningObservations = learned.observations;
+            entry.learningAccuracy = learned.accuracy;
+            entry.reliabilitySource = 'learned';
+          } else {
+            entry.effectiveReliability = config.reliability;
+            entry.reliabilitySource = 'static';
+          }
+          
+          // Also get legacy empirical data
           try {
             const snap = await db.ref(`source_accuracy/${key}`).once("value");
             const accuracy = snap.val();
             if (accuracy && accuracy.accuracyRate !== null && accuracy.totalPredictions >= 5) {
-              const empiricalWeight = Math.min(0.5, accuracy.totalPredictions / 20);
-              empiricalData = {
-                baseReliability: config.reliability,
-                empiricalAccuracy: accuracy.accuracyRate,
-                adjustedReliability: (config.reliability * (1 - empiricalWeight)) + (accuracy.accuracyRate * empiricalWeight),
-                predictionsSampled: accuracy.totalPredictions,
-                confidence: accuracy.totalPredictions >= 20 ? 'high' : 'medium'
-              };
+              entry.legacyEmpiricalAccuracy = accuracy.accuracyRate;
+              entry.legacyPredictionsSampled = accuracy.totalPredictions;
             }
           } catch (e) {
             // Ignore
           }
           
-          enhancedMatrix[key] = {
-            ...config,
-            empiricalData: empiricalData || {
-              baseReliability: config.reliability,
-              empiricalAccuracy: null,
-              adjustedReliability: config.reliability,
-              predictionsSampled: 0,
-              confidence: 'low'
-            }
-          };
+          enhancedMatrix[key] = entry;
         }
+        
+        // Count learning stats
+        const learnedCount = Object.values(enhancedMatrix)
+          .filter(e => e.reliabilitySource === 'learned').length;
         
         return {
           sources: enhancedMatrix,
-          totalSources: Object.keys(SOURCE_MATRIX).length
+          totalSources: Object.keys(SOURCE_MATRIX).length,
+          sourcesWithLearning: learnedCount,
+          learningEnabled: true
         };
       },
-      3600 // 1 hour
+      600 // 10 minutes (shorter cache since learning updates)
     );
     
     return res.json({ ok: true, ...result });

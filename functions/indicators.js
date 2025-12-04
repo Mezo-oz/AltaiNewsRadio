@@ -3,7 +3,7 @@
 
 const { onRequest } = require("firebase-functions/v2/https");
 const { logger } = require("firebase-functions");
-const { getDb, setCorsHeaders, getOpenAI, requireAdminUser, getIndicatorLibrary } = require('./utils');
+const { getDb, setCorsHeaders, getOpenAI, requireAdminUser, getIndicatorLibrary, batchProcess } = require('./utils');
 
 // ============================================================
 // EXTRACT INDICATORS FROM OSINT TEXT
@@ -216,43 +216,49 @@ exports.extractIndicatorsNow = onRequest({
     const snapshot = await osintRef.orderByChild('timestamp').startAt(cutoff).once('value');
     const packets = snapshot.val() || {};
     
-    let totalExtracted = 0;
-    const results = [];
+    // Filter packets worth processing
+    const packetsToProcess = Object.entries(packets)
+      .filter(([id, packet]) => {
+        const text = packet.fullText || packet.summary || '';
+        return text.length >= 100;
+      })
+      .map(([id, packet]) => ({ id, packet }));
     
-    for (const [id, packet] of Object.entries(packets)) {
-      const text = packet.fullText || packet.summary || '';
-      if (text.length < 100) continue;
-      
-      const source = packet.sourceName || 'Unknown';
-      
-      try {
+    logger.info(`Processing ${packetsToProcess.length} OSINT packets in batches`);
+    
+    // Process in batches with concurrency of 5
+    const results = await batchProcess(
+      packetsToProcess,
+      async ({ id, packet }) => {
+        const text = packet.fullText || packet.summary || '';
+        const source = packet.sourceName || 'Unknown';
+        
         const indicators = await extractIndicatorsFromOSINT(text, region, source, openai);
         
         if (indicators.length > 0) {
           await saveExtractedIndicators(indicators, region);
-          totalExtracted += indicators.length;
-          
-          results.push({
-            packetId: id,
-            source,
-            indicatorsFound: indicators.length,
-            types: indicators.map(i => i.type)
-          });
         }
         
-        await new Promise(r => setTimeout(r, 500));
-        
-      } catch (error) {
-        logger.error(`Error processing packet ${id}:`, error);
-      }
-    }
+        return {
+          packetId: id,
+          source,
+          indicatorsFound: indicators.length,
+          types: indicators.map(i => i.type)
+        };
+      },
+      { concurrency: 5, delayMs: 300 }
+    );
+    
+    const successResults = results.filter(r => !r.error).map(r => r.result);
+    const totalExtracted = successResults.reduce((sum, r) => sum + (r?.indicatorsFound || 0), 0);
     
     return res.json({
       ok: true,
       region,
-      packetsProcessed: Object.keys(packets).length,
+      packetsProcessed: packetsToProcess.length,
       totalIndicatorsExtracted: totalExtracted,
-      results
+      results: successResults.filter(r => r?.indicatorsFound > 0),
+      batchMode: true
     });
     
   } catch (error) {

@@ -6,6 +6,15 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { logger } = require("firebase-functions");
 const { admin, getDb, setCorsHeaders, getOpenAI } = require('./utils');
 
+// Import learning functions (lazy load to avoid circular deps)
+let reliabilityModule = null;
+function getReliabilityModule() {
+  if (!reliabilityModule) {
+    reliabilityModule = require('./reliability');
+  }
+  return reliabilityModule;
+}
+
 // Regions to check for resolutions
 const RESOLUTION_REGIONS = [
   'ukraine', 'gaza', 'israel', 'iran', 'china', 'syria', 
@@ -76,7 +85,8 @@ async function checkRegionResolutions(region) {
   const results = {
     checked: 0,
     resolved: 0,
-    alreadyResolved: 0
+    alreadyResolved: 0,
+    learned: 0
   };
   
   for (const [marketId, market] of Object.entries(markets)) {
@@ -117,6 +127,21 @@ async function checkRegionResolutions(region) {
       };
       
       await db.ref(`polymarketMarkets/${region}/${marketId}/resolution`).set(resolution);
+      
+      // 🎓 LEARNING: Trigger reliability learning from this resolution
+      try {
+        const reliability = getReliabilityModule();
+        const learnResult = await reliability.learnFromResolution(
+          marketId, 
+          resolution.outcome
+        );
+        if (learnResult.learned) {
+          results.learned++;
+          logger.info(`🎓 Learned from ${marketId}: ${learnResult.sourceUpdates?.length || 0} sources, ${learnResult.indicatorUpdates?.length || 0} indicators`);
+        }
+      } catch (learnErr) {
+        logger.warn(`Learning failed for ${marketId}:`, learnErr.message);
+      }
       
       logger.info(`✅ Resolved: ${market.question?.substring(0, 50)}... → ${resolution.outcome}`);
       logger.info(`   AIE: ${aieProb}% (Brier: ${aieBrier?.toFixed(4)}), Poly: ${polyProb}%`);

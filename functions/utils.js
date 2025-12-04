@@ -107,6 +107,89 @@ async function cacheInvalidatePattern(pattern) {
 }
 
 // ============================================================
+// BATCH PROCESSING UTILITIES
+// ============================================================
+
+/**
+ * Process items in batches with concurrency control
+ * @param {Array} items - Items to process
+ * @param {Function} processor - Async function to process each item
+ * @param {Object} options - { concurrency: 3, delayMs: 500, onProgress: fn }
+ * @returns {Promise<Array>} - Results array with { item, result, error }
+ */
+async function batchProcess(items, processor, options = {}) {
+  const { 
+    concurrency = 3, 
+    delayMs = 500,
+    onProgress = null 
+  } = options;
+  
+  const results = [];
+  let completed = 0;
+  
+  // Process in chunks
+  for (let i = 0; i < items.length; i += concurrency) {
+    const chunk = items.slice(i, i + concurrency);
+    
+    const chunkResults = await Promise.all(
+      chunk.map(async (item) => {
+        try {
+          const result = await processor(item);
+          return { item, result, error: null };
+        } catch (error) {
+          console.error(`Batch item failed:`, error.message);
+          return { item, result: null, error: error.message };
+        }
+      })
+    );
+    
+    results.push(...chunkResults);
+    completed += chunk.length;
+    
+    if (onProgress) {
+      onProgress({ completed, total: items.length, percent: Math.round(completed / items.length * 100) });
+    }
+    
+    // Delay between chunks (not after last chunk)
+    if (i + concurrency < items.length && delayMs > 0) {
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
+  }
+  
+  return results;
+}
+
+/**
+ * Batch OpenAI chat completions with rate limiting
+ * @param {Object} openai - OpenAI client
+ * @param {Array} prompts - Array of { messages, model?, temperature? }
+ * @param {Object} options - { concurrency: 3, delayMs: 500 }
+ * @returns {Promise<Array>} - Array of completion results
+ */
+async function batchOpenAICalls(openai, prompts, options = {}) {
+  const { 
+    concurrency = 3, 
+    delayMs = 500,
+    defaultModel = 'gpt-4o-mini',
+    defaultTemperature = 0.3
+  } = options;
+  
+  return batchProcess(
+    prompts,
+    async (prompt) => {
+      const response = await openai.chat.completions.create({
+        model: prompt.model || defaultModel,
+        messages: prompt.messages,
+        temperature: prompt.temperature ?? defaultTemperature,
+        max_tokens: prompt.max_tokens || 2000
+      });
+      return response.choices[0].message.content;
+    },
+    { concurrency, delayMs }
+  );
+}
+
+// ============================================================
 // LAZY LOADING - Prevents deployment timeout
 // ============================================================
 
@@ -614,5 +697,9 @@ module.exports = {
   getRedis,
   cachedGet,
   cacheInvalidate,
-  cacheInvalidatePattern
+  cacheInvalidatePattern,
+  
+  // Batch processing
+  batchProcess,
+  batchOpenAICalls
 };
