@@ -910,7 +910,7 @@
     <div class="nav-tab" data-tab="indicators">🎛️ Indicators</div>
     <div class="nav-tab" data-tab="telegram">📱 Telegram</div>
     <div class="nav-tab" data-tab="scrapers">🤖 Scrapers</div>
-    <div class="nav-tab" data-tab="health">🩺 Health</div>
+    <div class="nav-tab" data-tab="health">🏥 Health</div>
   </nav>
 
   <!-- ==================== OVERVIEW TAB ==================== -->
@@ -1706,6 +1706,212 @@
         </div>
       </div>
     </div>
+    
+    <!-- Regime Detection -->
+    <div class="card" style="margin-top: 20px; border-left: 4px solid #ec4899;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🎭 Regime Detection</div>
+          <div class="card-subtitle">Classify conflict phase to adjust model behavior</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #ec4899;">
+          <strong>Regime types:</strong> Active Conflict, Ceasefire Negotiation, Frozen Conflict, Escalation, De-escalation, Humanitarian Crisis, Election/Political
+        </div>
+        
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+          <div class="form-group" style="margin: 0;">
+            <label>Region</label>
+            <select id="regimeRegion" style="width: 150px;">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+              <option value="syria">Syria</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="detectRegime()" style="background: linear-gradient(135deg, #ec4899, #be185d);">
+            🎭 Detect Regime
+          </button>
+          <button class="btn btn-secondary" onclick="detectRegime(true)">
+            💾 Detect & Save
+          </button>
+          <button class="btn btn-secondary" onclick="loadRegimeHistory()">
+            📜 View History
+          </button>
+        </div>
+        
+        <div id="regimeStatus" style="display: none; margin-bottom: 15px; padding: 12px; background: var(--bg-input); border-radius: 8px;"></div>
+        
+        <div id="regimeResults" style="display: none;">
+          <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; text-align: center; border: 2px solid #ec4899;">
+              <div style="font-size: 14px; font-weight: 700; color: #ec4899;" id="regimeDetected">--</div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;" id="regimeDescription">--</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-green);" id="regimeConfidence">--%</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Confidence</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);" id="regimeVolatility">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Volatility</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent);" id="regimeEvidence">--</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Evidence Items</div>
+            </div>
+          </div>
+          
+          <div class="grid-2">
+            <div>
+              <div class="card-title" style="margin-bottom: 10px;">⚙️ Model Adjustments</div>
+              <div id="regimeAdjustments" style="background: var(--bg-input); padding: 15px; border-radius: 8px;"></div>
+            </div>
+            <div>
+              <div class="card-title" style="margin-bottom: 10px;">📊 Regime Scores</div>
+              <div id="regimeScores" style="background: var(--bg-input); padding: 15px; border-radius: 8px; max-height: 200px; overflow-y: auto;"></div>
+            </div>
+          </div>
+        </div>
+        
+        <div id="regimeHistory" style="display: none; margin-top: 20px;">
+          <div class="card-title" style="margin-bottom: 10px;">📜 Regime History</div>
+          <div id="regimeHistoryList" style="background: var(--bg-input); padding: 15px; border-radius: 8px; max-height: 300px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Human Override -->
+    <div class="card" style="margin-top: 20px; border-left: 4px solid #10b981;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">👤 Human Override</div>
+          <div class="card-subtitle">Manually correct predictions with learning feedback loop</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+          <div class="form-group" style="margin: 0;">
+            <label>Region</label>
+            <select id="overrideRegion" style="width: 150px;" onchange="loadMarketsForOverride()">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Market</label>
+            <select id="overrideMarketSelect" style="width: 300px;">
+              <option value="">-- Select a market --</option>
+            </select>
+          </div>
+          <button class="btn btn-secondary" onclick="loadOverrideAnalysis()">
+            📊 View Override History
+          </button>
+        </div>
+        
+        <div id="overrideForm" style="display: none; background: var(--bg-input); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+          <div style="margin-bottom: 10px;">
+            <strong id="overrideMarketQuestion">Market Question</strong>
+            <div style="font-size: 12px; color: var(--text-muted);">
+              Current AI Probability: <span id="overrideCurrentProb">--</span>%
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 15px;">
+            <div class="form-group" style="margin: 0;">
+              <label>Override Probability</label>
+              <input type="number" id="overrideProbability" min="0" max="100" placeholder="0-100">
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Confidence</label>
+              <select id="overrideConfidence">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label>Reason</label>
+              <input type="text" id="overrideReason" placeholder="Why are you overriding?">
+            </div>
+          </div>
+          <div style="margin-top: 15px;">
+            <button class="btn btn-primary" onclick="submitOverride()" style="background: linear-gradient(135deg, #10b981, #059669);">
+              ✅ Submit Override
+            </button>
+            <button class="btn btn-secondary" onclick="clearMarketOverride()">
+              🗑️ Clear Override
+            </button>
+          </div>
+        </div>
+        
+        <div id="overrideStatus" style="display: none; margin-bottom: 15px; padding: 12px; background: var(--bg-input); border-radius: 8px;"></div>
+        
+        <div id="overrideAnalysis" style="display: none;">
+          <div class="card-title" style="margin-bottom: 10px;">📊 Override Pattern Analysis</div>
+          <div id="overridePatterns" style="background: var(--bg-input); padding: 15px; border-radius: 8px; margin-bottom: 15px;"></div>
+          <div class="card-title" style="margin-bottom: 10px;">📜 Recent Overrides</div>
+          <div id="overrideHistoryList" style="background: var(--bg-input); padding: 15px; border-radius: 8px; max-height: 300px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Cross-Market Correlation -->
+    <div class="card" style="margin-top: 20px; border-left: 4px solid #3b82f6;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔗 Cross-Market Correlation</div>
+          <div class="card-subtitle">Detect related markets and anomalies</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+          <div class="form-group" style="margin: 0;">
+            <label>Region</label>
+            <select id="correlationRegion" style="width: 150px;" onchange="loadMarketsForCorrelation()">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Market</label>
+            <select id="correlationMarketSelect" style="width: 300px;">
+              <option value="">-- Select a market --</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="findCorrelations()" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">
+            🔗 Find Correlated Markets
+          </button>
+          <button class="btn btn-secondary" onclick="detectAnomalies()">
+            ⚠️ Detect Anomalies
+          </button>
+        </div>
+        
+        <div id="correlationStatus" style="display: none; margin-bottom: 15px; padding: 12px; background: var(--bg-input); border-radius: 8px;"></div>
+        
+        <div id="correlationResults" style="display: none;">
+          <div id="correlationGroup" style="background: var(--bg-input); padding: 12px; border-radius: 8px; margin-bottom: 15px;"></div>
+          <div class="card-title" style="margin-bottom: 10px;">🔗 Correlated Markets</div>
+          <div id="correlationList" style="max-height: 400px; overflow-y: auto;"></div>
+        </div>
+        
+        <div id="anomalyResults" style="display: none; margin-top: 20px;">
+          <div class="card-title" style="margin-bottom: 10px;">⚠️ Correlation Anomalies</div>
+          <div id="anomalyList" style="background: var(--bg-input); padding: 15px; border-radius: 8px; max-height: 300px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== OSINT TAB ==================== -->
@@ -2102,7 +2308,6 @@
       </div>
       <div class="btn-group" style="padding: 15px;">
         <button class="btn btn-primary" onclick="runFullDailyScraper()">🤖 Run Daily News Scraper</button>
-        <button class="btn btn-secondary" onclick="checkScraperHealth()">🩺 Check Scraper Health</button>
       </div>
       <div id="quickScraperResult" style="padding: 0 15px 15px; display: none;"></div>
     </div>
@@ -2176,49 +2381,83 @@
 
   <!-- ==================== HEALTH TAB ==================== -->
   <div class="tab-content" id="tab-health">
-    <!-- Scraper Health Dashboard -->
-    <div class="card">
+    <!-- System Health Overview -->
+    <div class="card" style="border-left: 4px solid var(--accent-green);">
       <div class="card-header">
         <div>
-          <div class="card-title">🩺 Scraper Health Monitor</div>
-          <div class="card-subtitle">Real-time status of all data ingestion systems</div>
+          <div class="card-title">🏥 System Health Overview</div>
+          <div class="card-subtitle">Real-time monitoring of all data sources and pipeline health</div>
         </div>
-        <div class="btn-group">
-          <button class="btn btn-primary" onclick="loadScraperHealth()">🔄 Refresh Status</button>
-          <button class="btn btn-success" onclick="runFullDailyScraper()">▶️ Run Scrapers Now</button>
-        </div>
+        <button class="btn btn-primary" onclick="loadSystemHealth()">🔄 Refresh Health</button>
       </div>
-      <div id="scraperHealthDisplay">
-        <p style="color: var(--text-muted);">Click "Refresh Status" to load health data...</p>
+      
+      <div id="systemHealthOverview" style="padding: 15px;">
+        <p style="color: var(--text-muted);">Click "Refresh Health" to load system status...</p>
       </div>
-      <div id="quickScraperResult" style="display: none; padding: 15px;"></div>
     </div>
-
-    <!-- Data Lineage -->
-    <div class="card">
+    
+    <!-- Ingestion Sources Status -->
+    <div class="card" style="margin-top: 20px;">
       <div class="card-header">
         <div>
-          <div class="card-title">🔗 Data Lineage</div>
-          <div class="card-subtitle">Track how intel flows through the system</div>
-        </div>
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <select id="lineageRegion" style="width: auto;" onchange="loadDataLineage()">
-            <option value="ukraine">Ukraine</option>
-            <option value="gaza">Gaza</option>
-            <option value="israel">Israel</option>
-            <option value="iran">Iran</option>
-            <option value="china">China</option>
-            <option value="syria">Syria</option>
-            <option value="yemen">Yemen</option>
-          </select>
-          <button class="btn btn-primary" onclick="loadDataLineage()">🔄 Load</button>
+          <div class="card-title">📡 Data Source Heartbeats</div>
+          <div class="card-subtitle">Per-source ingestion health and packet counts</div>
         </div>
       </div>
-      <div id="dataLineageDisplay">
-        <p style="color: var(--text-muted);">Select a region and click Load to see data flow...</p>
+      <div id="ingestionHeartbeats" style="padding: 15px;">
+        <p style="color: var(--text-muted);">Health data will appear here...</p>
       </div>
     </div>
-
+    
+    <!-- Region Stats -->
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🌍 Region Data Stats</div>
+          <div class="card-subtitle">OSINT, markets, and coverage by region</div>
+        </div>
+      </div>
+      <div id="regionHealthStats" style="padding: 15px;">
+        <p style="color: var(--text-muted);">Region stats will appear here...</p>
+      </div>
+    </div>
+    
+    <!-- Pipeline Inspector -->
+    <div class="card" style="margin-top: 20px; border-left: 4px solid #8b5cf6;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔍 Pipeline Inspector</div>
+          <div class="card-subtitle">Full audit trail for any prediction snapshot</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+          <div class="form-group" style="margin: 0;">
+            <label>Region</label>
+            <select id="inspectorRegion" style="width: 150px;" onchange="loadMarketsForInspector()">
+              <option value="ukraine">Ukraine</option>
+              <option value="gaza">Gaza</option>
+              <option value="israel">Israel</option>
+              <option value="iran">Iran</option>
+              <option value="china">China</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label>Market</label>
+            <select id="inspectorMarketSelect" style="width: 300px;">
+              <option value="">-- Select a market --</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="runPipelineInspector()" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9);">
+            🔍 Inspect Pipeline
+          </button>
+        </div>
+        
+        <div id="pipelineInspectorResult" style="display: none;"></div>
+      </div>
+    </div>
+    
     <!-- Legacy System Health -->
     <div class="card">
       <div class="card-header">
@@ -2274,10 +2513,34 @@
         </div>
       </div>
     </div>
+
+    <!-- Premium Users Management -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">👑 Premium Users</div>
+          <div class="card-subtitle">Manage subscription status for users</div>
+        </div>
+        <button class="btn btn-primary" onclick="loadPremiumUsers()">🔄 Refresh</button>
+      </div>
+      
+      <div style="padding: 15px; border-bottom: 1px solid var(--border);">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
+          <div style="flex: 1; min-width: 200px;">
+            <label style="display: block; margin-bottom: 5px; font-size: 12px; color: var(--text-muted);">User Email or UID</label>
+            <input type="text" id="premiumUserInput" placeholder="email@example.com or UID" style="width: 100%;">
+          </div>
+          <button class="btn btn-success" onclick="grantPremium()">👑 Grant Premium</button>
+          <button class="btn btn-danger" onclick="revokePremium()">❌ Revoke</button>
+        </div>
+      </div>
+      
+      <div id="premiumUsersList" style="padding: 15px;">
+        <p style="color: var(--text-muted);">Click "Refresh" to load premium users...</p>
+      </div>
+    </div>
   </div>
 </div>
-
-<!-- Firebase SDKs - Using Compat for better reliability -->
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
@@ -2345,6 +2608,13 @@
           authScreen.style.display = "none";
           mainApp.style.display = "block";
           if (userEmailEl) userEmailEl.textContent = user.email;
+          
+          // Store email in users node for premium management
+          fetch(`https://anrtestmap-default-rtdb.firebaseio.com/users/${user.uid}.json?auth=${idToken}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ email: user.email, lastLogin: new Date().toISOString() })
+          }).catch(e => console.log('Could not update user record:', e));
+          
           loadAllStats();
         } else {
           alert("Access denied. Admin privileges required.\n\nYour UID: " + user.uid);
@@ -2434,8 +2704,7 @@
         loadScraperLogs();
         break;
       case 'health':
-        loadScraperHealth();
-        loadDataLineage();
+        // Old functions removed - System Health Overview loads automatically
         break;
     }
   };
@@ -3651,6 +3920,810 @@
       loadMarketsForUncertainty();
     }
   }, 1000);
+  
+  // Detect Regime
+  window.detectRegime = async function(save = false) {
+    const region = document.getElementById('regimeRegion').value;
+    const statusEl = document.getElementById('regimeStatus');
+    const resultsEl = document.getElementById('regimeResults');
+    
+    statusEl.style.display = 'block';
+    resultsEl.style.display = 'none';
+    statusEl.innerHTML = '<span style="color: var(--accent);">🎭 Analyzing OSINT and indicators to detect regime...</span>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/detectRegime?region=${region}&save=${save}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        statusEl.innerHTML = `<span style="color: var(--accent-green);">✅ Regime detected${save ? ' and saved' : ''}</span>`;
+        resultsEl.style.display = 'block';
+        
+        // Update main display
+        document.getElementById('regimeDetected').textContent = data.name || data.regime;
+        document.getElementById('regimeDescription').textContent = data.description || '';
+        document.getElementById('regimeConfidence').textContent = data.confidence + '%';
+        document.getElementById('regimeVolatility').textContent = data.characteristics?.volatility || '--';
+        document.getElementById('regimeEvidence').textContent = data.evidenceCount || 0;
+        
+        // Adjustments
+        const adjEl = document.getElementById('regimeAdjustments');
+        const adj = data.adjustments || {};
+        adjEl.innerHTML = `
+          <div style="display: grid; gap: 10px;">
+            <div style="display: flex; justify-content: space-between;">
+              <span>Freshness Half-Life:</span>
+              <strong>${adj.freshnessHalfLife || 48}h</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Indicator Weight:</span>
+              <strong>${adj.indicatorWeight || 1.0}x</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Market Trust:</span>
+              <strong>${adj.marketTrust || 1.0}x</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Uncertainty Boost:</span>
+              <strong>+${adj.uncertaintyBoost || 0}</strong>
+            </div>
+          </div>
+          <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border);">
+            <div style="font-size: 11px; color: var(--text-muted);">
+              <strong>Predictability:</strong> ${data.characteristics?.predictability || 'unknown'}<br>
+              <strong>Time Horizon:</strong> ${data.characteristics?.timeHorizon || 'unknown'}
+            </div>
+          </div>
+        `;
+        
+        // Scores breakdown
+        const scoresEl = document.getElementById('regimeScores');
+        const scores = data.scores || {};
+        const sortedScores = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+        
+        scoresEl.innerHTML = sortedScores.map(([regime, score]) => {
+          const isWinner = regime === data.regime;
+          return `
+            <div style="display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); ${isWinner ? 'font-weight: 700; color: #ec4899;' : ''}">
+              <span>${regime.replace(/_/g, ' ')}</span>
+              <span>${score}</span>
+            </div>
+          `;
+        }).join('');
+        
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.error}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Load Regime History
+  window.loadRegimeHistory = async function() {
+    const region = document.getElementById('regimeRegion').value;
+    const historyEl = document.getElementById('regimeHistory');
+    const listEl = document.getElementById('regimeHistoryList');
+    
+    historyEl.style.display = 'block';
+    listEl.innerHTML = '<p style="color: var(--accent);">Loading regime history...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/getRegimeStatus?region=${region}&days=30`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        const history = data.history || [];
+        
+        if (history.length === 0) {
+          listEl.innerHTML = '<p style="color: var(--text-muted);">No regime history found. Click "Detect & Save" to start tracking.</p>';
+          return;
+        }
+        
+        // Distribution summary
+        const dist = data.distribution || {};
+        const distHtml = Object.entries(dist).map(([regime, count]) => 
+          `<span style="background: var(--bg-card); padding: 3px 8px; border-radius: 4px; margin-right: 5px;">${regime.replace(/_/g, ' ')}: ${count}</span>`
+        ).join('');
+        
+        listEl.innerHTML = `
+          <div style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--border);">
+            <strong>Distribution (last 30 days):</strong><br>
+            <div style="margin-top: 8px;">${distHtml}</div>
+          </div>
+          ${history.map(h => `
+            <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border);">
+              <div>
+                <strong style="color: #ec4899;">${h.name || h.regime}</strong>
+                <span style="color: var(--text-muted); font-size: 11px;"> (${h.confidence}% conf)</span>
+              </div>
+              <div style="color: var(--text-muted); font-size: 11px;">
+                ${new Date(h.detectedAt).toLocaleString()}
+              </div>
+            </div>
+          `).join('')}
+        `;
+      } else {
+        listEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${data.error}</p>`;
+      }
+    } catch (e) {
+      listEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+  
+  // ========== HUMAN OVERRIDE FUNCTIONS ==========
+  
+  // Load markets for override dropdown
+  window.loadMarketsForOverride = async function() {
+    const region = document.getElementById('overrideRegion').value;
+    const select = document.getElementById('overrideMarketSelect');
+    
+    select.innerHTML = '<option value="">Loading markets...</option>';
+    document.getElementById('overrideForm').style.display = 'none';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/listMarketsForRegion?region=${region}&limit=50`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok && data.markets) {
+        select.innerHTML = '<option value="">-- Select a market --</option>' + 
+          data.markets.map(m => `
+            <option value="${m.slug}" data-question="${m.question}" data-prob="${m.probability || ''}">
+              ${m.question?.substring(0, 60)}... (${m.probability || '?'}%)
+            </option>
+          `).join('');
+        
+        select.onchange = function() {
+          const selected = this.options[this.selectedIndex];
+          if (selected.value) {
+            document.getElementById('overrideForm').style.display = 'block';
+            document.getElementById('overrideMarketQuestion').textContent = selected.dataset.question;
+            document.getElementById('overrideCurrentProb').textContent = selected.dataset.prob || '?';
+          } else {
+            document.getElementById('overrideForm').style.display = 'none';
+          }
+        };
+      }
+    } catch (e) {
+      select.innerHTML = '<option value="">Error loading markets</option>';
+    }
+  };
+  
+  // Submit override
+  window.submitOverride = async function() {
+    const region = document.getElementById('overrideRegion').value;
+    const marketSlug = document.getElementById('overrideMarketSelect').value;
+    const overrideProbability = document.getElementById('overrideProbability').value;
+    const confidence = document.getElementById('overrideConfidence').value;
+    const reason = document.getElementById('overrideReason').value;
+    const originalProbability = document.getElementById('overrideCurrentProb').textContent;
+    
+    if (!marketSlug || !overrideProbability) {
+      alert('Please select a market and enter an override probability');
+      return;
+    }
+    
+    const statusEl = document.getElementById('overrideStatus');
+    statusEl.style.display = 'block';
+    statusEl.innerHTML = '<span style="color: var(--accent);">Submitting override...</span>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/submitOverride', {
+        method: 'POST',
+        headers: { 
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          region,
+          marketSlug,
+          overrideProbability: parseFloat(overrideProbability),
+          originalProbability: parseFloat(originalProbability) || null,
+          confidence,
+          reason
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        statusEl.innerHTML = `<span style="color: var(--accent-green);">✅ ${data.message}</span>`;
+        document.getElementById('overrideProbability').value = '';
+        document.getElementById('overrideReason').value = '';
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.error}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Clear override
+  window.clearMarketOverride = async function() {
+    const region = document.getElementById('overrideRegion').value;
+    const marketSlug = document.getElementById('overrideMarketSelect').value;
+    
+    if (!marketSlug) {
+      alert('Please select a market');
+      return;
+    }
+    
+    if (!confirm('Clear override for this market?')) return;
+    
+    const statusEl = document.getElementById('overrideStatus');
+    statusEl.style.display = 'block';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/clearOverride?region=${region}&marketSlug=${marketSlug}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      statusEl.innerHTML = data.ok 
+        ? `<span style="color: var(--accent-green);">✅ ${data.message}</span>`
+        : `<span style="color: var(--accent-red);">❌ Error: ${data.error}</span>`;
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Load override analysis
+  window.loadOverrideAnalysis = async function() {
+    const analysisEl = document.getElementById('overrideAnalysis');
+    const patternsEl = document.getElementById('overridePatterns');
+    const historyEl = document.getElementById('overrideHistoryList');
+    
+    analysisEl.style.display = 'block';
+    patternsEl.innerHTML = '<p style="color: var(--accent);">Loading analysis...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getOverrideAnalysis?limit=50', {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        const p = data.patterns;
+        
+        if (!p.available) {
+          patternsEl.innerHTML = `<p style="color: var(--text-muted);">${p.reason}</p>`;
+        } else {
+          patternsEl.innerHTML = `
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 15px;">
+              <div style="text-align: center;">
+                <div style="font-size: 20px; font-weight: 700; color: var(--accent);">${p.totalOverrides}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">Total Overrides</div>
+              </div>
+              <div style="text-align: center;">
+                <div style="font-size: 20px; font-weight: 700; color: ${p.avgAdjustment > 0 ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                  ${p.avgAdjustment > 0 ? '+' : ''}${p.avgAdjustment}%
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted);">Avg Adjustment</div>
+              </div>
+              <div style="text-align: center;">
+                <div style="font-size: 20px; font-weight: 700; color: var(--accent-green);">${p.upCount}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">Adjusted Up</div>
+              </div>
+              <div style="text-align: center;">
+                <div style="font-size: 20px; font-weight: 700; color: var(--accent-red);">${p.downCount}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">Adjusted Down</div>
+              </div>
+            </div>
+            <div style="padding: 12px; background: var(--bg-card); border-radius: 8px; border-left: 4px solid #10b981;">
+              <strong>💡 Insight:</strong> ${p.insight}
+            </div>
+          `;
+        }
+        
+        // History
+        const history = data.history || [];
+        historyEl.innerHTML = history.length === 0 
+          ? '<p style="color: var(--text-muted);">No override history</p>'
+          : history.map(h => `
+            <div style="padding: 8px 0; border-bottom: 1px solid var(--border);">
+              <div style="font-size: 12px;">${h.region}/${h.marketSlug}</div>
+              <div style="display: flex; justify-content: space-between;">
+                <span>${h.originalProbability || '?'}% → <strong>${h.overrideProbability}%</strong></span>
+                <span style="color: var(--text-muted); font-size: 11px;">${new Date(h.timestamp).toLocaleDateString()}</span>
+              </div>
+              ${h.reason ? `<div style="font-size: 11px; color: var(--text-muted); font-style: italic;">"${h.reason}"</div>` : ''}
+            </div>
+          `).join('');
+      }
+    } catch (e) {
+      patternsEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+  
+  // ========== CROSS-MARKET CORRELATION FUNCTIONS ==========
+  
+  // Load markets for correlation dropdown
+  window.loadMarketsForCorrelation = async function() {
+    const region = document.getElementById('correlationRegion').value;
+    const select = document.getElementById('correlationMarketSelect');
+    
+    select.innerHTML = '<option value="">Loading markets...</option>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/listMarketsForRegion?region=${region}&limit=50`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok && data.markets) {
+        select.innerHTML = '<option value="">-- Select a market --</option>' + 
+          data.markets.map(m => `
+            <option value="${m.slug}">${m.question?.substring(0, 60)}... (${m.probability || '?'}%)</option>
+          `).join('');
+      }
+    } catch (e) {
+      select.innerHTML = '<option value="">Error loading markets</option>';
+    }
+  };
+  
+  // Find correlated markets
+  window.findCorrelations = async function() {
+    const region = document.getElementById('correlationRegion').value;
+    const marketSlug = document.getElementById('correlationMarketSelect').value;
+    
+    if (!marketSlug) {
+      alert('Please select a market');
+      return;
+    }
+    
+    const statusEl = document.getElementById('correlationStatus');
+    const resultsEl = document.getElementById('correlationResults');
+    
+    statusEl.style.display = 'block';
+    resultsEl.style.display = 'none';
+    statusEl.innerHTML = '<span style="color: var(--accent);">🔗 Finding correlated markets...</span>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/findCorrelatedMarkets?region=${region}&marketSlug=${marketSlug}`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        statusEl.innerHTML = `<span style="color: var(--accent-green);">✅ Found ${data.correlations.length} correlated markets</span>`;
+        resultsEl.style.display = 'block';
+        
+        // Show group
+        const groupEl = document.getElementById('correlationGroup');
+        groupEl.innerHTML = data.group 
+          ? `<strong>Correlation Group:</strong> ${data.group.name} (${data.group.correlationType})`
+          : '<span style="color: var(--text-muted);">No correlation group assigned</span>';
+        
+        // Show correlations
+        const listEl = document.getElementById('correlationList');
+        listEl.innerHTML = data.correlations.length === 0 
+          ? '<p style="color: var(--text-muted);">No correlated markets found</p>'
+          : data.correlations.map(c => `
+            <div class="market-item" style="cursor: default; border-left: 4px solid ${c.sameGroup ? '#3b82f6' : 'var(--border)'};">
+              <div class="market-question">${c.question}</div>
+              <div class="market-meta">
+                <strong>Polymarket:</strong> ${c.probability || '?'}% |
+                <strong>AIE:</strong> ${c.aieProbability || '?'}% |
+                <strong>Correlation:</strong> ${c.correlationScore}% |
+                <strong>Similarity:</strong> ${c.similarity}%
+                ${c.sameGroup ? ' | <span style="color: #3b82f6;">Same Group</span>' : ''}
+              </div>
+            </div>
+          `).join('');
+      } else {
+        statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.error}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${e.message}</span>`;
+    }
+  };
+  
+  // Detect anomalies
+  window.detectAnomalies = async function() {
+    const region = document.getElementById('correlationRegion').value;
+    const anomalyEl = document.getElementById('anomalyResults');
+    const listEl = document.getElementById('anomalyList');
+    
+    anomalyEl.style.display = 'block';
+    listEl.innerHTML = '<p style="color: var(--accent);">⚠️ Scanning for correlation anomalies...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/detectCorrelationAnomalies?region=${region}`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        const anomalies = data.anomalies || [];
+        
+        listEl.innerHTML = anomalies.length === 0 
+          ? '<p style="color: var(--accent-green);">✅ No correlation anomalies detected</p>'
+          : anomalies.map(a => `
+            <div style="padding: 12px; margin-bottom: 10px; background: var(--bg-card); border-radius: 8px; border-left: 4px solid ${a.severity === 'high' ? 'var(--accent-red)' : 'var(--accent-yellow)'};">
+              <div style="display: flex; justify-content: space-between;">
+                <strong>${a.market.question?.substring(0, 50)}...</strong>
+                <span style="color: ${a.severity === 'high' ? 'var(--accent-red)' : 'var(--accent-yellow)'};">${a.severity.toUpperCase()}</span>
+              </div>
+              <div style="font-size: 12px; margin-top: 5px;">
+                <strong>Group:</strong> ${a.groupName} |
+                <strong>Current:</strong> ${a.market.probability}% |
+                <strong>Expected:</strong> ${a.expectedRange[0]}-${a.expectedRange[1]}% |
+                <strong>Divergence:</strong> ${a.divergence > 0 ? '+' : ''}${a.divergence}%
+              </div>
+            </div>
+          `).join('');
+      }
+    } catch (e) {
+      listEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+  
+  // Auto-load dropdowns on page load
+  setTimeout(() => {
+    if (document.getElementById('overrideRegion')) loadMarketsForOverride();
+    if (document.getElementById('correlationRegion')) loadMarketsForCorrelation();
+    if (document.getElementById('inspectorRegion')) loadMarketsForInspector();
+  }, 1500);
+  
+  // ========== SYSTEM HEALTH FUNCTIONS ==========
+  
+  // Load System Health
+  window.loadSystemHealth = async function() {
+    const overviewEl = document.getElementById('systemHealthOverview');
+    const heartbeatsEl = document.getElementById('ingestionHeartbeats');
+    const regionsEl = document.getElementById('regionHealthStats');
+    
+    overviewEl.innerHTML = '<p style="color: var(--accent);">🔄 Loading system health...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getSystemHealth', {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errorText}`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        // Overview card
+        const healthColors = {
+          'healthy': 'var(--accent-green)',
+          'degraded': 'var(--accent-yellow)',
+          'critical': 'var(--accent-red)'
+        };
+        
+        overviewEl.innerHTML = `
+          <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+            <div style="background: var(--bg-input); padding: 15px; border-radius: 8px; text-align: center; border: 3px solid ${healthColors[data.overallHealth] || 'var(--border)'};">
+              <div style="font-size: 28px; font-weight: 700; color: ${healthColors[data.overallHealth]};">
+                ${data.overallHealth === 'healthy' ? '✅' : data.overallHealth === 'degraded' ? '⚠️' : '🚨'} ${data.overallHealth?.toUpperCase()}
+              </div>
+              <div style="font-size: 11px; color: var(--text-muted);">${data.overallReason}</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-green);">${data.sources?.healthy || 0}</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Sources Healthy</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);">${data.sources?.degraded || 0}</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Sources Degraded</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent-red);">${data.sources?.critical || 0}</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Sources Critical</div>
+            </div>
+            <div style="background: var(--bg-input); padding: 12px; border-radius: 8px; text-align: center;">
+              <div style="font-size: 24px; font-weight: 700; color: var(--accent);">${data.forecasts?.last24h || 0}</div>
+              <div style="color: var(--text-muted); font-size: 11px;">Forecasts (24h)</div>
+            </div>
+          </div>
+        `;
+        
+        // Ingestion Heartbeats
+        const sources = data.ingestionHealth || [];
+        heartbeatsEl.innerHTML = sources.length === 0 
+          ? '<p style="color: var(--text-muted);">No heartbeat data yet. Sources will appear after first ingestion.</p>'
+          : `
+            <div style="display: grid; gap: 10px;">
+              ${sources.map(s => {
+                const healthColor = s.health === 'healthy' ? 'var(--accent-green)' 
+                  : s.health === 'degraded' ? 'var(--accent-yellow)' 
+                  : s.health === 'critical' ? 'var(--accent-red)' 
+                  : 'var(--text-muted)';
+                const healthIcon = s.health === 'healthy' ? '✅' 
+                  : s.health === 'degraded' ? '⚠️' 
+                  : s.health === 'critical' ? '🚨' 
+                  : '❓';
+                
+                return `
+                  <div style="display: grid; grid-template-columns: 40px 150px 1fr 100px 100px 100px; gap: 15px; align-items: center; padding: 10px; background: var(--bg-input); border-radius: 8px; border-left: 4px solid ${healthColor};">
+                    <div style="font-size: 20px;">${healthIcon}</div>
+                    <div>
+                      <div style="font-weight: 600;">${s.name}</div>
+                      <div style="font-size: 10px; color: var(--text-muted);">${s.type}</div>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted);">${s.healthReason}</div>
+                    <div style="text-align: center;">
+                      <div style="font-weight: 600;">${s.packetsToday || 0}</div>
+                      <div style="font-size: 10px; color: var(--text-muted);">Today</div>
+                    </div>
+                    <div style="text-align: center;">
+                      <div style="font-weight: 600;">${s.packetsWeekAvg || 0}</div>
+                      <div style="font-size: 10px; color: var(--text-muted);">7d Avg</div>
+                    </div>
+                    <div style="text-align: center;">
+                      <div style="font-weight: 600; color: ${s.errors24h > 0 ? 'var(--accent-red)' : 'var(--text-muted)'};">${s.errors24h || 0}</div>
+                      <div style="font-size: 10px; color: var(--text-muted);">Errors 24h</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        
+        // Region Stats
+        const regions = data.regions || {};
+        regionsEl.innerHTML = `
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
+            ${Object.entries(regions).map(([region, stats]) => `
+              <div style="background: var(--bg-input); padding: 15px; border-radius: 8px;">
+                <div style="font-weight: 600; color: var(--accent); margin-bottom: 10px; text-transform: capitalize;">${region}</div>
+                <div style="display: grid; gap: 5px; font-size: 12px;">
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>OSINT Total:</span>
+                    <strong>${stats.osintTotal || 0}</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>OSINT (24h):</span>
+                    <strong style="color: ${stats.osintLast24h > 0 ? 'var(--accent-green)' : 'var(--accent-yellow)'};">${stats.osintLast24h || 0}</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Markets:</span>
+                    <strong>${stats.markets || 0}</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Assessed:</span>
+                    <strong>${stats.marketsAssessed || 0} (${stats.assessmentCoverage || 0}%)</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Indicators:</span>
+                    <strong>${stats.indicators || 0}</strong>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        
+      } else {
+        overviewEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${data.error}</p>`;
+      }
+    } catch (e) {
+      overviewEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+  
+  // Load markets for inspector
+  window.loadMarketsForInspector = async function() {
+    const region = document.getElementById('inspectorRegion').value;
+    const select = document.getElementById('inspectorMarketSelect');
+    
+    select.innerHTML = '<option value="">Loading markets...</option>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/listMarketsForRegion?region=${region}&limit=50`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok && data.markets) {
+        select.innerHTML = '<option value="">-- Select a market --</option>' + 
+          data.markets.filter(m => m.hasAssessment).map(m => `
+            <option value="${m.slug}">${m.question?.substring(0, 60)}... (${m.probability || '?'}%)</option>
+          `).join('');
+      }
+    } catch (e) {
+      select.innerHTML = '<option value="">Error loading markets</option>';
+    }
+  };
+  
+  // Run Pipeline Inspector
+  window.runPipelineInspector = async function() {
+    const region = document.getElementById('inspectorRegion').value;
+    const marketSlug = document.getElementById('inspectorMarketSelect').value;
+    const resultEl = document.getElementById('pipelineInspectorResult');
+    
+    if (!marketSlug) {
+      alert('Please select a market');
+      return;
+    }
+    
+    resultEl.style.display = 'block';
+    resultEl.innerHTML = '<p style="color: var(--accent);">🔍 Loading pipeline audit...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/getPipelineAudit?region=${region}&marketSlug=${marketSlug}`, {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      const data = await response.json();
+      
+      if (data.ok) {
+        const a = data.audit;
+        
+        resultEl.innerHTML = `
+          <div style="background: var(--bg-input); padding: 20px; border-radius: 8px;">
+            <h3 style="margin-top: 0; color: var(--accent);">📋 Pipeline Audit: ${a.inputs?.market?.question?.substring(0, 60)}...</h3>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+              <!-- INPUTS -->
+              <div>
+                <h4 style="color: #3b82f6; border-bottom: 2px solid #3b82f6; padding-bottom: 5px;">📥 INPUTS</h4>
+                
+                <div style="margin-bottom: 15px;">
+                  <strong>Market State:</strong>
+                  <div style="font-size: 12px; padding: 10px; background: var(--bg-card); border-radius: 4px; margin-top: 5px;">
+                    Polymarket: ${a.inputs?.market?.polymarketPrice || '?'}%<br>
+                    Volume: ${a.inputs?.market?.volume || 'N/A'}<br>
+                    End Date: ${a.inputs?.market?.endDate || 'N/A'}
+                  </div>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                  <strong>OSINT (${a.inputs?.osint?.count || 0} packets):</strong>
+                  <div style="font-size: 11px; max-height: 150px; overflow-y: auto; padding: 10px; background: var(--bg-card); border-radius: 4px; margin-top: 5px;">
+                    ${(a.inputs?.osint?.packets || []).map((p, i) => `
+                      <div style="margin-bottom: 5px; padding-bottom: 5px; border-bottom: 1px solid var(--border);">
+                        <strong>[${i+1}] ${p.source}:</strong> ${p.headline || 'No headline'}
+                      </div>
+                    `).join('') || 'No OSINT data'}
+                  </div>
+                </div>
+                
+                <div>
+                  <strong>Indicators (${a.inputs?.indicators?.count || 0}):</strong>
+                  <div style="font-size: 12px; padding: 10px; background: var(--bg-card); border-radius: 4px; margin-top: 5px;">
+                    ${a.inputs?.indicators?.summary ? `
+                      Escalation: ${a.inputs.indicators.summary.escalationCount || 0}<br>
+                      De-escalation: ${a.inputs.indicators.summary.deescalationCount || 0}<br>
+                      Net Signal: ${a.inputs.indicators.summary.netSignal || 0}
+                    ` : 'No indicator summary'}
+                  </div>
+                </div>
+              </div>
+              
+              <!-- OUTPUTS -->
+              <div>
+                <h4 style="color: #10b981; border-bottom: 2px solid #10b981; padding-bottom: 5px;">📤 OUTPUTS</h4>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                  <div style="background: var(--bg-card); padding: 15px; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 28px; font-weight: 700; color: var(--accent);">${a.output?.calibratedProbability || a.output?.rawProbability || '?'}%</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">Final Probability</div>
+                  </div>
+                  <div style="background: var(--bg-card); padding: 15px; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 18px; font-weight: 600;">${a.output?.confidence || 'N/A'}</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">Confidence</div>
+                  </div>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                  <strong>Calibration:</strong>
+                  <div style="font-size: 12px; padding: 10px; background: var(--bg-card); border-radius: 4px; margin-top: 5px;">
+                    Raw: ${a.output?.rawProbability || '?'}% → Calibrated: ${a.output?.calibratedProbability || '?'}%<br>
+                    Method: ${a.output?.calibration?.method || 'N/A'}<br>
+                    Adjustment: ${a.output?.calibration?.adjustment || 0}%
+                  </div>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                  <strong>Uncertainty:</strong>
+                  <div style="font-size: 12px; padding: 10px; background: var(--bg-card); border-radius: 4px; margin-top: 5px;">
+                    Score: ${a.output?.uncertainty?.score || 'N/A'} (${a.output?.uncertainty?.level || 'N/A'})<br>
+                    CI: ${a.output?.confidenceInterval?.lower || '?'}% - ${a.output?.confidenceInterval?.upper || '?'}%<br>
+                    Factors: ${(a.output?.uncertainty?.factors || []).join(', ') || 'None'}
+                  </div>
+                </div>
+                
+                <div>
+                  <strong>Regime:</strong>
+                  <div style="font-size: 12px; padding: 10px; background: var(--bg-card); border-radius: 4px; margin-top: 5px;">
+                    ${a.output?.regime?.name || 'Not detected'} (${a.output?.regime?.confidence || 0}% conf)
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- INTERMEDIATE -->
+            <h4 style="color: #f59e0b; border-bottom: 2px solid #f59e0b; padding-bottom: 5px; margin-top: 20px;">⚙️ INTERMEDIATE PROCESSING</h4>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+              <div>
+                <strong>Math Probability:</strong> ${a.intermediate?.mathProbability || 'N/A'}%
+                <div style="font-size: 11px; color: var(--text-muted);">
+                  ${a.intermediate?.mathBreakdown ? JSON.stringify(a.intermediate.mathBreakdown).substring(0, 200) : 'No breakdown'}
+                </div>
+              </div>
+              <div>
+                <strong>LLM Reasoning:</strong>
+                <div style="font-size: 11px; max-height: 100px; overflow-y: auto; padding: 10px; background: var(--bg-card); border-radius: 4px; margin-top: 5px;">
+                  ${a.intermediate?.llmReasoning?.substring(0, 500) || 'No reasoning captured'}...
+                </div>
+              </div>
+            </div>
+            
+            <!-- RESOLUTION -->
+            ${a.resolution ? `
+              <h4 style="color: ${a.resolution.wasCorrect ? '#10b981' : '#ef4444'}; border-bottom: 2px solid ${a.resolution.wasCorrect ? '#10b981' : '#ef4444'}; padding-bottom: 5px; margin-top: 20px;">
+                ${a.resolution.wasCorrect ? '✅' : '❌'} RESOLUTION
+              </h4>
+              <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
+                <div style="text-align: center;">
+                  <div style="font-size: 20px; font-weight: 700;">${a.resolution.outcome}</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">Outcome</div>
+                </div>
+                <div style="text-align: center;">
+                  <div style="font-size: 20px; font-weight: 700;">${a.resolution.brierScore?.toFixed(4) || 'N/A'}</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">Brier Score</div>
+                </div>
+                <div style="text-align: center;">
+                  <div style="font-size: 20px; font-weight: 700; color: ${a.resolution.wasCorrect ? '#10b981' : '#ef4444'};">${a.resolution.wasCorrect ? 'CORRECT' : 'WRONG'}</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">Result</div>
+                </div>
+                <div style="text-align: center;">
+                  <div style="font-size: 14px;">${a.resolution.resolvedAt ? new Date(a.resolution.resolvedAt).toLocaleDateString() : 'N/A'}</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">Resolved At</div>
+                </div>
+              </div>
+            ` : ''}
+            
+            <!-- VERSIONING -->
+            <div style="margin-top: 20px; padding: 10px; background: var(--bg-card); border-radius: 4px; font-size: 11px; color: var(--text-muted);">
+              <strong>Version:</strong> ${a.versioning?.version || 'N/A'} | 
+              <strong>Model:</strong> ${a.versioning?.model || 'N/A'} | 
+              <strong>Mode:</strong> ${a.versioning?.assessmentMode || 'N/A'} |
+              <strong>Assessed:</strong> ${a.assessedAt ? new Date(a.assessedAt).toLocaleString() : 'N/A'}
+            </div>
+          </div>
+        `;
+      } else {
+        resultEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${data.error}</p>`;
+      }
+    } catch (e) {
+      resultEl.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
 
   // NEW: Load upcoming market resolutions grouped by date
   window.loadUpcomingResolutions = async function() {
@@ -4489,269 +5562,27 @@
       // Refresh pipeline and health
       refreshPipeline();
       loadPipelineIntel();
-      loadScraperHealth();
       
     } catch (e) {
       resultDiv.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${e.message}</p>`;
     }
   };
   
+  
+  // Legacy functions - now replaced by new System Health Overview
   window.loadScraperHealth = async function() {
-    const container = document.getElementById('scraperHealthDisplay');
-    if (!container) return;
-    
-    container.innerHTML = '<p style="color: var(--accent);">⏳ Loading health data...</p>';
-    
-    try {
-      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getScraperHealth');
-      const data = await response.json();
-      
-      if (!data.ok) throw new Error(data.error);
-      
-      const h = data.health;
-      const statusColors = {
-        healthy: 'var(--accent-green)',
-        warning: 'var(--accent-yellow)',
-        stale: 'var(--accent-yellow)',
-        critical: 'var(--accent-red)',
-        unknown: 'var(--text-muted)',
-        error: 'var(--accent-red)'
-      };
-      
-      const statusIcons = {
-        healthy: '✅',
-        warning: '⚠️',
-        stale: '⏰',
-        critical: '🚨',
-        unknown: '❓',
-        error: '❌'
-      };
-      
-      container.innerHTML = `
-        <!-- Overall Status -->
-        <div style="background: ${statusColors[h.overall]}22; border: 2px solid ${statusColors[h.overall]}; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
-          <div style="font-size: 24px; font-weight: 700; color: ${statusColors[h.overall]}; margin-bottom: 5px;">
-            ${statusIcons[h.overall]} System Status: ${h.overall.toUpperCase()}
-          </div>
-          <div style="color: var(--text-muted); font-size: 12px;">Last checked: ${h.timestamp}</div>
-          ${h.issues.length > 0 ? `
-            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid ${statusColors[h.overall]}44;">
-              <div style="font-weight: 600; margin-bottom: 8px;">⚠️ Issues Detected:</div>
-              ${h.issues.map(i => `
-                <div style="background: var(--bg-tertiary); padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 13px;">
-                  <span style="color: ${statusColors[i.severity]}; font-weight: 600;">[${i.severity.toUpperCase()}]</span> ${i.message}
-                </div>
-              `).join('')}
-            </div>
-          ` : ''}
-        </div>
-        
-        <!-- Scraper Status Cards -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 20px;">
-          <!-- Daily Scraper -->
-          <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 15px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-              <span style="font-weight: 600;">📰 Daily News Scraper</span>
-              <span style="color: ${statusColors[h.scrapers.dailyIntelligence?.status || 'unknown']}; font-weight: 600;">
-                ${statusIcons[h.scrapers.dailyIntelligence?.status || 'unknown']} ${(h.scrapers.dailyIntelligence?.status || 'unknown').toUpperCase()}
-              </span>
-            </div>
-            ${h.scrapers.dailyIntelligence ? `
-              <div style="font-size: 12px; color: var(--text-muted);">
-                <div>Last run: ${h.scrapers.dailyIntelligence.lastRun || 'Never'}</div>
-                <div>Hours since run: ${h.scrapers.dailyIntelligence.hoursSinceRun || '--'}</div>
-                <div>Reports last run: ${h.scrapers.dailyIntelligence.lastReports || 0}</div>
-                <div>Errors last run: ${h.scrapers.dailyIntelligence.lastErrors || 0}</div>
-              </div>
-            ` : '<div style="font-size: 12px; color: var(--text-muted);">No data available</div>'}
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
-              Schedule: Daily at 2 AM UTC
-            </div>
-          </div>
-          
-          <!-- Telegram Scraper -->
-          <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 15px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-              <span style="font-weight: 600;">📱 Telegram Scraper</span>
-              <span style="color: ${statusColors[h.scrapers.telegram?.status || 'unknown']}; font-weight: 600;">
-                ${statusIcons[h.scrapers.telegram?.status || 'unknown']} ${(h.scrapers.telegram?.status || 'unknown').toUpperCase()}
-              </span>
-            </div>
-            ${h.scrapers.telegram ? `
-              <div style="font-size: 12px; color: var(--text-muted);">
-                <div>Last run: ${h.scrapers.telegram.lastRun || 'Never'}</div>
-                <div>Hours since run: ${h.scrapers.telegram.hoursSinceRun || '--'}</div>
-                <div>Messages last run: ${h.scrapers.telegram.lastMessages || 0}</div>
-                <div>Channels active: ${h.scrapers.telegram.channels || 0}</div>
-              </div>
-            ` : '<div style="font-size: 12px; color: var(--text-muted);">No data available</div>'}
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
-              Schedule: Every 30 minutes
-            </div>
-          </div>
-        </div>
-        
-        <!-- Data Flow by Region -->
-        <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
-          <div style="font-weight: 600; margin-bottom: 15px;">🌍 Data Freshness by Region</div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
-            ${Object.entries(h.dataFlow || {}).map(([region, d]) => `
-              <div style="background: var(--bg-secondary); padding: 10px; border-radius: 6px; border-left: 3px solid ${statusColors[d.status] || 'var(--text-muted)'};">
-                <div style="font-weight: 600; text-transform: capitalize;">${region}</div>
-                <div style="font-size: 11px; color: var(--text-muted);">
-                  ${d.hoursSinceData !== undefined ? `${d.hoursSinceData}h ago` : d.error || 'No data'}
-                </div>
-                <div style="font-size: 10px; color: ${statusColors[d.status]};">${statusIcons[d.status] || ''} ${d.status || 'unknown'}</div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-        
-        <!-- Intel Utilization -->
-        ${h.recentActivity ? `
-        <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
-          <div style="font-weight: 600; margin-bottom: 10px;">📊 Intel Utilization (Last 48h)</div>
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center;">
-            <div>
-              <div style="font-size: 24px; font-weight: 700; color: var(--accent);">${h.recentActivity.assessmentsLast48h || 0}</div>
-              <div style="font-size: 11px; color: var(--text-muted);">Assessments</div>
-            </div>
-            <div>
-              <div style="font-size: 24px; font-weight: 700; color: var(--accent-green);">${h.recentActivity.assessmentsUsingIntel || 0}</div>
-              <div style="font-size: 11px; color: var(--text-muted);">Used Intel</div>
-            </div>
-            <div>
-              <div style="font-size: 24px; font-weight: 700; color: var(--accent-yellow);">${h.recentActivity.intelUtilization || 0}%</div>
-              <div style="font-size: 11px; color: var(--text-muted);">Utilization</div>
-            </div>
-          </div>
-        </div>
-        ` : ''}
-        
-        <!-- Recommendations -->
-        ${h.recommendations?.length > 0 ? `
-        <div style="background: var(--accent-yellow)11; border: 1px solid var(--accent-yellow); border-radius: 8px; padding: 15px;">
-          <div style="font-weight: 600; margin-bottom: 10px;">💡 Recommendations</div>
-          ${h.recommendations.map(r => `
-            <div style="font-size: 13px; margin-bottom: 6px;">• ${r}</div>
-          `).join('')}
-        </div>
-        ` : ''}
-      `;
-      
-    } catch (e) {
-      container.innerHTML = `<p style="color: var(--accent-red);">❌ Error loading health data: ${e.message}</p>`;
-    }
+    // Removed - use System Health Overview instead
+    console.log('loadScraperHealth is deprecated - use System Health Overview');
   };
   
   window.loadDataLineage = async function() {
-    const container = document.getElementById('dataLineageDisplay');
-    if (!container) return;
-    
-    const region = document.getElementById('lineageRegion')?.value || 'ukraine';
-    container.innerHTML = '<p style="color: var(--accent);">⏳ Loading data lineage...</p>';
-    
-    try {
-      const response = await fetch(`https://us-central1-anrtestmap.cloudfunctions.net/getDataLineage?region=${region}&hours=48`);
-      const data = await response.json();
-      
-      if (!data.ok) throw new Error(data.error);
-      
-      const l = data.lineage;
-      
-      container.innerHTML = `
-        <div style="margin-bottom: 15px; font-size: 12px; color: var(--text-muted);">
-          Region: <strong style="text-transform: capitalize;">${l.region}</strong> | Timeframe: ${l.timeframe}
-        </div>
-        
-        <!-- Data Pipeline Flow -->
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-          <div style="background: var(--bg-tertiary); padding: 15px 20px; border-radius: 8px; text-align: center; flex: 1; min-width: 100px;">
-            <div style="font-size: 28px; font-weight: 700; color: var(--accent);">${l.stages.scraped.count}</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Scraped</div>
-          </div>
-          <div style="color: var(--text-muted);">→</div>
-          <div style="background: var(--bg-tertiary); padding: 15px 20px; border-radius: 8px; text-align: center; flex: 1; min-width: 100px;">
-            <div style="font-size: 28px; font-weight: 700; color: var(--accent-green);">${l.stages.embedded.count}</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Embedded</div>
-          </div>
-          <div style="color: var(--text-muted);">→</div>
-          <div style="background: var(--bg-tertiary); padding: 15px 20px; border-radius: 8px; text-align: center; flex: 1; min-width: 100px;">
-            <div style="font-size: 28px; font-weight: 700; color: var(--accent-yellow);">${l.stages.indicators.count}</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Indicators</div>
-          </div>
-          <div style="color: var(--text-muted);">→</div>
-          <div style="background: var(--bg-tertiary); padding: 15px 20px; border-radius: 8px; text-align: center; flex: 1; min-width: 100px;">
-            <div style="font-size: 28px; font-weight: 700; color: var(--accent-red);">${l.stages.usedInAssessments.count}</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Used in Assessments</div>
-          </div>
-        </div>
-        
-        <!-- Sources Breakdown -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-          <div style="background: var(--bg-tertiary); padding: 15px; border-radius: 8px;">
-            <div style="font-weight: 600; margin-bottom: 10px;">📰 By Source</div>
-            ${Object.entries(l.stages.scraped.sources || {}).length > 0 ? 
-              Object.entries(l.stages.scraped.sources).map(([src, count]) => `
-                <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border);">
-                  <span>${src}</span>
-                  <span style="font-weight: 600;">${count}</span>
-                </div>
-              `).join('') : '<div style="font-size: 12px; color: var(--text-muted);">No data in timeframe</div>'}
-          </div>
-          
-          <div style="background: var(--bg-tertiary); padding: 15px; border-radius: 8px;">
-            <div style="font-weight: 600; margin-bottom: 10px;">🎯 Indicator Types</div>
-            ${Object.entries(l.stages.indicators.types || {}).length > 0 ? 
-              Object.entries(l.stages.indicators.types).slice(0, 8).map(([type, count]) => `
-                <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border);">
-                  <span>${type.replace(/_/g, ' ')}</span>
-                  <span style="font-weight: 600;">${count}</span>
-                </div>
-              `).join('') : '<div style="font-size: 12px; color: var(--text-muted);">No indicators in timeframe</div>'}
-          </div>
-        </div>
-        
-        <!-- Recent Items -->
-        ${l.stages.scraped.items?.length > 0 ? `
-        <div style="margin-top: 15px; background: var(--bg-tertiary); padding: 15px; border-radius: 8px;">
-          <div style="font-weight: 600; margin-bottom: 10px;">📋 Recent Items</div>
-          ${l.stages.scraped.items.map(item => `
-            <div style="font-size: 12px; padding: 8px; background: var(--bg-secondary); border-radius: 4px; margin-bottom: 6px;">
-              <div style="display: flex; justify-content: space-between;">
-                <span style="color: var(--accent);">${item.source}</span>
-                <span style="color: var(--text-muted);">${item.time?.split('T')[1]?.substring(0,5) || ''}</span>
-              </div>
-              <div style="margin-top: 4px;">${item.headline || 'No headline'}</div>
-            </div>
-          `).join('')}
-        </div>
-        ` : ''}
-        
-        <!-- Markets Using Intel -->
-        ${l.stages.usedInAssessments.markets?.length > 0 ? `
-        <div style="margin-top: 15px; background: var(--bg-tertiary); padding: 15px; border-radius: 8px;">
-          <div style="font-weight: 600; margin-bottom: 10px;">🎯 Markets Using Intel</div>
-          ${l.stages.usedInAssessments.markets.map(m => `
-            <div style="font-size: 12px; padding: 8px; background: var(--bg-secondary); border-radius: 4px; margin-bottom: 6px;">
-              <div>${m.question}...</div>
-              <div style="color: var(--text-muted); margin-top: 4px;">
-                Intel used: ${m.intelUsed} | Probability: ${m.probability}%
-              </div>
-            </div>
-          `).join('')}
-        </div>
-        ` : ''}
-      `;
-      
-    } catch (e) {
-      container.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${e.message}</p>`;
-    }
+    // Removed - use Region Data Stats in System Health Overview instead
+    console.log('loadDataLineage is deprecated - use System Health Overview');
   };
   
   window.checkScraperHealth = async function() {
-    // This now just calls the full health loader
-    await loadScraperHealth();
+    // Removed - use System Health Overview instead
+    console.log('checkScraperHealth is deprecated - use System Health Overview');
   };
 
   window.runScraper = async function() {
@@ -5015,6 +5846,177 @@
       }
     } catch (error) {
       logsEl.innerHTML += `<span class="log-error">❌ Failed: ${error.message}</span>\n`;
+    }
+  };
+
+  // ==================== PREMIUM USER MANAGEMENT ====================
+  window.loadPremiumUsers = async function() {
+    const listEl = document.getElementById('premiumUsersList');
+    if (!listEl) return;
+    
+    listEl.innerHTML = '<p style="color: var(--accent);">⏳ Loading premium users...</p>';
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch(`https://anrtestmap-default-rtdb.firebaseio.com/users.json?auth=${idToken}`);
+      const users = await response.json();
+      
+      if (!users) {
+        listEl.innerHTML = '<p style="color: var(--text-muted);">No users found</p>';
+        return;
+      }
+      
+      const premiumUsers = [];
+      for (const [uid, userData] of Object.entries(users)) {
+        if (userData.subscription?.status === 'active') {
+          premiumUsers.push({
+            uid,
+            email: userData.email || 'Unknown',
+            plan: userData.subscription?.plan || 'premium',
+            since: userData.subscription?.createdAt || 'Unknown'
+          });
+        }
+      }
+      
+      if (premiumUsers.length === 0) {
+        listEl.innerHTML = '<p style="color: var(--text-muted);">No premium users found</p>';
+        return;
+      }
+      
+      listEl.innerHTML = premiumUsers.map(u => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--bg-tertiary); border-radius: 6px; margin-bottom: 8px;">
+          <div>
+            <div style="font-weight: 600;">👑 ${u.email}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">UID: ${u.uid.substring(0, 12)}... | Plan: ${u.plan}</div>
+          </div>
+          <button class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;" onclick="revokePremiumByUid('${u.uid}')">Revoke</button>
+        </div>
+      `).join('');
+      
+    } catch (e) {
+      listEl.innerHTML = `<p style="color: var(--accent-red);">❌ Error: ${e.message}</p>`;
+    }
+  };
+  
+  window.grantPremium = async function() {
+    const input = document.getElementById('premiumUserInput')?.value?.trim();
+    if (!input) {
+      alert('Please enter an email or UID');
+      return;
+    }
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      let uid = input;
+      
+      // If it looks like an email, we need to find the UID
+      if (input.includes('@')) {
+        // Search users for this email
+        const response = await fetch(`https://anrtestmap-default-rtdb.firebaseio.com/users.json?auth=${idToken}`);
+        const users = await response.json();
+        
+        if (users) {
+          for (const [userUid, userData] of Object.entries(users)) {
+            if (userData.email === input) {
+              uid = userUid;
+              break;
+            }
+          }
+        }
+        
+        if (uid === input) {
+          // Email not found, user might not have logged in yet
+          alert('User not found. They need to sign in at least once, or use their UID directly.');
+          return;
+        }
+      }
+      
+      // Grant premium status
+      await fetch(`https://anrtestmap-default-rtdb.firebaseio.com/users/${uid}/subscription.json?auth=${idToken}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'active',
+          plan: 'premium',
+          createdAt: new Date().toISOString(),
+          grantedBy: currentUser.email
+        })
+      });
+      
+      alert('✅ Premium granted!');
+      document.getElementById('premiumUserInput').value = '';
+      loadPremiumUsers();
+      
+    } catch (e) {
+      alert('❌ Error: ' + e.message);
+    }
+  };
+  
+  window.revokePremium = async function() {
+    const input = document.getElementById('premiumUserInput')?.value?.trim();
+    if (!input) {
+      alert('Please enter an email or UID');
+      return;
+    }
+    
+    if (!confirm('Are you sure you want to revoke premium for ' + input + '?')) return;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      let uid = input;
+      
+      // If it looks like an email, find the UID
+      if (input.includes('@')) {
+        const response = await fetch(`https://anrtestmap-default-rtdb.firebaseio.com/users.json?auth=${idToken}`);
+        const users = await response.json();
+        
+        if (users) {
+          for (const [userUid, userData] of Object.entries(users)) {
+            if (userData.email === input) {
+              uid = userUid;
+              break;
+            }
+          }
+        }
+      }
+      
+      await fetch(`https://anrtestmap-default-rtdb.firebaseio.com/users/${uid}/subscription.json?auth=${idToken}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'inactive',
+          revokedAt: new Date().toISOString(),
+          revokedBy: currentUser.email
+        })
+      });
+      
+      alert('Premium revoked');
+      document.getElementById('premiumUserInput').value = '';
+      loadPremiumUsers();
+      
+    } catch (e) {
+      alert('❌ Error: ' + e.message);
+    }
+  };
+  
+  window.revokePremiumByUid = async function(uid) {
+    if (!confirm('Are you sure you want to revoke premium for this user?')) return;
+    
+    try {
+      const idToken = await currentUser.getIdToken(true);
+      
+      await fetch(`https://anrtestmap-default-rtdb.firebaseio.com/users/${uid}/subscription.json?auth=${idToken}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'inactive',
+          revokedAt: new Date().toISOString(),
+          revokedBy: currentUser.email
+        })
+      });
+      
+      alert('Premium revoked');
+      loadPremiumUsers();
+      
+    } catch (e) {
+      alert('❌ Error: ' + e.message);
     }
   };
 
