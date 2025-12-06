@@ -61,19 +61,22 @@ exports.deepAssessMarket = onRequest({
     const openai = getOpenAI();
     const deepAssessment = await generateDeepAssessmentInternal(market, region, openai);
     
+    // Extract contribution data before saving
+    const contributingPackets = deepAssessment._contributingPackets || [];
+    const contributingSources = deepAssessment._contributingSources || [];
+    const avgSourceReliability = deepAssessment._avgSourceReliability;
+    
+    // Remove internal tracking fields before saving
+    delete deepAssessment._contributingPackets;
+    delete deepAssessment._contributingSources;
+    delete deepAssessment._avgSourceReliability;
+    delete deepAssessment._intelCount;
+    
     await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(deepAssessment);
     
     // 🎓 LEARNING: Track what contributed to this prediction
     try {
       const reliability = getReliabilityModule();
-      
-      // Get recent OSINT sources for this region
-      const osintSnap = await db.ref(`intel/raw/${region}`)
-        .orderByChild('timestamp')
-        .limitToLast(20)
-        .once('value');
-      const osintPackets = osintSnap.val() || {};
-      const sources = [...new Set(Object.values(osintPackets).map(p => p.sourceName).filter(Boolean))];
       
       // Get active indicators
       const indicatorSnap = await db.ref(`indicators/${region}/_auto`).once('value');
@@ -86,10 +89,14 @@ exports.deepAssessMarket = onRequest({
         marketId,
         region,
         deepAssessment.probability / 100,
-        { sources, indicators }
+        { 
+          sources: contributingSources, 
+          indicators,
+          osintPacketIds: contributingPackets
+        }
       );
       
-      logger.info(`Tracked contributions for ${marketId}: ${sources.length} sources, ${indicators.length} indicators`);
+      logger.info(`Tracked contributions for ${marketId}: ${contributingSources.length} sources, ${contributingPackets.length} packets`);
     } catch (trackErr) {
       logger.warn(`Failed to track contributions for ${marketId}:`, trackErr.message);
     }
@@ -470,28 +477,141 @@ exports.forceAssessAllMarkets = onRequest({
 // ============================================================
 // INTERNAL: Generate deep assessment
 // ============================================================
-async function generateDeepAssessmentInternal(market, region, openai) {
+/**
+ * Fetch relevant intel packets for a market assessment
+ * Returns packets sorted by recency and weighted by source reliability
+ */
+async function fetchIntelForAssessment(region, question, limit = 15) {
+  const db = getDb();
+  
+  // Get recent packets from this region
+  const snap = await db.ref(`intel/raw/${region}`)
+    .orderByChild('timestamp')
+    .limitToLast(50)
+    .once('value');
+  
+  const allPackets = snap.val() || {};
+  
+  // Convert to array with IDs
+  let packets = Object.entries(allPackets).map(([id, packet]) => ({
+    id,
+    ...packet,
+    effectiveWeight: calculatePacketWeight(packet)
+  }));
+  
+  // Extract keywords from question for relevance matching
+  const questionLower = question.toLowerCase();
+  const keywords = questionLower
+    .replace(/[^a-z0-9\s]/g, '')
+    .split(/\s+/)
+    .filter(w => w.length > 3);
+  
+  // Score by relevance
+  packets = packets.map(p => {
+    const text = ((p.summary || '') + ' ' + (p.fullText || '')).toLowerCase();
+    let relevance = 0;
+    for (const keyword of keywords) {
+      if (text.includes(keyword)) relevance += 1;
+    }
+    return { ...p, relevance };
+  });
+  
+  // Sort by: relevance first, then recency, weighted by reliability
+  packets.sort((a, b) => {
+    // Primary: relevance
+    if (b.relevance !== a.relevance) return b.relevance - a.relevance;
+    // Secondary: weighted recency (recent + reliable = best)
+    const aScore = (a.timestamp || 0) * (a.effectiveWeight || 0.5);
+    const bScore = (b.timestamp || 0) * (b.effectiveWeight || 0.5);
+    return bScore - aScore;
+  });
+  
+  return packets.slice(0, limit);
+}
+
+/**
+ * Calculate effective weight for a packet based on source reliability
+ */
+function calculatePacketWeight(packet) {
+  let weight = packet.sourceReliability || packet.effectiveWeight || 0.6;
+  
+  // Apply bias penalty for state media
+  if (packet.sourceType === 'state') weight *= 0.8;
+  
+  // Recency bonus (packets from last 24h get boost)
+  const age = Date.now() - (packet.timestamp || 0);
+  const hoursOld = age / (1000 * 60 * 60);
+  if (hoursOld < 24) weight *= 1.1;
+  else if (hoursOld > 72) weight *= 0.9;
+  
+  return Math.min(weight, 1.0);
+}
+
+/**
+ * Format intel packets for LLM prompt
+ */
+function formatIntelForPrompt(packets) {
+  if (!packets || packets.length === 0) {
+    return "No recent intelligence available for this region.";
+  }
+  
+  return packets.map((p, i) => {
+    const reliability = (p.effectiveWeight * 100).toFixed(0);
+    const age = Math.round((Date.now() - (p.timestamp || Date.now())) / (1000 * 60 * 60));
+    const ageStr = age < 1 ? '<1h ago' : age < 24 ? `${age}h ago` : `${Math.round(age/24)}d ago`;
+    const bias = p.bias ? ` [${p.bias}]` : '';
+    
+    return `[${i+1}] ${p.sourceName || 'Unknown'}${bias} (${reliability}% reliable, ${ageStr}):\n${(p.summary || p.fullText || '').substring(0, 300)}`;
+  }).join('\n\n');
+}
+
+async function generateDeepAssessmentInternal(market, region, openai, intelPackets = null) {
   const question = market.question || '';
   const polyProb = Math.round((market.outcomes?.[0]?.price || 0.5) * 100);
   const currentAssessment = market.assessment || {};
   const aieProb = currentAssessment.probability ?? currentAssessment.assessedProbability ?? 50;
 
-  const prompt = `You are AIE (Altai Intelligence Engine), an expert geopolitical forecasting analyst. 
-Provide a COMPREHENSIVE deep assessment of this prediction market.
+  // Fetch intel if not provided
+  if (!intelPackets) {
+    intelPackets = await fetchIntelForAssessment(region, question, 15);
+  }
+  
+  const intelSection = formatIntelForPrompt(intelPackets);
+  const packetIds = intelPackets.map(p => p.id);
+  const sourceNames = [...new Set(intelPackets.map(p => p.sourceName).filter(Boolean))];
+  
+  // Calculate weighted average reliability of sources
+  const avgReliability = intelPackets.length > 0 
+    ? intelPackets.reduce((sum, p) => sum + (p.effectiveWeight || 0.5), 0) / intelPackets.length
+    : 0.5;
+
+  const prompt = `You are AIE (Altai Intelligence Engine), an expert geopolitical forecasting analyst.
+Provide a COMPREHENSIVE deep assessment of this prediction market based on the intelligence provided.
 
 MARKET: "${question}"
 REGION: ${region}
 POLYMARKET PRICE: ${polyProb}% YES
 ${aieProb !== 50 ? `CURRENT AIE ASSESSMENT: ${aieProb}%` : ''}
 
-Analyze this market thoroughly and return JSON:
+RECENT INTELLIGENCE (${intelPackets.length} sources, avg reliability: ${(avgReliability * 100).toFixed(0)}%):
+${intelSection}
+
+INSTRUCTIONS:
+- Weight sources by their reliability scores when forming your assessment
+- Note any conflicting information between sources
+- Be more skeptical of low-reliability or biased sources
+- Your probability should reflect the CURRENT evidence, not defer to Polymarket
+
+Return JSON:
 {
   "probability": <your independent estimate 0-100>,
   "confidence": "low" | "medium" | "high",
   "stance": "YES_LEAN" | "NO_LEAN" | "NEUTRAL",
   "bluf": "2-3 sentence bottom line assessment",
+  "keyEvidence": ["most important intel point 1", "point 2", "point 3"],
   "drivers": ["key factor 1", "key factor 2", "key factor 3"],
   "risks": ["risk 1", "risk 2"],
+  "conflictingInfo": ["any contradictions in the intel"],
   "timeline": "assessment of timing/tempo",
   "keyActors": ["actor 1 and their role", "actor 2 and their role"],
   "informationGaps": ["what we don't know"],
@@ -500,6 +620,7 @@ Analyze this market thoroughly and return JSON:
     {"scenario": "bull case", "probability": "X%", "triggers": ["what would cause this"]},
     {"scenario": "bear case", "probability": "X%", "triggers": ["what would cause this"]}
   ],
+  "sourceAssessment": "brief note on quality/reliability of available intel",
   "model": "gpt-4o",
   "timestamp": ${Date.now()}
 }`;
@@ -520,7 +641,12 @@ Analyze this market thoroughly and return JSON:
       return {
         ...parsed,
         timestamp: Date.now(),
-        model: "gpt-4o"
+        model: "gpt-4o",
+        // Track what contributed
+        _contributingPackets: packetIds,
+        _contributingSources: sourceNames,
+        _avgSourceReliability: avgReliability,
+        _intelCount: intelPackets.length
       };
     }
     
@@ -588,3 +714,6 @@ Provide comprehensive analysis in JSON:
 }
 
 module.exports.generateDeepAssessmentInternal = generateDeepAssessmentInternal;
+module.exports.fetchIntelForAssessment = fetchIntelForAssessment;
+module.exports.formatIntelForPrompt = formatIntelForPrompt;
+module.exports.calculatePacketWeight = calculatePacketWeight;

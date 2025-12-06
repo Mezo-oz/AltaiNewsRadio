@@ -14782,9 +14782,9 @@ exports.dailyIntelligenceScraper = onSchedule({
     const oilData = await scrapeOilPrices();
     results.sources.OIL_PRICES = { 
       success: true,
-      brent: oilData.brent?.price,
-      wti: oilData.wti?.price,
-      urals: oilData.urals?.price
+      brent: oilData.brent?.price || null,
+      wti: oilData.wti?.price || null,
+      urals: oilData.urals?.price || null
     };
     logger.info(`✅ Oil prices - Brent: $${oilData.brent?.price}, WTI: $${oilData.wti?.price}, Urals: $${oilData.urals?.price}`);
   } catch (error) {

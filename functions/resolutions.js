@@ -331,6 +331,311 @@ exports.checkResolutionsNow = onRequest({
 });
 
 // ============================================================
+// SYNC: Check Polymarket API for markets that have closed
+// This catches markets that closed before we got the final price
+// ============================================================
+
+const GAMMA_API = "https://gamma-api.polymarket.com/markets";
+
+/**
+ * Fetch a single market from Gamma API by slug
+ */
+async function fetchMarketFromGamma(slug) {
+  try {
+    // Try exact slug match first
+    const url = `${GAMMA_API}?slug=${encodeURIComponent(slug)}`;
+    const response = await fetch(url);
+    
+    if (!response.ok) return null;
+    
+    const markets = await response.json();
+    if (markets && markets.length > 0) {
+      return markets[0];
+    }
+    
+    // Try searching by partial slug
+    const searchUrl = `${GAMMA_API}?_q=${encodeURIComponent(slug.substring(0, 50))}`;
+    const searchResponse = await fetch(searchUrl);
+    
+    if (!searchResponse.ok) return null;
+    
+    const searchResults = await searchResponse.json();
+    if (searchResults && searchResults.length > 0) {
+      // Find best match
+      const match = searchResults.find(m => 
+        m.slug === slug || 
+        m.slug?.includes(slug) || 
+        slug.includes(m.slug)
+      );
+      return match || null;
+    }
+    
+    return null;
+  } catch (e) {
+    logger.warn(`Failed to fetch market ${slug}:`, e.message);
+    return null;
+  }
+}
+
+/**
+ * Check tracked markets against Polymarket API to find newly closed ones
+ */
+async function syncMarketResolutionsWithPolymarket(region) {
+  const db = getDb();
+  const marketsRef = db.ref(`polymarketMarkets/${region}`);
+  const snapshot = await marketsRef.once('value');
+  const markets = snapshot.val() || {};
+  
+  const results = {
+    checked: 0,
+    synced: 0,
+    newlyResolved: 0,
+    learned: 0,
+    errors: 0,
+    details: []
+  };
+  
+  // Get unresolved markets
+  const unresolvedMarkets = Object.entries(markets)
+    .filter(([_, m]) => !m.resolution)
+    .slice(0, 50); // Limit to avoid rate limiting
+  
+  logger.info(`Syncing ${unresolvedMarkets.length} unresolved markets in ${region}`);
+  
+  for (const [marketId, market] of unresolvedMarkets) {
+    results.checked++;
+    
+    try {
+      const slug = market.slug || marketId;
+      const gammaMarket = await fetchMarketFromGamma(slug);
+      
+      if (!gammaMarket) {
+        // Can't find on Polymarket - might be old or renamed
+        continue;
+      }
+      
+      // Check if market is now closed
+      const isClosed = gammaMarket.closed === true || 
+                       gammaMarket.active === false ||
+                       gammaMarket.resolved === true;
+      
+      if (!isClosed) {
+        // Still active - update prices
+        const outcomes = gammaMarket.outcomes || [];
+        let yesPrice = 0, noPrice = 0;
+        
+        if (Array.isArray(outcomes) && outcomes.length >= 2) {
+          const yesOutcome = outcomes.find(o => o.name?.toLowerCase() === 'yes');
+          const noOutcome = outcomes.find(o => o.name?.toLowerCase() === 'no');
+          yesPrice = parseFloat(yesOutcome?.price) || parseFloat(outcomes[0]?.price) || 0;
+          noPrice = parseFloat(noOutcome?.price) || parseFloat(outcomes[1]?.price) || 0;
+        }
+        
+        // Update local prices
+        if (yesPrice > 0 || noPrice > 0) {
+          await db.ref(`polymarketMarkets/${region}/${marketId}/outcomes`).set([
+            { name: 'Yes', price: yesPrice },
+            { name: 'No', price: noPrice }
+          ]);
+          await db.ref(`polymarketMarkets/${region}/${marketId}/lastSynced`).set(Date.now());
+          results.synced++;
+        }
+        continue;
+      }
+      
+      // Market is closed - determine outcome
+      const outcomes = gammaMarket.outcomes || [];
+      let yesPrice = 0, noPrice = 0;
+      
+      if (Array.isArray(outcomes) && outcomes.length >= 2) {
+        const yesOutcome = outcomes.find(o => o.name?.toLowerCase() === 'yes');
+        const noOutcome = outcomes.find(o => o.name?.toLowerCase() === 'no');
+        yesPrice = parseFloat(yesOutcome?.price) || parseFloat(outcomes[0]?.price) || 0;
+        noPrice = parseFloat(noOutcome?.price) || parseFloat(outcomes[1]?.price) || 0;
+      }
+      
+      // Also check outcomePrices field
+      if (yesPrice === 0 && gammaMarket.outcomePrices) {
+        try {
+          const prices = typeof gammaMarket.outcomePrices === 'string'
+            ? JSON.parse(gammaMarket.outcomePrices)
+            : gammaMarket.outcomePrices;
+          if (Array.isArray(prices) && prices.length >= 2) {
+            yesPrice = parseFloat(prices[0]) || 0;
+            noPrice = parseFloat(prices[1]) || 0;
+          }
+        } catch (e) {}
+      }
+      
+      // Determine resolution (need >= 60% to be confident)
+      let resolution = null;
+      
+      if (yesPrice >= 0.60 && yesPrice > noPrice) {
+        resolution = {
+          outcome: 'YES',
+          outcomeBoolean: true,
+          resolvedAt: gammaMarket.endDate ? new Date(gammaMarket.endDate).getTime() : Date.now(),
+          polymarketFinal: Math.round(yesPrice * 100),
+          syncedFromGamma: true
+        };
+      } else if (noPrice >= 0.60 && noPrice > yesPrice) {
+        resolution = {
+          outcome: 'NO',
+          outcomeBoolean: false,
+          resolvedAt: gammaMarket.endDate ? new Date(gammaMarket.endDate).getTime() : Date.now(),
+          polymarketFinal: Math.round((1 - noPrice) * 100),
+          syncedFromGamma: true
+        };
+      }
+      
+      if (!resolution) {
+        // Too close to call
+        logger.info(`Market ${marketId} closed but ambiguous: YES=${yesPrice}, NO=${noPrice}`);
+        continue;
+      }
+      
+      // Calculate Brier scores if we have an AIE assessment
+      const aieProb = market.assessment?.probability ?? market.assessment?.assessedProbability;
+      if (aieProb !== null && aieProb !== undefined) {
+        resolution.aiePrediction = aieProb;
+        resolution.aieBrierScore = calculateBrierScore(aieProb, resolution.outcomeBoolean);
+        resolution.polyBrierScore = calculateBrierScore(resolution.polymarketFinal, resolution.outcomeBoolean);
+        resolution.aieBeatsPolymarket = resolution.aieBrierScore < resolution.polyBrierScore;
+      }
+      
+      // Save resolution
+      await db.ref(`polymarketMarkets/${region}/${marketId}/resolution`).set(resolution);
+      await db.ref(`polymarketMarkets/${region}/${marketId}/outcomes`).set([
+        { name: 'Yes', price: yesPrice },
+        { name: 'No', price: noPrice }
+      ]);
+      
+      results.newlyResolved++;
+      results.details.push({
+        marketId,
+        question: market.question?.substring(0, 60),
+        outcome: resolution.outcome,
+        aieProb,
+        polyFinal: resolution.polymarketFinal
+      });
+      
+      logger.info(`✅ Synced resolution: ${marketId} → ${resolution.outcome}`);
+      
+      // Trigger learning
+      try {
+        const reliability = getReliabilityModule();
+        const learnResult = await reliability.learnFromResolution(marketId, resolution.outcome);
+        
+        if (learnResult.learned) {
+          results.learned++;
+          logger.info(`🎓 Learned from ${marketId}: ${learnResult.sourceUpdates?.length || 0} sources updated`);
+        }
+      } catch (learnErr) {
+        logger.warn(`Learning failed for ${marketId}:`, learnErr.message);
+      }
+      
+      // Rate limit
+      await new Promise(r => setTimeout(r, 200));
+      
+    } catch (err) {
+      results.errors++;
+      logger.error(`Error syncing ${marketId}:`, err.message);
+    }
+  }
+  
+  return results;
+}
+
+// ============================================================
+// SCHEDULED: Sync market resolutions with Polymarket API daily
+// ============================================================
+exports.dailySyncResolutions = onSchedule({
+  schedule: "0 8 * * *", // 8 AM UTC daily (2 hours after regular resolution check)
+  timeZone: "UTC",
+  secrets: ["OPENAI_API_KEY"]
+}, async (event) => {
+  const db = getDb();
+  logger.info("Starting Polymarket sync for market resolutions...");
+  
+  const results = {
+    synced: 0,
+    newlyResolved: 0,
+    learned: 0,
+    byRegion: {}
+  };
+  
+  for (const region of RESOLUTION_REGIONS) {
+    try {
+      const regionResults = await syncMarketResolutionsWithPolymarket(region);
+      results.synced += regionResults.synced;
+      results.newlyResolved += regionResults.newlyResolved;
+      results.learned += regionResults.learned;
+      results.byRegion[region] = regionResults;
+      
+      // Rate limit between regions
+      await new Promise(r => setTimeout(r, 1000));
+    } catch (error) {
+      logger.error(`Error syncing ${region}:`, error);
+    }
+  }
+  
+  logger.info(`Sync complete: ${results.newlyResolved} newly resolved, ${results.learned} learned`);
+  
+  await db.ref(`sync_logs/${new Date().toISOString().split('T')[0]}`).set({
+    timestamp: Date.now(),
+    ...results
+  });
+});
+
+// ============================================================
+// HTTP: Manual sync trigger
+// ============================================================
+exports.syncResolutionsNow = onRequest({
+  timeoutSeconds: 540,
+  memory: "1GiB"
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send('');
+  }
+  
+  try {
+    const region = req.query.region || req.body?.region;
+    
+    if (region) {
+      const results = await syncMarketResolutionsWithPolymarket(region);
+      return res.json({ ok: true, region, ...results });
+    }
+    
+    // Sync all regions
+    const allResults = {
+      synced: 0,
+      newlyResolved: 0,
+      learned: 0,
+      byRegion: {}
+    };
+    
+    for (const r of RESOLUTION_REGIONS) {
+      const results = await syncMarketResolutionsWithPolymarket(r);
+      allResults.synced += results.synced;
+      allResults.newlyResolved += results.newlyResolved;
+      allResults.learned += results.learned;
+      allResults.byRegion[r] = results;
+      
+      // Rate limit
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    
+    return res.json({ ok: true, ...allResults });
+    
+  } catch (error) {
+    logger.error("syncResolutionsNow error:", error);
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================================
 // HTTP: Get accuracy statistics
 // ============================================================
 exports.getAccuracyStats = onRequest({

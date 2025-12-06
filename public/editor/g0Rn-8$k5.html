@@ -860,6 +860,161 @@
   box-shadow: 0 4px 12px rgba(167, 139, 250, 0.3);
 }
 
+
+/* ==================== LEARNING TAB STYLES ==================== */
+.source-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr 2fr;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  font-size: 13px;
+}
+
+.source-row:hover { background: var(--bg-input); }
+
+.source-row.header {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  background: var(--bg-dark);
+  position: sticky;
+  top: 0;
+}
+
+.source-name { font-weight: 500; }
+
+.reliability-value {
+  font-weight: 600;
+  font-family: monospace;
+}
+
+.reliability-value.improved { color: var(--accent-green); }
+.reliability-value.declined { color: var(--accent-red); }
+
+.accuracy-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.accuracy-badge.high { background: rgba(74, 222, 128, 0.2); color: var(--accent-green); }
+.accuracy-badge.medium { background: rgba(251, 191, 36, 0.2); color: var(--accent-yellow); }
+.accuracy-badge.low { background: rgba(248, 113, 113, 0.2); color: var(--accent-red); }
+
+.learning-event {
+  padding: 12px 15px;
+  background: var(--bg-input);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  border-left: 4px solid var(--border);
+}
+
+.learning-event.source { border-left-color: var(--accent); }
+.learning-event.indicator { border-left-color: var(--accent-purple); }
+
+.learning-event-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.learning-event-type { font-weight: 600; font-size: 13px; }
+.learning-event-time { font-size: 11px; color: var(--text-muted); }
+.learning-event-detail { font-size: 12px; color: var(--text-muted); }
+
+.learning-event-change {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+
+.learning-event-change.up { background: rgba(74, 222, 128, 0.2); color: var(--accent-green); }
+.learning-event-change.down { background: rgba(248, 113, 113, 0.2); color: var(--accent-red); }
+
+.prediction-item {
+  padding: 12px 15px;
+  background: var(--bg-input);
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.prediction-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+
+.prediction-question { font-weight: 500; font-size: 13px; flex: 1; }
+
+.prediction-outcome {
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.prediction-outcome.yes { background: var(--accent-green); color: var(--bg-dark); }
+.prediction-outcome.no { background: var(--accent-red); color: white; }
+.prediction-outcome.pending { background: var(--border); color: var(--text-muted); }
+
+.prediction-meta { font-size: 12px; color: var(--text-muted); }
+
+.prediction-sources { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+.prediction-source-tag {
+  padding: 2px 8px;
+  background: var(--bg-card);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.bar-chart { display: flex; flex-direction: column; gap: 12px; }
+
+.bar-chart-item { display: flex; align-items: center; gap: 10px; }
+
+.bar-chart-label {
+  width: 100px;
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-chart-track {
+  flex: 1;
+  height: 24px;
+  background: var(--bg-input);
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+
+.bar-chart-fill {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--bg-dark);
+  min-width: 40px;
+}
+
+.bar-chart-fill.base { background: var(--text-muted); opacity: 0.4; }
+.bar-chart-fill.learned { background: linear-gradient(90deg, var(--accent), var(--accent-green)); }
   </style>
 </head>
 <body>
@@ -910,6 +1065,7 @@
     <div class="nav-tab" data-tab="indicators">🎛️ Indicators</div>
     <div class="nav-tab" data-tab="telegram">📱 Telegram</div>
     <div class="nav-tab" data-tab="scrapers">🤖 Scrapers</div>
+    <div class="nav-tab" data-tab="learning">🧬 Learning</div>
     <div class="nav-tab" data-tab="health">🏥 Health</div>
   </nav>
 
@@ -2540,6 +2696,147 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== LEARNING TAB ==================== -->
+  <div class="tab-content" id="tab-learning">
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card purple">
+        <div class="stat-number" id="learnSourcesTracked">--</div>
+        <div class="stat-label">Sources Tracked</div>
+        <div class="stat-detail" id="learnSourcesDetail">With observations</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-number" id="learnTotalPredictions">--</div>
+        <div class="stat-label">Total Predictions</div>
+        <div class="stat-detail">Across all sources</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="learnAvgAccuracy">--%</div>
+        <div class="stat-label">Avg Source Accuracy</div>
+        <div class="stat-detail">Weighted by observations</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-number" id="learnLearningEvents">--</div>
+        <div class="stat-label">Learning Events</div>
+        <div class="stat-detail" id="learnEventsDetail">Last 30 days</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-number" id="learnMarketsLearned">--</div>
+        <div class="stat-label">Markets Learned From</div>
+        <div class="stat-detail">Unique resolutions</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="learnIndicatorsTracked">--</div>
+        <div class="stat-label">Indicators Tracked</div>
+        <div class="stat-detail">With weight updates</div>
+      </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid-2">
+      <!-- Source Reliability Table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📊 Source Reliability Scores</div>
+            <div class="card-subtitle">Learned from prediction outcomes (5+ observations required)</div>
+          </div>
+          <button class="btn btn-sm btn-secondary" onclick="loadLearningStats()">🔄 Refresh</button>
+        </div>
+        
+        <div id="sourceReliabilityTable" style="max-height: 500px; overflow-y: auto;">
+          <p style="color: var(--text-muted);">Loading source reliability data...</p>
+        </div>
+      </div>
+
+      <!-- Reliability Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📈 Reliability Comparison</div>
+            <div class="card-subtitle">Base vs Learned reliability scores</div>
+          </div>
+        </div>
+        
+        <div id="reliabilityChart" style="padding: 20px;">
+          <p style="color: var(--text-muted);">Loading chart...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Learning History -->
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">📜 Learning History</div>
+          <div class="card-subtitle">Recent Bayesian updates from market resolutions</div>
+        </div>
+        <div class="btn-group">
+          <select id="learningHistoryFilter" onchange="filterLearningHistory()" style="padding: 8px 12px; border-radius: 6px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text);">
+            <option value="all">All Events</option>
+            <option value="source">Source Updates</option>
+            <option value="indicator">Indicator Updates</option>
+          </select>
+          <button class="btn btn-sm btn-secondary" onclick="loadLearningHistory()">🔄 Refresh</button>
+        </div>
+      </div>
+      
+      <div id="learningHistoryList" style="max-height: 400px; overflow-y: auto;">
+        <p style="color: var(--text-muted);">Loading learning history...</p>
+      </div>
+    </div>
+
+    <!-- Tracked Predictions -->
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🎯 Tracked Predictions</div>
+          <div class="card-subtitle">Markets with source contribution tracking</div>
+        </div>
+      </div>
+      
+      <div id="trackedPredictions" style="max-height: 400px; overflow-y: auto;">
+        <p style="color: var(--text-muted);">Loading tracked predictions...</p>
+      </div>
+    </div>
+
+    <!-- Admin Controls -->
+    <div class="card" style="margin-top: 20px; border-left: 4px solid var(--accent-yellow);">
+      <div class="card-header">
+        <div>
+          <div class="card-title">⚙️ Learning System Controls</div>
+          <div class="card-subtitle">Backfill historical data or reset learning state</div>
+        </div>
+      </div>
+      
+      <div style="padding: 15px;">
+        <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+          <div class="form-group" style="margin: 0;">
+            <label>Backfill Days</label>
+            <select id="backfillDays" style="width: 120px;">
+              <option value="30">30 days</option>
+              <option value="90">90 days</option>
+              <option value="180">180 days</option>
+              <option value="365">1 year</option>
+              <option value="730">2 years</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="runLearningBackfill()">
+            📥 Backfill Learning
+          </button>
+          <button class="btn btn-warning" onclick="importMoreMarkets()">
+            📦 Import Resolved Markets
+          </button>
+          <button class="btn btn-danger" onclick="resetLearningSystem()">
+            🗑️ Reset Learning
+          </button>
+        </div>
+        
+        <div id="learningControlStatus" style="display: none; margin-top: 15px; padding: 15px; background: var(--bg-input); border-radius: 8px;"></div>
+      </div>
+    </div>
+  </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
@@ -2703,6 +3000,9 @@
       case 'scrapers':
         loadScraperLogs();
         break;
+      case 'learning':
+        loadLearningStats();
+        break;
       case 'health':
         // Old functions removed - System Health Overview loads automatically
         break;
@@ -2860,6 +3160,413 @@
       `).join('');
     } catch (e) {
       container.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+
+
+  // ==================== LEARNING SYSTEM ====================
+  let learningData = { sources: {}, history: {}, predictions: {} };
+
+  window.loadLearningStats = async function() {
+    console.log('[Learning] Loading stats...');
+    
+    try {
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/getReliabilityStats', {
+        headers: { 'Authorization': `Bearer ${idToken}` }
+      });
+      
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      
+      const data = await response.json();
+      learningData = data;
+      
+      updateLearningStatsCards(data);
+      renderSourceReliabilityTable(data.sources || {});
+      renderReliabilityChart(data.sources || {});
+      loadLearningHistory();
+      loadTrackedPredictions();
+      
+    } catch (e) {
+      console.error('[Learning] Error:', e);
+      document.getElementById('sourceReliabilityTable').innerHTML = 
+        `<p style="color: var(--accent-red);">Error loading data: ${e.message}</p>`;
+    }
+  };
+
+  function updateLearningStatsCards(data) {
+    const sources = data.sources || {};
+    const history = data.history || {};
+    const predictions = data.predictions || {};
+    
+    const sourcesWithObs = Object.values(sources).filter(s => (s.totalPredictions || 0) > 0);
+    document.getElementById('learnSourcesTracked').textContent = sourcesWithObs.length;
+    document.getElementById('learnSourcesDetail').textContent = 
+      `${Object.values(sources).filter(s => (s.totalPredictions || 0) >= 5).length} with 5+ observations`;
+    
+    const totalPreds = sourcesWithObs.reduce((sum, s) => sum + (s.totalPredictions || 0), 0);
+    document.getElementById('learnTotalPredictions').textContent = totalPreds;
+    
+    let totalCorrect = 0, totalObs = 0;
+    sourcesWithObs.forEach(s => {
+      totalCorrect += s.correctPredictions || 0;
+      totalObs += s.totalPredictions || 0;
+    });
+    const avgAcc = totalObs > 0 ? ((totalCorrect / totalObs) * 100).toFixed(0) : '--';
+    document.getElementById('learnAvgAccuracy').textContent = avgAcc + '%';
+    
+    document.getElementById('learnLearningEvents').textContent = Object.keys(history).length;
+    document.getElementById('learnMarketsLearned').textContent = Object.keys(predictions).length;
+    document.getElementById('learnIndicatorsTracked').textContent = '--';
+  }
+
+  function renderSourceReliabilityTable(sources) {
+    const container = document.getElementById('sourceReliabilityTable');
+    
+    const sourceList = Object.entries(sources)
+      .map(([name, s]) => ({ name, ...s }))
+      .sort((a, b) => (b.learnedReliability || b.baseReliability || 0) - (a.learnedReliability || a.baseReliability || 0));
+    
+    if (sourceList.length === 0) {
+      container.innerHTML = '<p style="color: var(--text-muted); padding: 20px;">No sources tracked yet. Run backfill to populate.</p>';
+      return;
+    }
+    
+    let html = `
+      <div class="source-row header">
+        <div>Source</div>
+        <div>Base</div>
+        <div>Learned</div>
+        <div>Change</div>
+        <div>Observations</div>
+        <div>Accuracy</div>
+      </div>
+    `;
+    
+    sourceList.forEach(source => {
+      const base = source.baseReliability || 0.5;
+      const learned = source.learnedReliability || base;
+      const change = ((learned - base) * 100).toFixed(1);
+      const changeClass = change > 0 ? 'improved' : change < 0 ? 'declined' : '';
+      const changeSign = change > 0 ? '+' : '';
+      
+      const total = source.totalPredictions || 0;
+      const correct = source.correctPredictions || 0;
+      const accuracy = total > 0 ? ((correct / total) * 100).toFixed(0) : '--';
+      const accClass = accuracy >= 80 ? 'high' : accuracy >= 60 ? 'medium' : 'low';
+      
+      html += `
+        <div class="source-row">
+          <div class="source-name">${source.name}</div>
+          <div class="reliability-value">${(base * 100).toFixed(0)}%</div>
+          <div class="reliability-value ${changeClass}">${(learned * 100).toFixed(0)}%</div>
+          <div class="reliability-value ${changeClass}">${changeSign}${change}%</div>
+          <div>${correct}/${total}</div>
+          <div><span class="accuracy-badge ${accClass}">${accuracy}%</span></div>
+        </div>
+      `;
+    });
+    
+    container.innerHTML = html;
+  }
+
+  function renderReliabilityChart(sources) {
+    const container = document.getElementById('reliabilityChart');
+    
+    const sourceList = Object.entries(sources)
+      .map(([name, s]) => ({ name, ...s }))
+      .filter(s => (s.totalPredictions || 0) >= 1)
+      .sort((a, b) => (b.totalPredictions || 0) - (a.totalPredictions || 0))
+      .slice(0, 10);
+    
+    if (sourceList.length === 0) {
+      container.innerHTML = '<p style="color: var(--text-muted);">No data to chart yet.</p>';
+      return;
+    }
+    
+    let html = '<div class="bar-chart">';
+    
+    sourceList.forEach(source => {
+      const base = (source.baseReliability || 0.5) * 100;
+      const learned = (source.learnedReliability || source.baseReliability || 0.5) * 100;
+      
+      html += `
+        <div class="bar-chart-item">
+          <div class="bar-chart-label" title="${source.name}">${source.name}</div>
+          <div class="bar-chart-track">
+            <div class="bar-chart-fill base" style="width: ${base}%"></div>
+            <div class="bar-chart-fill learned" style="width: ${learned}%">${learned.toFixed(0)}%</div>
+          </div>
+        </div>
+      `;
+    });
+    
+    html += '</div>';
+    html += '<div style="margin-top: 15px; font-size: 11px; color: var(--text-muted);">Faded = base reliability, Solid = learned reliability</div>';
+    
+    container.innerHTML = html;
+  }
+
+  window.loadLearningHistory = async function() {
+    const container = document.getElementById('learningHistoryList');
+    
+    try {
+      const history = learningData.history || {};
+      const events = Object.entries(history)
+        .map(([id, h]) => ({ id, ...h }))
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+        .slice(0, 50);
+      
+      if (events.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-muted); padding: 20px;">No learning events yet. Resolve some markets to trigger learning.</p>';
+        return;
+      }
+      
+      container.innerHTML = events.map(e => {
+        const isSource = e.type === 'source' || e.sourceName;
+        const typeClass = isSource ? 'source' : 'indicator';
+        const name = e.sourceName || e.indicatorType || 'Unknown';
+        const oldVal = ((e.oldReliability || e.oldWeight || 0) * 100).toFixed(1);
+        const newVal = ((e.newReliability || e.newWeight || 0) * 100).toFixed(1);
+        const change = (newVal - oldVal).toFixed(1);
+        const changeClass = change > 0 ? 'up' : 'down';
+        const changeSign = change > 0 ? '+' : '';
+        
+        return `
+          <div class="learning-event ${typeClass}">
+            <div class="learning-event-header">
+              <div class="learning-event-type">
+                ${isSource ? '📰' : '🎛️'} ${name}
+                <span class="learning-event-change ${changeClass}">${changeSign}${change}%</span>
+              </div>
+              <div class="learning-event-time">${timeAgo(e.timestamp)}</div>
+            </div>
+            <div class="learning-event-detail">
+              ${oldVal}% → ${newVal}% | 
+              Market: ${e.marketId || 'Unknown'} | 
+              Outcome: ${e.wasCorrect ? '✅ Correct' : '❌ Incorrect'}
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+    } catch (e) {
+      container.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+
+  window.filterLearningHistory = function() {
+    const filter = document.getElementById('learningHistoryFilter').value;
+    const items = document.querySelectorAll('.learning-event');
+    
+    items.forEach(item => {
+      if (filter === 'all') {
+        item.style.display = 'block';
+      } else if (filter === 'source' && item.classList.contains('source')) {
+        item.style.display = 'block';
+      } else if (filter === 'indicator' && item.classList.contains('indicator')) {
+        item.style.display = 'block';
+      } else {
+        item.style.display = 'none';
+      }
+    });
+  };
+
+  window.loadTrackedPredictions = async function() {
+    const container = document.getElementById('trackedPredictions');
+    
+    try {
+      const predictions = learningData.predictions || {};
+      const predList = Object.entries(predictions)
+        .map(([id, p]) => ({ id, ...p }))
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+        .slice(0, 20);
+      
+      if (predList.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-muted); padding: 20px;">No tracked predictions yet.</p>';
+        return;
+      }
+      
+      container.innerHTML = predList.map(p => {
+        const sources = p.sources || [];
+        const outcome = p.outcome;
+        const outcomeClass = outcome === 'YES' ? 'yes' : outcome === 'NO' ? 'no' : 'pending';
+        const outcomeText = outcome || 'Pending';
+        
+        return `
+          <div class="prediction-item">
+            <div class="prediction-header">
+              <div class="prediction-question">${p.marketQuestion || p.id}</div>
+              <div class="prediction-outcome ${outcomeClass}">${outcomeText}</div>
+            </div>
+            <div class="prediction-meta">
+              Prediction: ${((p.prediction || 0) * 100).toFixed(0)}% | 
+              ${p.wasCorrect !== undefined ? (p.wasCorrect ? '✅ Correct' : '❌ Incorrect') : '⏳ Pending'}
+            </div>
+            <div class="prediction-sources">
+              ${sources.map(s => `<span class="prediction-source-tag">${s}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+    } catch (e) {
+      container.innerHTML = `<p style="color: var(--accent-red);">Error: ${e.message}</p>`;
+    }
+  };
+
+  window.runLearningBackfill = async function() {
+    const days = document.getElementById('backfillDays').value;
+    const statusDiv = document.getElementById('learningControlStatus');
+    
+    if (!confirm(`Run learning backfill for the last ${days} days? This may take a while.`)) return;
+    
+    statusDiv.style.display = 'block';
+    statusDiv.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="loading-spinner" style="width: 20px; height: 20px;"></div>
+        <span>Running backfill for ${days} days...</span>
+      </div>
+    `;
+    
+    try {
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/backfillLearning', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ daysBack: parseInt(days) })
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || 'Backfill failed');
+      }
+      
+      statusDiv.innerHTML = `
+        <div style="border-left: 4px solid var(--accent-green); padding-left: 12px;">
+          <div style="font-weight: 600; color: var(--accent-green);">✅ Backfill Complete</div>
+          <div style="font-size: 13px; margin-top: 8px;">
+            Processed: ${data.processed || 0} markets<br>
+            Learned from: ${data.learnedFrom || 0} resolutions<br>
+            Sources updated: ${data.sourcesUpdated || 0}
+          </div>
+        </div>
+      `;
+      
+      setTimeout(loadLearningStats, 1000);
+      
+    } catch (e) {
+      statusDiv.innerHTML = `
+        <div style="border-left: 4px solid var(--accent-red); padding-left: 12px;">
+          <div style="font-weight: 600; color: var(--accent-red);">❌ Error</div>
+          <div style="font-size: 13px; margin-top: 8px;">${e.message}</div>
+        </div>
+      `;
+    }
+  };
+
+  window.importMoreMarkets = async function() {
+    const statusDiv = document.getElementById('learningControlStatus');
+    
+    if (!confirm('Import more resolved markets from Polymarket? This fetches geopolitical markets that have resolved.')) return;
+    
+    statusDiv.style.display = 'block';
+    statusDiv.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="loading-spinner" style="width: 20px; height: 20px;"></div>
+        <span>Importing resolved markets from Polymarket...</span>
+      </div>
+    `;
+    
+    try {
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/importResolvedMarkets', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ limit: 2000, dryRun: false })
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || 'Import failed');
+      }
+      
+      statusDiv.innerHTML = `
+        <div style="border-left: 4px solid var(--accent-green); padding-left: 12px;">
+          <div style="font-weight: 600; color: var(--accent-green);">✅ Import Complete</div>
+          <div style="font-size: 13px; margin-top: 8px;">
+            Fetched: ${data.fetched || 0} markets<br>
+            Geopolitical: ${data.geopolitical || 0}<br>
+            Imported: ${data.imported || 0} new markets
+          </div>
+        </div>
+      `;
+      
+    } catch (e) {
+      statusDiv.innerHTML = `
+        <div style="border-left: 4px solid var(--accent-red); padding-left: 12px;">
+          <div style="font-weight: 600; color: var(--accent-red);">❌ Error</div>
+          <div style="font-size: 13px; margin-top: 8px;">${e.message}</div>
+        </div>
+      `;
+    }
+  };
+
+  window.resetLearningSystem = async function() {
+    const statusDiv = document.getElementById('learningControlStatus');
+    
+    if (!confirm('⚠️ DANGER: This will delete ALL learned reliability data. Are you sure?')) return;
+    if (!confirm('This cannot be undone. Click OK to confirm.')) return;
+    
+    statusDiv.style.display = 'block';
+    statusDiv.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="loading-spinner" style="width: 20px; height: 20px;"></div>
+        <span>Resetting learning system...</span>
+      </div>
+    `;
+    
+    try {
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/resetLearning', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ confirm: true })
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || 'Reset failed');
+      }
+      
+      statusDiv.innerHTML = `
+        <div style="border-left: 4px solid var(--accent-yellow); padding-left: 12px;">
+          <div style="font-weight: 600; color: var(--accent-yellow);">🗑️ Learning Reset</div>
+          <div style="font-size: 13px; margin-top: 8px;">All learned data has been cleared. Run backfill to repopulate.</div>
+        </div>
+      `;
+      
+      setTimeout(loadLearningStats, 1000);
+      
+    } catch (e) {
+      statusDiv.innerHTML = `
+        <div style="border-left: 4px solid var(--accent-red); padding-left: 12px;">
+          <div style="font-weight: 600; color: var(--accent-red);">❌ Error</div>
+          <div style="font-size: 13px; margin-top: 8px;">${e.message}</div>
+        </div>
+      `;
     }
   };
 
@@ -7055,6 +7762,265 @@ window.generateDeepAssessment = async function(region, marketId, question) {
   }
   openDeepAssessment(region, marketId, question);
 };
+</script>
+
+
+<!-- ==================== ALTAI DEV COPILOT ==================== -->
+<style>
+.copilot-container { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+
+.copilot-toggle {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, #1e3a5f 0%, var(--accent) 100%);
+  border: none; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.copilot-toggle:hover { transform: scale(1.05); box-shadow: 0 6px 16px rgba(0, 212, 255, 0.5); }
+.copilot-toggle svg { width: 28px; height: 28px; fill: white; }
+
+.copilot-panel {
+  display: none; position: fixed; bottom: 90px; right: 20px;
+  width: 420px; max-height: 600px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  flex-direction: column; overflow: hidden;
+}
+
+.copilot-panel.open { display: flex; }
+
+.copilot-header {
+  padding: 16px;
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+
+.copilot-header h3 { margin: 0; color: var(--accent); font-size: 16px; font-weight: 600; }
+
+.copilot-close {
+  background: none; border: none; color: var(--text-muted);
+  cursor: pointer; padding: 4px; font-size: 20px;
+}
+
+.copilot-close:hover { color: var(--text); }
+.copilot-body { flex: 1; overflow-y: auto; padding: 16px; max-height: 400px; }
+.copilot-messages { display: flex; flex-direction: column; gap: 12px; }
+
+.copilot-message { padding: 12px; border-radius: 8px; font-size: 14px; line-height: 1.5; }
+
+.copilot-message.user {
+  background: linear-gradient(135deg, #1e3a5f, #2563eb);
+  color: #e0e7ff; align-self: flex-end; max-width: 85%;
+}
+
+.copilot-message.assistant {
+  background: var(--bg-input); color: var(--text); border: 1px solid var(--border);
+}
+
+.copilot-message.assistant pre {
+  background: var(--bg-dark); padding: 8px; border-radius: 4px;
+  overflow-x: auto; font-size: 12px; margin: 8px 0;
+}
+
+.copilot-message.assistant code { background: var(--border); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+.copilot-message.error { background: rgba(248, 113, 113, 0.1); border: 1px solid var(--accent-red); color: var(--accent-red); }
+.copilot-message.thinking { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted); font-style: italic; }
+
+.copilot-footer { padding: 12px; border-top: 1px solid var(--border); background: var(--bg-dark); }
+.copilot-scope-row { display: flex; gap: 8px; margin-bottom: 8px; }
+
+.copilot-scope-select {
+  flex: 1; padding: 8px 12px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px;
+}
+
+.copilot-extra-input {
+  width: 100px; padding: 8px 12px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  font-size: 13px; display: none;
+}
+
+.copilot-extra-input.visible { display: block; }
+.copilot-extra-input::placeholder { color: var(--text-muted); }
+.copilot-input-row { display: flex; gap: 8px; }
+
+.copilot-input {
+  flex: 1; padding: 10px 14px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+  font-size: 14px; resize: none; min-height: 44px; max-height: 120px;
+}
+
+.copilot-input:focus { outline: none; border-color: var(--accent); }
+.copilot-input::placeholder { color: var(--text-muted); }
+
+.copilot-send {
+  padding: 10px 16px; background: linear-gradient(135deg, var(--accent), #0099cc);
+  border: none; border-radius: 8px; color: var(--bg-dark);
+  font-weight: 600; cursor: pointer; transition: transform 0.2s;
+}
+
+.copilot-send:hover { transform: translateY(-1px); }
+.copilot-send:disabled { background: var(--border); cursor: not-allowed; transform: none; }
+</style>
+
+<div class="copilot-container">
+  <div class="copilot-panel" id="copilotPanel">
+    <div class="copilot-header">
+      <h3>🤖 Altai Dev Copilot</h3>
+      <button class="copilot-close" id="copilotClose">&times;</button>
+    </div>
+    <div class="copilot-body">
+      <div class="copilot-messages" id="copilotMessages">
+        <div class="copilot-message assistant">
+          Hey! I can help you understand the AIE system, debug issues, and explore your data. Try asking about:
+          <br><br>
+          • Source reliability scores<br>
+          • Divergence between AIE and Polymarket<br>
+          • How the learning system works<br>
+          • System health and recent activity
+        </div>
+      </div>
+    </div>
+    <div class="copilot-footer">
+      <div class="copilot-scope-row">
+        <select class="copilot-scope-select" id="copilotScope">
+          <option value="general">💬 General</option>
+          <option value="reliability">📊 Reliability & Learning</option>
+          <option value="divergence">⚖️ Divergence Alerts</option>
+          <option value="health">🏥 System Health</option>
+          <option value="calibration">🎯 Calibration Stats</option>
+          <option value="osint">📰 OSINT Packets</option>
+          <option value="market">🎪 Specific Market</option>
+        </select>
+        <input type="text" class="copilot-extra-input" id="copilotMarketId" placeholder="Market ID">
+        <input type="text" class="copilot-extra-input" id="copilotRegion" placeholder="Region" value="ukraine">
+      </div>
+      <div class="copilot-input-row">
+        <textarea class="copilot-input" id="copilotInput" placeholder="Ask me anything about AIE..." rows="1"></textarea>
+        <button class="copilot-send" id="copilotSend">Send</button>
+      </div>
+    </div>
+  </div>
+  <button class="copilot-toggle" id="copilotToggle" title="Open Altai Copilot">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+(function() {
+  const FUNCTIONS_BASE = "https://us-central1-anrtestmap.cloudfunctions.net";
+  
+  const panel = document.getElementById("copilotPanel");
+  const toggleBtn = document.getElementById("copilotToggle");
+  const closeBtn = document.getElementById("copilotClose");
+  const messagesContainer = document.getElementById("copilotMessages");
+  const scopeSelect = document.getElementById("copilotScope");
+  const marketInput = document.getElementById("copilotMarketId");
+  const regionInput = document.getElementById("copilotRegion");
+  const inputField = document.getElementById("copilotInput");
+  const sendBtn = document.getElementById("copilotSend");
+  
+  toggleBtn.addEventListener("click", () => {
+    panel.classList.toggle("open");
+    if (panel.classList.contains("open")) inputField.focus();
+  });
+  
+  closeBtn.addEventListener("click", () => panel.classList.remove("open"));
+  
+  scopeSelect.addEventListener("change", () => {
+    const scope = scopeSelect.value;
+    marketInput.classList.toggle("visible", scope === "market");
+    regionInput.classList.toggle("visible", scope === "market" || scope === "osint");
+  });
+  
+  inputField.addEventListener("input", () => {
+    inputField.style.height = "auto";
+    inputField.style.height = Math.min(inputField.scrollHeight, 120) + "px";
+  });
+  
+  inputField.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  
+  sendBtn.addEventListener("click", sendMessage);
+  
+  function addMessage(content, type = "assistant") {
+    const msg = document.createElement("div");
+    msg.className = `copilot-message ${type}`;
+    
+    if (type === "assistant") {
+      content = content
+        .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+      msg.innerHTML = content;
+    } else {
+      msg.textContent = content;
+    }
+    
+    messagesContainer.appendChild(msg);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    return msg;
+  }
+  
+  async function sendMessage() {
+    const question = inputField.value.trim();
+    if (!question) return;
+    
+    const scope = scopeSelect.value;
+    const scopeParams = {};
+    
+    if (scope === "market") {
+      const marketId = marketInput.value.trim();
+      if (!marketId) { addMessage("Please enter a Market ID.", "error"); return; }
+      scopeParams.marketId = marketId;
+      scopeParams.region = regionInput.value.trim() || "ukraine";
+    }
+    
+    if (scope === "osint") scopeParams.region = regionInput.value.trim() || "ukraine";
+    
+    addMessage(question, "user");
+    inputField.value = "";
+    inputField.style.height = "auto";
+    
+    const thinkingMsg = addMessage("Thinking...", "thinking");
+    sendBtn.disabled = true;
+    inputField.disabled = true;
+    
+    try {
+      const token = await currentUser.getIdToken();
+      
+      const response = await fetch(`${FUNCTIONS_BASE}/adminAssistant`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ question, scope, scopeParams })
+      });
+      
+      const data = await response.json();
+      thinkingMsg.remove();
+      
+      if (!response.ok || !data.ok) throw new Error(data.error || data.details || "Request failed");
+      
+      addMessage(data.answer, "assistant");
+      if (data.tokensUsed) console.log(`[Copilot] Tokens used: ${data.tokensUsed}`);
+      
+    } catch (err) {
+      thinkingMsg.remove();
+      console.error("[Copilot] Error:", err);
+      addMessage(`Error: ${err.message}`, "error");
+    } finally {
+      sendBtn.disabled = false;
+      inputField.disabled = false;
+      inputField.focus();
+    }
+  }
+})();
 </script>
 
 </body>

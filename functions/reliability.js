@@ -130,36 +130,71 @@ async function learnFromResolution(marketId, outcome, actualProbability = null) 
   const actualProb = actualYes ? 1 : 0;
   const brierError = Math.pow(prediction.prediction - actualProb, 2);
   
+  // Calculate confidence-weighted correctness (for more granular learning)
+  const confidence = Math.abs(prediction.prediction - 0.5) * 2; // 0-1 scale
+  const confidenceWeightedScore = wasCorrect ? confidence : -confidence;
+  
   logger.info(`Learning from ${marketId}:`, {
     predicted: prediction.prediction,
     outcome,
     wasCorrect,
-    brierError
+    brierError,
+    confidence
   });
   
   // 3. Update source reliabilities
   const sourceUpdates = [];
   for (const sourceName of (prediction.sources || [])) {
-    const update = await updateSourceReliability(sourceName, wasCorrect, marketId);
+    const update = await updateSourceReliability(sourceName, wasCorrect, marketId, confidence);
     sourceUpdates.push({ source: sourceName, ...update });
   }
   
   // 4. Update indicator weights
   const indicatorUpdates = [];
   for (const indicatorType of (prediction.indicators || [])) {
-    const update = await updateIndicatorWeight(indicatorType, wasCorrect, marketId);
+    const update = await updateIndicatorWeight(indicatorType, wasCorrect, marketId, confidence);
     indicatorUpdates.push({ indicator: indicatorType, ...update });
   }
   
-  // 5. Mark prediction as processed
+  // 5. Update individual packet sources and Telegram channels
+  const packetUpdates = [];
+  if (prediction.osintPacketIds && prediction.osintPacketIds.length > 0) {
+    for (const packetId of prediction.osintPacketIds) {
+      try {
+        // Find the packet and update its source
+        const packetSnap = await db.ref(`intel/raw/${prediction.region}/${packetId}`).once('value');
+        const packet = packetSnap.val();
+        
+        if (packet) {
+          // Update packet with outcome info
+          await db.ref(`intel/raw/${prediction.region}/${packetId}`).update({
+            contributedToMarkets: [...(packet.contributedToMarkets || []), marketId],
+            lastOutcome: wasCorrect ? 'correct' : 'incorrect'
+          });
+          
+          // If it's a Telegram channel, update channel reliability
+          if (packet.channel) {
+            await updateTelegramChannelReliability(packet.channel, wasCorrect, confidence);
+            packetUpdates.push({ packetId, channel: packet.channel, wasCorrect });
+          }
+        }
+      } catch (e) {
+        logger.warn(`Failed to update packet ${packetId}:`, e.message);
+      }
+    }
+  }
+  
+  // 6. Mark prediction as processed
   await db.ref(`system/reliability/predictions/${marketId}`).update({
     outcome: actualYes ? 'YES' : 'NO',
     resolvedAt: Date.now(),
     wasCorrect,
-    brierError
+    brierError,
+    confidence,
+    learned: true
   });
   
-  // 6. Log to learning history
+  // 7. Log to learning history
   await db.ref(`system/reliability/history`).push({
     marketId,
     timestamp: Date.now(),
@@ -167,8 +202,10 @@ async function learnFromResolution(marketId, outcome, actualProbability = null) 
     prediction: prediction.prediction,
     wasCorrect,
     brierError,
+    confidence,
     sourcesUpdated: sourceUpdates.length,
-    indicatorsUpdated: indicatorUpdates.length
+    indicatorsUpdated: indicatorUpdates.length,
+    packetsUpdated: packetUpdates.length
   });
   
   return {
@@ -176,15 +213,60 @@ async function learnFromResolution(marketId, outcome, actualProbability = null) 
     marketId,
     wasCorrect,
     brierError,
+    confidence,
     sourceUpdates,
-    indicatorUpdates
+    indicatorUpdates,
+    packetUpdates
+  };
+}
+
+/**
+ * Update Telegram channel reliability based on prediction outcome
+ */
+async function updateTelegramChannelReliability(channelId, wasCorrect, confidence = 0.5) {
+  const db = getDb();
+  
+  const snap = await db.ref(`telegram_channels/${channelId}`).once('value');
+  const channel = snap.val();
+  
+  if (!channel) {
+    return { updated: false, reason: 'channel_not_found' };
+  }
+  
+  const stats = channel.stats || { messagesIngested: 0, correctPredictions: 0, totalPredictions: 0 };
+  
+  // Update stats
+  stats.totalPredictions++;
+  if (wasCorrect) stats.correctPredictions++;
+  
+  // Bayesian update of reliability
+  const prior = channel.learnedReliability || channel.baseReliability || 0.5;
+  const evidence = wasCorrect ? (0.5 + confidence * 0.5) : (0.5 - confidence * 0.5);
+  const sampleWeight = Math.min(stats.totalPredictions / 20, 1);
+  
+  const newReliability = prior * (1 - sampleWeight * 0.1) + evidence * sampleWeight * 0.1;
+  const clampedReliability = Math.max(0.1, Math.min(0.95, newReliability));
+  
+  await db.ref(`telegram_channels/${channelId}`).update({
+    learnedReliability: clampedReliability,
+    stats,
+    lastReliabilityUpdate: Date.now()
+  });
+  
+  logger.info(`Channel ${channelId} reliability: ${prior.toFixed(3)} -> ${clampedReliability.toFixed(3)}`);
+  
+  return {
+    updated: true,
+    channelId,
+    previousReliability: prior,
+    newReliability: clampedReliability
   };
 }
 
 /**
  * Bayesian update of source reliability
  */
-async function updateSourceReliability(sourceName, wasCorrect, marketId) {
+async function updateSourceReliability(sourceName, wasCorrect, marketId, confidence = 0.5) {
   const db = getDb();
   const path = `system/reliability/sources/${encodeSourceName(sourceName)}`;
   
@@ -203,7 +285,8 @@ async function updateSourceReliability(sourceName, wasCorrect, marketId) {
   const historyEntry = {
     timestamp: Date.now(),
     marketId,
-    wasCorrect
+    wasCorrect,
+    confidence
   };
   
   state.history = state.history || [];
@@ -242,7 +325,7 @@ async function updateSourceReliability(sourceName, wasCorrect, marketId) {
 /**
  * Bayesian update of indicator weight
  */
-async function updateIndicatorWeight(indicatorType, wasCorrect, marketId) {
+async function updateIndicatorWeight(indicatorType, wasCorrect, marketId, confidence = 0.5) {
   const db = getDb();
   const path = `system/reliability/indicators/${indicatorType}`;
   
@@ -262,7 +345,8 @@ async function updateIndicatorWeight(indicatorType, wasCorrect, marketId) {
   state.history.push({
     timestamp: Date.now(),
     marketId,
-    wasCorrect
+    wasCorrect,
+    confidence
   });
   
   // Trim history
@@ -798,6 +882,7 @@ module.exports = {
   getAllIndicatorWeights,
   updateSourceReliability,
   updateIndicatorWeight,
+  updateTelegramChannelReliability,
   
   // Config
   CONFIG,
