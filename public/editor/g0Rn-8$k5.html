@@ -3154,8 +3154,8 @@
             <span class="intel-source">${i.source || 'Unknown'}</span>
             <span class="intel-time">${timeAgo(i.timestamp)}</span>
           </div>
-          <div class="intel-headline">${i.headline || 'No headline'}</div>
-          <div class="intel-snippet">${(i.snippet || '').substring(0, 100)}...</div>
+          <div class="intel-headline">${i.headline || i.title || 'No headline'}</div>
+          <div class="intel-snippet">${(i.snippet || i.summary || '').substring(0, 100)}...</div>
         </div>
       `).join('');
     } catch (e) {
@@ -3751,7 +3751,7 @@
               ${successMarkets.map(m => `
                 <div style="font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border);">
                   <span style="color: var(--accent);">${m.region}</span> | 
-                  ${m.slug} → <strong>${m.probability}%</strong> (${m.confidence})
+                  ${m.title || m.slug || m.marketId} → <strong>${m.probability || "?"}%</strong> (${m.confidence || "unknown"})
                 </div>
               `).join('')}
             </div>
@@ -5312,7 +5312,7 @@
                   <div style="font-size: 11px; max-height: 150px; overflow-y: auto; padding: 10px; background: var(--bg-card); border-radius: 4px; margin-top: 5px;">
                     ${(a.inputs?.osint?.packets || []).map((p, i) => `
                       <div style="margin-bottom: 5px; padding-bottom: 5px; border-bottom: 1px solid var(--border);">
-                        <strong>[${i+1}] ${p.source}:</strong> ${p.headline || 'No headline'}
+                        <strong>[${i+1}] ${p.source}:</strong> ${p.headline || p.title || 'No headline'}
                       </div>
                     `).join('') || 'No OSINT data'}
                   </div>
@@ -6862,7 +6862,7 @@
             <span class="intel-source">${p.source || 'Unknown'}</span>
             <span class="intel-time">${timeAgo(p.timestamp)}</span>
           </div>
-          <div class="intel-headline">${p.headline || 'No headline'}</div>
+          <div class="intel-headline">${p.headline || p.title || 'No headline'}</div>
           <div class="intel-snippet">${(p.snippet || p.content || '').substring(0, 150)}...</div>
           <div style="margin-top: 8px; font-size: 11px; color: var(--text-muted);">
             Reliability: ${p.reliability || '--'} | Strength: ${p.strength || '--'} | Direction: ${p.direction || '--'}

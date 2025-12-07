@@ -20,7 +20,7 @@ if (!admin.apps.length) {
 
 // API Keys for all three LLMs
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_KEY");
-const OPENAI_API_KEY = defineSecret("OPENAI_KEY");
+const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
 const DEEPSEEK_API_KEY = defineSecret("DEEPSEEK_KEY");
 
 function getDb() {

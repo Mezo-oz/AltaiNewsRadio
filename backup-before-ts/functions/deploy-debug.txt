@@ -1,0 +1,146 @@
+[2025-12-01T19:37:26.061Z] Field "/functions" in "firebase.json" is possibly invalid: must be object
+[2025-12-01T19:37:26.062Z] Field "/functions" in "firebase.json" is possibly invalid: must be object
+[2025-12-01T19:37:26.062Z] Object "/functions/0" in "firebase.json" has unknown property: {"additionalProperty":"serviceAccount"}
+[2025-12-01T19:37:26.062Z] Object "/functions/0" in "firebase.json" is missing required property: {"missingProperty":"remoteSource"}
+[2025-12-01T19:37:26.062Z] Field "/functions/0" in "firebase.json" is possibly invalid: must match a schema in anyOf
+[2025-12-01T19:37:26.062Z] Field "/functions" in "firebase.json" is possibly invalid: must match a schema in anyOf
+[2025-12-01T19:37:26.065Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[2025-12-01T19:37:26.065Z] > authorizing via signed-in user (mezoozpress@gmail.com)
+[2025-12-01T19:37:26.065Z] [iam] checking project anrtestmap for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]
+[2025-12-01T19:37:26.066Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.066Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.067Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions [none]
+[2025-12-01T19:37:26.067Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions x-goog-quota-user=projects/anrtestmap
+[2025-12-01T19:37:26.067Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[2025-12-01T19:37:26.229Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions 200
+[2025-12-01T19:37:26.229Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[2025-12-01T19:37:26.229Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.229Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.229Z] >>> [apiv2][query] POST https://iam.googleapis.com/v1/projects/anrtestmap/serviceAccounts/anrtestmap@appspot.gserviceaccount.com:testIamPermissions [none]
+[2025-12-01T19:37:26.229Z] >>> [apiv2][body] POST https://iam.googleapis.com/v1/projects/anrtestmap/serviceAccounts/anrtestmap@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[2025-12-01T19:37:26.412Z] <<< [apiv2][status] POST https://iam.googleapis.com/v1/projects/anrtestmap/serviceAccounts/anrtestmap@appspot.gserviceaccount.com:testIamPermissions 200
+[2025-12-01T19:37:26.412Z] <<< [apiv2][body] POST https://iam.googleapis.com/v1/projects/anrtestmap/serviceAccounts/anrtestmap@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+
+=== Deploying to 'anrtestmap'...
+
+i  deploying functions 
+[2025-12-01T19:37:26.414Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.414Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.414Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap [none]
+[2025-12-01T19:37:26.486Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap 200
+[2025-12-01T19:37:26.486Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap {"projectNumber":"550110308968","projectId":"anrtestmap","lifecycleState":"ACTIVE","name":"ANRTestMap","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2025-11-03T01:18:17.334141Z"}
+i  functions: preparing codebase default for deployment 
+i  functions: ensuring required API cloudfunctions.googleapis.com is enabled... 
+i  functions: ensuring required API cloudbuild.googleapis.com is enabled... 
+i  artifactregistry: ensuring required API artifactregistry.googleapis.com is enabled... 
+[2025-12-01T19:37:26.487Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.487Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.488Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/anrtestmap/adminSdkConfig [none]
+[2025-12-01T19:37:26.787Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/anrtestmap/adminSdkConfig 200
+[2025-12-01T19:37:26.787Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/anrtestmap/adminSdkConfig {"projectId":"anrtestmap","databaseURL":"https://anrtestmap-default-rtdb.firebaseio.com","storageBucket":"anrtestmap.firebasestorage.app"}
+[2025-12-01T19:37:26.788Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.788Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.788Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs [none]
+[2025-12-01T19:37:26.932Z] <<< [apiv2][status] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs 200
+[2025-12-01T19:37:26.932Z] <<< [apiv2][body] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs {"configs":[{"name":"projects/anrtestmap/configs/alerts"},{"name":"projects/anrtestmap/configs/sendgrid"}]}
+[2025-12-01T19:37:26.933Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.933Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.933Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.933Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:26.933Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables [none]
+[2025-12-01T19:37:26.933Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/sendgrid/variables [none]
+[2025-12-01T19:37:27.014Z] <<< [apiv2][status] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables 200
+[2025-12-01T19:37:27.015Z] <<< [apiv2][body] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables {"variables":[{"name":"projects/anrtestmap/configs/alerts/variables/to","updateTime":"2025-11-09T06:43:22.108843655Z"},{"name":"projects/anrtestmap/configs/alerts/variables/from","updateTime":"2025-11-09T06:43:22.997617697Z"}]}
+[2025-12-01T19:37:27.015Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:27.015Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:27.015Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:27.015Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:27.015Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables/to [none]
+[2025-12-01T19:37:27.015Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables/from [none]
+[2025-12-01T19:37:27.077Z] <<< [apiv2][status] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/sendgrid/variables 200
+[2025-12-01T19:37:27.077Z] <<< [apiv2][body] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/sendgrid/variables {"variables":[{"name":"projects/anrtestmap/configs/sendgrid/variables/key","updateTime":"2025-11-09T06:41:56.049091765Z"}]}
+[2025-12-01T19:37:27.077Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:27.077Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:27.077Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/sendgrid/variables/key [none]
+[2025-12-01T19:37:27.123Z] <<< [apiv2][status] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables/to 200
+[2025-12-01T19:37:27.124Z] <<< [apiv2][body] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables/to {"name":"projects/anrtestmap/configs/alerts/variables/to","updateTime":"2025-11-09T06:43:22.108843655Z","text":"mezoozpress@gmail.com"}
+[2025-12-01T19:37:27.125Z] <<< [apiv2][status] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables/from 200
+[2025-12-01T19:37:27.125Z] <<< [apiv2][body] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/alerts/variables/from {"name":"projects/anrtestmap/configs/alerts/variables/from","updateTime":"2025-11-09T06:43:22.997617697Z","text":"mezoozpress@gmail.com"}
+[2025-12-01T19:37:27.145Z] <<< [apiv2][status] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/sendgrid/variables/key 200
+[2025-12-01T19:37:27.145Z] <<< [apiv2][body] GET https://runtimeconfig.googleapis.com/v1beta1/projects/anrtestmap/configs/sendgrid/variables/key {"name":"projects/anrtestmap/configs/sendgrid/variables/key","updateTime":"2025-11-09T06:41:56.049091765Z","text":"CheeseSoupZing"}
+[2025-12-01T19:37:27.146Z] Validating nodejs source
+[2025-12-01T19:37:27.892Z] > [functions] package.json contents: {
+  "name": "functions",
+  "description": "Cloud Functions for Firebase",
+  "scripts": {
+    "serve": "firebase emulators:start --only functions",
+    "shell": "firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "@turf/turf": "^6.5.0",
+    "axios": "^1.13.2",
+    "cheerio": "^1.1.2",
+    "firebase-admin": "^12.0.0",
+    "firebase-functions": "^7.0.0",
+    "openai": "^4.104.0",
+    "telegram": "^2.26.22"
+  },
+  "devDependencies": {
+    "firebase-functions-test": "^3.1.0"
+  },
+  "private": true
+}
+[2025-12-01T19:37:27.892Z] Building nodejs source
+i  functions: Loading and analyzing source code for codebase default to determine what to deploy 
+[2025-12-01T19:37:27.892Z] Could not find functions.yaml. Must use http discovery
+[2025-12-01T19:37:27.900Z] Found firebase-functions binary at 'C:\Users\Mezooz\anrtestproject\functions\node_modules\.bin\firebase-functions'
+Serving at port 8699
+
+[2025-12-01T19:37:29.143Z] Got response from /__/functions.yaml {"endpoints":{},"specVersion":"v1alpha1","requiredAPIs":[],"extensions":{}}
+i  extensions: ensuring required API firebaseextensions.googleapis.com is enabled... 
+[2025-12-01T19:37:33.160Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[2025-12-01T19:37:33.161Z] > authorizing via signed-in user (mezoozpress@gmail.com)
+[2025-12-01T19:37:33.161Z] [iam] checking project anrtestmap for permissions ["firebase.projects.get","firebaseextensions.instances.list"]
+[2025-12-01T19:37:33.161Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:33.161Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:33.161Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions [none]
+[2025-12-01T19:37:33.161Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions x-goog-quota-user=projects/anrtestmap
+[2025-12-01T19:37:33.161Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions {"permissions":["firebase.projects.get","firebaseextensions.instances.list"]}
+[2025-12-01T19:37:33.274Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions 200
+[2025-12-01T19:37:33.274Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/anrtestmap:testIamPermissions {"permissions":["firebase.projects.get","firebaseextensions.instances.list"]}
+[2025-12-01T19:37:33.274Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:33.274Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:33.274Z] >>> [apiv2][query] GET https://firebaseextensions.googleapis.com/v1beta/projects/anrtestmap/instances pageSize=100&pageToken=
+[2025-12-01T19:37:33.580Z] <<< [apiv2][status] GET https://firebaseextensions.googleapis.com/v1beta/projects/anrtestmap/instances 200
+[2025-12-01T19:37:33.581Z] <<< [apiv2][body] GET https://firebaseextensions.googleapis.com/v1beta/projects/anrtestmap/instances {}
+[2025-12-01T19:37:33.582Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:33.582Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:33.582Z] >>> [apiv2][query] GET https://cloudfunctions.googleapis.com/v1/projects/anrtestmap/locations/-/functions [none]
+[2025-12-01T19:37:34.157Z] <<< [apiv2][status] GET https://cloudfunctions.googleapis.com/v1/projects/anrtestmap/locations/-/functions 200
+[2025-12-01T19:37:34.157Z] <<< [apiv2][body] GET https://cloudfunctions.googleapis.com/v1/projects/anrtestmap/locations/-/functions {}
+[2025-12-01T19:37:34.157Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:34.157Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:34.158Z] >>> [apiv2][query] GET https://cloudfunctions.googleapis.com/v2/projects/anrtestmap/locations/-/functions filter=environment%3D%22GEN_2%22
+[2025-12-01T19:37:34.636Z] <<< [apiv2][status] GET https://cloudfunctions.googleapis.com/v2/projects/anrtestmap/locations/-/functions 200
+[2025-12-01T19:37:34.637Z] <<< [apiv2][body] GET https://cloudfunctions.googleapis.com/v2/projects/anrtestmap/locations/-/functions {"functions":[{"name":"projects/anrtestmap/locations/us-central1/functions/imageProxy","buildConfig":{"build":"projects/550110308968/locations/us-central1/builds/5d068818-bc60-4e64-84d6-649a02b4c5e3","runtime":"nodejs22","entryPoint":"imageProxy","source":{"storageSource":{"bucket":"gcf-v2-sources-550110308968-us-central1","object":"imageProxy/function-source.zip","generation":"1764613296880261"}},"environmentVariables":{"GOOGLE_NODE_RUN_SCRIPTS":""},"dockerRepository":"projects/anrtestmap/locations/us-central1/repositories/gcf-artifacts","sourceProvenance":{"resolvedStorageSource":{"bucket":"gcf-v2-sources-550110308968-us-central1","object":"imageProxy/function-source.zip","generation":"1764613296880261"}},"dockerRegistry":"ARTIFACT_REGISTRY","serviceAccount":"projects/anrtestmap/serviceAccounts/550110308968-compute@developer.gserviceaccount.com","automaticUpdatePolicy":{}},"serviceConfig":{"service":"projects/anrtestmap/locations/us-central1/services/imageproxy","timeoutSeconds":60,"environmentVariables":{"LOG_EXECUTION_ID":"true","FIREBASE_CONFIG":"{\"projectId\":\"anrtestmap\",\"databaseURL\":\"https://anrtestmap-default-rtdb.firebaseio.com\",\"storageBucket\":\"anrtestmap.firebasestorage.app\"}","GCLOUD_PROJECT":"anrtestmap","EVENTARC_CLOUD_EVENT_SOURCE":"projects/anrtestmap/locations/us-central1/services/imageProxy","FUNCTION_TARGET":"imageProxy","FUNCTION_SIGNATURE_TYPE":"http"},"maxInstanceCount":20,"ingressSettings":"ALLOW_ALL","uri":"https://imageproxy-etjmdexmpq-uc.a.run.app","serviceAccountEmail":"550110308968-compute@developer.gserviceaccount.com","availableMemory":"256Mi","allTrafficOnLatestRevision":true,"revision":"imageproxy-00192-law","maxInstanceRequestConcurrency":80,"availableCpu":"1"},"state":"ACTIVE","updateTime":"2025-12-01T18:22:01.398930618Z","labels":{"deployment-tool":"cli-gcloud","firebase-functions-hash":"09d037458a7957bfe7eeaf49ea132e708d7245a2"},"environment":"GEN_2","url":"https://us-central1-anrtestmap.cloudfunctions.net/imageProxy","createTime":"2025-11-06T18:02:16.105196496Z","satisfiesPzi":true}]}
+[2025-12-01T19:37:34.639Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:34.639Z] Checked if tokens are valid: true, expires at: 1764620022958
+[2025-12-01T19:37:34.639Z] >>> [apiv2][query] GET https://cloudbilling.googleapis.com/v1/projects/anrtestmap/billingInfo [none]
+[2025-12-01T19:37:34.812Z] <<< [apiv2][status] GET https://cloudbilling.googleapis.com/v1/projects/anrtestmap/billingInfo 200
+[2025-12-01T19:37:34.812Z] <<< [apiv2][body] GET https://cloudbilling.googleapis.com/v1/projects/anrtestmap/billingInfo {"name":"projects/anrtestmap/billingInfo","projectId":"anrtestmap","billingAccountName":"billingAccounts/019234-ED80ED-1FF5E1","billingEnabled":true}
+[2025-12-01T19:37:34.815Z] Total Function Deployment time: 0
+[2025-12-01T19:37:34.815Z] 0 Functions Deployed
+[2025-12-01T19:37:34.815Z] 0 Functions Errored
+[2025-12-01T19:37:34.816Z] 0 Function Deployments Aborted
+[2025-12-01T19:37:34.816Z] Average Function Deployment time: NaN
+
++  Deploy complete! 
+
+Project Console: https://console.firebase.google.com/project/anrtestmap/overview

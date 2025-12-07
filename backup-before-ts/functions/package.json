@@ -1,0 +1,49 @@
+{
+  "name": "aie-functions",
+  "version": "2.0.0",
+  "description": "Altai Intelligence Engine - Firebase Functions (TypeScript)",
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "shell": "npm run build && firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "npm run build && firebase deploy --only functions",
+    "deploy:core": "npm run build && firebase deploy --only functions:core",
+    "deploy:intel": "npm run build && firebase deploy --only functions:intel",
+    "deploy:analysis": "npm run build && firebase deploy --only functions:analysis",
+    "deploy:scrapers": "npm run build && firebase deploy --only functions:scrapers",
+    "logs": "firebase functions:log",
+    "lint": "eslint --ext .ts src/",
+    "lint:fix": "eslint --ext .ts src/ --fix",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf lib"
+  },
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.0.0",
+    "firebase-functions": "^5.0.0",
+    "openai": "^4.20.0",
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0-rc.12",
+    "rss-parser": "^3.13.0",
+    "stripe": "^14.0.0",
+    "zod": "^3.22.0",
+    "@turf/turf": "^6.5.0",
+    "telegram": "^2.19.0",
+    "@upstash/redis": "^1.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/express": "^4.17.21",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.54.0",
+    "typescript": "^5.3.0",
+    "firebase-functions-test": "^3.1.0"
+  },
+  "private": true
+}

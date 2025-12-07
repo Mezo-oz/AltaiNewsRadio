@@ -1,0 +1,180 @@
+2025-11-27T17:45:37.335883Z ? forceassessallmarkets: Raw GPT response (first 300 chars): {
+  "assessedProbability": 75.0,
+  "reasoning": "The intelligence indicates a significant escalation in military actions and tensions between Ukraine and Russia. Ukrainian forces have successfully conducted strikes against Russian military assets, including aircraft repair plants and oil terminals (
+
+2025-11-27T17:45:37.336015Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 75%
+
+2025-11-27T17:45:37.336093Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 75%
+
+2025-11-27T17:45:37.346103Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-25-november-2025
+
+2025-11-27T17:45:37.346117Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-25-november-2025
+
+2025-11-27T17:45:38.347116Z ? forceassessallmarkets: Starting assessment: ukraine/ukraine-strike-in-russia-on-26-november-2025
+
+2025-11-27T17:45:38.353607Z ? forceassessallmarkets: Market ukraine-strike-in-russia-on-26-november-2025 has no question, using slug as fallback
+
+2025-11-27T17:45:38.353764Z ? forceassessallmarkets: Market question: ukraine strike in russia on 26 november 2025?
+
+2025-11-27T17:45:38.353881Z I forceassessallmarkets: Retrieving intelligence for: ukraine strike in russia on 26 november 2025?
+2025-11-27T17:45:38.354004Z I forceassessallmarkets: Key terms: ukraine, strike, russia
+2025-11-27T17:45:38.363999Z ? forceassessallmarkets: [2025-11-27T17:45:38.364Z]  @firebase/database: FIREBASE WARNING: Using an unspecified index. Your data will be downloaded and filtered on the client. Consider adding ".indexOn": "timestamp" at /osint_packets/ukraine/packets to your security rules for better performance. 
+
+2025-11-27T17:45:38.364424Z I forceassessallmarkets: OSINT: 15 relevant packets
+2025-11-27T17:45:38.369843Z I forceassessallmarkets: Cached: 6 relevant from cache
+2025-11-27T17:45:38.381576Z I forceassessallmarkets: Live: 24 relevant from live features
+2025-11-27T17:45:38.381748Z I forceassessallmarkets: Total features: 15 (6 cached + 24 live)
+2025-11-27T17:45:38.381906Z ? forceassessallmarkets: Retrieved: 15 OSINT + 15 features
+
+2025-11-27T17:45:38.382052Z ? forceassessallmarkets: Assessment for ukraine/ukraine-strike-in-russia-on-26-november-2025
+
+2025-11-27T17:45:38.382271Z ? forceassessallmarkets: Data: 15 OSINT + 15 features = 30 total
+
+2025-11-27T17:45:38.384506Z ? forceassessallmarkets: Mix: 100% RAG, 0% GPT
+
+2025-11-27T17:45:38.384830Z ? forceassessallmarkets: Mode: RAG_DOMINANT, Confidence: high
+
+2025-11-27T17:45:43.592866Z ? forceassessallmarkets: Raw GPT response (first 300 chars): {
+  "assessedProbability": 70,
+  "reasoning": "The intelligence indicates a continuing escalation in military operations between Ukraine and Russia, with Ukraine actively conducting drone strikes against Russian targets, including oil terminals and military facilities (OSINT Packet 7, Feature 2, Fea
+
+2025-11-27T17:45:43.592967Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 70%
+
+2025-11-27T17:45:43.593074Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 70%
+
+2025-11-27T17:45:43.604789Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-26-november-2025
+
+2025-11-27T17:45:43.604929Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-26-november-2025
+
+2025-11-27T17:45:44.605773Z ? forceassessallmarkets: Starting assessment: ukraine/ukraine-strike-in-russia-on-27-november-2025
+
+2025-11-27T17:45:44.610333Z ? forceassessallmarkets: Market ukraine-strike-in-russia-on-27-november-2025 has no question, using slug as fallback
+
+2025-11-27T17:45:44.610423Z ? forceassessallmarkets: Market question: ukraine strike in russia on 27 november 2025?
+
+2025-11-27T17:45:44.610506Z I forceassessallmarkets: Retrieving intelligence for: ukraine strike in russia on 27 november 2025?
+2025-11-27T17:45:44.610592Z I forceassessallmarkets: Key terms: ukraine, strike, russia
+2025-11-27T17:45:44.616524Z ? forceassessallmarkets: [2025-11-27T17:45:44.617Z]  @firebase/database: FIREBASE WARNING: Using an unspecified index. Your data will be downloaded and filtered on the client. Consider adding ".indexOn": "timestamp" at /osint_packets/ukraine/packets to your security rules for better performance. 
+
+2025-11-27T17:45:44.616863Z I forceassessallmarkets: OSINT: 15 relevant packets
+2025-11-27T17:45:44.621850Z I forceassessallmarkets: Cached: 6 relevant from cache
+2025-11-27T17:45:44.630426Z I forceassessallmarkets: Live: 24 relevant from live features
+2025-11-27T17:45:44.630564Z I forceassessallmarkets: Total features: 15 (6 cached + 24 live)
+2025-11-27T17:45:44.630718Z ? forceassessallmarkets: Retrieved: 15 OSINT + 15 features
+
+2025-11-27T17:45:44.630815Z ? forceassessallmarkets: Assessment for ukraine/ukraine-strike-in-russia-on-27-november-2025
+
+2025-11-27T17:45:44.630875Z ? forceassessallmarkets: Data: 15 OSINT + 15 features = 30 total
+
+2025-11-27T17:45:44.630945Z ? forceassessallmarkets: Mix: 100% RAG, 0% GPT
+
+2025-11-27T17:45:44.631088Z ? forceassessallmarkets: Mode: RAG_DOMINANT, Confidence: high
+
+2025-11-27T17:45:48.635766Z ? forceassessallmarkets: Raw GPT response (first 300 chars): {
+  "assessedProbability": 80.0,
+  "reasoning": "The intelligence indicates a significant escalation in military actions by Ukraine, with reports of successful drone strikes on Russian assets, including aircraft repair plants and oil terminals (Feature 2, Feature 3, Feature 4). Additionally, Ukraini
+
+2025-11-27T17:45:48.635890Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 80%
+
+2025-11-27T17:45:48.636004Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 80%
+
+2025-11-27T17:45:48.647413Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-27-november-2025
+
+2025-11-27T17:45:48.647538Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-27-november-2025
+
+2025-11-27T17:45:49.649022Z ? forceassessallmarkets: Starting assessment: ukraine/ukraine-strike-in-russia-on-28-november-2025
+
+2025-11-27T17:45:49.655539Z ? forceassessallmarkets: Market ukraine-strike-in-russia-on-28-november-2025 has no question, using slug as fallback
+
+2025-11-27T17:45:49.655680Z ? forceassessallmarkets: Market question: ukraine strike in russia on 28 november 2025?
+
+2025-11-27T17:45:49.655813Z I forceassessallmarkets: Retrieving intelligence for: ukraine strike in russia on 28 november 2025?
+2025-11-27T17:45:49.655879Z I forceassessallmarkets: Key terms: ukraine, strike, russia
+2025-11-27T17:45:49.664038Z ? forceassessallmarkets: [2025-11-27T17:45:49.664Z]  @firebase/database: FIREBASE WARNING: Using an unspecified index. Your data will be downloaded and filtered on the client. Consider adding ".indexOn": "timestamp" at /osint_packets/ukraine/packets to your security rules for better performance. 
+
+2025-11-27T17:45:49.664416Z I forceassessallmarkets: OSINT: 15 relevant packets
+2025-11-27T17:45:49.669529Z I forceassessallmarkets: Cached: 6 relevant from cache
+2025-11-27T17:45:49.682709Z I forceassessallmarkets: Live: 24 relevant from live features
+2025-11-27T17:45:49.682816Z I forceassessallmarkets: Total features: 15 (6 cached + 24 live)
+2025-11-27T17:45:49.683017Z ? forceassessallmarkets: Retrieved: 15 OSINT + 15 features
+
+2025-11-27T17:45:49.683113Z ? forceassessallmarkets: Assessment for ukraine/ukraine-strike-in-russia-on-28-november-2025
+
+2025-11-27T17:45:49.683181Z ? forceassessallmarkets: Data: 15 OSINT + 15 features = 30 total
+
+2025-11-27T17:45:49.683253Z ? forceassessallmarkets: Mix: 100% RAG, 0% GPT
+
+2025-11-27T17:45:49.683400Z ? forceassessallmarkets: Mode: RAG_DOMINANT, Confidence: high
+
+2025-11-27T17:45:53.818733Z ? forceassessallmarkets: Raw GPT response (first 300 chars): {
+  "assessedProbability": 75.0,
+  "reasoning": "Recent intelligence indicates a significant escalation in military actions between Ukraine and Russia, particularly with Ukrainian forces successfully targeting Russian assets, such as the strikes on oil terminals and aircraft repair plants (Feature 2
+
+2025-11-27T17:45:53.818869Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 75%
+
+2025-11-27T17:45:53.818975Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 75%
+
+2025-11-27T17:45:53.828902Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-28-november-2025
+
+2025-11-27T17:45:53.829046Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-28-november-2025
+
+2025-11-27T17:45:54.829221Z ? forceassessallmarkets: Starting assessment: ukraine/ukraine-strike-in-russia-on-29-november-2025
+
+2025-11-27T17:45:54.836286Z ? forceassessallmarkets: Market ukraine-strike-in-russia-on-29-november-2025 has no question, using slug as fallback
+
+2025-11-27T17:45:54.836426Z ? forceassessallmarkets: Market question: ukraine strike in russia on 29 november 2025?
+
+2025-11-27T17:45:54.836511Z I forceassessallmarkets: Retrieving intelligence for: ukraine strike in russia on 29 november 2025?
+2025-11-27T17:45:54.836790Z I forceassessallmarkets: Key terms: ukraine, strike, russia
+2025-11-27T17:45:54.843358Z ? forceassessallmarkets: [2025-11-27T17:45:54.844Z]  @firebase/database: FIREBASE WARNING: Using an unspecified index. Your data will be downloaded and filtered on the client. Consider adding ".indexOn": "timestamp" at /osint_packets/ukraine/packets to your security rules for better performance. 
+
+2025-11-27T17:45:54.843913Z I forceassessallmarkets: OSINT: 15 relevant packets
+2025-11-27T17:45:54.849687Z I forceassessallmarkets: Cached: 6 relevant from cache
+2025-11-27T17:45:54.861681Z I forceassessallmarkets: Live: 24 relevant from live features
+2025-11-27T17:45:54.861848Z I forceassessallmarkets: Total features: 15 (6 cached + 24 live)
+2025-11-27T17:45:54.862010Z ? forceassessallmarkets: Retrieved: 15 OSINT + 15 features
+
+2025-11-27T17:45:54.862141Z ? forceassessallmarkets: Assessment for ukraine/ukraine-strike-in-russia-on-29-november-2025
+
+2025-11-27T17:45:54.862196Z ? forceassessallmarkets: Data: 15 OSINT + 15 features = 30 total
+
+2025-11-27T17:45:54.862262Z ? forceassessallmarkets: Mix: 100% RAG, 0% GPT
+
+2025-11-27T17:45:54.862407Z ? forceassessallmarkets: Mode: RAG_DOMINANT, Confidence: high
+
+2025-11-27T17:45:58.976837Z ? forceassessallmarkets: Raw GPT response (first 300 chars): {
+  "assessedProbability": 70.0,
+  "reasoning": "The intelligence indicates a significant escalation in hostilities between Ukraine and Russia, with Ukraine actively conducting strikes against Russian military assets, such as the aircraft repair plant and oil terminals (Feature 2, Feature 3, Feature
+
+2025-11-27T17:45:58.976980Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 70%
+
+2025-11-27T17:45:58.977041Z ? forceassessallmarkets: Assessment complete: RAG_DOMINANT, 70%
+
+2025-11-27T17:45:58.986508Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-29-november-2025
+
+2025-11-27T17:45:58.986692Z ? forceassessallmarkets: Assessment saved: ukraine/ukraine-strike-in-russia-on-29-november-2025
+
+2025-11-27T17:45:59.986561Z ? forceassessallmarkets: Starting assessment: ukraine/ukraine-strike-in-russia-on-30-november-2025
+
+2025-11-27T17:45:59.994494Z ? forceassessallmarkets: Market ukraine-strike-in-russia-on-30-november-2025 has no question, using slug as fallback
+
+2025-11-27T17:45:59.994631Z ? forceassessallmarkets: Market question: ukraine strike in russia on 30 november 2025?
+
+2025-11-27T17:45:59.994720Z I forceassessallmarkets: Retrieving intelligence for: ukraine strike in russia on 30 november 2025?
+2025-11-27T17:45:59.994783Z I forceassessallmarkets: Key terms: ukraine, strike, russia
+2025-11-27T17:46:00.003027Z ? forceassessallmarkets: [2025-11-27T17:46:00.003Z]  @firebase/database: FIREBASE WARNING: Using an unspecified index. Your data will be downloaded and filtered on the client. Consider adding ".indexOn": "timestamp" at /osint_packets/ukraine/packets to your security rules for better performance. 
+
+2025-11-27T17:46:00.003472Z I forceassessallmarkets: OSINT: 15 relevant packets
+2025-11-27T17:46:00.009061Z I forceassessallmarkets: Cached: 6 relevant from cache
+2025-11-27T17:46:00.018078Z I forceassessallmarkets: Live: 24 relevant from live features
+2025-11-27T17:46:00.018180Z I forceassessallmarkets: Total features: 15 (6 cached + 24 live)
+2025-11-27T17:46:00.018340Z ? forceassessallmarkets: Retrieved: 15 OSINT + 15 features
+
+2025-11-27T17:46:00.018435Z ? forceassessallmarkets: Assessment for ukraine/ukraine-strike-in-russia-on-30-november-2025
+
+2025-11-27T17:46:00.018512Z ? forceassessallmarkets: Data: 15 OSINT + 15 features = 30 total
+
+2025-11-27T17:46:00.018664Z ? forceassessallmarkets: Mix: 100% RAG, 0% GPT
+
+2025-11-27T17:46:00.020456Z ? forceassessallmarkets: Mode: RAG_DOMINANT, Confidence: high
+

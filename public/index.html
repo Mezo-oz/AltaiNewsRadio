@@ -1406,6 +1406,96 @@ body:not(.dark-mode) #marketList li.polymarket-highlight {
   background: rgba(255,255,255,0.2);
 }
 
+/* === Ensemble Badge Styles === */
+.ensemble-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: help;
+  margin-left: 6px;
+}
+
+.ensemble-high {
+  background: rgba(46, 204, 113, 0.2);
+  color: #2ecc71;
+  border: 1px solid rgba(46, 204, 113, 0.4);
+}
+
+.ensemble-medium {
+  background: rgba(241, 196, 15, 0.2);
+  color: #f1c40f;
+  border: 1px solid rgba(241, 196, 15, 0.4);
+}
+
+.ensemble-low {
+  background: rgba(231, 76, 60, 0.2);
+  color: #e74c3c;
+  border: 1px solid rgba(231, 76, 60, 0.4);
+}
+
+.llm-breakdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: rgba(15, 23, 42, 0.98);
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 6px;
+  z-index: 100;
+  font-size: 11px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  min-width: 180px;
+}
+
+.llm-breakdown.show {
+  display: block;
+}
+
+.llm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.llm-row:last-child {
+  border-bottom: none;
+}
+
+.llm-name {
+  color: #94a3b8;
+}
+
+.llm-prob {
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.velocity-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  margin-left: 6px;
+}
+
+.velocity-up {
+  background: rgba(46, 204, 113, 0.2);
+  color: #2ecc71;
+}
+
+.velocity-down {
+  background: rgba(231, 76, 60, 0.2);
+  color: #e74c3c;
+}
+
 /* === YES / NO selector bar === */
 .vote-bar {
   display: flex;
@@ -3412,10 +3502,10 @@ RADIO
   </div>
 
   <!-- ================================
-     INTEL FEED (HIDDEN - data feeds into Altai Forecast)
+     LATEST INTEL FEED
 ================================ -->
-<div id="intelFeedContainer" style="display:none; margin-top:18px;">
-  <h4>Intel Feed <span id="intelFilterLabel" style="font-size:11px;opacity:0.7;font-weight:normal;"></span></h4>
+<div id="intelFeedContainer" style="margin-top:18px;">
+  <h4>Latest Intel <span id="intelFilterLabel" style="font-size:11px;opacity:0.7;font-weight:normal;"></span></h4>
   <div id="intelFeed" style="
        background: rgba(255,255,255,0.10);
        padding: 12px;
@@ -3680,7 +3770,7 @@ function formatCitationAge(timestamp) {
 }
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, onValue, get, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 let lastSeenTimestamp = Number(localStorage.getItem("lastSeenUpdates") || 0);
 let notificationPending = false;
@@ -4082,7 +4172,7 @@ if (territoryBox) {
 }
 
   loadRegionMarkets(regionId);
-  // loadIntelFeed(regionId);  // Hidden from UI - data feeds into Altai Forecast
+  loadIntelFeed(regionId);  // Load latest intel from osint_packets
   loadRegionCombatants(regionId);
   loadTerritoryStats();
   // loadOsintImpactRegion(regionId);  // Hidden from UI - data feeds into Altai Forecast
@@ -4258,7 +4348,7 @@ function loadRegionMarkets(regionId) {
           saveVotes();
         });
 
-        // Load Altai probability badge with Yes/No
+        // Load Altai probability badge with Ensemble data
         (async () => {
           try {
             const forecastRef = ref(db, `polymarketMarkets/${regionId}/${market.slug}/assessment`);
@@ -4266,6 +4356,8 @@ function loadRegionMarkets(regionId) {
             const forecast = forecastSnap.val();
             
             const altaiBadge = li.querySelector(`#altai-prob-${market.slug}`);
+            if (!altaiBadge) return;
+            
             if (forecast && forecast.probability != null) {
               const altaiPct = Math.round(forecast.probability);
               const delta = altaiPct - yesPct;
@@ -4278,7 +4370,93 @@ function loadRegionMarkets(regionId) {
               if (delta > 0) deltaHTML = ` ↑`;
               else if (delta < 0) deltaHTML = ` ↓`;
               
-              altaiBadge.textContent = `Altai ${prediction} ${displayPct}%${deltaHTML}`;
+              // Check for ensemble data
+              let ensembleHTML = "";
+              let llmBreakdownHTML = "";
+              
+              try {
+                const ensembleRef = ref(db, `ensemble/predictions/${market.slug}`);
+                const ensembleSnap = await get(ensembleRef);
+                const ensembleData = ensembleSnap.val();
+                
+                if (ensembleData) {
+                  // Get most recent ensemble prediction
+                  const predictions = Object.values(ensembleData).sort((a, b) => b.timestamp - a.timestamp);
+                  const latest = predictions[0];
+                  
+                  if (latest && latest.models) {
+                    // Get LLM predictions
+                    const llmProbs = Object.entries(latest.models)
+                      .filter(([k, v]) => k.startsWith('llm_') && v !== null)
+                      .map(([k, v]) => ({ name: k, prob: v }));
+                    
+                    if (llmProbs.length > 1) {
+                      const mean = llmProbs.reduce((s, m) => s + m.prob, 0) / llmProbs.length;
+                      const variance = llmProbs.reduce((s, m) => s + Math.pow(m.prob - mean, 2), 0) / llmProbs.length;
+                      const disagreement = Math.sqrt(variance);
+                      
+                      // Confidence based on disagreement
+                      let confClass = 'ensemble-high';
+                      let confText = '✓ High';
+                      if (disagreement > 0.15) {
+                        confClass = 'ensemble-low';
+                        confText = '⚠ Low';
+                      } else if (disagreement > 0.08) {
+                        confClass = 'ensemble-medium';
+                        confText = '~ Med';
+                      }
+                      
+                      ensembleHTML = `<span class="ensemble-badge ${confClass}" title="LLM agreement level">${confText}</span>`;
+                      
+                      // LLM name mapping
+                      const llmNames = {
+                        'llm_gpt4mini': 'GPT-4o-mini',
+                        'llm_deepseek': 'DeepSeek',
+                        'llm_haiku': 'Claude Haiku'
+                      };
+                      
+                      llmBreakdownHTML = `
+                        <div class="llm-breakdown" id="llm-breakdown-${market.slug}">
+                          <div style="font-weight: 600; margin-bottom: 8px; color: #a78bfa;">🤖 LLM Ensemble</div>
+                          ${llmProbs.map(m => `
+                            <div class="llm-row">
+                              <span class="llm-name">${llmNames[m.name] || m.name}</span>
+                              <span class="llm-prob">${Math.round(m.prob * 100)}%</span>
+                            </div>
+                          `).join('')}
+                          <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); color: #64748b; font-size: 10px;">
+                            Disagreement: ${(disagreement * 100).toFixed(1)}%
+                          </div>
+                        </div>
+                      `;
+                    }
+                  }
+                }
+              } catch (ensembleErr) {
+                // Ensemble data optional, continue without it
+              }
+              
+              // Update badge with ensemble info
+              altaiBadge.innerHTML = `
+                <span style="position: relative; display: inline-flex; align-items: center; gap: 4px;">
+                  Altai ${prediction} ${displayPct}%${deltaHTML}
+                  ${ensembleHTML}
+                  ${llmBreakdownHTML}
+                </span>
+              `;
+              
+              // Add hover behavior for LLM breakdown
+              if (llmBreakdownHTML) {
+                altaiBadge.style.cursor = 'pointer';
+                altaiBadge.addEventListener('mouseenter', () => {
+                  const breakdown = document.getElementById(`llm-breakdown-${market.slug}`);
+                  if (breakdown) breakdown.classList.add('show');
+                });
+                altaiBadge.addEventListener('mouseleave', () => {
+                  const breakdown = document.getElementById(`llm-breakdown-${market.slug}`);
+                  if (breakdown) breakdown.classList.remove('show');
+                });
+              }
             }
 
           } catch (err) {
@@ -4990,13 +5168,14 @@ async function loadIntelFeed(regionId, marketSlug = null) {
   container.innerHTML = `<div style="opacity:0.7;">Loading intel feed…</div>`;
 
   try {
-    const intelRef = ref(db, `intel/raw/${regionId}`);
-    const snap = await get(intelRef);
+    // Read from the correct path where scrapers save data
+    const intelRef = ref(db, `osint_packets/${regionId}/packets`);
+    const snap = await get(query(intelRef, orderByChild('timestamp'), limitToLast(50)));
     const data = snap.val() || {};
 
     let entries = Object.entries(data)
       .map(([id, packet]) => ({ id, ...packet }))
-      .sort((a,b) => b.timestamp - a.timestamp);
+      .sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
 
     // ======== FILTER BY MARKET IF SELECTED ========
     if (marketSlug) {
@@ -5017,7 +5196,7 @@ async function loadIntelFeed(regionId, marketSlug = null) {
 
     let html = "";
     for (const p of entries) {
-      const ts = new Date(p.timestamp).toLocaleString();
+      const ts = p.timestamp ? new Date(p.timestamp).toLocaleString() : 'Unknown';
 
       // Convert numeric signalDirection into label + color
       let dirLabel = "NEUTRAL";
@@ -5031,25 +5210,32 @@ async function loadIntelFeed(regionId, marketSlug = null) {
         dirColor = "#4caf50";
       }
 
+      // Handle both old format (sourceName) and new format (source)
+      const sourceName = p.sourceName || p.source || 'Unknown Source';
+      const reliability = p.sourceReliability || p.reliability || 0.5;
+      const summary = p.summary || p.title || "(no summary)";
+
       html += `
         <div style="
           border-bottom:1px solid rgba(255,255,255,0.08);
           padding:8px 0;
         ">
-          <div style="font-weight:700;">${p.sourceName} <span style="opacity:0.6;font-weight:400;">(${ts})</span></div>
+          <div style="font-weight:700;">${sourceName} <span style="opacity:0.6;font-weight:400;">(${ts})</span></div>
           <div style="font-size:12px; opacity:0.8;">
-            Reliability: ${(p.sourceReliability * 100).toFixed(0)}% · 
+            Reliability: ${(reliability * 100).toFixed(0)}% · 
             <span style="color:${dirColor}; font-weight:700;">
               ${dirLabel}
-            </span> · 
-            Strength: ${(p.signalStrength * 100).toFixed(0)}%
+            </span>
+            ${p.signalStrength ? ` · Strength: ${(p.signalStrength * 100).toFixed(0)}%` : ''}
           </div>
-          <div style="margin-top:4px; white-space:pre-wrap;">${p.summary || "(no summary)"}</div>
+          <div style="margin-top:4px; white-space:pre-wrap;">${summary}</div>
           ${
             p.linkedMarkets?.length
               ? `<div style="margin-top:4px;font-size:12px;opacity:0.7;">Markets: ${p.linkedMarkets.join(", ")}</div>`
               : ""
           }
+          ${p.url ? `<a href="${p.url}" target="_blank" style="font-size:11px;color:#64b5f6;">View Source →</a>` : ''}
+          ${p.fullText ? `
           <div style="margin-top:6px;">
             <button class="intel-expand-btn" data-id="${p.id}"
               style="
@@ -5070,8 +5256,9 @@ async function loadIntelFeed(regionId, marketSlug = null) {
             white-space:pre-wrap;
             font-size:12px;
           ">
-            ${p.fullText || "(no full text)"}
+            ${p.fullText}
           </div>
+          ` : ''}
         </div>
       `;
     }
@@ -6696,7 +6883,7 @@ window.updateAccountUI = updateAccountUI;
       <div class="account-header">
         <div class="account-avatar" id="userAvatar">👤</div>
         <h2 id="userName">User</h2>
-        <p id="userEmail">email@example.com</p>
+        <p id="userEmail"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="f1949c90989db19489909c819d94df929e9c">[email&#160;protected]</a></p>
       </div>
       
       <div class="account-status" id="accountStatus">
@@ -6741,7 +6928,7 @@ window.updateAccountUI = updateAccountUI;
   </div>
 </div>
 
-<script>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
 // ═══════════════════════════════════════════════════════════════
 // BLOCKCHAIN VERIFICATION BADGE
 // ═══════════════════════════════════════════════════════════════
@@ -6951,12 +7138,23 @@ async function openDeepAnalysis(region, marketId, question) {
     }
     
     const data = await response.json();
-    
-    if (!data.ok) {
-      throw new Error(data.error || 'Unknown error');
+    if (data.error) {
+      throw new Error(data.error);
     }
-    
-    renderDeepAnalysis(data.deepAssessment, data.cached);
+    // Deep assessment now returns proper format
+    const transformed = {
+      probability: data.probability,
+      polymarketBaseline: data.polymarketPrice || 0,
+      confidence: data.confidence,
+      executiveSummary: data.executiveSummary || data.summary || 'No summary available.',
+      detailedAnalysis: data.detailedAnalysis || (data.keyFactors ? '• ' + data.keyFactors.join('\n• ') : ''),
+      scenarioAnalysis: data.scenarioAnalysis || null,
+      timeHorizonAnalysis: data.timeHorizonAnalysis || null,
+      generatedAt: data.generatedAt,
+      model: data.model,
+      intelSources: data.intelSources
+    };
+    renderDeepAnalysis(transformed, false);
     
   } catch (error) {
     clearInterval(progressInterval);
@@ -7104,12 +7302,3 @@ function renderDeepAnalysis(deep, cached) {
 <div class="verification-modal" id="verificationModal">
   <div class="verification-content">
     <div class="verification-header">
-      <h3 id="verificationTitle">₿ Blockchain Verified</h3>
-      <button class="verification-close" onclick="closeVerificationModal()">×</button>
-    </div>
-    <div id="verificationBody"></div>
-  </div>
-</div>
-
-</body>
-</html>

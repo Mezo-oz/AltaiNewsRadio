@@ -1,0 +1,351 @@
+/**
+ * Resolutions Module
+ * 
+ * Market resolution tracking and accuracy measurement.
+ */
+
+import { onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { logger } from 'firebase-functions';
+import { getDb, handleCors, requireAdminUser, getAxios, calculateBrierScore } from '../utils';
+import { Region, REGIONS } from '../types';
+
+// ============================================================
+// RESOLUTION SYNC
+// ============================================================
+
+async function syncPolymarketResolutions(): Promise<{ resolved: number; errors: number }> {
+  const db = getDb();
+  const axios = getAxios();
+  let resolved = 0;
+  let errors = 0;
+  
+  for (const region of REGIONS) {
+    if (region === 'global') continue;
+    
+    try {
+      const marketsSnap = await db.ref(`polymarket/${region}`).once('value');
+      const markets = marketsSnap.val() || {};
+      
+      for (const [marketId, market] of Object.entries(markets)) {
+        const m = market as any;
+        
+        if (m.resolved) continue; // Already resolved
+        
+        try {
+          // Check Polymarket API for resolution
+          const response = await axios.get(`https://clob.polymarket.com/markets/${m.id || marketId}`, {
+            timeout: 10000,
+            validateStatus: () => true
+          });
+          
+          if (response.status === 200 && response.data) {
+            const apiMarket = response.data;
+            
+            if (apiMarket.closed || apiMarket.resolved) {
+              const resolution = apiMarket.resolution || (apiMarket.outcome === 'Yes' ? 'YES' : 'NO');
+              
+              // Record resolution
+              await db.ref(`polymarket/${region}/${marketId}`).update({
+                resolved: true,
+                resolution,
+                resolvedAt: Date.now()
+              });
+              
+              // Store in resolved_markets
+              await db.ref(`resolved_markets/${marketId}`).set({
+                ...m,
+                resolved: true,
+                resolution,
+                resolvedAt: Date.now(),
+                region
+              });
+              
+              // Calculate accuracy if we had a prediction
+              if (m.ensemble?.ensembleProbability !== undefined) {
+                const aiePrediction = m.ensemble.ensembleProbability * 100;
+                
+                // Validate before storing
+                if (typeof aiePrediction !== 'number' || isNaN(aiePrediction) || aiePrediction < 0 || aiePrediction > 100) {
+                  logger.warn(`Skipping invalid ensemble prediction for ${marketId}: ${aiePrediction}`);
+                } else {
+                  const brierScore = calculateBrierScore(aiePrediction, resolution === 'YES');
+                  
+                  await db.ref(`accuracy/${marketId}`).set({
+                    marketId,
+                    region,
+                    aiePrediction,
+                    polymarketProbability: (m.probability || 0) * 100,
+                    resolution,
+                    brierScore,
+                    resolvedAt: Date.now()
+                  });
+                }
+              }
+              
+              resolved++;
+              logger.info(`Market resolved: ${marketId} -> ${resolution}`);
+            }
+          }
+        } catch (err) {
+          // Individual market error - continue with others
+        }
+      }
+    } catch (error) {
+      logger.error(`Resolution sync failed for ${region}:`, error);
+      errors++;
+    }
+  }
+  
+  return { resolved, errors };
+}
+
+// ============================================================
+// SCHEDULED SYNC
+// ============================================================
+
+export const syncResolutionsHourly = onSchedule(
+  { schedule: '30 * * * *', memory: '512MiB', timeoutSeconds: 300 },
+  async () => {
+    logger.info('Running hourly resolution sync');
+    const { resolved, errors } = await syncPolymarketResolutions();
+    logger.info(`Resolution sync complete: ${resolved} resolved, ${errors} errors`);
+  }
+);
+
+// ============================================================
+// HTTP ENDPOINTS
+// ============================================================
+
+export const syncResolutionsNow = onRequest(
+  { cors: true, memory: '512MiB', timeoutSeconds: 300 },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const user = await requireAdminUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    
+    try {
+      const { resolved, errors } = await syncPolymarketResolutions();
+      res.json({ ok: true, resolved, errors });
+    } catch (error) {
+      res.status(500).json({ error: (error as Error).message });
+    }
+  }
+);
+
+export const resolvePredictions = onRequest(
+  { cors: true },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const user = await requireAdminUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    
+    try {
+      const db = getDb();
+      const { marketId, resolution } = req.body || {};
+      
+      if (!marketId || !resolution) {
+        res.status(400).json({ error: 'marketId and resolution required' });
+        return;
+      }
+      
+      if (!['YES', 'NO'].includes(resolution)) {
+        res.status(400).json({ error: 'resolution must be YES or NO' });
+        return;
+      }
+      
+      // Find the market
+      let marketData: any = null;
+      let marketRegion: string | null = null;
+      
+      for (const region of REGIONS) {
+        const snap = await db.ref(`polymarket/${region}/${marketId}`).once('value');
+        if (snap.exists()) {
+          marketData = snap.val();
+          marketRegion = region;
+          break;
+        }
+      }
+      
+      if (!marketData) {
+        res.status(404).json({ error: 'Market not found' });
+        return;
+      }
+      
+      // Update market
+      await db.ref(`polymarket/${marketRegion}/${marketId}`).update({
+        resolved: true,
+        resolution,
+        resolvedAt: Date.now(),
+        resolvedBy: user.uid
+      });
+      
+      // Store in resolved_markets
+      await db.ref(`resolved_markets/${marketId}`).set({
+        ...marketData,
+        resolved: true,
+        resolution,
+        resolvedAt: Date.now(),
+        resolvedBy: user.uid,
+        region: marketRegion
+      });
+      
+      res.json({ ok: true, marketId, resolution });
+    } catch (error) {
+      res.status(500).json({ error: (error as Error).message });
+    }
+  }
+);
+
+export const checkMarketResolutions = onRequest(
+  { cors: true },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    try {
+      const db = getDb();
+      const resolvedSnap = await db.ref('resolved_markets').limitToLast(100).once('value');
+      const resolved = resolvedSnap.val() || {};
+      
+      const markets = Object.entries(resolved).map(([id, data]) => ({
+        id,
+        ...(data as any)
+      }));
+      
+      res.json({
+        markets: markets.sort((a, b) => (b.resolvedAt || 0) - (a.resolvedAt || 0)),
+        count: markets.length
+      });
+    } catch (error) {
+      res.status(500).json({ error: (error as Error).message });
+    }
+  }
+);
+
+export const checkResolutionsNow = onRequest(
+  { cors: true },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const user = await requireAdminUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    
+    try {
+      const { resolved, errors } = await syncPolymarketResolutions();
+      res.json({ ok: true, resolved, errors });
+    } catch (error) {
+      res.status(500).json({ error: (error as Error).message });
+    }
+  }
+);
+
+export const getAccuracyStats = onRequest(
+  { cors: true },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    try {
+      const db = getDb();
+      const region = req.query.region as string;
+      
+      const accuracySnap = await db.ref('accuracy').once('value');
+      const accuracy = accuracySnap.val() || {};
+      
+      let records = Object.values(accuracy) as any[];
+      
+      if (region) {
+        records = records.filter(r => r.region === region);
+      }
+      
+      if (records.length === 0) {
+        res.json({ message: 'No resolved predictions yet' });
+        return;
+      }
+      
+      const totalBrier = records.reduce((sum, r) => sum + r.brierScore, 0);
+      const avgBrier = totalBrier / records.length;
+      
+      const correctPredictions = records.filter(r => {
+        const predicted = r.aiePrediction >= 50 ? 'YES' : 'NO';
+        return predicted === r.resolution;
+      }).length;
+      
+      const accuracy_pct = (correctPredictions / records.length) * 100;
+      
+      // Calculate by region
+      const byRegion: Record<string, { count: number; brier: number; accuracy: number }> = {};
+      for (const r of records) {
+        if (!byRegion[r.region]) {
+          byRegion[r.region] = { count: 0, brier: 0, accuracy: 0 };
+        }
+        byRegion[r.region].count++;
+        byRegion[r.region].brier += r.brierScore;
+        
+        const predicted = r.aiePrediction >= 50 ? 'YES' : 'NO';
+        if (predicted === r.resolution) byRegion[r.region].accuracy++;
+      }
+      
+      for (const region of Object.keys(byRegion)) {
+        byRegion[region].brier /= byRegion[region].count;
+        byRegion[region].accuracy = (byRegion[region].accuracy / byRegion[region].count) * 100;
+      }
+      
+      res.json({
+        overall: {
+          brierScore: avgBrier,
+          accuracy: accuracy_pct,
+          sampleSize: records.length
+        },
+        byRegion
+      });
+    } catch (error) {
+      res.status(500).json({ error: (error as Error).message });
+    }
+  }
+);
+
+export const getResolutionSyncStatus = onRequest(
+  { cors: true },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    try {
+      const db = getDb();
+      
+      let totalMarkets = 0;
+      let resolvedMarkets = 0;
+      
+      for (const region of REGIONS) {
+        if (region === 'global') continue;
+        
+        const snap = await db.ref(`polymarket/${region}`).once('value');
+        const markets = snap.val() || {};
+        
+        for (const market of Object.values(markets) as any[]) {
+          totalMarkets++;
+          if (market.resolved) resolvedMarkets++;
+        }
+      }
+      
+      res.json({
+        total: totalMarkets,
+        resolved: resolvedMarkets,
+        pending: totalMarkets - resolvedMarkets,
+        resolvedPct: totalMarkets > 0 ? (resolvedMarkets / totalMarkets) * 100 : 0
+      });
+    } catch (error) {
+      res.status(500).json({ error: (error as Error).message });
+    }
+  }
+);
