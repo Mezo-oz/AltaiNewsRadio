@@ -23,4 +23,5 @@ export { runValidationSuite, weeklyValidation, getValidationHistory, quickHealth
 export { uploadMilitaryBalance, setMilitaryData, queryMilitaryBalanceEndpoint, getMilitaryStatsEndpoint, getForceRatioEndpoint, synthesizeForceBalanceEndpoint, getRegionalMatchupsEndpoint } from './modules/military-balance';
 export { getSourceRegistry, classifyAndStoreIntel, classifyAndStoreBatch, getIntel, getUrgentIntelEndpoint, getIntelSummary, cleanupIntel, calculateReliability } from './ingestion';
 export { createPatchEndpoint, getPendingPatchesEndpoint, approvePatchEndpoint, rejectPatchEndpoint, rollbackPatchEndpoint, getPatchHistoryEndpoint, proposePatchesEndpoint, worldModelEndpoint } from './modules/patch-pipeline';
+export { parseTelegramPost, parseTelegramPostsBatch, uploadMarkerMedia } from './modules/map-editor';
 //# sourceMappingURL=index.d.ts.map

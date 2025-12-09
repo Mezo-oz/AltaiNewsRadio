@@ -1223,6 +1223,159 @@ textarea.form-input {
 .drawing-indicator button:hover {
   background: rgba(255,255,255,0.3);
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   TELEGRAM AUTO-FILL
+═══════════════════════════════════════════════════════════════ */
+.tg-autofill-section {
+  background: linear-gradient(135deg, rgba(0, 136, 204, 0.1), rgba(139, 92, 246, 0.1));
+  border: 1px solid var(--purple);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.tg-autofill-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tg-autofill-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--purple);
+}
+
+.tg-autofill-badge {
+  font-size: 10px;
+  background: var(--purple);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.tg-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.tg-input-row input {
+  flex: 1;
+  padding: 10px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.tg-input-row input:focus {
+  outline: none;
+  border-color: var(--purple);
+}
+
+.tg-input-row input::placeholder {
+  color: var(--text-muted);
+}
+
+.tg-parse-btn {
+  padding: 10px 16px;
+  background: var(--purple);
+  border: none;
+  border-radius: var(--radius);
+  color: white;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.tg-parse-btn:hover {
+  background: #7c3aed;
+  transform: translateY(-1px);
+}
+
+.tg-parse-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.tg-parse-btn.loading {
+  position: relative;
+  color: transparent;
+}
+
+.tg-parse-btn.loading::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 50%;
+  left: 50%;
+  margin: -8px 0 0 -8px;
+  border: 2px solid white;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: tgSpin 0.8s linear infinite;
+}
+
+@keyframes tgSpin {
+  to { transform: rotate(360deg); }
+}
+
+.tg-status {
+  margin-top: 8px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tg-status.success { color: var(--green); }
+.tg-status.error { color: var(--red); }
+.tg-status.info { color: var(--accent); }
+
+.tg-location-suggestion {
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border-left: 3px solid var(--green);
+  display: none;
+}
+
+.tg-location-suggestion.active {
+  display: block;
+}
+
+.tg-location-suggestion .location-text {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.tg-location-suggestion .location-name {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.tg-location-btn {
+  padding: 6px 12px;
+  background: var(--green);
+  border: none;
+  border-radius: var(--radius);
+  color: white;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tg-location-btn:hover {
+  opacity: 0.9;
+}
+
 /* Media Browser Modal */
 .media-browser-modal {
   display: none;
@@ -1481,6 +1634,23 @@ textarea.form-input {
         </div>
         <div class="linked-osint" id="linkedOsint">
           <div style="font-size: 12px; color: var(--text-muted);">No intelligence linked</div>
+        </div>
+      </div>
+
+      <!-- Telegram Quick Import -->
+      <div class="tg-autofill-section">
+        <div class="tg-autofill-header">
+          <span class="tg-autofill-title">📲 Quick Import from Telegram</span>
+          <span class="tg-autofill-badge">AUTO-FILL</span>
+        </div>
+        <div class="tg-input-row">
+          <input type="text" id="tgUrlInput" placeholder="Paste t.me link... (e.g., t.me/rybar/12345)">
+          <button type="button" class="tg-parse-btn" id="tgParseBtn">Import</button>
+        </div>
+        <div class="tg-status" id="tgStatus"></div>
+        <div class="tg-location-suggestion" id="tgLocationSuggestion">
+          <div class="location-text">📍 Detected location: <span class="location-name" id="tgLocationName"></span></div>
+          <button type="button" class="tg-location-btn" id="tgUseLocationBtn">Use this location</button>
         </div>
       </div>
 
@@ -3200,6 +3370,127 @@ function selectMedia() {
   
   closeMediaBrowser();
   showToast('Media selected', 'success');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TELEGRAM AUTO-FILL
+// ═══════════════════════════════════════════════════════════════
+
+const TG_PARSE_ENDPOINT = 'https://us-central1-anrtestmap.cloudfunctions.net/parseTelegramPost';
+
+let suggestedTgLocation = null;
+
+document.getElementById('tgParseBtn').addEventListener('click', parseTelegramLink);
+document.getElementById('tgUrlInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    parseTelegramLink();
+  }
+});
+
+document.getElementById('tgUseLocationBtn').addEventListener('click', () => {
+  if (suggestedTgLocation && map) {
+    map.flyTo({
+      center: [suggestedTgLocation.lng, suggestedTgLocation.lat],
+      zoom: 12,
+      duration: 1500
+    });
+    
+    // Update the pending marker position if in create mode
+    if (typeof pendingMarker !== 'undefined' && pendingMarker) {
+      pendingMarker.lat = suggestedTgLocation.lat;
+      pendingMarker.lng = suggestedTgLocation.lng;
+    }
+    
+    showToast(`Moved to ${suggestedTgLocation.name}`, 'success');
+  }
+});
+
+async function parseTelegramLink() {
+  const input = document.getElementById('tgUrlInput');
+  const btn = document.getElementById('tgParseBtn');
+  const status = document.getElementById('tgStatus');
+  const locationSuggestion = document.getElementById('tgLocationSuggestion');
+  
+  const url = input.value.trim();
+  
+  if (!url) {
+    status.className = 'tg-status error';
+    status.innerHTML = '❌ Please paste a Telegram link';
+    return;
+  }
+  
+  // Validate URL format
+  if (!url.match(/t\.me\/[\w_]+\/\d+/i) && !url.match(/telegram\.me\/[\w_]+\/\d+/i)) {
+    status.className = 'tg-status error';
+    status.innerHTML = '❌ Invalid format. Use: t.me/channel/12345';
+    return;
+  }
+  
+  // Show loading state
+  btn.disabled = true;
+  btn.classList.add('loading');
+  status.className = 'tg-status info';
+  status.innerHTML = '⏳ Fetching post...';
+  locationSuggestion.classList.remove('active');
+  suggestedTgLocation = null;
+  
+  try {
+    const response = await fetch(TG_PARSE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    
+    const data = await response.json();
+    
+    if (!data.ok) {
+      throw new Error(data.error || 'Failed to parse post');
+    }
+    
+    const post = data.post;
+    
+    // Auto-fill the form fields
+    document.getElementById('markerTitle').value = post.title || '';
+    document.getElementById('markerDesc').value = post.description || post.text || '';
+    document.getElementById('sourceUrl').value = post.url || url;
+    
+    // Handle thumbnail/media
+    if (post.thumbnailUrl) {
+      const previewImg = document.getElementById('previewImg');
+      const mediaPreview = document.getElementById('mediaPreview');
+      const mediaUpload = document.getElementById('mediaUpload');
+      
+      previewImg.src = post.thumbnailUrl;
+      previewImg.dataset.existingUrl = post.thumbnailUrl;
+      mediaPreview.style.display = 'block';
+      mediaUpload.style.display = 'none';
+    }
+    
+    // Handle location suggestion
+    if (post.location && post.location.lat && post.location.lng) {
+      suggestedTgLocation = post.location;
+      document.getElementById('tgLocationName').textContent = 
+        `${post.location.name || 'Unknown'} (${post.location.lat.toFixed(4)}, ${post.location.lng.toFixed(4)})`;
+      locationSuggestion.classList.add('active');
+    }
+    
+    // Success
+    status.className = 'tg-status success';
+    status.innerHTML = `✅ Imported from @${post.channel}`;
+    input.value = ''; // Clear input for next use
+    
+    showToast('Telegram post imported!', 'success');
+    
+  } catch (error) {
+    console.error('TG parse error:', error);
+    status.className = 'tg-status error';
+    status.innerHTML = `❌ ${error.message}`;
+    showToast('Failed to import: ' + error.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
 }
 
 </script>

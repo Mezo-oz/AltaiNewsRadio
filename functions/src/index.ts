@@ -243,3 +243,12 @@ export {
   proposePatchesEndpoint,
   worldModelEndpoint
 } from './modules/patch-pipeline';
+
+// ============================================================
+// MAP EDITOR MODULE - Telegram post parsing for markers
+// ============================================================
+export {
+  parseTelegramPost,
+  parseTelegramPostsBatch,
+  uploadMarkerMedia
+} from './modules/map-editor';
