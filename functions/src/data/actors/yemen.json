@@ -1,0 +1,161 @@
+{
+  "version": "2025.12.08.1",
+  "region": "yemen",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Rashad al-Alimi",
+      "role": "Chairman of the Presidential Leadership Council (PLC)",
+      "since": "2022",
+      "faction": "Internationally Recognized Government (IRG) / PLC",
+      "influence": "high",
+      "status": "active",
+      "notes": "Heads the Saudi-backed ruling council based nominally in Aden; represents internationally recognized government but with limited territorial control.",
+      "type": "individual"
+    },
+    {
+      "name": "Mahdi al-Mashat",
+      "role": "Head of the Houthi Supreme Political Council",
+      "since": "2018",
+      "faction": "Houthi Movement (Ansar Allah)",
+      "influence": "very_high",
+      "status": "active",
+      "notes": "De facto political leader of Houthi-held areas in northern Yemen, including Sana'a; directly linked to military leadership and Iran support.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Mohammed Ali al-Houthi",
+      "role": "Senior Houthi political figure",
+      "faction": "Houthi Movement",
+      "influence": "high",
+      "status": "active",
+      "notes": "Prominent political leader, spokesperson, and negotiator; important in internal Houthi politics and messaging.",
+      "type": "individual"
+    },
+    {
+      "name": "Abdul-Malik al-Houthi",
+      "role": "Houthi supreme leader (movement's ideological & religious head)",
+      "faction": "Houthi Movement",
+      "influence": "paramount",
+      "status": "active",
+      "notes": "Top ideological and strategic leader guiding Houthi direction; rarely appears publicly; central to long-term strategy.",
+      "type": "individual"
+    },
+    {
+      "name": "Aidarus al-Zoubaidi",
+      "role": "Head of the Southern Transitional Council (STC)",
+      "faction": "STC / Southern separatists",
+      "influence": "high",
+      "status": "active",
+      "notes": "Controls significant forces and governance structures in parts of the south; backed by UAE; sometimes aligned with IRG against Houthis but also has independent separatist agenda.",
+      "type": "individual"
+    },
+    {
+      "name": "Tareq Saleh",
+      "role": "Leader of National Resistance forces (on Red Sea coast)",
+      "faction": "Republican Guard remnants / anti-Houthi coalition",
+      "influence": "medium_high",
+      "status": "active",
+      "notes": "Nephew of former President Ali Abdullah Saleh; leads forces based largely on western coast; coordinates with UAE in some theaters.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Houthi Movement (Ansar Allah)",
+      "description": "Zaydi Shia movement controlling much of northern Yemen, including Sana'a; backed by Iran; strong missile/drone and anti-shipping capabilities.",
+      "keyMembers": [
+        "Abdul-Malik al-Houthi",
+        "Mahdi al-Mashat",
+        "Mohammed Ali al-Houthi"
+      ],
+      "influence": "dominant_in_north",
+      "stance": "anti-Saudi, anti-West, aligned_with_Iran"
+    },
+    {
+      "name": "Internationally Recognized Government (IRG) / PLC",
+      "description": "Saudi-backed government structure claiming legitimate authority over Yemen, with limited de facto control.",
+      "keyMembers": [
+        "Rashad al-Alimi"
+      ],
+      "influence": "weak_internal_but_internationally_legitimate",
+      "stance": "pro-Saudi, pro-unity"
+    },
+    {
+      "name": "Southern Transitional Council (STC)",
+      "description": "UAE-backed southern separatist movement seeking autonomy or independence for South Yemen.",
+      "keyMembers": [
+        "Aidarus al-Zoubaidi"
+      ],
+      "influence": "strong_in_south",
+      "stance": "pro-separatist, pragmatic_on_anti-Houthi"
+    },
+    {
+      "name": "Other Local Militias & Tribal Networks",
+      "description": "Tribal and local forces aligned variably with one of the main blocs or maintaining autonomy.",
+      "keyMembers": [],
+      "influence": "medium",
+      "stance": "mixed"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "Houthi Supreme Political Council",
+      "fullName": "Supreme Political Council (Sana'a)",
+      "role": "De facto governing body in Houthi-controlled areas, overseeing security and administration.",
+      "head": "Mahdi al-Mashat",
+      "influence": "very_high_in_north"
+    },
+    {
+      "name": "Presidential Leadership Council (PLC)",
+      "fullName": "Presidential Leadership Council of Yemen",
+      "role": "Collective executive body for IRG, based in Aden and linked to Saudi-backed forces.",
+      "head": "Rashad al-Alimi",
+      "influence": "medium"
+    },
+    {
+      "name": "Southern Transitional Council Executive bodies",
+      "fullName": "STC governance structures",
+      "role": "De facto governing structures in parts of southern Yemen (especially Aden and environs).",
+      "head": "Aidarus al-Zoubaidi",
+      "influence": "high_in_south"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "Saudi Arabia",
+      "country": "Saudi Arabia",
+      "relationship": "regional_power / anti-Houthi coalition leader",
+      "relevance": "Backs IRG/PLC; key player in air, ground operations and negotiation frameworks."
+    },
+    {
+      "name": "United Arab Emirates",
+      "country": "UAE",
+      "relationship": "regional_power / STC_backer",
+      "relevance": "Supports STC and coastal forces; shapes power balance in south and Red Sea coastal regions."
+    },
+    {
+      "name": "Iran",
+      "country": "Iran",
+      "relationship": "Houthi_supporter",
+      "relevance": "Provides weapons, training, and political backing to Houthis; key to missile/drone and anti-shipping campaign."
+    },
+    {
+      "name": "United States and Allied Naval Forces",
+      "country": "United States / coalition partners",
+      "relationship": "maritime_security_actor",
+      "relevance": "Lead naval coalitions to counter Houthi attacks on Red Sea shipping and protect global trade routes."
+    }
+  ],
+  "deceasedOrRemoved": [
+    {
+      "name": "Ali Abdullah Saleh",
+      "formerRole": "Former President of Yemen",
+      "status": "deceased",
+      "date": "2017-12-04",
+      "notes": "Killed after breaking with Houthis; his networks still influence some forces (e.g., Tareq Saleh)."
+    }
+  ]
+}

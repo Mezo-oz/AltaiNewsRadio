@@ -78,11 +78,21 @@ export interface OSINTPacket {
   region: Region;
   timestamp: number;
   reliability: number; // 0-1
+  quality?: number; // 0-1, text quality score
+  normalized?: boolean; // whether text has been normalized
   sentiment?: 'positive' | 'negative' | 'neutral';
   entities?: string[];
   tags?: string[];
   embedding?: number[];
   linkedMarkets?: string[];
+  isEmerging?: boolean; // from emerging conflict region
+  crossRegions?: string[]; // cross-region intel storage
+  classification?: {
+    eventType?: string;
+    severity?: string;
+    credibilityScore?: number;
+    relevanceScore?: number;
+  };
 }
 
 export interface IntelSignal {
@@ -196,7 +206,8 @@ export interface EnsembleWeights {
 }
 
 export interface EnsemblePrediction {
-  ensembleProbability: number; // 0-1
+  ensembleProbability: number; // 0-1 (smoothed)
+  rawProbability?: number; // 0-1 (unsmoothed, for comparison)
   currentPolymarket: number; // 0-1
   divergence: number; // difference
   modelDisagreement: number; // standard deviation

@@ -1,0 +1,188 @@
+{
+  "version": "2025.12.08.1",
+  "region": "china",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Xi Jinping",
+      "role": "General Secretary of the CCP; President of the PRC; Chairman of the Central Military Commission",
+      "since": "2012 (General Secretary), 2013 (President)",
+      "faction": "Xi core / CCP central",
+      "influence": "paramount",
+      "status": "secure",
+      "notes": "Paramount leader — holds top Party, state, and military titles. Centralized control after 20th Party Congress; purged rival networks and reshaped elite alignments.",
+      "type": "individual"
+    },
+    {
+      "name": "Li Qiang",
+      "role": "Premier of the State Council",
+      "since": "2023-03",
+      "faction": "Xi-aligned technocratic faction",
+      "influence": "very_high",
+      "status": "active",
+      "notes": "Second-ranking official, de facto head of the civilian bureaucracy and economy; increasingly used as Xi's emissary abroad.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Dong Jun",
+      "role": "Minister of National Defense",
+      "faction": "PLA leadership / Military elite",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToXi": "high",
+      "notes": "Admiral appointed December 2023; first Navy officer to hold this post — signals emphasis on maritime/ naval strategy (Taiwan, South China Sea).",
+      "type": "individual"
+    },
+    {
+      "name": "Wang Huning",
+      "role": "Politburo Standing Committee Member (Senior Ideologue / Party Affairs)",
+      "faction": "CCP central / Party ideological apparatus",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToXi": "high",
+      "notes": "Key architect of propaganda and ideological orthodoxy; essential to internal cohesion and messaging stability.",
+      "type": "individual"
+    },
+    {
+      "name": "Zhao Leji",
+      "role": "Chairman of the NPC Standing Committee",
+      "faction": "CCP central",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToXi": "high",
+      "notes": "Formally heads legislature; acts as institutional supporter of Xi's consolidation of power.",
+      "type": "individual"
+    },
+    {
+      "name": "Ding Xuexiang",
+      "role": "Vice Premier / Senior State Councillor",
+      "faction": "Technocrats / State Council",
+      "influence": "medium_high",
+      "status": "active",
+      "loyaltyToXi": "high",
+      "notes": "Responsible for domestic administration, infrastructure policy, and internal governance — helps implement Xi-era reforms.",
+      "type": "individual"
+    },
+    {
+      "name": "Li Xi",
+      "role": "Politburo Standing Committee Member / Party Org Oversight",
+      "faction": "CCP central",
+      "influence": "medium_high",
+      "status": "active",
+      "loyaltyToXi": "high",
+      "notes": "Oversees party discipline and regional party apparatus — important for maintaining elite loyalty and preventing factionalism.",
+      "type": "individual"
+    },
+    {
+      "name": "Cai Qi",
+      "role": "Politburo Standing Committee Member / Party Administration",
+      "faction": "CCP central",
+      "influence": "medium_high",
+      "status": "active",
+      "loyaltyToXi": "high",
+      "notes": "Supervises major administrative and party-state intersections, including internal security and political control.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Xi core / Central CCP leadership",
+      "description": "Top power center controlling Party, state, and military; centralization under Xi.",
+      "keyMembers": [
+        "Xi Jinping",
+        "Wang Huning",
+        "Zhao Leji",
+        "Li Qiang"
+      ],
+      "influence": "paramount",
+      "stance": "authoritarian, nationalistic"
+    },
+    {
+      "name": "PLA & Military Elite",
+      "description": "Leaders and high command of the People's Liberation Army (PLA), Navy, Air Force, Rocket Force, and military-industrial apparatus.",
+      "keyMembers": [
+        "Dong Jun"
+      ],
+      "influence": "high",
+      "stance": "hardline, security-focused"
+    },
+    {
+      "name": "State Council / Technocrats",
+      "description": "Administrative state apparatus handling economy, civil governance, infrastructure, and domestic policy implementation.",
+      "keyMembers": [
+        "Li Qiang",
+        "Ding Xuexiang"
+      ],
+      "influence": "medium_high",
+      "stance": "pragmatic governance and economic management"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "Communist Party of China Central Committee",
+      "fullName": "Central Committee of the Chinese Communist Party",
+      "role": "Supreme political decision-making body of the CCP; selects senior Party leadership.",
+      "head": "Xi Jinping",
+      "influence": "paramount"
+    },
+    {
+      "name": "Politburo Standing Committee",
+      "fullName": "Standing Committee of the Political Bureau of the CCP Central Committee",
+      "role": "Core executive decision-making organ; manages top leadership appointments and national strategy.",
+      "head": "Xi Jinping",
+      "influence": "paramount"
+    },
+    {
+      "name": "State Council of the People's Republic of China",
+      "fullName": "State Council (cabinet)",
+      "role": "Executive branch — implements domestic governance, economy, administration.",
+      "head": "Li Qiang",
+      "influence": "high"
+    },
+    {
+      "name": "Ministry of National Defense (MND)",
+      "fullName": "Ministry of National Defense of the PRC",
+      "role": "Administrative body for the PLA; diplomatic & defense-policy interface, not direct command — though linked to Central Military Commission.",
+      "head": "Dong Jun",
+      "influence": "high"
+    },
+    {
+      "name": "Central Military Commission (CMC)",
+      "fullName": "Central Military Commission of the CCP / PRC",
+      "role": "Ultimate military command authority over the PLA, Militia, PAP; oversees all military strategy, nuclear forces, and armed policy.",
+      "head": "Xi Jinping",
+      "influence": "paramount"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "United States President",
+      "country": "United States",
+      "relationship": "strategic rival / competitor",
+      "relevance": "Main competitor in Indo-Pacific; issues around Taiwan, trade, and global influence."
+    },
+    {
+      "name": "Government of the United States (Congress & Administration)",
+      "country": "United States",
+      "relationship": "trade counterpart & military-diplomatic competitor",
+      "relevance": "Source of economic sanctions, technology restrictions, military presence in Asia — key external pressure on China's strategy."
+    },
+    {
+      "name": "ASEAN Member States (collective)",
+      "country": "Various Southeast Asian nations",
+      "relationship": "regional neighbors / diplomatic focal group",
+      "relevance": "Key for maritime disputes, South China Sea dynamics, trade routes, and regional alignment."
+    }
+  ],
+  "deceasedOrRemoved": [
+    {
+      "name": "Li Shangfu",
+      "formerRole": "Former Minister of National Defense",
+      "status": "removed",
+      "date": "2023-10",
+      "notes": "Dismissed without public explanation; part of broader reshuffle and consolidation in PLA leadership."
+    }
+  ]
+}

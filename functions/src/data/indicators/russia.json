@@ -1,0 +1,219 @@
+{
+  "version": "2025.12.08.1",
+  "region": "russia",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "regimeStability": {
+      "score": 0.78,
+      "trend": "stable",
+      "description": "Overall cohesion of the ruling network around Putin and effectiveness of repression.",
+      "factors": [
+        "No organized opposition with capacity to challenge the regime",
+        "Security services closely monitor elite and public dissent",
+        "War narrative still framed as existential struggle against the West"
+      ]
+    },
+    "eliteDefectionRisk": {
+      "score": 0.1,
+      "trend": "stable",
+      "description": "Probability of significant elite defection or public break with Putin.",
+      "factors": [
+        "Sanctions limit safe exit options for top elites",
+        "Examples made of perceived traitors since 2022 deter defection",
+        "Wagner mutiny aftermath signals high personal risk for challengers"
+      ]
+    },
+    "factionTension": {
+      "score": 0.32,
+      "trend": "increasing",
+      "description": "Level of competition and blame-shifting between siloviki, military leadership, and technocrats.",
+      "factors": [
+        "War performance criticisms directed at MoD and General Staff",
+        "Defense reshuffles and corruption probes indicate internal struggles",
+        "Distribution of lucrative war-economy rents creates friction"
+      ]
+    },
+    "successionUncertainty": {
+      "score": 0.22,
+      "trend": "stable",
+      "description": "Lack of clear, institutionalized succession mechanism after Putin.",
+      "factors": [
+        "No official designated successor",
+        "Putin's dominance discourages open succession positioning",
+        "State Council and Security Council reshuffles hint at managed long-term transition but not transparent rules"
+      ]
+    },
+    "publicDissentRisk": {
+      "score": 0.18,
+      "trend": "stable",
+      "description": "Risk of large-scale protests or unrest.",
+      "factors": [
+        "Repression and prior protest crackdowns deter mobilization",
+        "War fatigue and economic strain present but diffuse",
+        "Terror attacks and wartime framing justify security tightening"
+      ]
+    },
+    "regionalAutonomyPressure": {
+      "score": 0.14,
+      "trend": "stable",
+      "description": "Pressure from regional elites and republics for more autonomy or resource control.",
+      "factors": [
+        "Ethnic minority regions bear disproportionate mobilization burden",
+        "Resource-rich regions sensitive to revenue redistribution",
+        "Kadyrov-style fiefdom model is exceptional but watched by others"
+      ]
+    }
+  },
+  "economic": {
+    "sanctionsImpact": {
+      "score": 0.52,
+      "trend": "increasing",
+      "description": "Cumulative damage from Western sanctions on growth, technology, and long-term capacity.",
+      "factors": [
+        "Advanced technology imports constrained, especially for energy and defense",
+        "Oil price cap and shipping restrictions complicate export revenues",
+        "Shadow fleet and non-Western partners blunt but do not eliminate impact"
+      ]
+    },
+    "budgetStress": {
+      "score": 0.4,
+      "trend": "increasing",
+      "description": "Sustainability of war-time fiscal policy and social spending.",
+      "factors": [
+        "High and persistent military spending share in federal budget",
+        "Need to maintain social transfers and security spending to prevent unrest",
+        "Long war horizon pressures reserves and taxation base"
+      ]
+    },
+    "capitalFlight": {
+      "score": 0.45,
+      "trend": "high",
+      "description": "Scale of wealth and human capital leaving the country or being shielded abroad.",
+      "factors": [
+        "Multiple waves of professional emigration since 2022",
+        "Ongoing attempts by elites to protect assets via non-Western jurisdictions",
+        "Restrictions on currency movements partially limit but do not stop flight"
+      ]
+    },
+    "currencyStability": {
+      "score": 0.57,
+      "trend": "volatile",
+      "description": "Stability of the ruble under sanctions, war spending, and export dynamics.",
+      "factors": [
+        "Central Bank uses capital controls and rate policy to dampen volatility",
+        "Oil and commodity revenues provide underlying support",
+        "Periodic ruble sell-offs tied to sanctions news and budget pressure"
+      ]
+    },
+    "energyRevenueDependency": {
+      "score": 0.72,
+      "trend": "stable",
+      "description": "Reliance on oil and gas for hard-currency earnings and budget funding.",
+      "factors": [
+        "Europe largely replaced Russian pipeline gas but oil exports continue via discount markets",
+        "China, India, and others buy discounted crude, anchoring revenue",
+        "Limited diversification away from hydrocarbons so far"
+      ]
+    }
+  },
+  "military": {
+    "warAttrition": {
+      "score": 0.56,
+      "trend": "increasing",
+      "description": "Cumulative losses in personnel and equipment from the Ukraine war and operations like the Kursk campaign.",
+      "factors": [
+        "Heavy equipment losses since 2022 require drawing on Soviet stocks",
+        "Large casualties among contract and mobilized troops",
+        "Offensive operations and prolonged fronts strain force structure"
+      ]
+    },
+    "mobilizationProbability": {
+      "score": 0.24,
+      "trend": "stable",
+      "description": "Likelihood of new large-scale formal mobilization.",
+      "factors": [
+        "Partial mobilization in 2022 created significant domestic backlash",
+        "Incremental recruitment, incentives, and covert methods preferred",
+        "Escalation in manpower needs or major reversals could change calculus"
+      ]
+    },
+    "equipmentShortage": {
+      "score": 0.48,
+      "trend": "increasing",
+      "description": "Sustainability of stocks of armored vehicles, artillery, and precision munitions.",
+      "factors": [
+        "Defense-industrial complex ramped up but constrained by tech imports",
+        "Artillery shell and guided munition usage rates remain very high",
+        "Reliance on partners (e.g., North Korea, Iran) for some categories"
+      ]
+    },
+    "commandCohesion": {
+      "score": 0.62,
+      "trend": "mixed",
+      "description": "Effectiveness and unity of military command after purges, mutiny, and reshuffles.",
+      "factors": [
+        "Wagner mutiny and subsequent changes revealed serious fractures",
+        "War-time promotions and dismissals continue to send deterrent signals",
+        "Formal hierarchy publicly reaffirmed, but internal grievances persist"
+      ]
+    },
+    "nuclearEscalationRisk": {
+      "score": 0.06,
+      "trend": "stable",
+      "description": "Probability of nuclear weapons use under foreseeable scenarios.",
+      "factors": [
+        "Russian doctrine reserves option for extreme threats to state survival",
+        "So far no crossing of nuclear thresholds despite battlefield setbacks",
+        "Pressure from China and other partners to avoid nuclear escalation"
+      ]
+    }
+  },
+  "security": {
+    "internalSecurityControl": {
+      "score": 0.86,
+      "trend": "stable",
+      "description": "Security services' control over society and ability to prevent organized dissent.",
+      "factors": [
+        "Extensive surveillance and legal repression tools in use",
+        "Independent media largely dismantled or exiled",
+        "Security response to Crocus City Hall attack used to justify further tightening"
+      ]
+    },
+    "coupRisk": {
+      "score": 0.04,
+      "trend": "stable",
+      "description": "Probability of a coordinated elite or military coup.",
+      "factors": [
+        "Security services deeply embedded in elite networks",
+        "Mutual distrust among potential coup plotters",
+        "Wagner episode illustrates risk but also regime capacity to punish challengers"
+      ]
+    },
+    "terrorismRisk": {
+      "score": 0.18,
+      "trend": "elevated",
+      "description": "Risk of major terrorist attacks inside Russia.",
+      "factors": [
+        "ISIS-K and other actors demonstrated capability with Crocus City Hall attack",
+        "Regional and migration-linked tensions persist",
+        "Security services vigilant but cannot fully eliminate risk"
+      ]
+    }
+  },
+  "composite": {
+    "regimeCollapseRisk": {
+      "score": 0.06,
+      "trend": "stable",
+      "calculation": "Weighted average of political, economic, military, and security fragility indicators over 12–24 month horizon.",
+      "description": "Approximate probability of abrupt regime collapse (e.g., revolution, state breakdown) within 12–24 months."
+    },
+    "putinRemovalProbability": {
+      "score": 0.04,
+      "trend": "stable",
+      "timeframe": "Next 12–18 months",
+      "calculation": "Combination of coup risk, health shock risk, elite defection cascade, and catastrophic military defeat pathways.",
+      "description": "Structural prior for probability that Putin leaves power (by death, coup, or forced removal) within the next 12–18 months."
+    }
+  }
+}

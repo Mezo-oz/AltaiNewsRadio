@@ -1,0 +1,136 @@
+{
+  "version": "2025.12.08.1",
+  "region": "yemen",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Yemen's conflict trajectory, governance structure, and regional impact over the next 24 months.",
+  "baseCase": {
+    "probability": 0.55,
+    "description": "De facto partition persists: Houthis dominate the north (including Sana'a), STC and IRG share fragmented control in the south, and front lines largely remain frozen. Humanitarian crisis remains severe but not fully catastrophic; Red Sea anti-shipping incidents continue at a lower but persistent tempo.",
+    "assumptions": [
+      "Saudi Arabia prefers de-escalation and a managed exit over renewed large-scale ground war",
+      "Houthis maintain core territorial control and governance in northern Yemen",
+      "STC continues to consolidate southern governance and cooperation with UAE",
+      "UN and other mediators keep ceasefire-type understandings from fully collapsing"
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Factors that improve prospects for stabilization, reduced humanitarian crisis, and reduced regional spillover.",
+    "drivers": [
+      {
+        "name": "Structured Saudi–Houthi agreement",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "-0.10 to -0.15 on frontlineVolatility and regionalSpilloverRisk12mo",
+        "description": "Saudi Arabia and the Houthis conclude a binding arrangement on border security and hostilities.",
+        "indicators": [
+          "Formal announcement of framework agreement between Saudi officials and Houthi leadership",
+          "Substantial and sustained reduction in cross-border attacks into Saudi territory",
+          "Public messaging about mutual guarantees or economic support/rehabilitation"
+        ],
+        "triggerEvents": [
+          "Saudi declarative pivot to political settlement in Yemen",
+          "Codified mechanisms for border monitoring and security guarantees"
+        ]
+      },
+      {
+        "name": "Incremental national-level political framework",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "-0.05 to -0.10 on fragmentationLevel and humanitarianEmergencyIndex",
+        "description": "A UN or regional initiative yields a broad political roadmap involving Houthis, IRG/PLC, and STC.",
+        "indicators": [
+          "Agreement on principles for power-sharing or federal structure",
+          "Creation of joint committees for economic and humanitarian coordination",
+          "Increased donor willingness to fund nationwide recovery rather than faction-based aid"
+        ],
+        "triggerEvents": [
+          "Formal roadmap endorsed by Security Council or major regional summit",
+          "Formation of inclusive negotiating delegations recognized by main factions"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.35,
+    "calculation": "Qualitative combination of partial peace frameworks that reduce violence and improve humanitarian access."
+  },
+  "bearCaseDrivers": {
+    "description": "Factors that worsen humanitarian outcomes, reignite large-scale fighting, or escalate regional impact (especially via the Red Sea).",
+    "drivers": [
+      {
+        "name": "Major breakdown of truce and renewed multi-front war",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.15 to +0.25 on frontlineVolatility and humanitarianEmergencyIndex",
+        "description": "Coalition airstrikes and Houthis offensives significantly ramp up across multiple fronts.",
+        "indicators": [
+          "Spike in airstrikes across Sana'a, Hudaydah, and northern fronts",
+          "Mobilization orders from major factions, especially around Marib and Taiz",
+          "Rhetoric signaling a 'decisive' military phase from either side"
+        ],
+        "triggerEvents": [
+          "Collapse of Saudi–Houthi understandings and resumption of intense bombing",
+          "Houthis push large-scale offensive on strategic city like Marib"
+        ]
+      },
+      {
+        "name": "Sustained high-level Red Sea disruption by Houthis",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.10 to +0.20 on regionalSpilloverRisk12mo and oilAndPortControlRisk",
+        "description": "Anti-shipping missile and drone attacks persist or intensify, despite international naval missions.",
+        "indicators": [
+          "Continued targeting of commercial vessels despite punitive strikes",
+          "Expansion of range/targets to include new lanes or energy infrastructure",
+          "Adoption of more advanced weapons or tactics to evade interception"
+        ],
+        "triggerEvents": [
+          "High-casualty strike on major tanker or container ship",
+          "Coalition responses failing to deter further attacks over multiple months"
+        ]
+      },
+      {
+        "name": "Severe reduction in humanitarian access",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.15 to +0.20 on humanitarianEmergencyIndex",
+        "description": "Blockades, fighting, or political restrictions severely limit aid flows.",
+        "indicators": [
+          "Reports of widespread famine-level conditions in multiple governorates",
+          "NGOs and UN agencies withdrawing staff or suspending operations",
+          "Borders, ports, and inland routes increasingly closed or taxed by all sides"
+        ],
+        "triggerEvents": [
+          "New restrictions or expulsions directed at major NGOs/UN",
+          "Collapse of key supply routes due to conflict or blockades"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.5,
+    "calculation": "Qualitative assessment that conflict resumption, Red Sea escalation, or aid collapse each significantly worsen outlook."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Frozen Fragmentation",
+      "probability": 0.5,
+      "description": "De facto partition persists; humanitarian crisis continues but stabilized at a dire baseline; occasional flare-ups but no decisive offensive.",
+      "stabilityScore": 0.4
+    },
+    {
+      "scenario": "Partial Political Settlement",
+      "probability": 0.2,
+      "description": "Saudi–Houthi agreement and limited national framework reduce major violence and allow some reconstruction and institutional rebuilding.",
+      "stabilityScore": 0.6
+    },
+    {
+      "scenario": "Renewed Multi-Front War",
+      "probability": 0.2,
+      "description": "Major offensives resume; external airstrikes intensify; front lines shift and humanitarian catastrophe deepens.",
+      "stabilityScore": 0.2
+    },
+    {
+      "scenario": "Regionalized Red Sea Crisis",
+      "probability": 0.1,
+      "description": "Houthis sustain anti-shipping campaign; international naval confrontation escalates; Yemen's internal conflict becomes second-order to maritime crisis.",
+      "stabilityScore": 0.3
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Weighted stability estimate = Σ (scenario_probability × stabilityScore).",
+    "result": 0.42,
+    "explanation": "Under current structural conditions, Yemen has a low-to-moderate effective stability (~0.42 on 0–1 scale) over the next 24 months, with high risk of continued fragmentation and regional spillover."
+  }
+}

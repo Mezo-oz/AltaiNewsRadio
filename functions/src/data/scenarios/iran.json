@@ -1,0 +1,180 @@
+{
+  "version": "2025.12.08.1",
+  "region": "iran",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Iran's internal political trajectory, nuclear escalation risk, and regional behavior over the next 24 months.",
+  "baseCase": {
+    "probability": 0.65,
+    "description": "Regime remains intact; IRGC continues to project power via proxies; nuclear program stays in an advanced but ambiguous posture; no full-scale Israel–Iran war, but ongoing shadow conflict and regional friction.",
+    "assumptions": [
+      "Ali Khamenei remains Supreme Leader during this period, or succession is tightly managed by his network and the IRGC.",
+      "IRGC maintains internal cohesion and control over key economic and security levers.",
+      "Sanctions continue but without a total economic collapse; partial relief or evasion buffers shocks.",
+      "Proxy activity (Hezbollah, Iraqi militias, Houthis) stays below the threshold of provoking full-scale war with Israel or the US."
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Events that increase regime stability and reduce the likelihood of major war or uncontrolled nuclear escalation.",
+    "drivers": [
+      {
+        "name": "Economic stabilization through sanctions adaptation",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "-0.05 to -0.08 on regional escalation and internal unrest risk",
+        "description": "Iran partially mitigates sanctions via energy exports to Asia, barter arrangements, and domestic reforms, reducing pressure for risky external behavior.",
+        "indicators": [
+          "Oil export volumes remain high or increase despite sanctions enforcement efforts",
+          "Rial stabilizes or appreciates modestly against hard currencies",
+          "Inflation moderates, wage arrears and shortages ease"
+        ],
+        "triggerEvents": [
+          "New long-term oil or gas deals with non-Western partners",
+          "Practical easing of enforcement on existing sanctions by key actors"
+        ]
+      },
+      {
+        "name": "Limited diplomatic thaw or de-confliction with regional rivals",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "-0.05 on immediate conflict probability",
+        "description": "Iran improves relations with Gulf states or reduces tensions with Western powers over nuclear and regional issues.",
+        "indicators": [
+          "Resumption or intensification of diplomatic talks regarding nuclear program or regional de-confliction",
+          "Reduction in cross-border strikes or proxy attacks claimed by or attributed to Iran",
+          "Regional forums or agreements involving Iran and Gulf states"
+        ],
+        "triggerEvents": [
+          "Interim nuclear understanding or confidence-building steps",
+          "Formal public normalization moves with one or more Gulf monarchies"
+        ]
+      },
+      {
+        "name": "Effective domestic repression and co-optation of dissent",
+        "currentProbability": 0.3,
+        "impactIfOccurs": "-0.03 to -0.05 on internal regime-change pressure over 24 months",
+        "description": "Security forces, judiciary, and patronage networks successfully suppress or fragment opposition movements.",
+        "indicators": [
+          "Reduced protest frequency and scale compared to 2022-2023 peaks",
+          "Fragmentation or exile of prominent opposition figures",
+          "Consistent messaging and ideological frame reinforcing regime legitimacy"
+        ],
+        "triggerEvents": [
+          "Amnesty/co-optation programs with limited concessions to low-tier protesters",
+          "Major show trials or executions that deter new mass protests"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.4,
+    "calculation": "Conceptual combined probability that one or more stabilizing factors materially reduce short-term escalation and collapse risk."
+  },
+  "bearCaseDrivers": {
+    "description": "Events that increase the risk of internal instability, external war, or uncontrolled nuclear escalation.",
+    "drivers": [
+      {
+        "name": "Severe economic shock or sanctions tightening",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.10 to +0.20 on internal unrest and regime-stress probability",
+        "description": "Sharp drop in oil exports, new sanctions on shipping or banking, or global recession pushes Iran into deeper crisis.",
+        "indicators": [
+          "Rapid rial depreciation and spike in inflation",
+          "Widespread shortages of fuel, food, and medicine",
+          "Clear signs of elite capital flight or widespread smuggling crackdowns"
+        ],
+        "triggerEvents": [
+          "Major new multilateral sanctions, especially on oil shipping and insurance",
+          "Collapse in global oil prices sustained for multiple quarters"
+        ]
+      },
+      {
+        "name": "Khamenei health crisis or contentious succession",
+        "currentProbability": 0.15,
+        "impactIfOccurs": "+0.15 to +0.25 on elite fragmentation and coup/factional conflict risk",
+        "description": "Supreme Leader's incapacitation or death leads to struggle between IRGC, clerics, and political figures.",
+        "indicators": [
+          "Extended unexplained absences or visible health decline in Khamenei",
+          "Unusual public prominence of potential successors or collective bodies",
+          "Increased rumors or leaks about succession debates or splits"
+        ],
+        "triggerEvents": [
+          "Confirmed serious health crisis or death of Khamenei",
+          "Rapid and opaque succession process that sidelines key factions"
+        ]
+      },
+      {
+        "name": "Regional war escalation involving Israel or US forces",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.20 to +0.30 on regional instability and nuclear risk",
+        "description": "Proxy skirmishes escalate into direct clashes; Israel or US conducts major strikes on Iranian territory or nuclear facilities, prompting retaliation.",
+        "indicators": [
+          "Significant casualties from Israeli or US strikes on Iranian assets in Syria, Iraq, or Iran itself",
+          "Massive rocket/missile exchanges between Israel and Iranian proxies (Hezbollah, others)",
+          "Explicit threats of large-scale retaliation from Iranian leadership"
+        ],
+        "triggerEvents": [
+          "Successful large-scale attack on Israeli or US assets clearly linked to Iran",
+          "Israeli or US strike on Iranian nuclear or IRGC facilities within Iran"
+        ]
+      },
+      {
+        "name": "Unrestrained nuclear breakout decision",
+        "currentProbability": 0.1,
+        "impactIfOccurs": "+0.25 to +0.40 on war and sanctions severity",
+        "description": "Iran abandons remaining JCPOA constraints and rapidly moves to weaponize its nuclear program.",
+        "indicators": [
+          "Enrichment beyond already high levels and open weaponization indicator activity",
+          "Expulsion of remaining IAEA monitors or major restrictions on access",
+          "New underground facilities with evidence of weapons-related work"
+        ],
+        "triggerEvents": [
+          "Collapse of diplomatic channels with US/EU over nuclear issue",
+          "Public declaration of nuclear deterrent intent or doctrinal shift"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.45,
+    "calculation": "Conceptual combined probability that one or more high-impact risk factors materially raise the chance of major internal or external crisis."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Managed Authoritarian Stability",
+      "probability": 0.55,
+      "description": "Regime retains control; protests remain episodic and contained; nuclear program advances slowly but avoids open weaponization; regional proxy war continues at low-to-medium intensity.",
+      "regimeChangeProb": 0.05,
+      "majorWarProb": 0.1
+    },
+    {
+      "scenario": "Escalatory Regional Confrontation",
+      "probability": 0.2,
+      "description": "Proxy conflicts (Hezbollah, Houthis, Iraqi militias) escalate, leading to significant strikes involving Israel and/or US, but without full regime collapse.",
+      "regimeChangeProb": 0.1,
+      "majorWarProb": 0.35
+    },
+    {
+      "scenario": "Succession Shock with Contained Outcome",
+      "probability": 0.15,
+      "description": "Khamenei's death or incapacitation triggers a succession process that is turbulent but ultimately contained within the system.",
+      "regimeChangeProb": 0.25,
+      "majorWarProb": 0.2
+    },
+    {
+      "scenario": "Succession Crisis & Internal Fragmentation",
+      "probability": 0.07,
+      "description": "Succession process triggers elite splits and localized unrest; risk of coup or partial state breakdown rises significantly.",
+      "regimeChangeProb": 0.45,
+      "majorWarProb": 0.3
+    },
+    {
+      "scenario": "Nuclear Breakout and External Strike",
+      "probability": 0.03,
+      "description": "Iran moves openly toward weaponization; Israel/US respond with large-scale strikes; regime fights to survive amidst severe economic and military pressure.",
+      "regimeChangeProb": 0.5,
+      "majorWarProb": 0.7
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Approximate weighted average regime-change and major-war probabilities over scenarios: Σ(p_scenario × regimeChangeProb) and Σ(p_scenario × majorWarProb).",
+    "result": {
+      "regimeChange24mo": 0.13,
+      "majorRegionalWar24mo": 0.23
+    },
+    "explanation": "Under current structural conditions and scenario weighting, there is roughly a 13% structural probability of meaningful regime change and ~23% probability of major regional war involving Iran in the next 24 months, absent new shocks."
+  }
+}

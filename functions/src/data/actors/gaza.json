@@ -1,0 +1,137 @@
+{
+  "version": "2025.12.08.1",
+  "region": "gaza",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Ismail Haniyeh",
+      "role": "Hamas Political Bureau Chief (external leadership)",
+      "since": "2017",
+      "faction": "Hamas political leadership",
+      "influence": "very_high",
+      "status": "external_leadership",
+      "notes": "Top political figure of Hamas; operates largely from abroad (Qatar/region), central to ceasefire negotiations and post-war political strategy.",
+      "type": "individual"
+    },
+    {
+      "name": "Yahya Sinwar",
+      "role": "Hamas Leader in Gaza (de facto before the war)",
+      "since": "2017",
+      "faction": "Hamas internal leadership",
+      "influence": "very_high",
+      "status": "in_hiding/contested",
+      "notes": "Previously de facto Hamas leader inside Gaza; believed to have directed Oct 7 attack; current operational status uncertain due to war.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Mohammad Deif",
+      "role": "Military Commander of Hamas' Izz ad-Din al-Qassam Brigades (historical/operational)",
+      "faction": "Hamas armed wing",
+      "influence": "high",
+      "status": "high_value_target",
+      "notes": "Long-time commander of Hamas' military wing; often targeted by Israeli operations; key architect of militant strategy.",
+      "type": "individual"
+    },
+    {
+      "name": "Senior Local Hamas Commanders (collective)",
+      "role": "Sector and brigade-level Hamas commanders in Gaza",
+      "faction": "Hamas armed wing",
+      "influence": "medium_high",
+      "status": "degraded_fragmented",
+      "notes": "Commanders for tunnel networks, rocket units, and local battalions; many killed or degraded during the war, but some capacity persists.",
+      "type": "collective"
+    },
+    {
+      "name": "UNRWA and International Agency Directors in Gaza",
+      "role": "Humanitarian and services leadership",
+      "faction": "International / NGO",
+      "influence": "medium",
+      "status": "active_but_constrained",
+      "notes": "Oversee aid distribution, education, and basic services under extreme humanitarian conditions; politically constrained by all sides.",
+      "type": "individual"
+    },
+    {
+      "name": "Local Municipal and Clan Leaders (various)",
+      "role": "Community leaders, elders, and municipal officials",
+      "faction": "Local governance networks",
+      "influence": "medium",
+      "status": "active_fragmented",
+      "notes": "Timely for local order, humanitarian coordination, and informal dispute resolution; influence varies by area.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Hamas (Political + Military Wings)",
+      "description": "Islamist movement combining political governance (pre-war de facto Gaza government) and armed wing (Izz ad-Din al-Qassam Brigades).",
+      "keyMembers": [
+        "Ismail Haniyeh",
+        "Yahya Sinwar",
+        "Mohammad Deif"
+      ],
+      "influence": "very_high",
+      "stance": "armed_resistance / rejectionist"
+    },
+    {
+      "name": "Other Armed Groups (Palestinian Islamic Jihad, smaller factions)",
+      "description": "Additional militant organizations operating in Gaza, sometimes cooperating with Hamas but not fully under its command.",
+      "keyMembers": [],
+      "influence": "medium",
+      "stance": "hardline_armed"
+    },
+    {
+      "name": "Local Civil Society / NGOs",
+      "description": "Humanitarian NGOs, local associations, and professional networks working under extreme constraints.",
+      "keyMembers": [],
+      "influence": "medium",
+      "stance": "humanitarian / noncombatant"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "De Facto Gaza Governance Structures (Hamas-era ministries)",
+      "fullName": "Pre-war Hamas-run Gaza administration",
+      "role": "Provided civil services, policing, and internal governance before large-scale destruction; current capacity heavily degraded.",
+      "head": "Various Hamas-linked officials",
+      "influence": "reduced_but_present"
+    },
+    {
+      "name": "UNRWA Field Office – Gaza",
+      "fullName": "UN Relief and Works Agency – Gaza Field Office",
+      "role": "Coordinates humanitarian aid, education, and basic services for refugees and residents.",
+      "head": "UN-appointed senior official",
+      "influence": "high_in_humanitarian_sphere"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "Qatari Government",
+      "country": "Qatar",
+      "relationship": "political_financial_support/mediation",
+      "relevance": "Hosts Hamas political leadership; key mediator in ceasefire and hostage deals."
+    },
+    {
+      "name": "Egyptian Government",
+      "country": "Egypt",
+      "relationship": "border_control/mediator",
+      "relevance": "Controls Rafah crossing; crucial for humanitarian flows and ceasefire negotiations."
+    },
+    {
+      "name": "Government of Israel",
+      "country": "Israel",
+      "relationship": "military_adversary / occupying_power_post-war_in_areas",
+      "relevance": "Determines security environment, reconstruction access, and nature of any buffer/security zones."
+    }
+  ],
+  "deceasedOrRemoved": [
+    {
+      "name": "Senior Hamas Commanders (multiple)",
+      "formerRole": "Brigade and sector commanders",
+      "status": "killed_or_removed",
+      "date": "2023-2025",
+      "notes": "Many top and mid-level commanders killed in airstrikes and ground operations; leadership continuity now partly external and underground."
+    }
+  ]
+}

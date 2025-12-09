@@ -58,5 +58,9 @@ export declare const getTimestamps: import("firebase-functions/v2/https").HttpsF
  * Checks if pending proofs have been confirmed on Bitcoin
  */
 export declare const upgradePendingTimestamps: import("firebase-functions/v2/scheduler").ScheduleFunction;
+/**
+ * Manual HTTP trigger to upgrade pending timestamps (for testing)
+ */
+export declare const upgradePendingTimestampsNow: import("firebase-functions/v2/https").HttpsFunction;
 export { hashAssessment, hashData };
 //# sourceMappingURL=timestamps.d.ts.map

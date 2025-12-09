@@ -1,0 +1,179 @@
+{
+  "version": "2025.12.08.1",
+  "region": "ukraine",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "2022-02-24",
+      "event": "Russia launches full-scale invasion",
+      "category": "military",
+      "impact": "critical",
+      "ongoing": true,
+      "outcome": "Major fronts open across the country; Ukraine transitions to full-scale defense and mobilization.",
+      "tags": [
+        "invasion",
+        "russia",
+        "war"
+      ]
+    },
+    {
+      "date": "2022-04-02",
+      "event": "Russian withdrawal from Kyiv region",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Russian forces retreat from Kyiv, Chernihiv, and Sumy; exposes atrocities in Bucha and other towns.",
+      "tags": [
+        "kyiv",
+        "withdrawal"
+      ]
+    },
+    {
+      "date": "2022-09-11",
+      "event": "Kharkiv counteroffensive successes",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Ukrainian forces liberate large areas of Kharkiv Oblast; Russian lines collapse in sector.",
+      "tags": [
+        "kharkiv",
+        "counteroffensive"
+      ]
+    },
+    {
+      "date": "2022-11-11",
+      "event": "Liberation of Kherson city",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Russia withdraws from right-bank Kherson; major political blow to the Kremlin.",
+      "tags": [
+        "kherson",
+        "liberation"
+      ]
+    },
+    {
+      "date": "2023-06-06",
+      "event": "Kakhovka Dam destruction",
+      "category": "infrastructure",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Massive flooding downstream; long-term environmental and military effects.",
+      "tags": [
+        "kakhovka",
+        "dam",
+        "ecological"
+      ]
+    },
+    {
+      "date": "2023-06-08",
+      "event": "Start of Ukrainian 2023 counteroffensive",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Limited territorial gains amid heavy minefields and strong Russian defenses.",
+      "tags": [
+        "counteroffensive",
+        "zaporizhzhia",
+        "donetsk"
+      ]
+    },
+    {
+      "date": "2023-12-29",
+      "event": "Large-scale Russian missile and drone barrage",
+      "category": "security",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Massive strikes on Kyiv, Lviv, and other cities; significant damage to energy infrastructure.",
+      "tags": [
+        "missiles",
+        "energy_grid"
+      ]
+    },
+    {
+      "date": "2024-02-08",
+      "event": "Zaluzhnyi removed as Commander-in-Chief; Syrskyi appointed",
+      "category": "political",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Signals shift in military leadership and possibly strategy; sparks debate over civil-military relations.",
+      "tags": [
+        "zaluzhnyi",
+        "syrskyi",
+        "leadership_change"
+      ]
+    },
+    {
+      "date": "2024-08-06",
+      "event": "Ukrainian forces launch cross-border incursion into Russia's Kursk region",
+      "category": "military",
+      "impact": "high",
+      "ongoing": true,
+      "outcome": "Ukrainian units seize settlements in Kursk Oblast; Russia eventually pushes them back but symbolic effect is significant.",
+      "tags": [
+        "kursk",
+        "cross_border"
+      ]
+    },
+    {
+      "date": "2025-04-08",
+      "event": "Russian forces declare clearance of most Ukrainian positions in Kursk region",
+      "category": "military",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Ukraine's foothold inside Russia reduced; Kyiv frames operation as successful demonstration of vulnerability of Russian rear.",
+      "tags": [
+        "kursk",
+        "military"
+      ]
+    },
+    {
+      "date": "2025-12-02",
+      "event": "Russian forces capture Pokrovsk in Donetsk region",
+      "category": "military",
+      "impact": "high",
+      "ongoing": true,
+      "outcome": "Loss of key logistics and rail hub deepens Ukrainian defensive challenges in Donbas.",
+      "tags": [
+        "pokrovsk",
+        "donbas"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2026-03-01",
+      "event": "Expected EU progress review on accession negotiations",
+      "category": "political",
+      "significance": "Key milestone for Ukraine's EU path, conditional on reforms and wartime governance.",
+      "tags": [
+        "eu_accession",
+        "reforms"
+      ]
+    },
+    {
+      "date": "2026-10-31",
+      "event": "Potential Ukrainian parliamentary and/or presidential electoral timeline (subject to war conditions)",
+      "category": "political",
+      "significance": "Questions over whether and how to hold elections under wartime or post-war arrangements.",
+      "tags": [
+        "elections",
+        "governance"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "annual",
+      "event": "Independence Day (24 August)",
+      "typical_timing": "24 August",
+      "significance": "Symbolically important speeches and signaling on war progress and national resilience."
+    },
+    {
+      "frequency": "annual",
+      "event": "High-intensity winter strike campaigns",
+      "typical_timing": "Late autumn–winter",
+      "significance": "Russian efforts to degrade heating and electricity; tests of air defense and public resilience."
+    }
+  ]
+}

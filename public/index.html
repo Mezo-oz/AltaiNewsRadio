@@ -3502,10 +3502,10 @@ RADIO
   </div>
 
   <!-- ================================
-     LATEST INTEL FEED
+     INTEL FEED (HIDDEN - data feeds into Altai Forecast)
 ================================ -->
-<div id="intelFeedContainer" style="margin-top:18px;">
-  <h4>Latest Intel <span id="intelFilterLabel" style="font-size:11px;opacity:0.7;font-weight:normal;"></span></h4>
+<div id="intelFeedContainer" style="display:none; margin-top:18px;">
+  <h4>Intel Feed <span id="intelFilterLabel" style="font-size:11px;opacity:0.7;font-weight:normal;"></span></h4>
   <div id="intelFeed" style="
        background: rgba(255,255,255,0.10);
        padding: 12px;
@@ -3770,7 +3770,7 @@ function formatCitationAge(timestamp) {
 }
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onValue, get, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 let lastSeenTimestamp = Number(localStorage.getItem("lastSeenUpdates") || 0);
 let notificationPending = false;
@@ -3976,22 +3976,33 @@ function renderMarkers(data) {
     }
   }
 
-  const iconMap = {
-    "atomic-bomb": "/icons/icons8-atomic-bomb-50.png",
-    "battle": "/icons/icons8-battle-50.png",
-    "battleship": "/icons/icons8-battleship-50.png",
-    "explosion": "/icons/icons8-explosion-50.png",
-    "fighter": "/icons/icon-fighters-50.png",
-    "headline": "/icons/icons8-headline-50.png",
-    "ifv": "/icons/icons8-ifv-50.png",
-    "killing": "/icons/icons8-killing-50.png",
-    "missile": "/icons/icons8-missile-50.png",
-    "plane": "/icons/icons8-plane-50.png",
-    "poison": "/icons/icons8-poison-50.png",
-    "tank": "/icons/icons8-tank-50.png",
-    "terrorists": "/icons/icons8-terrorists-50.png",
-    "visit": "/icons/icons8-visit-50.png"
-  };
+  const storageBase = "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2F";
+const iconMap = {
+  // Current icons
+  "airplane": `${storageBase}airplane.png?alt=media`,
+  "crossed_swords": `${storageBase}crossed_swords.png?alt=media`,
+  "explosion": `${storageBase}explosion.png?alt=media`,
+  "death": `${storageBase}death.png?alt=media`,
+  "marker": `${storageBase}marker.png?alt=media`,
+  "newspaper": `${storageBase}newspaper.png?alt=media`,
+  "caution": `${storageBase}caution.png?alt=media`,
+  "fighter": `${storageBase}icon-fighters-50.png?alt=media`,
+  "polymarket": `${storageBase}polymarket.png?alt=media`,
+  
+  // Legacy mappings (point to existing icons)
+  "atomic-bomb": `${storageBase}explosion.png?alt=media`,
+  "battle": `${storageBase}crossed_swords.png?alt=media`,
+  "battleship": `${storageBase}crossed_swords.png?alt=media`,
+  "headline": `${storageBase}newspaper.png?alt=media`,
+  "ifv": `${storageBase}crossed_swords.png?alt=media`,
+  "killing": `${storageBase}death.png?alt=media`,
+  "missile": `${storageBase}explosion.png?alt=media`,
+  "plane": `${storageBase}airplane.png?alt=media`,
+  "poison": `${storageBase}death.png?alt=media`,
+  "tank": `${storageBase}crossed_swords.png?alt=media`,
+  "terrorists": `${storageBase}caution.png?alt=media`,
+  "visit": `${storageBase}marker.png?alt=media`
+};
 
   // ======================================================
   // ADD / UPDATE MARKERS
@@ -4003,7 +4014,7 @@ function renderMarkers(data) {
     const pos = [lng, lat];
 
     const iconName = item.properties?.style?.iconUrl || "explosion";
-    const iconUrl = iconMap[iconName] || "/icons/icons8-explosion-50.png";
+    const iconUrl = iconMap[iconName] || iconMap["explosion"];
 
     // CREATE NEW MARKER
     if (!markers[id]) {
@@ -4172,7 +4183,7 @@ if (territoryBox) {
 }
 
   loadRegionMarkets(regionId);
-  loadIntelFeed(regionId);  // Load latest intel from osint_packets
+  // loadIntelFeed(regionId);  // Hidden from UI - data feeds into Altai Forecast
   loadRegionCombatants(regionId);
   loadTerritoryStats();
   // loadOsintImpactRegion(regionId);  // Hidden from UI - data feeds into Altai Forecast
@@ -5168,14 +5179,13 @@ async function loadIntelFeed(regionId, marketSlug = null) {
   container.innerHTML = `<div style="opacity:0.7;">Loading intel feed…</div>`;
 
   try {
-    // Read from the correct path where scrapers save data
-    const intelRef = ref(db, `osint_packets/${regionId}/packets`);
-    const snap = await get(query(intelRef, orderByChild('timestamp'), limitToLast(50)));
+    const intelRef = ref(db, `intel/raw/${regionId}`);
+    const snap = await get(intelRef);
     const data = snap.val() || {};
 
     let entries = Object.entries(data)
       .map(([id, packet]) => ({ id, ...packet }))
-      .sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
+      .sort((a,b) => b.timestamp - a.timestamp);
 
     // ======== FILTER BY MARKET IF SELECTED ========
     if (marketSlug) {
@@ -5196,7 +5206,7 @@ async function loadIntelFeed(regionId, marketSlug = null) {
 
     let html = "";
     for (const p of entries) {
-      const ts = p.timestamp ? new Date(p.timestamp).toLocaleString() : 'Unknown';
+      const ts = new Date(p.timestamp).toLocaleString();
 
       // Convert numeric signalDirection into label + color
       let dirLabel = "NEUTRAL";
@@ -5210,32 +5220,25 @@ async function loadIntelFeed(regionId, marketSlug = null) {
         dirColor = "#4caf50";
       }
 
-      // Handle both old format (sourceName) and new format (source)
-      const sourceName = p.sourceName || p.source || 'Unknown Source';
-      const reliability = p.sourceReliability || p.reliability || 0.5;
-      const summary = p.summary || p.title || "(no summary)";
-
       html += `
         <div style="
           border-bottom:1px solid rgba(255,255,255,0.08);
           padding:8px 0;
         ">
-          <div style="font-weight:700;">${sourceName} <span style="opacity:0.6;font-weight:400;">(${ts})</span></div>
+          <div style="font-weight:700;">${p.sourceName} <span style="opacity:0.6;font-weight:400;">(${ts})</span></div>
           <div style="font-size:12px; opacity:0.8;">
-            Reliability: ${(reliability * 100).toFixed(0)}% · 
+            Reliability: ${(p.sourceReliability * 100).toFixed(0)}% · 
             <span style="color:${dirColor}; font-weight:700;">
               ${dirLabel}
-            </span>
-            ${p.signalStrength ? ` · Strength: ${(p.signalStrength * 100).toFixed(0)}%` : ''}
+            </span> · 
+            Strength: ${(p.signalStrength * 100).toFixed(0)}%
           </div>
-          <div style="margin-top:4px; white-space:pre-wrap;">${summary}</div>
+          <div style="margin-top:4px; white-space:pre-wrap;">${p.summary || "(no summary)"}</div>
           ${
             p.linkedMarkets?.length
               ? `<div style="margin-top:4px;font-size:12px;opacity:0.7;">Markets: ${p.linkedMarkets.join(", ")}</div>`
               : ""
           }
-          ${p.url ? `<a href="${p.url}" target="_blank" style="font-size:11px;color:#64b5f6;">View Source →</a>` : ''}
-          ${p.fullText ? `
           <div style="margin-top:6px;">
             <button class="intel-expand-btn" data-id="${p.id}"
               style="
@@ -5256,9 +5259,8 @@ async function loadIntelFeed(regionId, marketSlug = null) {
             white-space:pre-wrap;
             font-size:12px;
           ">
-            ${p.fullText}
+            ${p.fullText || "(no full text)"}
           </div>
-          ` : ''}
         </div>
       `;
     }
@@ -5612,7 +5614,7 @@ async function loadMarketForecast(regionId, marketSlug) {
     } else {
       // Build a summary from available probability data
       const altaiProb = data.probability != null ? Math.round(data.probability) : null;
-      const pmProb = data.polymarketBaseline != null ? Math.round(data.polymarketBaseline) : null;
+      const pmProb = (data._polymarketProb ?? data.polymarketBaseline) != null ? Math.round(data._polymarketProb ?? data.polymarketBaseline) : null;
       
       if (altaiProb !== null && pmProb !== null) {
         const diff = altaiProb - pmProb;
@@ -5639,7 +5641,7 @@ async function loadMarketForecast(regionId, marketSlug) {
     }
     
     const altaiProb = data.probability != null ? Math.round(data.probability) : null;
-    const pmProb = data.polymarketBaseline != null ? Math.round(data.polymarketBaseline) : null;
+    const pmProb = (data._polymarketProb ?? data.polymarketBaseline) != null ? Math.round(data._polymarketProb ?? data.polymarketBaseline) : null;
 
     let stanceClass = "risk-medium";
     if (stance.includes("YES")) stanceClass = "risk-high";
@@ -5714,7 +5716,7 @@ async function loadInlineAssessment(regionId, marketSlug) {
       blufEl.innerHTML = typeof blufText === "object" ? JSON.stringify(blufText) : formatReasoningWithCitations(String(blufText || "No assessment available"), data.sourceCitations || []);
     } else {
       const altaiProb = data.probability != null ? Math.round(data.probability) : null;
-      const pmProb = data.polymarketBaseline != null ? Math.round(data.polymarketBaseline) : null;
+      const pmProb = (data._polymarketProb ?? data.polymarketBaseline) != null ? Math.round(data._polymarketProb ?? data.polymarketBaseline) : null;
       
       if (altaiProb !== null && pmProb !== null) {
         const diff = altaiProb - pmProb;
@@ -5751,7 +5753,7 @@ async function loadInlineAssessment(regionId, marketSlug) {
     // Meta info
     if (metaEl) {
       const altaiProb = data.probability != null ? Math.round(data.probability) : null;
-      const pmProb = data.polymarketBaseline != null ? Math.round(data.polymarketBaseline) : null;
+      const pmProb = (data._polymarketProb ?? data.polymarketBaseline) != null ? Math.round(data._polymarketProb ?? data.polymarketBaseline) : null;
       
       let metaHTML = "";
       if (altaiProb !== null) metaHTML += `<span>Altai: ${altaiProb}%</span>`;
@@ -6714,7 +6716,8 @@ function updateAccountUI(user) {
         badge.className = 'status-badge premium';
         desc.textContent = 'Full access to all markets & features';
         upgradeBtn.style.display = 'none';
-        manageBtn.style.display = 'block';
+        // Only show manage button if user has a Stripe subscription (not admin bypass)
+        manageBtn.style.display = status.stripeCustomerId ? 'block' : 'none';
       } else {
         sidebarItem.classList.remove('premium');
         badge.textContent = 'Free Plan';
@@ -7138,23 +7141,12 @@ async function openDeepAnalysis(region, marketId, question) {
     }
     
     const data = await response.json();
-    if (data.error) {
-      throw new Error(data.error);
+    
+    if (!data.ok) {
+      throw new Error(data.error || 'Unknown error');
     }
-    // Deep assessment now returns proper format
-    const transformed = {
-      probability: data.probability,
-      polymarketBaseline: data.polymarketPrice || 0,
-      confidence: data.confidence,
-      executiveSummary: data.executiveSummary || data.summary || 'No summary available.',
-      detailedAnalysis: data.detailedAnalysis || (data.keyFactors ? '• ' + data.keyFactors.join('\n• ') : ''),
-      scenarioAnalysis: data.scenarioAnalysis || null,
-      timeHorizonAnalysis: data.timeHorizonAnalysis || null,
-      generatedAt: data.generatedAt,
-      model: data.model,
-      intelSources: data.intelSources
-    };
-    renderDeepAnalysis(transformed, false);
+    
+    renderDeepAnalysis(data.deepAssessment, data.cached);
     
   } catch (error) {
     clearInterval(progressInterval);
@@ -7191,8 +7183,47 @@ function renderDeepAnalysis(deep, cached) {
   // Store timestamp data for verification modal
   currentTimestampData = deep._timestamp || null;
   
-  const divergence = deep.divergenceAnalysis?.vsPolymarket || (deep.probability - deep.polymarketBaseline) || 0;
+  // Handle both old and new field names
+  const polyProb = deep._polymarketProb ?? deep.polymarketBaseline ?? 0;
+  const divergence = deep.divergenceAnalysis?.vsPolymarket || (deep.probability - polyProb) || 0;
   const sign = divergence > 0 ? '+' : '';
+  
+  // Get summary from either field
+  const summary = deep.bluf || deep.executiveSummary || 'No summary available.';
+  
+  // Build detailed analysis from key evidence and drivers
+  let detailedAnalysis = deep.detailedAnalysis || '';
+  if (!detailedAnalysis && (deep.keyEvidence?.length || deep.drivers?.length)) {
+    if (deep.keyEvidence?.length) {
+      detailedAnalysis += '<strong>Key Evidence:</strong><ul>' + deep.keyEvidence.map(e => `<li>${e}</li>`).join('') + '</ul>';
+    }
+    if (deep.drivers?.length) {
+      detailedAnalysis += '<strong>Key Drivers:</strong><ul>' + deep.drivers.map(d => `<li>${d}</li>`).join('') + '</ul>';
+    }
+    if (deep.risks?.length) {
+      detailedAnalysis += '<strong>Risks:</strong><ul>' + deep.risks.map(r => `<li>${r}</li>`).join('') + '</ul>';
+    }
+  }
+  if (!detailedAnalysis) detailedAnalysis = 'No detailed analysis available.';
+  
+  // Handle alternativeScenarios array format
+  const bullCase = deep.scenarioAnalysis?.bullCase || deep.alternativeScenarios?.find(s => s.scenario?.toLowerCase().includes('bull'));
+  const baseCase = deep.scenarioAnalysis?.baseCase || deep.alternativeScenarios?.find(s => s.scenario?.toLowerCase().includes('base'));
+  const bearCase = deep.scenarioAnalysis?.bearCase || deep.alternativeScenarios?.find(s => s.scenario?.toLowerCase().includes('bear'));
+  const hasScenarios = deep.scenarioAnalysis || deep.alternativeScenarios?.length;
+  
+  // Helper to format triggers as bullet list
+  const formatTriggers = (scenario) => {
+    if (!scenario) return 'N/A';
+    if (scenario.triggers && Array.isArray(scenario.triggers) && scenario.triggers.length > 0) {
+      return '<ul style="margin: 8px 0 0 0; padding-left: 18px;">' + 
+        scenario.triggers.map(t => `<li style="margin-bottom: 4px;">${t}</li>`).join('') + 
+        '</ul>';
+    }
+    // Fallback to scenario description if no triggers
+    if (scenario.description) return scenario.description;
+    return 'No specific triggers identified';
+  };
   
   const badgeHTML = createBlockchainBadgeHTML(deep._timestamp);
   
@@ -7208,11 +7239,11 @@ function renderDeepAnalysis(deep, cached) {
         <div class="deep-prob-label">AIE Assessment</div>
       </div>
       <div class="deep-prob-box">
-        <div class="deep-prob-value poly">${deep.polymarketBaseline}%</div>
+        <div class="deep-prob-value poly">${polyProb}%</div>
         <div class="deep-prob-label">Polymarket</div>
       </div>
       <div class="deep-prob-box">
-        <div class="deep-prob-value" style="color: ${divergence > 5 ? '#4ade80' : divergence < -5 ? '#f87171' : '#fbbf24'}">${sign}${divergence}pp</div>
+        <div class="deep-prob-value" style="color: ${divergence > 5 ? '#4ade80' : divergence < -5 ? '#f87171' : '#fbbf24'}">${sign}${Math.round(divergence)}pp</div>
         <div class="deep-prob-label">Divergence</div>
       </div>
       <div class="deep-prob-box">
@@ -7223,39 +7254,80 @@ function renderDeepAnalysis(deep, cached) {
     
     <div class="deep-section">
       <div class="deep-section-title">📋 Executive Summary</div>
-      <div class="deep-section-content">${deep.executiveSummary || 'No summary available.'}</div>
+      <div class="deep-section-content">${summary}</div>
     </div>
     
     <div class="deep-section">
       <div class="deep-section-title">🔍 Detailed Analysis</div>
-      <div class="deep-section-content">${(deep.detailedAnalysis || 'No detailed analysis available.').replace(/\n/g, '<br><br>')}</div>
+      <div class="deep-section-content">${detailedAnalysis.replace(/\n/g, '<br>')}</div>
     </div>
     
-    ${deep.scenarioAnalysis ? `
+    ${deep.conflictingInfo?.length ? `
+    <div class="deep-section">
+      <div class="deep-section-title">⚖️ Conflicting Information</div>
+      <div class="deep-section-content"><ul>${deep.conflictingInfo.map(c => `<li>${c}</li>`).join('')}</ul></div>
+    </div>
+    ` : ''}
+    
+    ${deep.keyActors?.length ? `
+    <div class="deep-section">
+      <div class="deep-section-title">👥 Key Actors</div>
+      <div class="deep-section-content"><ul>${deep.keyActors.map(a => `<li>${a}</li>`).join('')}</ul></div>
+    </div>
+    ` : ''}
+    
+    ${deep.timeline ? `
+    <div class="deep-section">
+      <div class="deep-section-title">⏱️ Timeline</div>
+      <div class="deep-section-content">${deep.timeline}</div>
+    </div>
+    ` : ''}
+    
+    ${deep.indicatorsToWatch?.length ? `
+    <div class="deep-section">
+      <div class="deep-section-title">👁️ Watch List</div>
+      <div class="deep-section-content"><ul>${deep.indicatorsToWatch.map(i => `<li>${i}</li>`).join('')}</ul></div>
+    </div>
+    ` : ''}
+    
+    ${deep.informationGaps?.length ? `
+    <div class="deep-section">
+      <div class="deep-section-title">❓ Information Gaps</div>
+      <div class="deep-section-content"><ul>${deep.informationGaps.map(g => `<li>${g}</li>`).join('')}</ul></div>
+    </div>
+    ` : ''}
+    
+    ${hasScenarios ? `
     <div class="deep-section">
       <div class="deep-section-title">📊 Scenario Analysis</div>
       <div class="deep-scenario-grid">
+        ${bullCase ? `
         <div class="deep-scenario bull">
           <div class="deep-scenario-header">
             <span class="deep-scenario-label">📈 Bull Case</span>
-            <span class="deep-scenario-prob">${deep.scenarioAnalysis.bullCase?.probability || '—'}%</span>
+            <span class="deep-scenario-prob">${bullCase.probability || '—'}</span>
           </div>
-          <div class="deep-scenario-text">${deep.scenarioAnalysis.bullCase?.scenario || 'N/A'}</div>
+          <div class="deep-scenario-text">${formatTriggers(bullCase)}</div>
         </div>
+        ` : ''}
+        ${baseCase ? `
         <div class="deep-scenario base">
           <div class="deep-scenario-header">
             <span class="deep-scenario-label">📊 Base Case</span>
-            <span class="deep-scenario-prob">${deep.scenarioAnalysis.baseCase?.probability || '—'}%</span>
+            <span class="deep-scenario-prob">${baseCase.probability || '—'}</span>
           </div>
-          <div class="deep-scenario-text">${deep.scenarioAnalysis.baseCase?.scenario || 'N/A'}</div>
+          <div class="deep-scenario-text">${formatTriggers(baseCase)}</div>
         </div>
+        ` : ''}
+        ${bearCase ? `
         <div class="deep-scenario bear">
           <div class="deep-scenario-header">
             <span class="deep-scenario-label">📉 Bear Case</span>
-            <span class="deep-scenario-prob">${deep.scenarioAnalysis.bearCase?.probability || '—'}%</span>
+            <span class="deep-scenario-prob">${bearCase.probability || '—'}</span>
           </div>
-          <div class="deep-scenario-text">${deep.scenarioAnalysis.bearCase?.scenario || 'N/A'}</div>
+          <div class="deep-scenario-text">${formatTriggers(bearCase)}</div>
         </div>
+        ` : ''}
       </div>
     </div>
     ` : ''}
@@ -7289,6 +7361,13 @@ function renderDeepAnalysis(deep, cached) {
     </div>
     ` : ''}
     
+    ${deep.sourceAssessment ? `
+    <div class="deep-section">
+      <div class="deep-section-title">📚 Source Assessment</div>
+      <div class="deep-section-content" style="font-style: italic; color: #94a3b8;">${deep.sourceAssessment}</div>
+    </div>
+    ` : ''}
+    
     <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #2d3748; font-size: 11px; color: #64748b;">
       Generated: ${new Date(deep.timestamp).toLocaleString()} | 
       Model: ${deep.model || 'GPT-4o'} | 
@@ -7301,4 +7380,14 @@ function renderDeepAnalysis(deep, cached) {
 <!-- Blockchain Verification Modal -->
 <div class="verification-modal" id="verificationModal">
   <div class="verification-content">
-    <div class="verification-header">
+      <span id="verificationTitle">🔗 Verification</span>
+      <button class="verification-close" onclick="closeVerificationModal()">&times;</button>
+    </div>
+    <div id="verificationBody" class="verification-body">
+      <!-- Content injected by JS -->
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

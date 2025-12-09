@@ -10,6 +10,9 @@ import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { getDb, handleCors, requireAdminUser, getAxios, recordIngestionSuccess, recordIngestionError, sleep } from '../utils';
 import { TelegramChannel, TelegramMessage, OSINTPacket, Region } from '../types';
+import { normalizeTelegramMessage, normalizeTitle, scoreTextQuality, logNormalizationStats } from './normalization';
+import { classifyIntel, shouldFilterPacket, checkDuplicate } from './classification';
+import { recordIngestion } from './telemetry';
 
 const TELEGRAM_API_ID = defineSecret('TELEGRAM_API_ID');
 const TELEGRAM_API_HASH = defineSecret('TELEGRAM_API_HASH');
@@ -140,27 +143,74 @@ async function ingestTelegramMessages(channel: TelegramChannel, messages: Telegr
       // Save message
       await db.ref(`telegram/messages/${channel.username}/${msg.id}`).set(msg);
       
-      // Create OSINT packet
+      // Create OSINT packet with normalized text
       const packetId = `telegram-${channel.username}-${msg.id}`;
       const primaryRegion = channel.region || 'global';
       
-      // CROSS-REGION: Detect all relevant regions from message text
-      const allRegions = detectCrossRegions(msg.text, primaryRegion);
+      // Normalize the Telegram message text
+      const normalizedText = normalizeTelegramMessage(msg.text);
+      const normalizedTitle = normalizeTitle(msg.text.substring(0, 150));
       
-      const packet: Partial<OSINTPacket> & { crossRegions?: string[] } = {
+      // Log normalization stats
+      logNormalizationStats(msg.text, normalizedText, `Telegram: ${channel.username}`);
+      
+      // Score quality and skip very low quality
+      const quality = scoreTextQuality(normalizedText);
+      if (quality < 0.15) {
+        logger.debug(`Skipping low-quality Telegram message from ${channel.username} (quality: ${quality.toFixed(2)})`);
+        skipped++;
+        continue;
+      }
+      
+      // Classify the intel
+      const classification = classifyIntel(normalizedText, channel.reliability);
+      
+      // Check if should be filtered (propaganda, low credibility)
+      const filterCheck = shouldFilterPacket(classification);
+      if (filterCheck.shouldFilter) {
+        logger.debug(`Filtering Telegram: "${normalizedTitle.substring(0, 40)}..." (reasons: ${filterCheck.reasons.join(', ')})`);
+        skipped++;
+        continue;
+      }
+      
+      // Check for duplicates (non-blocking)
+      try {
+        const dupCheck = await checkDuplicate(normalizedText, primaryRegion, 6);
+        if (dupCheck.isDuplicate) {
+          logger.debug(`Skipping duplicate Telegram: "${normalizedTitle.substring(0, 30)}..."`);
+          skipped++;
+          continue;
+        }
+      } catch {
+        // Continue on failure
+      }
+      
+      // CROSS-REGION: Detect all relevant regions from message text
+      const allRegions = detectCrossRegions(normalizedText, primaryRegion);
+      
+      const packet: Partial<OSINTPacket> & { crossRegions?: string[]; classification?: any } = {
         id: packetId,
-        title: msg.text.substring(0, 100) + (msg.text.length > 100 ? '...' : ''),
-        summary: msg.text.substring(0, 500),
+        title: normalizedTitle.substring(0, 100) + (normalizedTitle.length > 100 ? '...' : ''),
+        summary: normalizedText.substring(0, 500),
         source: `Telegram: ${channel.name || channel.username}`,
         sourceType: 'telegram',
         url: `https://t.me/${channel.username}/${msg.id}`,
         region: primaryRegion as Region,
         timestamp: msg.timestamp,
         reliability: channel.reliability,
+        quality: quality,
+        normalized: true,
+        classification: {
+          eventType: classification.eventType,
+          severity: classification.severity,
+          credibilityScore: classification.credibilityScore,
+          relevanceScore: classification.relevanceScore
+        },
         ...(allRegions.length > 1 && { crossRegions: allRegions })
       };
       
       // CROSS-REGION: Store in all detected regions
+      const startTime = Date.now();
       for (const region of allRegions) {
         await db.ref(`osint_packets/${region}/packets/${packetId}`).set({
           ...packet,
@@ -170,11 +220,16 @@ async function ingestTelegramMessages(channel: TelegramChannel, messages: Telegr
       
       // Log cross-region if multiple
       if (allRegions.length > 1) {
-        logger.info(`Cross-region Telegram: "${msg.text.substring(0, 40)}..." → [${allRegions.join(', ')}]`);
+        logger.info(`Cross-region Telegram: "${normalizedTitle.substring(0, 40)}..." → [${allRegions.join(', ')}]`);
       }
       
       // Also save to legacy path for backwards compatibility
       await db.ref(`osint/${packetId}`).set(packet);
+      
+      // Record telemetry
+      const latencyMs = Date.now() - startTime;
+      recordIngestion(primaryRegion, `Telegram: ${channel.username}`, 'telegram', true, latencyMs, quality).catch(() => {});
+      
       ingested++;
     } catch (err) {
       logger.error('Failed to ingest Telegram message:', err);

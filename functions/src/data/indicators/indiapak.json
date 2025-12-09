@@ -1,0 +1,136 @@
+{
+  "version": "2025.12.08.1",
+  "region": "indiapak",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "indiaGovernanceStability": {
+      "score": 0.85,
+      "trend": "stable",
+      "description": "India's political structure highly stable; BJP holds majority and strong security narrative.",
+      "factors": [
+        "Centralized decision-making",
+        "Strong electoral mandate",
+        "Institutional continuity"
+      ]
+    },
+    "pakistanGovernanceStability": {
+      "score": 0.45,
+      "trend": "fragile",
+      "description": "Pakistan's fragile civilian government constrained by military dominance and economic crisis.",
+      "factors": [
+        "Frequent political turnover",
+        "Military dominance in policymaking",
+        "Economic and debt stress"
+      ]
+    },
+    "pakistanCivilianMilitaryDivergence": {
+      "score": 0.7,
+      "trend": "rising",
+      "description": "Gap between civilian leadership preferences and military strategic posture.",
+      "factors": [
+        "Military retains veto on India and Kashmir policy",
+        "Civilian governments politically unstable and financially stressed",
+        "Military near-monopoly on national security decisions"
+      ]
+    }
+  },
+  "military": {
+    "locTensionLevel": {
+      "score": 0.65,
+      "trend": "increasing",
+      "description": "Frequency of cross-border fire, infiltration attempts, and mobilization along the Line of Control.",
+      "factors": [
+        "Increased troop presence on both sides",
+        "Militant infiltration spikes",
+        "Routine artillery exchanges"
+      ]
+    },
+    "indiaConventionalSuperiority": {
+      "score": 0.75,
+      "trend": "stable",
+      "description": "India's substantial conventional military advantage over Pakistan.",
+      "factors": [
+        "Larger army, better equipment, stronger economy",
+        "Superior air and naval capability",
+        "High readiness along the western border"
+      ]
+    },
+    "pakistanAsymmetricCapability": {
+      "score": 0.6,
+      "trend": "stable",
+      "description": "Pakistan's use of proxies and irregular forces for deterrence.",
+      "factors": [
+        "Established networks in Kashmir",
+        "Historical tolerance of militant groups",
+        "ISI operational experience"
+      ]
+    },
+    "nuclearDeterrenceStability": {
+      "score": 0.7,
+      "trend": "stable",
+      "description": "Bilateral nuclear deterrence reduces chances of total war but increases risk of miscalculation.",
+      "factors": [
+        "Both sides maintain credible nuclear forces",
+        "Short missile flight times reduce warning",
+        "Past crises often escalated before de-escalating"
+      ]
+    }
+  },
+  "economic": {
+    "indiaEconomicStrength": {
+      "score": 0.78,
+      "trend": "increasing",
+      "description": "Strong and growing economy gives India strategic endurance.",
+      "factors": [
+        "High GDP growth",
+        "Large diversified economy",
+        "Stable macro environment"
+      ]
+    },
+    "pakistanEconomicFragility": {
+      "score": 0.3,
+      "trend": "declining",
+      "description": "Pakistan's debt crisis and low growth limit strategic flexibility.",
+      "factors": [
+        "High external debt and IMF dependence",
+        "Low exports and reserves",
+        "Energy shortages and currency devaluation"
+      ]
+    }
+  },
+  "security": {
+    "terrorIncidentRisk": {
+      "score": 0.55,
+      "trend": "increasing",
+      "description": "Risk of cross-border or domestic terror attacks triggering escalation.",
+      "factors": [
+        "Militant groups able to cross LoC",
+        "ISI-linked networks in Kashmir",
+        "History of attack-driven crises (e.g., Uri, Pulwama)"
+      ]
+    },
+    "cyberAndHybridThreatLevel": {
+      "score": 0.5,
+      "trend": "increasing",
+      "description": "Mutual cyber operations and information warfare escalating gradually.",
+      "factors": [
+        "Growing cyber units on both sides",
+        "Regional influence operations",
+        "Low cost of hybrid disruption"
+      ]
+    }
+  },
+  "composite": {
+    "crisisEscalationProbability12mo": {
+      "score": 0.38,
+      "trend": "increasing",
+      "description": "Likelihood of a crisis (terror attack or border incident) leading to mobilization or limited conflict."
+    },
+    "fullWarProbability24mo": {
+      "score": 0.1,
+      "trend": "stable",
+      "description": "Structural probability of large-scale war, constrained by nuclear deterrence."
+    }
+  }
+}

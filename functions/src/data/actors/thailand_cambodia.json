@@ -1,0 +1,168 @@
+{
+  "version": "2025.12.08.1",
+  "region": "thailand_cambodia",
+  "lastUpdated": "2025-12-08",
+  "leaders": [
+    {
+      "name": "Anutin Charnvirakul",
+      "country": "thailand",
+      "role": "Prime Minister of Thailand",
+      "since": "2025-09-07",
+      "faction": "Bhumjaithai Party / Coalition government",
+      "influence": "very_high",
+      "type": "individual",
+      "status": "active",
+      "notes": "Came to power after 2025 political upheaval; leads coalition government; commands Thai armed forces in current border conflict with Cambodia."
+    },
+    {
+      "name": "Hun Manet",
+      "country": "cambodia",
+      "role": "Prime Minister of Cambodia",
+      "since": "2023-08-22",
+      "faction": "Cambodian People's Party (CPP)",
+      "influence": "very_high",
+      "type": "individual",
+      "status": "active",
+      "notes": "Succeeded his father Hun Sen; leads CPP-dominated government; manages border crisis and nationalist pressures in ongoing Thailand–Cambodia clashes."
+    }
+  ],
+  "elites": [
+    {
+      "name": "Vajiralongkorn (Rama X)",
+      "country": "thailand",
+      "role": "King of Thailand",
+      "faction": "Monarchy",
+      "influence": "high",
+      "type": "individual",
+      "status": "active",
+      "notes": "Constitutional monarch with significant informal influence; monarchy central to Thai political legitimacy and military alignment."
+    },
+    {
+      "name": "Thai Military High Command",
+      "country": "thailand",
+      "role": "Armed Forces Leadership",
+      "faction": "Thai Military Establishment",
+      "influence": "very_high",
+      "type": "collective",
+      "status": "active",
+      "notes": "Controls operational decisions for airstrikes and ground deployments along the Cambodian border; historically central in Thai politics."
+    },
+    {
+      "name": "Hun Sen",
+      "country": "cambodia",
+      "role": "Former Prime Minister / CPP Power Broker",
+      "faction": "CPP old guard",
+      "influence": "very_high",
+      "type": "individual",
+      "status": "active",
+      "notes": "Former long-serving PM; retains major influence in party, security forces, and strategic direction despite formal handover to Hun Manet."
+    },
+    {
+      "name": "Cambodian Armed Forces High Command",
+      "country": "cambodia",
+      "role": "Royal Cambodian Armed Forces leadership",
+      "faction": "Security / Military",
+      "influence": "high",
+      "type": "collective",
+      "status": "active",
+      "notes": "Leads military response along the Thai border and decisions on artillery and rocket deployments."
+    }
+  ],
+  "factions": [
+    {
+      "name": "Thai Military–Royalist Establishment",
+      "country": "thailand",
+      "description": "Network of senior officers, royalist elites, and conservative parties that shape Thai security policy and have historically intervened in civilian politics.",
+      "keyMembers": [
+        "Thai Military High Command",
+        "Vajiralongkorn"
+      ],
+      "influence": "very_high",
+      "stance": "nationalist"
+    },
+    {
+      "name": "Thai Reformist / Opposition Forces",
+      "country": "thailand",
+      "description": "Dissolved or constrained parties and movements (e.g., Move Forward legacy) and pro-democracy groups.",
+      "keyMembers": [],
+      "influence": "medium",
+      "stance": "pro-democracy"
+    },
+    {
+      "name": "CPP Dynastic Bloc",
+      "country": "cambodia",
+      "description": "Ruling Cambodian People's Party under dynastic leadership from Hun Sen to Hun Manet.",
+      "keyMembers": [
+        "Hun Manet",
+        "Hun Sen"
+      ],
+      "influence": "paramount",
+      "stance": "authoritarian"
+    },
+    {
+      "name": "Cambodian Security–Military Elite",
+      "country": "cambodia",
+      "description": "Top officers and security apparatus aligned with CPP; enforce regime control and manage border posture.",
+      "keyMembers": [
+        "Cambodian Armed Forces High Command"
+      ],
+      "influence": "very_high",
+      "stance": "loyalist"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "Royal Thai Armed Forces",
+      "country": "thailand",
+      "fullName": "Royal Thai Army, Navy, Air Force, and related commands",
+      "role": "Control Thai border operations, airstrikes, and response to ceasefire violations.",
+      "head": "Senior Thai military leadership appointed under Anutin government",
+      "influence": "very_high"
+    },
+    {
+      "name": "Royal Cambodian Armed Forces",
+      "country": "cambodia",
+      "fullName": "RCAF",
+      "role": "Conduct defensive and offensive operations along disputed border areas; coordinate artillery and rocket forces.",
+      "head": "Senior Cambodian military command under Hun Manet/CPP oversight",
+      "influence": "high"
+    },
+    {
+      "name": "Thai National Security Council",
+      "country": "thailand",
+      "fullName": "Thai security decision-making bodies",
+      "role": "Advise PM on cross-border operations, ceasefire frameworks, and response to international pressure.",
+      "head": "Prime Minister Anutin",
+      "influence": "high"
+    },
+    {
+      "name": "Cambodian Council of Ministers",
+      "country": "cambodia",
+      "fullName": "Executive and party leadership organs",
+      "role": "Shape border policy, nationalist messaging, and diplomatic response.",
+      "head": "Hun Manet",
+      "influence": "very_high"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "Malaysia / ASEAN Chair",
+      "country": "Malaysia / ASEAN",
+      "relationship": "mediator",
+      "relevance": "Chaired ceasefire and peace talks; key regional voice urging de-escalation and monitoring."
+    },
+    {
+      "name": "United States",
+      "country": "United States",
+      "relationship": "mediator",
+      "relevance": "Brokered or supported ceasefire frameworks; has leverage via security and economic ties."
+    },
+    {
+      "name": "China",
+      "country": "China",
+      "relationship": "major_regional_power",
+      "relevance": "Key trade and investment partner for both; could influence calculations via diplomatic and economic pressure."
+    }
+  ],
+  "deceasedOrRemoved": []
+}

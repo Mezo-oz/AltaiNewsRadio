@@ -1,0 +1,203 @@
+{
+  "version": "2025.12.08.1",
+  "region": "indiapak",
+  "lastUpdated": "2025-12-08",
+  "leaders": [
+    {
+      "name": "Narendra Modi",
+      "country": "india",
+      "role": "Prime Minister of India",
+      "since": "2014",
+      "faction": "Bharatiya Janata Party (BJP)",
+      "influence": "paramount",
+      "type": "individual",
+      "status": "active",
+      "notes": "Leads dominant ruling party; strong national security stance; central figure in India's Pakistan and China policies."
+    },
+    {
+      "name": "Dr. S. Jaishankar",
+      "country": "india",
+      "role": "Minister of External Affairs",
+      "since": "2019",
+      "faction": "Diplomatic / strategic elite",
+      "influence": "high",
+      "type": "individual",
+      "status": "active",
+      "notes": "Primary architect of India's external strategy; experienced diplomat with significant influence on India–Pakistan and India–China relations."
+    },
+    {
+      "name": "Shehbaz Sharif",
+      "country": "pakistan",
+      "role": "Prime Minister of Pakistan",
+      "since": "2022",
+      "faction": "PML-N",
+      "influence": "medium_high",
+      "type": "individual",
+      "status": "active",
+      "notes": "Civilian head of government; real power on India policy remains heavily influenced by military."
+    },
+    {
+      "name": "General Asim Munir",
+      "country": "pakistan",
+      "role": "Chief of Army Staff (COAS)",
+      "since": "2022",
+      "faction": "Pakistani Military Establishment",
+      "influence": "paramount",
+      "type": "individual",
+      "status": "active",
+      "notes": "Most powerful figure in Pakistan's security and India policy; controls Kashmir posture, counterterror policy, and strategic messaging."
+    }
+  ],
+  "elites": [
+    {
+      "name": "Ajit Doval",
+      "country": "india",
+      "role": "National Security Advisor",
+      "faction": "Security / intelligence",
+      "influence": "very_high",
+      "type": "individual",
+      "status": "active",
+      "notes": "Key strategist for counterterror, Kashmir policy, and India's posture toward Pakistan; architect of Balakot strike doctrine."
+    },
+    {
+      "name": "General Upendra Dwivedi",
+      "country": "india",
+      "role": "Chief of Army Staff (India)",
+      "since": "2024",
+      "faction": "Indian Army",
+      "influence": "high",
+      "type": "individual",
+      "status": "active",
+      "notes": "Oversees military posture on Line of Control (LoC), counter-infiltration operations, and mobilization readiness."
+    },
+    {
+      "name": "ISI Senior Leadership",
+      "country": "pakistan",
+      "role": "Inter-Services Intelligence Command",
+      "faction": "Pakistani Military / intelligence",
+      "influence": "very_high",
+      "type": "collective",
+      "status": "active",
+      "notes": "Shapes covert and overt posture toward India, Kashmir insurgency dynamics, and militant group tolerance policies."
+    },
+    {
+      "name": "Bilawal Bhutto Zardari",
+      "country": "pakistan",
+      "role": "Former Foreign Minister / PPP leader",
+      "faction": "PPP",
+      "influence": "medium",
+      "type": "individual",
+      "status": "active",
+      "notes": "Represents alternative political vision but with limited control over security policy."
+    }
+  ],
+  "factions": [
+    {
+      "name": "BJP / Hindutva-aligned bloc",
+      "country": "india",
+      "description": "Ruling political bloc emphasizing national security, counterterror posture, and strong Kashmir stance.",
+      "keyMembers": [
+        "Narendra Modi",
+        "Ajit Doval"
+      ],
+      "influence": "dominant",
+      "stance": "assertive_security"
+    },
+    {
+      "name": "Strategic Security Establishment",
+      "country": "india",
+      "description": "Defense and intelligence institutions shaping India's Pakistan and China strategy.",
+      "keyMembers": [
+        "Ajit Doval",
+        "COAS"
+      ],
+      "influence": "very_high",
+      "stance": "deterrence_forward"
+    },
+    {
+      "name": "Military Establishment",
+      "country": "pakistan",
+      "description": "COAS and senior generals controlling India policy, Kashmir, nuclear strategy.",
+      "keyMembers": [
+        "General Asim Munir",
+        "ISI leadership"
+      ],
+      "influence": "paramount",
+      "stance": "defensive_deterrent"
+    },
+    {
+      "name": "Civilian Political Bloc",
+      "country": "pakistan",
+      "description": "Political parties (PML-N, PPP, etc.) with limited influence over India policy.",
+      "keyMembers": [
+        "Shehbaz Sharif",
+        "Bilawal Bhutto"
+      ],
+      "influence": "medium",
+      "stance": "diplomatic"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "Indian Armed Forces",
+      "country": "india",
+      "fullName": "Integrated Defence Staff & Indian Army/Navy/Air Force",
+      "role": "Defense posture along LoC, counter-infiltration, nuclear doctrine execution.",
+      "head": "COAS",
+      "influence": "very_high"
+    },
+    {
+      "name": "Research and Analysis Wing (RAW)",
+      "country": "india",
+      "fullName": "India's External Intelligence Agency",
+      "role": "Foreign intelligence, Pakistan/China monitoring, counterterror abroad.",
+      "head": "Secretary (R)",
+      "influence": "high"
+    },
+    {
+      "name": "Pakistani Armed Forces",
+      "country": "pakistan",
+      "fullName": "Pakistan Army, Air Force, Navy",
+      "role": "Manages Kashmir conflict, nuclear doctrine, strategic posture.",
+      "head": "COAS (Asim Munir)",
+      "influence": "paramount"
+    },
+    {
+      "name": "Inter-Services Intelligence (ISI)",
+      "country": "pakistan",
+      "fullName": "Pakistan's Military Intelligence Agency",
+      "role": "Counterintelligence, India policy, covert operations.",
+      "head": "Director General ISI",
+      "influence": "very_high"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "People's Republic of China",
+      "country": "China",
+      "relationship": "strategic_partner_to_pakistan",
+      "relevance": "China supports Pakistan as regional counterweight; influence on India–Pakistan deterrence stability."
+    },
+    {
+      "name": "United States Government",
+      "country": "United States",
+      "relationship": "strategic_partner_to_india",
+      "relevance": "US increasingly aligned with India; Pakistan relationship reduced but important for counterterror and Afghanistan."
+    },
+    {
+      "name": "Saudi Arabia & Gulf States",
+      "country": "Saudi Arabia / GCC",
+      "relationship": "financial_support_to_pakistan",
+      "relevance": "Economic support for Pakistan affects its internal stability and ability to sustain prolonged confrontation."
+    }
+  ],
+  "deceasedOrRemoved": [
+    {
+      "name": "Pervez Musharraf",
+      "formerRole": "President of Pakistan / Army Chief",
+      "status": "deceased",
+      "date": "2023-02-05",
+      "notes": "Former key military leader shaping past India–Pakistan crises; historical relevance."
+    }
+  ]
+}

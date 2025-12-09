@@ -1,0 +1,117 @@
+{
+  "version": "2025.12.08.1",
+  "region": "iran",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "2022-09-16",
+      "event": "Death of Mahsa Amini sparks nationwide protests",
+      "category": "civil_unrest",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Nationwide protests; crackdown; deepened legitimacy crisis.",
+      "tags": [
+        "protests",
+        "women",
+        "security"
+      ]
+    },
+    {
+      "date": "2023-05-03",
+      "event": "Iran reaches 60% uranium enrichment threshold",
+      "category": "nuclear",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Nuclear breakout potential accelerated; Western concerns spike.",
+      "tags": [
+        "nuclear",
+        "uranium",
+        "IAEA"
+      ]
+    },
+    {
+      "date": "2023-10-07",
+      "event": "Regional tensions escalate after Gaza conflict begins",
+      "category": "regional_war",
+      "impact": "high",
+      "ongoing": true,
+      "outcome": "Iranian proxies activate region-wide; Israel–Iran shadow war intensifies.",
+      "tags": [
+        "gaza",
+        "hezbollah",
+        "houthis"
+      ]
+    },
+    {
+      "date": "2024-05-19",
+      "event": "President Ebrahim Raisi dies in helicopter crash",
+      "category": "political",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Temporary leadership uncertainty; rapid transition to maintain regime continuity.",
+      "tags": [
+        "raisi",
+        "succession"
+      ]
+    },
+    {
+      "date": "2024-07-05",
+      "event": "New Iranian presidential elections held",
+      "category": "political",
+      "impact": "medium",
+      "ongoing": false,
+      "outcome": "Regime-managed election reinforces conservative dominance.",
+      "tags": [
+        "election"
+      ]
+    },
+    {
+      "date": "2025-02-10",
+      "event": "Hezbollah–Israel exchange escalates in Lebanon border region",
+      "category": "regional_conflict",
+      "impact": "medium_high",
+      "ongoing": true,
+      "outcome": "Iranian proxies increase readiness; risk of wider confrontation rises.",
+      "tags": [
+        "hezbollah",
+        "israel"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2026-03-15",
+      "event": "Expected peak of succession speculation window",
+      "category": "political",
+      "significance": "Heightened internal faction maneuvering around Khamenei's eventual successor.",
+      "tags": [
+        "succession",
+        "elite"
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "event": "Projected IAEA quarterly monitoring deadline",
+      "category": "nuclear",
+      "significance": "Possible inflection in nuclear diplomacy depending on enrichment and transparency.",
+      "tags": [
+        "nuclear",
+        "IAEA"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "annual",
+      "event": "IRGC Quds Force commemorations",
+      "typical_timing": "January",
+      "significance": "Symbolic ideological reaffirmation and proxy mobilization moment."
+    },
+    {
+      "frequency": "monthly",
+      "event": "Minor protests in Kurdish and Baluchi regions",
+      "typical_timing": "varies",
+      "significance": "Indicates simmering ethnic tensions and security challenges."
+    }
+  ]
+}

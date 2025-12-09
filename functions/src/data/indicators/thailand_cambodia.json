@@ -1,0 +1,126 @@
+{
+  "version": "2025.12.08.1",
+  "region": "thailand_cambodia",
+  "lastUpdated": "2025-12-08",
+  "updateFrequency": "weekly",
+  "political": {
+    "thaiDomesticStability": {
+      "score": 0.6,
+      "trend": "fragile",
+      "description": "Thailand's government is functionally stable but sits atop unresolved tensions between reformist movements, military–royalist establishment, and courts.",
+      "factors": [
+        "Dissolution of reformist parties and bans on leaders increased polarization.",
+        "Anutin coalition depends on military-aligned elites and royalist networks.",
+        "Large-scale protests have waned but underlying discontent persists."
+      ]
+    },
+    "cambodianDomesticStability": {
+      "score": 0.72,
+      "trend": "stable_authoritarian",
+      "description": "Cambodia's CPP controls political space tightly; dynastic succession to Hun Manet produced continuity with limited overt instability.",
+      "factors": [
+        "Opposition severely constrained; main rival parties sidelined.",
+        "Security forces loyal to CPP leadership.",
+        "Nationalism used as tool to rally public in border disputes with Thailand."
+      ]
+    },
+    "nationalistPressureIndex": {
+      "score": 0.7,
+      "trend": "increasing",
+      "description": "Use of nationalist rhetoric around the border dispute as domestic political tool in both countries.",
+      "factors": [
+        "Preah Vihear and border demarcation used symbolically by both governments.",
+        "Media narratives emphasize defending territorial integrity.",
+        "Casualties and displacement fuel public anger and demands for firm response."
+      ]
+    }
+  },
+  "military": {
+    "borderTensionLevel": {
+      "score": 0.82,
+      "trend": "increasing",
+      "description": "Intensity of clashes, airstrikes, and heavy weapon deployment along the Thailand–Cambodia border.",
+      "factors": [
+        "Recent Thai airstrikes on Cambodian territory after ceasefire collapse.",
+        "Accusations of ceasefire violations and new landmines by both sides.",
+        "Mobilization of artillery, rockets, and drones near disputed areas."
+      ]
+    },
+    "thaiMilitaryAdvantage": {
+      "score": 0.7,
+      "trend": "stable",
+      "description": "Relative conventional military advantage of Thailand over Cambodia in air power and logistics.",
+      "factors": [
+        "Thai Air Force superiority; long-standing modernization efforts.",
+        "Greater defense budget and capacity for sustained air ops.",
+        "Geographic and infrastructure advantages for mobilization."
+      ]
+    },
+    "incidentMiscalculationRisk": {
+      "score": 0.55,
+      "trend": "increasing",
+      "description": "Risk that local clashes or misreported attacks at the border spiral into broader conflict.",
+      "factors": [
+        "Dense, contested terrain with incomplete demarcation.",
+        "Competing narratives over who fired first and ceasefire interpretation.",
+        "Limited trusted monitoring mechanisms on the ground."
+      ]
+    }
+  },
+  "economic": {
+    "borderRegionEconomicExposure": {
+      "score": 0.5,
+      "trend": "increasing",
+      "description": "Exposure of local trade, tourism, and livelihoods to border conflict.",
+      "factors": [
+        "Displacement of tens/hundreds of thousands on both sides.",
+        "Trade routes, markets, and tourism corridors near conflict zones at risk.",
+        "Local agricultural production disrupted by shelling and landmines."
+      ]
+    },
+    "macroEconomicSpilloverRisk": {
+      "score": 0.3,
+      "trend": "low_to_moderate",
+      "description": "Risk that border conflict significantly hurts national-level growth and investment.",
+      "factors": [
+        "For now, fighting concentrated in specific zones.",
+        "Tourism-wide impact could increase if conflict escalates or persists.",
+        "Investor perceptions sensitive to prolonged instability."
+      ]
+    }
+  },
+  "security": {
+    "displacementAndHumanitarianStress": {
+      "score": 0.72,
+      "trend": "increasing",
+      "description": "Level of displacement, civilian casualties, and humanitarian needs in border provinces.",
+      "factors": [
+        "Tens of thousands displaced in recent flare-up; hundreds of thousands in July war earlier.",
+        "Civilians killed by cross-border fire and airstrikes.",
+        "Landmine contamination and unexploded ordnance risks."
+      ]
+    },
+    "regionalDiplomacyEngagement": {
+      "score": 0.58,
+      "trend": "increasing",
+      "description": "Engagement of ASEAN, US, and China in de-escalating the conflict.",
+      "factors": [
+        "Malaysia and ASEAN chair states actively mediating.",
+        "US acting as broker/supporter of ceasefire frameworks.",
+        "China interested in stability for trade and regional diplomacy."
+      ]
+    }
+  },
+  "composite": {
+    "limitedWarRisk12mo": {
+      "score": 0.4,
+      "trend": "increasing",
+      "description": "Structural probability of sustained, localized but intense conflict (air/artillery, limited ground operations) along the border over next 12 months."
+    },
+    "fullScaleBilateralWarRisk24mo": {
+      "score": 0.12,
+      "trend": "elevated_but_constrained",
+      "description": "Risk of escalation into broader, multi-front conventional war between Thailand and Cambodia, constrained by regional pressure and cost-benefit calculus."
+    }
+  }
+}

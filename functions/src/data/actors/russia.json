@@ -1,0 +1,343 @@
+{
+  "version": "2025.12.08.1",
+  "region": "russia",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Vladimir Putin",
+      "role": "President of the Russian Federation",
+      "since": "2000",
+      "faction": "Siloviki",
+      "influence": "paramount",
+      "status": "secure",
+      "notes": "De facto paramount leader since 2000, former FSB director, ultimate arbiter among elite factions.",
+      "type": "individual"
+    },
+    {
+      "name": "Mikhail Mishustin",
+      "role": "Prime Minister",
+      "since": "2020",
+      "faction": "Technocrats",
+      "influence": "high",
+      "status": "stable",
+      "notes": "Leads economic and administrative management; seen as a pragmatic technocrat acceptable to multiple factions.",
+      "type": "individual"
+    },
+    {
+      "name": "Sergei Shoigu",
+      "role": "Secretary of the Security Council",
+      "since": "2024-05",
+      "faction": "Siloviki",
+      "influence": "high",
+      "status": "reassigned",
+      "notes": "Long-time Defense Minister until May 2024; moved sideways to Security Council after criticism over war performance.",
+      "type": "individual"
+    },
+    {
+      "name": "Andrei Belousov",
+      "role": "Minister of Defence",
+      "since": "2024-05",
+      "faction": "Technocrats",
+      "influence": "high",
+      "status": "active",
+      "notes": "Economist brought in to integrate war spending and industrial policy; symbolizes war-economy turn.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Nikolai Patrushev",
+      "role": "Presidential aide (former Security Council Secretary)",
+      "faction": "Siloviki",
+      "influence": "high",
+      "status": "shadow_influence",
+      "loyaltyToPutin": "high",
+      "notes": "Long-time security hawk; reassigned from Security Council in 2024 but still influential in security circles.",
+      "type": "individual"
+    },
+    {
+      "name": "Dmitry Medvedev",
+      "role": "Deputy Chairman of the Security Council",
+      "faction": "Nationalists",
+      "influence": "medium_high",
+      "status": "active",
+      "loyaltyToPutin": "very_high",
+      "notes": "Former president/prime minister; now serves as hardline public surrogate pushing maximalist rhetoric.",
+      "type": "individual"
+    },
+    {
+      "name": "Alexander Bortnikov",
+      "role": "Director of the FSB",
+      "faction": "Siloviki",
+      "influence": "very_high",
+      "status": "active",
+      "loyaltyToPutin": "very_high",
+      "notes": "Controls domestic security and counterintelligence; critical to preventing coups and elite coordination.",
+      "type": "individual"
+    },
+    {
+      "name": "Sergei Naryshkin",
+      "role": "Director of the SVR (Foreign Intelligence Service)",
+      "faction": "Siloviki",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToPutin": "high",
+      "notes": "Leads foreign intelligence; part of core security leadership around Putin.",
+      "type": "individual"
+    },
+    {
+      "name": "Valery Gerasimov",
+      "role": "Chief of the General Staff",
+      "faction": "Military",
+      "influence": "high",
+      "status": "contested",
+      "loyaltyToPutin": "high",
+      "notes": "De facto top operational commander for Ukraine war; blamed by some nationalists for failures but retained.",
+      "type": "individual"
+    },
+    {
+      "name": "Anton Vaino",
+      "role": "Chief of Staff of the Presidential Administration",
+      "faction": "Siloviki",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToPutin": "very_high",
+      "notes": "Key gatekeeper controlling access to Putin and paperwork flow; central node in regime management.",
+      "type": "individual"
+    },
+    {
+      "name": "Sergei Kiriyenko",
+      "role": "First Deputy Chief of Staff, Presidential Administration",
+      "faction": "Technocrats",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToPutin": "high",
+      "notes": "Oversees domestic politics, occupied territories, and political technology operations.",
+      "type": "individual"
+    },
+    {
+      "name": "Denis Manturov",
+      "role": "First Deputy Prime Minister",
+      "faction": "Technocrats",
+      "influence": "medium_high",
+      "status": "active",
+      "loyaltyToPutin": "high",
+      "notes": "Key figure for defense-industrial production and sanctions adaptation.",
+      "type": "individual"
+    },
+    {
+      "name": "Elvira Nabiullina",
+      "role": "Governor of the Central Bank of Russia",
+      "faction": "Technocrats",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToPutin": "medium_high",
+      "notes": "Credited with stabilizing the financial system under sanctions; essential for macro-stability.",
+      "type": "individual"
+    },
+    {
+      "name": "Anton Siluanov",
+      "role": "Minister of Finance",
+      "faction": "Technocrats",
+      "influence": "medium_high",
+      "status": "active",
+      "loyaltyToPutin": "high",
+      "notes": "Manages budget and war-time fiscal trade-offs; key to sustainability of military spending.",
+      "type": "individual"
+    },
+    {
+      "name": "Sergei Sobyanin",
+      "role": "Mayor of Moscow",
+      "faction": "Technocrats",
+      "influence": "medium_high",
+      "status": "active",
+      "loyaltyToPutin": "high",
+      "notes": "Controls capital city patronage networks; sometimes mentioned as a potential compromise successor figure.",
+      "type": "individual"
+    },
+    {
+      "name": "Sergei Lavrov",
+      "role": "Foreign Minister",
+      "faction": "Diplomatic Establishment",
+      "influence": "medium",
+      "status": "active",
+      "loyaltyToPutin": "very_high",
+      "notes": "Long-serving foreign minister; central to messaging toward the West, BRICS, and Global South.",
+      "type": "individual"
+    },
+    {
+      "name": "Yury Trutnev",
+      "role": "Deputy Prime Minister, Presidential Envoy to the Far Eastern Federal District",
+      "faction": "Regional Managers",
+      "influence": "medium",
+      "status": "active",
+      "loyaltyToPutin": "high",
+      "notes": "Manages Far East projects and regional elites; linked to resource politics.",
+      "type": "individual"
+    },
+    {
+      "name": "Alexei Dyumin",
+      "role": "Deputy Prime Minister, influential security figure",
+      "faction": "Siloviki",
+      "influence": "medium_high",
+      "status": "rising",
+      "loyaltyToPutin": "very_high",
+      "notes": "Former Putin bodyguard and Tula governor; associated with defense and security roles, sometimes seen as potential successor-tier figure.",
+      "type": "individual"
+    },
+    {
+      "name": "Andrei Bulyga",
+      "role": "Deputy Secretary of the Security Council",
+      "faction": "Military",
+      "influence": "medium",
+      "status": "active",
+      "loyaltyToPutin": "high",
+      "notes": "Former deputy defense minister responsible for logistics; moved into Security Council amid continued war-time reshuffles.",
+      "type": "individual"
+    },
+    {
+      "name": "Ramzan Kadyrov",
+      "role": "Head of the Chechen Republic",
+      "faction": "Paramilitary / Nationalists",
+      "influence": "medium",
+      "status": "volatile",
+      "loyaltyToPutin": "conditional",
+      "notes": "Controls Chechen forces; personal loyalty to Putin is central to his position but creates long-term succession risks.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Siloviki",
+      "description": "Security-service and hardline security elite drawn from FSB, GRU, security council, and related structures.",
+      "keyMembers": [
+        "Vladimir Putin",
+        "Nikolai Patrushev",
+        "Alexander Bortnikov",
+        "Sergei Shoigu",
+        "Alexei Dyumin"
+      ],
+      "influence": "dominant",
+      "stance": "hardline"
+    },
+    {
+      "name": "Technocrats",
+      "description": "Economic and administrative managers focused on regime preservation through macro-stability and adaptation to sanctions.",
+      "keyMembers": [
+        "Mikhail Mishustin",
+        "Andrei Belousov",
+        "Elvira Nabiullina",
+        "Anton Siluanov",
+        "Sergei Sobyanin"
+      ],
+      "influence": "moderate",
+      "stance": "pragmatic"
+    },
+    {
+      "name": "Nationalists",
+      "description": "Ideological war hawks advocating escalation and maximal war aims in Ukraine and confrontation with the West.",
+      "keyMembers": [
+        "Dmitry Medvedev",
+        "Ramzan Kadyrov"
+      ],
+      "influence": "volatile",
+      "stance": "ultra-hardline"
+    },
+    {
+      "name": "Oligarch-Linked Networks",
+      "description": "Wealth-based networks tied to energy, metals, and banking; political influence constrained after 2022 but still economically relevant.",
+      "keyMembers": [],
+      "influence": "reduced",
+      "stance": "pragmatic"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "Presidential Administration",
+      "fullName": "Presidential Administration of the Russian Federation",
+      "role": "Central political management, personnel appointments, and policy coordination.",
+      "head": "Anton Vaino",
+      "influence": "very_high",
+      "notes": "Core control node for domestic politics and elite management."
+    },
+    {
+      "name": "Security Council",
+      "fullName": "Security Council of the Russian Federation",
+      "role": "Strategic security and defense coordination body chaired by the president.",
+      "head": "Vladimir Putin",
+      "influence": "very_high",
+      "notes": "Forum where key security decisions are formalized; secretary role used to reshuffle elites."
+    },
+    {
+      "name": "FSB",
+      "fullName": "Federal Security Service",
+      "role": "Domestic security, counterintelligence, counter-terrorism, and political control.",
+      "head": "Alexander Bortnikov",
+      "influence": "very_high"
+    },
+    {
+      "name": "SVR",
+      "fullName": "Foreign Intelligence Service of the Russian Federation",
+      "role": "Foreign intelligence gathering and covert operations abroad.",
+      "head": "Sergei Naryshkin",
+      "influence": "high"
+    },
+    {
+      "name": "Ministry of Defence",
+      "fullName": "Ministry of Defence of the Russian Federation",
+      "role": "Command and administration of the armed forces and war in Ukraine.",
+      "head": "Andrei Belousov",
+      "influence": "high",
+      "notes": "Increasingly intertwined with economic planning and defense-industrial mobilization."
+    },
+    {
+      "name": "Central Bank of Russia",
+      "fullName": "Central Bank of the Russian Federation",
+      "role": "Monetary policy, financial stability, and sanctions adaptation.",
+      "head": "Elvira Nabiullina",
+      "influence": "high"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "Xi Jinping",
+      "country": "China",
+      "relationship": "strategic_partner",
+      "relevance": "Provides critical economic lifeline, energy purchases, and diplomatic cover against Western isolation."
+    },
+    {
+      "name": "Kim Jong Un",
+      "country": "North Korea",
+      "relationship": "military_supplier",
+      "relevance": "Supplies artillery ammunition and some missiles; deepening wartime cooperation."
+    },
+    {
+      "name": "Ali Khamenei",
+      "country": "Iran",
+      "relationship": "security_partner",
+      "relevance": "Supplies drones, munitions, and political backing; shared interest in challenging US influence."
+    },
+    {
+      "name": "Alexander Lukashenko",
+      "country": "Belarus",
+      "relationship": "dependent_ally",
+      "relevance": "Hosts Russian forces and infrastructure; Belarus used as staging ground in 2022 invasion and ongoing operations."
+    }
+  ],
+  "deceasedOrRemoved": [
+    {
+      "name": "Yevgeny Prigozhin",
+      "formerRole": "Founder of Wagner Group",
+      "status": "deceased",
+      "date": "2023-08-23",
+      "notes": "Killed in a plane crash two months after Wagner mutiny; his paramilitary network was reabsorbed into state structures."
+    },
+    {
+      "name": "Dmitry Utkin",
+      "formerRole": "Wagner military commander",
+      "status": "deceased",
+      "date": "2023-08-23",
+      "notes": "Died in same crash as Prigozhin, symbolizing end of semi-autonomous Wagner leadership."
+    }
+  ]
+}

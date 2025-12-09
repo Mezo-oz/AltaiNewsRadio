@@ -1,0 +1,385 @@
+{
+    "global": {
+        "tiers": {
+            "1": { "label": "Strategic Analysis", "reliability": 0.90, "description": "Think tanks, research institutes, official assessments" },
+            "2": { "label": "Quality Journalism", "reliability": 0.75, "description": "Major outlets with editorial standards, verified reporting" },
+            "3": { "label": "Institutional Data", "reliability": 0.85, "description": "Government releases, international org reports, official statistics" },
+            "4": { "label": "High-Noise OSINT", "reliability": 0.35, "description": "Social media, unverified reports, partisan sources" }
+        },
+        "defaultScrapeFrequency": "daily",
+        "maxAgeHours": {
+            "1": 168,
+            "2": 72,
+            "3": 336,
+            "4": 24
+        }
+    },
+    "ukraine": {
+        "sources": [
+            {
+                "id": "isw_ukraine",
+                "name": "ISW - Ukraine Campaign",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.understandingwar.org",
+                "paths": ["/backgrounder/ukraine-conflict-updates"],
+                "scrapeFrequency": "daily",
+                "enabled": true
+            },
+            {
+                "id": "csis_ukraine",
+                "name": "CSIS - Ukraine Analysis",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.csis.org",
+                "paths": ["/regions/europe/ukraine"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "rusi_ukraine",
+                "name": "RUSI - Ukraine",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.rusi.org",
+                "paths": ["/explore-our-research/regions/eurasia/ukraine"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "kyivindependent",
+                "name": "Kyiv Independent",
+                "tier": 2,
+                "type": "rss",
+                "rssUrl": "https://kyivindependent.com/feed/",
+                "scrapeFrequency": "daily",
+                "enabled": true
+            }
+        ]
+    },
+    "taiwan": {
+        "sources": [
+            {
+                "id": "csis_china",
+                "name": "CSIS - China Power",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://chinapower.csis.org",
+                "paths": ["/"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "rand_indopacific",
+                "name": "RAND - Indo-Pacific",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.rand.org",
+                "paths": ["/topics/china-indo-pacific-policy.html"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "scmp",
+                "name": "South China Morning Post",
+                "tier": 2,
+                "type": "rss",
+                "rssUrl": "https://www.scmp.com/rss/91/feed",
+                "scrapeFrequency": "daily",
+                "enabled": true
+            }
+        ]
+    },
+    "iran_israel": {
+        "sources": [
+            {
+                "id": "crisisgroup_iran",
+                "name": "Crisis Group - Iran",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.crisisgroup.org",
+                "paths": ["/middle-east-north-africa/gulf-and-arabian-peninsula/iran"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "crisisgroup_israel",
+                "name": "Crisis Group - Israel/Palestine",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.crisisgroup.org",
+                "paths": ["/middle-east-north-africa/east-mediterranean-mena/israelpalestine"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "iiss_iran",
+                "name": "IISS - Iran",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.iiss.org",
+                "paths": ["/research-paper-topic/iran"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "timesofisrael",
+                "name": "Times of Israel",
+                "tier": 2,
+                "type": "rss",
+                "rssUrl": "https://www.timesofisrael.com/feed/",
+                "scrapeFrequency": "daily",
+                "enabled": true
+            },
+            {
+                "id": "jpost",
+                "name": "Jerusalem Post",
+                "tier": 2,
+                "type": "rss",
+                "rssUrl": "https://www.jpost.com/rss/rssfeedsmiddleeast",
+                "scrapeFrequency": "daily",
+                "enabled": true
+            }
+        ]
+    },
+    "korea": {
+        "sources": [
+            {
+                "id": "csis_korea",
+                "name": "CSIS - Korea Chair",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.csis.org",
+                "paths": ["/programs/korea-chair"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "38north",
+                "name": "38 North",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.38north.org",
+                "paths": ["/"],
+                "scrapeFrequency": "daily",
+                "enabled": true
+            },
+            {
+                "id": "nknews",
+                "name": "NK News",
+                "tier": 2,
+                "type": "rss",
+                "rssUrl": "https://www.nknews.org/feed/",
+                "scrapeFrequency": "daily",
+                "enabled": true
+            }
+        ]
+    },
+    "india_pakistan": {
+        "sources": [
+            {
+                "id": "orf_india",
+                "name": "Observer Research Foundation",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.orfonline.org",
+                "paths": ["/expert-speak", "/research/security"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "idsa_india",
+                "name": "IDSA / Manohar Parrikar Institute",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.idsa.in",
+                "paths": ["/issuebrief", "/policybrief"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "pips_pakistan",
+                "name": "PIPS - Pakistan",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.pakpips.com",
+                "paths": ["/publications"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "dawn_pakistan",
+                "name": "Dawn",
+                "tier": 2,
+                "type": "rss",
+                "rssUrl": "https://www.dawn.com/feeds/home",
+                "scrapeFrequency": "daily",
+                "enabled": true
+            }
+        ]
+    },
+    "gulf": {
+        "sources": [
+            {
+                "id": "crisisgroup_gulf",
+                "name": "Crisis Group - Gulf",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.crisisgroup.org",
+                "paths": ["/middle-east-north-africa/gulf-and-arabian-peninsula"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "agsiw",
+                "name": "Arab Gulf States Institute",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://agsiw.org",
+                "paths": ["/analysis"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "aljazeera",
+                "name": "Al Jazeera",
+                "tier": 2,
+                "type": "rss",
+                "rssUrl": "https://www.aljazeera.com/xml/rss/all.xml",
+                "scrapeFrequency": "daily",
+                "enabled": true
+            }
+        ]
+    },
+    "africa_sahel": {
+        "sources": [
+            {
+                "id": "crisisgroup_sahel",
+                "name": "Crisis Group - Sahel",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.crisisgroup.org",
+                "paths": ["/africa/sahel"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "acleddata",
+                "name": "ACLED - Armed Conflict Data",
+                "tier": 3,
+                "type": "api",
+                "baseUrl": "https://acleddata.com",
+                "paths": ["/data-export-tool"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            }
+        ]
+    },
+    "africa_horneast": {
+        "sources": [
+            {
+                "id": "crisisgroup_horn",
+                "name": "Crisis Group - Horn of Africa",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.crisisgroup.org",
+                "paths": ["/africa/horn-africa"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "crisisgroup_eastafrica",
+                "name": "Crisis Group - East Africa",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.crisisgroup.org",
+                "paths": ["/africa/east-and-southern-africa"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            }
+        ]
+    },
+    "venezuela": {
+        "sources": [
+            {
+                "id": "crisisgroup_ven",
+                "name": "Crisis Group - Venezuela",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.crisisgroup.org",
+                "paths": ["/latin-america-caribbean/andes/venezuela"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "wola_ven",
+                "name": "WOLA - Venezuela",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.wola.org",
+                "paths": ["/program/venezuela"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            }
+        ]
+    },
+    "southeast_asia": {
+        "sources": [
+            {
+                "id": "iseas",
+                "name": "ISEAS Yusof Ishak Institute",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.iseas.edu.sg",
+                "paths": ["/articles-commentaries"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "crisisgroup_sea",
+                "name": "Crisis Group - Southeast Asia",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.crisisgroup.org",
+                "paths": ["/asia/south-east-asia"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            }
+        ]
+    },
+    "_global_sources": {
+        "description": "Sources that cover multiple regions - apply to all",
+        "sources": [
+            {
+                "id": "iiss_strategic",
+                "name": "IISS - Strategic Comments",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.iiss.org",
+                "paths": ["/publications/strategic-comments"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            },
+            {
+                "id": "cfr_tracker",
+                "name": "CFR - Global Conflict Tracker",
+                "tier": 1,
+                "type": "html",
+                "baseUrl": "https://www.cfr.org",
+                "paths": ["/global-conflict-tracker"],
+                "scrapeFrequency": "daily",
+                "enabled": true
+            },
+            {
+                "id": "sipri",
+                "name": "SIPRI",
+                "tier": 3,
+                "type": "html",
+                "baseUrl": "https://www.sipri.org",
+                "paths": ["/news", "/commentary"],
+                "scrapeFrequency": "weekly",
+                "enabled": true
+            }
+        ]
+    }
+}

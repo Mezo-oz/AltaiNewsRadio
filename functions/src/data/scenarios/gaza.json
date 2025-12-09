@@ -1,0 +1,121 @@
+{
+  "version": "2025.12.08.1",
+  "region": "gaza",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Post-war political, humanitarian, and security trajectory of Gaza over the next 24 months.",
+  "baseCase": {
+    "probability": 0.55,
+    "description": "A fragile ceasefire with intermittent violations; partial Israeli military presence or control in key corridors; no single coherent Gaza authority emerges quickly. Humanitarian crisis gradually stabilizes at a low baseline, but reconstruction is slow and incomplete.",
+    "assumptions": [
+      "Hamas' military and governance structures are heavily degraded but not entirely eradicated",
+      "No international actor is willing and able to fully assume responsibility for security and governance quickly",
+      "Israel prioritizes security corridors and demilitarization over rapid full reconstruction",
+      "International funding flows are significant but politically constrained and subject to conditionality"
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Factors that improve Gaza's stability, humanitarian conditions, and governance coherence.",
+    "drivers": [
+      {
+        "name": "Credible, accepted governance framework",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.15 to governance_stabilization18mo",
+        "description": "Creation of a governance mechanism (e.g., technocratic PA-led body, Arab/intl-administered framework) that is minimally accepted by local population and key external actors.",
+        "indicators": [
+          "Announcement of agreed transitional authority structure involving local actors plus external guarantees",
+          "Reduction in intimidation and coercion by armed factions against civilian institutions",
+          "Improved functioning of civil services (water, power, policing, courts) in some districts"
+        ],
+        "triggerEvents": [
+          "Formal agreement between Israel, PA, Arab states, and key international donors on governance blueprint",
+          "Deployment of vetted local police/civil administration with external training and oversight"
+        ]
+      },
+      {
+        "name": "Sustained humanitarian and reconstruction funding",
+        "currentProbability": 0.35,
+        "impactIfOccurs": "+0.10 to humanitarianCatastropheIndex reduction",
+        "description": "Donors commit and disburse large-scale reconstruction aid with viable monitoring and protections against diversion.",
+        "indicators": [
+          "Major donor conferences with concrete multi-year pledges",
+          "Increase in reconstruction projects (housing, schools, hospitals) visible on the ground",
+          "Improved metrics on water, electricity, and food access"
+        ],
+        "triggerEvents": [
+          "Launch of a multi-year Gaza reconstruction facility with broad support",
+          "Successful initial pilot projects proving aid can reach civilians"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.4,
+    "calculation": "Conceptual — overlap of governance and funding improvements that increase stability and reduce long-term crisis."
+  },
+  "bearCaseDrivers": {
+    "description": "Factors that worsen instability, prolong humanitarian catastrophe, or lead to renewed large-scale war.",
+    "drivers": [
+      {
+        "name": "Ceasefire breakdown and renewed full-scale war",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.20 to humanitarianCatastropheIndex and regionalEscalation risk",
+        "description": "Large-scale rocket attacks or attacks on Israeli forces prompt major new offensive.",
+        "indicators": [
+          "Gradual rise in rocket launches or cross-border attacks",
+          "Reconstitution of militant cells and tunnel networks in multiple sectors",
+          "Visible preparations by IDF for renewed major ground operations"
+        ],
+        "triggerEvents": [
+          "High-casualty attack against Israeli civilians or forces traced to Gaza",
+          "Collapse of any international deployment or security framework"
+        ]
+      },
+      {
+        "name": "Prolonged governance vacuum and lawlessness",
+        "currentProbability": 0.3,
+        "impactIfOccurs": "+0.15 to civilOrderBreakdownRisk and humanitarianCatastropheIndex",
+        "description": "No functioning authority emerges; armed groups, clans, and criminal networks control local areas.",
+        "indicators": [
+          "Recurrent looting and violent clashes over aid",
+          "No progress on civil administration, courts, or policing",
+          "Multiple competing factions claiming control over neighborhoods"
+        ],
+        "triggerEvents": [
+          "Failure of negotiated governance plan over 12–18 months",
+          "Withdrawal or refusal of external actors to provide meaningful on-the-ground support"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.5,
+    "calculation": "Conceptual — significant probability that either war resumes or chronic governance failure persists."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Frozen Crisis / Semi-Blockaded Enclave",
+      "probability": 0.5,
+      "description": "Gaza remains devastated; minimal reconstruction; limited and tightly controlled access; sporadic violence continues at low-to-medium level.",
+      "stabilityScore": 0.35
+    },
+    {
+      "scenario": "Partial Stabilization under Hybrid Governance",
+      "probability": 0.25,
+      "description": "Hybrid arrangement (local actors + PA + regional/international presence) provides some basic governance and security, but remains fragile.",
+      "stabilityScore": 0.55
+    },
+    {
+      "scenario": "Major Relapse into Full-Scale War",
+      "probability": 0.15,
+      "description": "Ceasefire fails; militant capacity recovers; Israel launches new major operation.",
+      "stabilityScore": 0.15
+    },
+    {
+      "scenario": "High-Engagement Reconstruction and Reform",
+      "probability": 0.1,
+      "description": "Intensive reconstruction with strong governance and security reforms produces significant improvements in living conditions and stability.",
+      "stabilityScore": 0.7
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Σ (scenario_probability × stabilityScore).",
+    "result": 0.4,
+    "explanation": "Structural prior that Gaza is likely to remain in a low-stability, high-risk environment (~0.40 on 0–1 scale) over the next 24 months, with some upside if governance and reconstruction efforts succeed."
+  }
+}

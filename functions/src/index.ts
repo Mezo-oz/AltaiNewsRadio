@@ -202,3 +202,44 @@ export {
   initializeSystemPaths,
   ping
 } from './modules/validation';
+
+// ============================================================
+// MILITARY BALANCE MODULE - IISS reference data
+// ============================================================
+export {
+  uploadMilitaryBalance,
+  setMilitaryData,
+  queryMilitaryBalanceEndpoint,
+  getMilitaryStatsEndpoint,
+  getForceRatioEndpoint,
+  synthesizeForceBalanceEndpoint,
+  getRegionalMatchupsEndpoint
+} from './modules/military-balance';
+
+// ============================================================
+// INGESTION MODULE - Source registry & intel classification
+// ============================================================
+export {
+  getSourceRegistry,
+  classifyAndStoreIntel,
+  classifyAndStoreBatch,
+  getIntel,
+  getUrgentIntelEndpoint,
+  getIntelSummary,
+  cleanupIntel,
+  calculateReliability
+} from './ingestion';
+
+// ============================================================
+// PATCH PIPELINE MODULE - World model updates
+// ============================================================
+export {
+  createPatchEndpoint,
+  getPendingPatchesEndpoint,
+  approvePatchEndpoint,
+  rejectPatchEndpoint,
+  rollbackPatchEndpoint,
+  getPatchHistoryEndpoint,
+  proposePatchesEndpoint,
+  worldModelEndpoint
+} from './modules/patch-pipeline';

@@ -1,0 +1,117 @@
+{
+  "version": "2025.12.08.1",
+  "region": "thailand_cambodia",
+  "lastUpdated": "2025-12-08",
+  "events": [
+    {
+      "date": "1962-06-15",
+      "event": "ICJ ruling on Preah Vihear temple grants sovereignty to Cambodia",
+      "category": "legal",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Formal legal decision recognizes temple as Cambodian; underlying Thai nationalist dissatisfaction remains.",
+      "tags": [
+        "preah_vihear",
+        "icj_ruling"
+      ]
+    },
+    {
+      "date": "2011-02-04",
+      "event": "Serious border clashes near Preah Vihear",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Significant casualties and displacement; highlights volatility of the border dispute.",
+      "tags": [
+        "border_clashes",
+        "preah_vihear"
+      ]
+    },
+    {
+      "date": "2023-08-22",
+      "event": "Hun Manet becomes Prime Minister of Cambodia",
+      "category": "political",
+      "impact": "medium",
+      "ongoing": false,
+      "outcome": "Dynastic succession; CPP remains firmly in control; nationalist themes used domestically.",
+      "tags": [
+        "hun_manet",
+        "cpp"
+      ]
+    },
+    {
+      "date": "2025-09-07",
+      "event": "Anutin Charnvirakul becomes Prime Minister of Thailand",
+      "category": "political",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "New Thai PM after period of political turmoil; aligned with military and conservative networks.",
+      "tags": [
+        "anutin",
+        "thai_politics"
+      ]
+    },
+    {
+      "date": "2025-10-26",
+      "event": "Thailand and Cambodia sign Trump- and ASEAN-brokered expanded ceasefire agreement",
+      "category": "diplomatic",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Framework for joint monitoring and border security mechanisms; truce remains fragile.",
+      "tags": [
+        "ceasefire_agreement",
+        "diplomacy"
+      ]
+    },
+    {
+      "date": "2025-12-08",
+      "event": "Ceasefire collapses; Thailand launches airstrikes along disputed border",
+      "category": "military",
+      "impact": "critical",
+      "ongoing": true,
+      "outcome": "Thai airstrikes kill Cambodian civilians and hit military targets; Cambodian casualties and Thai soldier killed; tens/hundreds of thousands displaced on both sides.",
+      "tags": [
+        "airstrikes",
+        "border_conflict",
+        "ceasefire_collapse"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2026-01-31",
+      "event": "ASEAN emergency review on Thailand–Cambodia ceasefire and monitoring arrangements",
+      "category": "diplomatic",
+      "significance": "Key moment to enforce or renegotiate mechanisms for de-escalation.",
+      "tags": [
+        "asean",
+        "mediation",
+        "ceasefire_review"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "event": "Planned border demarcation technical working group milestone (if talks proceed)",
+      "category": "legal_diplomatic",
+      "significance": "Potential progress on demarcation; failure could signal entrenched stalemate.",
+      "tags": [
+        "border_demarcation",
+        "technical_talks"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "ongoing",
+      "event": "Low- to medium-intensity skirmishes, artillery exchanges, or accusations of violations along disputed sectors",
+      "typical_timing": "intermittent, often clustered around negotiations or nationalist anniversaries",
+      "significance": "Primary short-term indicator of escalation risk and ceasefire robustness."
+    },
+    {
+      "frequency": "ongoing",
+      "event": "ASEAN and major-power diplomatic statements on restraint",
+      "typical_timing": "whenever clashes escalate",
+      "significance": "Signals external pressure for de-escalation; may constrain full-scale war but not prevent limited clashes."
+    }
+  ]
+}

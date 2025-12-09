@@ -1,0 +1,106 @@
+{
+  "version": "2025.12.08.1",
+  "region": "gaza",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "governanceVacuumRisk": {
+      "score": 0.78,
+      "trend": "increasing",
+      "description": "Risk that there is no coherent, legitimate authority able to govern Gaza post-war.",
+      "factors": [
+        "Hamas governance structures heavily degraded but not fully replaced",
+        "No consensus yet on post-war governance model (PA, technocratic entity, international mandate, or local council)",
+        "Israel and external actors divided over who should administer security and civil affairs"
+      ]
+    },
+    "externalGovernanceImpositionRisk": {
+      "score": 0.65,
+      "trend": "increasing",
+      "description": "Likelihood that external actors (Israel, regional states, or international bodies) impose governance arrangements without strong local legitimacy.",
+      "factors": [
+        "Rafah and border control shaped by Egypt and Israel",
+        "Talks of international force or Arab-led security presence",
+        "Limited capacity of PA and local non-Hamas actors to step in quickly"
+      ]
+    }
+  },
+  "economic": {
+    "infrastructureDestructionLevel": {
+      "score": 0.9,
+      "trend": "increasing_or_maxed",
+      "description": "Degree of damage to housing, utilities, hospitals, schools, and economic assets.",
+      "factors": [
+        "Extensive bombardment of urban areas, industry, and roads",
+        "Power, water, and sewage systems severely degraded",
+        "Port and industrial sites damaged or destroyed"
+      ]
+    },
+    "humanitarianDependency": {
+      "score": 0.96,
+      "trend": "increasing",
+      "description": "Degree to which Gaza's population depends on external humanitarian aid for survival.",
+      "factors": [
+        "Large internally displaced population",
+        "Local food production and markets severely disrupted",
+        "Aid corridors frequently restricted or interrupted"
+      ]
+    }
+  },
+  "military": {
+    "hamasResidualCapability": {
+      "score": 0.5,
+      "trend": "declining_but_nonzero",
+      "description": "Remaining capacity of Hamas and other armed factions to conduct attacks, launch rockets, and operate underground networks.",
+      "factors": [
+        "Image of massive degradation of Hamas infrastructure, but some tunnels and cells remain",
+        "Command structure partially intact via underground and external leadership",
+        "Ability to regenerate small-unit attacks and rocket launches if pressure eases"
+      ]
+    },
+    "israeliControlDegree": {
+      "score": 0.7,
+      "trend": "increasing",
+      "description": "Extent of de facto Israeli military control over Gaza's territory and borders (even if not formal reoccupation).",
+      "factors": [
+        "IDF presence in key corridors and buffer zones",
+        "Control of airspace, coastline, and main crossings",
+        "Surveillance and strike capability over most of the Strip"
+      ]
+    }
+  },
+  "security": {
+    "civilOrderBreakdownRisk": {
+      "score": 0.8,
+      "trend": "increasing",
+      "description": "Risk of looting, crime, local armed factions, and clan violence amid governance vacuum.",
+      "factors": [
+        "Police and civil institutions degraded or aligned with former Hamas structures",
+        "Aid distribution contested by factions and local networks",
+        "High levels of trauma, arms circulation, and economic desperation"
+      ]
+    },
+    "diseaseOutbreakRisk": {
+      "score": 0.72,
+      "trend": "increasing",
+      "description": "Risk of major health crises due to overcrowding, lack of sanitation, and damaged hospitals.",
+      "factors": [
+        "IDP camps with inadequate water and sanitation",
+        "Hospitals damaged and under-equipped",
+        "Limited access to vaccines and basic medicines"
+      ]
+    }
+  },
+  "composite": {
+    "humanitarianCatastropheIndex": {
+      "score": 0.93,
+      "trend": "increasing",
+      "description": "Overall severity of humanitarian crisis, combining displacement, infrastructure collapse, and service breakdown."
+    },
+    "governanceStabilization18mo": {
+      "score": 0.3,
+      "trend": "uncertain",
+      "description": "Structural prior that a reasonably coherent, locally accepted governance structure emerges within 18 months."
+    }
+  }
+}

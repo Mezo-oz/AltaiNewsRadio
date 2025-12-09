@@ -10,6 +10,9 @@ import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { getDb, handleCors, requireAdminUser, getAxios, recordIngestionSuccess, recordIngestionError, sleep } from '../utils';
 import { RSSFeed, OSINTPacket, Region, EMERGING_CONFLICT_KEYWORDS, COUNTRY_REGION_MAP } from '../types';
+import { normalizeTitle, normalizeSummary, scoreTextQuality, logNormalizationStats } from './normalization';
+import { classifyIntel, shouldFilterPacket, checkDuplicate } from './classification';
+import { recordIngestion } from './telemetry';
 
 const OPENAI_API_KEY = defineSecret('OPENAI_API_KEY');
 
@@ -296,25 +299,75 @@ async function ingestFeedItems(feed: RSSFeed, items: RSSItem[]): Promise<{ inges
         }
       }
       
-      // Build the packet
+      // Build the packet with normalized text
       const allRegionIds = regions.map(r => r.regionId);
       const hasEmerging = regions.some(r => r.isEmerging);
       
-      const packet: Partial<OSINTPacket> & { crossRegions?: string[] } = {
+      // Normalize intel text for better embedding quality
+      const normalizedTitle = normalizeTitle(item.title);
+      const normalizedSummary = normalizeSummary(item.description);
+      const fullText = normalizedTitle + ' ' + normalizedSummary;
+      
+      // Log normalization stats for telemetry
+      logNormalizationStats(item.title + ' ' + item.description, fullText, feed.name);
+      
+      // Skip very low quality content
+      const quality = scoreTextQuality(fullText);
+      if (quality < 0.2) {
+        logger.debug(`Skipping low-quality RSS item: "${normalizedTitle.substring(0, 50)}..." (quality: ${quality.toFixed(2)})`);
+        skipped++;
+        continue;
+      }
+      
+      // Classify the intel
+      const classification = classifyIntel(fullText, feed.reliability);
+      
+      // Check if should be filtered
+      const filterCheck = shouldFilterPacket(classification);
+      if (filterCheck.shouldFilter) {
+        logger.debug(`Filtering RSS item: "${normalizedTitle.substring(0, 50)}..." (reasons: ${filterCheck.reasons.join(', ')})`);
+        skipped++;
+        continue;
+      }
+      
+      // Check for duplicates (non-blocking)
+      let isDuplicate = false;
+      try {
+        const dupCheck = await checkDuplicate(fullText, primaryRegion, 12);
+        isDuplicate = dupCheck.isDuplicate;
+        if (isDuplicate) {
+          logger.debug(`Skipping duplicate: "${normalizedTitle.substring(0, 40)}..." (similar to ${dupCheck.duplicateOf})`);
+          skipped++;
+          continue;
+        }
+      } catch {
+        // Continue on duplicate check failure
+      }
+      
+      const packet: Partial<OSINTPacket> & { crossRegions?: string[]; classification?: any } = {
         id: packetId,
-        title: item.title,
-        summary: item.description,
+        title: normalizedTitle,
+        summary: normalizedSummary,
         source: feed.name,
         sourceType: 'rss',
         url: item.link,
         region: primaryRegion as Region,
         timestamp: item.pubDate ? new Date(item.pubDate).getTime() : Date.now(),
         reliability: feed.reliability,
+        quality: quality,
+        normalized: true,
+        classification: {
+          eventType: classification.eventType,
+          severity: classification.severity,
+          credibilityScore: classification.credibilityScore,
+          relevanceScore: classification.relevanceScore
+        },
         ...(hasEmerging && { isEmerging: true }),
         ...(allRegionIds.length > 1 && { crossRegions: allRegionIds })
       };
       
       // CROSS-REGION: Store in ALL detected regions
+      const startTime = Date.now();
       if (regions.length > 0) {
         for (const reg of regions) {
           await db.ref(`osint_packets/${reg.regionId}/packets/${packetId}`).set({
@@ -325,7 +378,7 @@ async function ingestFeedItems(feed: RSSFeed, items: RSSItem[]): Promise<{ inges
         
         // Log cross-region if multiple
         if (regions.length > 1) {
-          logger.info(`Cross-region intel: "${item.title.substring(0, 50)}..." → [${allRegionIds.join(', ')}]`);
+          logger.info(`Cross-region intel: "${normalizedTitle.substring(0, 50)}..." → [${allRegionIds.join(', ')}]`);
         }
       } else {
         // No regions detected, store in global
@@ -334,6 +387,11 @@ async function ingestFeedItems(feed: RSSFeed, items: RSSItem[]): Promise<{ inges
       
       // Also save to legacy path for backwards compatibility
       await db.ref(`osint/${packetId}`).set(packet);
+      
+      // Record telemetry
+      const latencyMs = Date.now() - startTime;
+      recordIngestion(primaryRegion, feed.name, 'rss', true, latencyMs, quality).catch(() => {});
+      
       ingested++;
     } catch (err) {
       logger.error('Failed to ingest RSS item:', err);
@@ -624,16 +682,26 @@ export const createEmergingRegion = onRequest(
           for (const item of relevantItems.slice(0, 10)) {
             const packetId = `emerging-${normalizedId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
             
+            // Normalize intel text
+            const normalizedTitle = normalizeTitle(item.title);
+            const normalizedSummary = normalizeSummary(item.description);
+            const quality = scoreTextQuality(normalizedTitle + ' ' + normalizedSummary);
+            
+            // Skip low quality
+            if (quality < 0.2) continue;
+            
             const packet = {
               id: packetId,
-              title: item.title,
-              summary: item.description,
+              title: normalizedTitle,
+              summary: normalizedSummary,
               source: feedUrl.includes('bbc') ? 'BBC' : 'Al Jazeera',
               sourceType: 'rss',
               url: item.link,
               region: normalizedId,
               timestamp: item.pubDate ? new Date(item.pubDate).getTime() : Date.now(),
               reliability: 0.85,
+              quality: quality,
+              normalized: true,
               isEmerging: true,
               conflictType: conflictType || 'emerging'
             };
@@ -708,6 +776,74 @@ export const listEmergingRegions = onRequest(
       
     } catch (error) {
       res.status(500).json({ error: (error as Error).message });
+    }
+  }
+);
+
+// ============================================================
+// TEST ENDPOINT (No Auth - Rate Limited)
+// ============================================================
+
+export const testRSSIngestion = onRequest(
+  { cors: true, memory: '512MiB', timeoutSeconds: 120 },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const db = getDb();
+    
+    // Rate limit: 5 minute cooldown
+    const rateLimitRef = db.ref('system/rateLimit/testRSSIngestion');
+    const lastRun = (await rateLimitRef.once('value')).val();
+    
+    if (lastRun && Date.now() - lastRun < 5 * 60 * 1000) {
+      const waitTime = Math.ceil((5 * 60 * 1000 - (Date.now() - lastRun)) / 1000);
+      res.status(429).json({ 
+        error: 'Rate limited', 
+        message: `Please wait ${waitTime} seconds before testing again` 
+      });
+      return;
+    }
+    
+    await rateLimitRef.set(Date.now());
+    
+    try {
+      // Get first 2 feeds to test
+      const feedsSnap = await db.ref('rssFeeds').limitToFirst(2).once('value');
+      const feedsData = feedsSnap.val() || {};
+      const feeds = Object.values(feedsData) as RSSFeed[];
+      
+      if (feeds.length === 0) {
+        res.json({ ok: false, error: 'No RSS feeds configured' });
+        return;
+      }
+      
+      let totalIngested = 0;
+      let totalSkipped = 0;
+      const results: any[] = [];
+      
+      for (const feed of feeds) {
+        try {
+          const items = await parseRSSFeed(feed.url);
+          const { ingested, skipped } = await ingestFeedItems(feed, items);
+          totalIngested += ingested;
+          totalSkipped += skipped;
+          results.push({ feed: feed.name, ingested, skipped, itemsFound: items.length, status: 'ok' });
+        } catch (err) {
+          results.push({ feed: feed.name, error: (err as Error).message, status: 'error' });
+        }
+      }
+      
+      res.json({
+        ok: true,
+        message: `Test ingestion complete`,
+        totalIngested,
+        totalSkipped,
+        feedsTested: feeds.length,
+        results
+      });
+      
+    } catch (error) {
+      res.status(500).json({ ok: false, error: (error as Error).message });
     }
   }
 );

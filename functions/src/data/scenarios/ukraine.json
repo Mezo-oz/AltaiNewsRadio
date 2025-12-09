@@ -1,0 +1,157 @@
+{
+  "version": "2025.12.08.1",
+  "region": "ukraine",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Ukraine's military and political trajectory over the next 12–18 months, including prospects for major territorial gains, losses, or negotiated outcomes.",
+  "baseCase": {
+    "probability": 0.55,
+    "description": "War continues at relatively high intensity with shifting but limited front-line changes; no major negotiated settlement and no decisive victory for either side.",
+    "assumptions": [
+      "Western aid continues but with periodic delays and political uncertainty",
+      "Ukraine focuses increasingly on defense and limited offensive actions",
+      "Russia maintains offensive pressure, especially in Donbas",
+      "Neither side has the capacity for a large, decisive breakthrough without external shocks"
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Factors that would significantly IMPROVE Ukraine's position (territorially, militarily, or diplomatically).",
+    "drivers": [
+      {
+        "name": "Sustained and expanded Western aid",
+        "currentProbability": 0.35,
+        "impactIfOccurs": "+0.10 to +0.20 on favorable war outcome probability",
+        "description": "Robust, predictable US/EU aid enabling stable Ukrainian operations and greater offensive options.",
+        "indicators": [
+          "Long-term multi-year aid packages passed in US and EU",
+          "Accelerating deliveries of artillery shells, air defenses, and armored vehicles",
+          "Expansion of Western training programs and tech transfer"
+        ],
+        "triggerEvents": [
+          "US and EU adopt multi-year Ukraine security assistance frameworks",
+          "Substantial scaling up of European defense production linked explicitly to Ukrainian needs"
+        ]
+      },
+      {
+        "name": "Russian operational overreach",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.10 to +0.15",
+        "description": "Russian attempts at larger offensives create vulnerabilities that Ukraine can exploit.",
+        "indicators": [
+          "Rapid, broad-front Russian attacks without adequate logistics",
+          "High Russian casualty spikes in key directions",
+          "Signs of Russian morale problems or local collapses"
+        ],
+        "triggerEvents": [
+          "Failed Russian assault on a major fortified town leading to heavy losses",
+          "Simultaneous offensive pushes on multiple fronts that stall"
+        ]
+      },
+      {
+        "name": "Breakthrough in long-range strike capacity",
+        "currentProbability": 0.15,
+        "impactIfOccurs": "+0.05 to +0.10",
+        "description": "Ukraine gains and sustains a robust long-range strike capability against Russian logistics and headquarters.",
+        "indicators": [
+          "Concentrated strikes disabling key Russian logistics hubs and depots",
+          "Frequent disruption of Russian rail movements deep in rear",
+          "Russia forced to relocate critical assets further from front"
+        ],
+        "triggerEvents": [
+          "Substantial deliveries of deep-strike systems with fewer usage restrictions",
+          "Institutionalized Western support for Ukrainian deep strikes"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.3,
+    "calculation": "Conceptual combined probability that multiple favorable drivers materially improve Ukraine's strategic position."
+  },
+  "bearCaseDrivers": {
+    "description": "Factors that would significantly WORSEN Ukraine's position or precipitate serious territorial losses.",
+    "drivers": [
+      {
+        "name": "Significant Western aid disruption",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.15 to +0.25 on Russian advantage / Ukrainian loss risk",
+        "description": "Major political or fiscal disruptions reduce or delay Western military and financial support.",
+        "indicators": [
+          "US political gridlock blocking key aid bills",
+          "EU member state vetoes or delays on financial packages",
+          "Public fatigue in donor states leading to scaled-back commitments"
+        ],
+        "triggerEvents": [
+          "Failure to pass critical aid bills for multiple quarters",
+          "Stated policy shift away from unlimited Ukraine backing in major capitals"
+        ]
+      },
+      {
+        "name": "Russian sustained offensive success",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.10 to +0.20 on Ukrainian territorial loss risk",
+        "description": "Russia successfully grinds forward, taking additional strategic hubs like Pokrovsk and further deepening Ukrainian defensive strain.",
+        "indicators": [
+          "Sequential fall of key fortified towns and logistics hubs",
+          "Growing depletion of Ukrainian reserves and equipment",
+          "Increased Russian control over key transport corridors"
+        ],
+        "triggerEvents": [
+          "Loss of additional rail and logistics nodes in Donbas",
+          "Breakthrough beyond current frontlines that Ukraine cannot rapidly stabilize"
+        ]
+      },
+      {
+        "name": "Critical air defense depletion",
+        "currentProbability": 0.18,
+        "impactIfOccurs": "+0.05 to +0.10 on infrastructure and morale degradation",
+        "description": "Shortages in air defense interceptors lead to more successful Russian strikes on cities and critical infrastructure.",
+        "indicators": [
+          "Sharp decline in interception rates for missile and drone attacks",
+          "More frequent blackouts and damage to power and heating networks",
+          "Public frustration and out-migration from heavily targeted areas"
+        ],
+        "triggerEvents": [
+          "Failure to secure new air defense supplies over multiple months",
+          "Major series of strikes causing long-lasting blackouts in multiple cities"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.4,
+    "calculation": "Conceptual combined probability that multiple negative drivers materially worsen Ukraine's strategic position."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Prolonged Stalemate",
+      "probability": 0.55,
+      "description": "Frontlines move only incrementally; both sides suffer attrition but neither secures a decisive advantage. Ukraine maintains independence and Western backing but at high cost.",
+      "favorableOutcomeProb": 0.3
+    },
+    {
+      "scenario": "Limited Ukrainian Gains",
+      "probability": 0.15,
+      "description": "Western aid stabilizes and Ukraine manages localized offensive successes, improving its bargaining position.",
+      "favorableOutcomeProb": 0.55
+    },
+    {
+      "scenario": "Russian Incremental Advances",
+      "probability": 0.2,
+      "description": "Russia continues grinding gains in Donbas and possibly other sectors, increasing risk of unfavorable frozen conflict.",
+      "favorableOutcomeProb": 0.2
+    },
+    {
+      "scenario": "Negotiated Pause / Armistice",
+      "probability": 0.07,
+      "description": "External and internal pressures lead to some form of ceasefire or armistice without final settlement.",
+      "favorableOutcomeProb": 0.4
+    },
+    {
+      "scenario": "Internal Shock in Russia or Game-Changer Event",
+      "probability": 0.03,
+      "description": "Unexpected internal developments in Russia or a major geopolitical shock reorders the war's trajectory in Ukraine's favor.",
+      "favorableOutcomeProb": 0.7
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Weighted sum over scenarios: Σ (scenario_probability × favorableOutcomeProb).",
+    "result": 0.34,
+    "explanation": "Scenario-weighted structural prior suggests roughly 34% probability that Ukraine meaningfully improves its strategic position over the next 12–18 months (territorially and politically), absent major new shocks."
+  }
+}

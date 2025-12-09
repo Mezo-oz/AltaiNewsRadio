@@ -1,0 +1,120 @@
+{
+  "version": "2025.12.08.1",
+  "region": "thailand_cambodia",
+  "lastUpdated": "2025-12-08",
+  "targetQuestion": "Conflict trajectory and escalation risk along the Thailand–Cambodia border over the next 12–24 months.",
+  "baseCase": {
+    "probability": 0.55,
+    "description": "Repeated flare-ups and air/artillery exchanges along the border, but no prolonged, fully mobilized bilateral war. Ceasefires are broken and renewed, with ASEAN and external mediators periodically stepping in. Civilian displacement remains high in border provinces.",
+    "assumptions": [
+      "Both governments value domestic nationalist gain but wish to avoid uncontrollable war.",
+      "ASEAN and key external actors continue to press for de-escalation.",
+      "No side attempts full-scale territorial conquest or deep incursions beyond contested zones."
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Factors that push toward durable de-escalation and improved stability.",
+    "drivers": [
+      {
+        "name": "Effective ASEAN-backed monitoring and joint mechanisms",
+        "currentProbability": 0.3,
+        "impactIfOccurs": "-0.10 to -0.15 on borderTensionLevel and limitedWarRisk12mo",
+        "description": "Deployment of joint observer teams, hotlines, and incident investigation procedures reduces miscalculation and nationalist exploitation.",
+        "indicators": [
+          "ASEAN or third parties establish monitoring missions near key hotspots.",
+          "Regular meetings of Thai–Cambodian joint commissions documented in public communiqués.",
+          "Empirical reduction in reported cross-border firing incidents."
+        ],
+        "triggerEvents": [
+          "Formal adoption of robust border monitoring framework at ASEAN-led summit.",
+          "Agreements on rules of engagement and incident reporting signed and implemented."
+        ]
+      },
+      {
+        "name": "Domestic cost of conflict becomes politically salient",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "-0.05 to -0.08 on nationalistPressureIndex and limitedWarRisk12mo",
+        "description": "Economic and human costs cause domestic publics to favor de-escalation over escalation.",
+        "indicators": [
+          "Media and local leaders highlight economic damage and displacement costs.",
+          "Low public support for prolonged border fighting in polls or local reactions.",
+          "Business and local stakeholders pressure governments to restore calm."
+        ],
+        "triggerEvents": [
+          "Major domestic economic slowdown or tourism downturn traced to conflict.",
+          "Significant domestic backlash after civilian casualties on either side."
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.4,
+    "calculation": "Combination of external monitoring mechanisms and internal cost recognition leading to more stable ceasefire dynamics."
+  },
+  "bearCaseDrivers": {
+    "description": "Factors that push toward prolonged limited war or risk of broader escalation.",
+    "drivers": [
+      {
+        "name": "Nationalist escalation and domestic political incentives",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.15 to +0.20 on limitedWarRisk12mo",
+        "description": "Leaders in either country use border clashes to rally support or deflect domestic criticism.",
+        "indicators": [
+          "Escalatory rhetoric from top leaders emphasizing uncompromising positions.",
+          "Media campaigns depicting the other side as primary aggressor and existential threat.",
+          "Suppression of domestic voices calling for de-escalation."
+        ],
+        "triggerEvents": [
+          "Domestic political crises leading to explicit use of border conflict in speeches and policy moves.",
+          "High-profile commemorations or anniversaries amplified with nationalist messaging tied to border dispute."
+        ]
+      },
+      {
+        "name": "Major incident causing high civilian or military casualties",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.15 to +0.25 on both limitedWarRisk12mo and incidentMiscalculationRisk",
+        "description": "A single major strike causing many casualties or hitting sensitive sites could escalate beyond leadership intent.",
+        "indicators": [
+          "High-casualty incidents (e.g., strike on village, significant military losses).",
+          "Mutual accusations and breakdown of backchannel contacts.",
+          "Troop or air assets visibly reinforcing key border zones."
+        ],
+        "triggerEvents": [
+          "Destruction of significant cultural/religious site near border.",
+          "Downing of aircraft or large-scale casualties among border forces."
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.45,
+    "calculation": "Combined effect of nationalist incentives and accident/incident risk increasing likelihood of prolonged limited conflict."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Chronic Low-Intensity Conflict",
+      "probability": 0.5,
+      "description": "Border remains a chronic flashpoint with periodic air/artillery exchanges, casualties, and displacement; ceasefires repeatedly agreed and broken.",
+      "escalationLevel": 0.55
+    },
+    {
+      "scenario": "Contained De-escalation under ASEAN Oversight",
+      "probability": 0.25,
+      "description": "ASEAN monitoring, external pressure, and domestic fatigue reduce clashes; border remains disputed but relatively quiet.",
+      "escalationLevel": 0.3
+    },
+    {
+      "scenario": "Extended Limited War in Border Provinces",
+      "probability": 0.15,
+      "description": "Fighting continues for months with repeated airstrikes and artillery duels; neither side launches full invasion, but local populations suffer significantly.",
+      "escalationLevel": 0.75
+    },
+    {
+      "scenario": "Broader Bilateral War",
+      "probability": 0.1,
+      "description": "Conflict expands beyond disputed areas; multiple fronts and deeper strikes occur; regional and global actors scramble to impose ceasefire.",
+      "escalationLevel": 0.9
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Weighted average escalation index: Σ (scenario_probability × escalationLevel).",
+    "result": 0.55,
+    "explanation": "Given current flare-up, structural tensions, and external pressure for restraint, the Thailand–Cambodia border shows a moderate escalation profile (~0.55), skewed toward chronic low-intensity conflict with non-trivial risk of more serious limited war."
+  }
+}

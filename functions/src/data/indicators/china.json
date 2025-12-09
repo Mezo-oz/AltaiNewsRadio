@@ -1,0 +1,136 @@
+{
+  "version": "2025.12.08.1",
+  "region": "china",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "regimeStability": {
+      "score": 0.9,
+      "trend": "stable",
+      "description": "Centralization of power under Xi Jinping, tight Party control, limited internal dissent.",
+      "factors": [
+        "Xi holds top Party, state, and military offices simultaneously.",
+        "Elite purges and reshuffles (e.g., 2023-2024) reduced potential factional rivals.",
+        "Strong internal security apparatus suppresses organized dissent; propaganda, internal discipline, and surveillance remain pervasive."
+      ]
+    },
+    "eliteFactionTension": {
+      "score": 0.12,
+      "trend": "stable",
+      "description": "Remaining possible tension within elite between military, technocrats, and party-administrative wings.",
+      "factors": [
+        "Recent military leadership turnover might cause lingering resentment.",
+        "Economic slowdown increasing pressure on State Council technocrats to deliver growth under tight constraints.",
+        "Regional bureaucratic demands occasionally at odds with central priorities — though tightly managed."
+      ]
+    },
+    "policyContinuity": {
+      "score": 0.85,
+      "trend": "stable",
+      "description": "Consistency of domestic and foreign policy under Xi's extended leadership.",
+      "factors": [
+        "3rd term consolidation after 20th CCP Congress removed most institutional constraints on leadership term limits.",
+        "Top-down governance ensures unified messaging and execution across provinces.",
+        "Frequent cadre reshuffling ensures loyalty and prevents local power bases from diverging."
+      ]
+    }
+  },
+  "economic": {
+    "growthStabilization": {
+      "score": 0.65,
+      "trend": "mixed",
+      "description": "China's ability to manage economic slowdown, demographic headwinds, and external pressures while maintaining GDP growth.",
+      "factors": [
+        "Premier-led State Council attempts to stimulate domestic demand and investment.",
+        "Persistent structural headwinds: aging population, real-estate fragility, global trade tensions, technology decoupling.",
+        "Efforts to diversify supply chains and increase self-reliance, especially in high-tech sectors — partially offsetting external constraints."
+      ]
+    },
+    "externalTradeRisk": {
+      "score": 0.52,
+      "trend": "increasing",
+      "description": "Vulnerability to global demand slowdown, export restrictions, and geopolitical trade friction.",
+      "factors": [
+        "US and allied export controls on semiconductors and advanced tech constrain key Chinese industries.",
+        "Global demand softening reduces export growth.",
+        "Tensions over South Sea, Taiwan, and regional alignments strain trade relationships with some neighbors."
+      ]
+    },
+    "internalDebtStress": {
+      "score": 0.45,
+      "trend": "increasing",
+      "description": "Risk from local-government debt, real-estate sector stress, and state-backed financial obligations.",
+      "factors": [
+        "Local-government borrowing for infrastructure projects increased after 2022 growth slowdown.",
+        "Real-estate sector corrections affect household wealth, consumption, and developer credit risk.",
+        "State-owned enterprise debt and contingent liability remain substantial."
+      ]
+    }
+  },
+  "military": {
+    "powerProjectionCapability": {
+      "score": 0.7,
+      "trend": "increasing",
+      "description": "Capability of PLA to conduct operations beyond China's borders (naval, aerial, ballistic), including Taiwan contingency or regional power projection.",
+      "factors": [
+        "Appointment of naval officer Dong Jun as Defense Minister signals emphasis on maritime power and naval modernization.",
+        "Continued expansion of PLAN and development of long-range missile, A2/AD, and aerospace capabilities.",
+        "Frequent military diplomacy and training exercises, including with overseas bases and naval deployments."
+      ]
+    },
+    "domesticSecurityControl": {
+      "score": 0.88,
+      "trend": "stable",
+      "description": "Regime's capacity to maintain internal political stability, suppress dissent, and manage ethnic or regional unrest.",
+      "factors": [
+        "Well-developed internal security apparatus, Party control over local cadres, and surveillance infrastructure.",
+        "Recent anti-corruption campaigns and judicial discipline reinforce control over elite disloyalty.",
+        "Ideological control and censorship remain strong; limited public mobilization capacity."
+      ]
+    },
+    "externalEscalationRisk": {
+      "score": 0.18,
+      "trend": "increasing",
+      "description": "Probability of aggressive external military action (e.g., Taiwan, maritime disputes) in next 12–24 months.",
+      "factors": [
+        "PLA modernization combined with naval focus suggests readiness for regional coercion.",
+        "Rising tensions over Taiwan, South China Sea, and US/Allied presence in Indo-Pacific.",
+        "Domestic economic pressures could incentivize leadership to seek external distraction or assertive foreign policy."
+      ]
+    }
+  },
+  "security": {
+    "socialStability": {
+      "score": 0.8,
+      "trend": "stable",
+      "description": "Overall societal order, control over public dissent, and ability to handle economic/social shocks without social collapse.",
+      "factors": [
+        "State capacity to suppress dissent, regulate media and social platforms, and apply legal/police pressure as needed.",
+        "Limited space for organized civil society or opposition activity.",
+        "Strong narrative control and nationalism boosting regime legitimacy in face of external pressures."
+      ]
+    },
+    "regimeResilience": {
+      "score": 0.85,
+      "trend": "stable",
+      "description": "Regime's ability to absorb economic, security, or external shocks and maintain continuity.",
+      "factors": [
+        "Extreme centralization of power allows fast decision-making and repressive response to crises.",
+        "Diversified toolkit: economic stimulus, propaganda, security crackdown.",
+        "Elite cohesion and loyalty; limited noticeable public dissent even during downturns."
+      ]
+    }
+  },
+  "composite": {
+    "stateStability24mo": {
+      "score": 0.82,
+      "trend": "stable",
+      "description": "Estimated structural probability that the Chinese political system under current leadership remains stable over next 24 months."
+    },
+    "externalConflictEscalationRisk": {
+      "score": 0.2,
+      "trend": "increasing",
+      "description": "Baseline risk that China engages in a significant aggressive external military or coercive action within next 18–24 months."
+    }
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "version": "2025.12.08.1",
+  "region": "taiwan",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Taiwan's political-economic-security trajectory over next 18–24 months: probability of cross-Strait conflict, blockade, economic disruption, and internal stability under stress.",
+  "baseCase": {
+    "probability": 0.6,
+    "description": "Cross-Strait deterrence holds; no full-scale conflict. Taiwan maintains sovereignty, economic output (especially semiconductors) remains stable, and global support continues. Military confrontation avoided; blockades and limited coercion managed.",
+    "assumptions": [
+      "US and allied security guarantees remain credible and active",
+      "Taiwan maintains supply-chain resilience and semiconductor output",
+      "Civil defense and public resilience hold under periodic pressure",
+      "PLA refrains from initiation of full invasion due to global cost and deterrence factors"
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Factors that improve Taiwan's long-term resilience, economic strength, and strategic leverage, decreasing risk of collapse or negative outcome.",
+    "drivers": [
+      {
+        "name": "Semiconductor industry export boom & supply-chain diversification",
+        "currentProbability": 0.4,
+        "impactIfOccurs": "+0.10 to +0.15 improvement in economic-defense resilience",
+        "description": "High global demand for chips, increased diversification away from China-centric supply lines, and investment in domestic resilience strengthen economy and resource base.",
+        "indicators": [
+          "Rise in global orders to TSMC and other foundries",
+          "New fabrication sites abroad reducing reliance on local logistics under conflict risk",
+          "Government subsidies and export-insurance policies stabilizing the export pipeline"
+        ],
+        "triggerEvents": [
+          "Major international long-term supply contracts signed with non-China clients",
+          "Opening of new overseas foundries alleviating production bottlenecks and risk concentration"
+        ]
+      },
+      {
+        "name": "Strengthened international security guarantees",
+        "currentProbability": 0.3,
+        "impactIfOccurs": "+0.08 to +0.12 on deterrence and political stability",
+        "description": "Enhanced US-Japan-Taiwan cooperation, deeper defense pacts and clearer support mechanisms dissuade PLA from aggression.",
+        "indicators": [
+          "Frequent joint military/naval exercises with allies near Taiwan Strait",
+          "New arms sale packages approved and delivered",
+          "Diplomatic initiatives reinforcing acceptance of Taiwan defense by regional powers"
+        ],
+        "triggerEvents": [
+          "Signing of explicit security protocol between Taiwan and major ally (e.g., US or Japan)",
+          "Deployment of allied forces for training/defense drills adjacently to Taiwan"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.5,
+    "calculation": "Conceptual — overlapping improvements in economy, defense readiness, and international support reinforce each other to strengthen Taiwan's long-term position."
+  },
+  "bearCaseDrivers": {
+    "description": "Risk factors that could destabilize Taiwan internally or externally, increasing probability of conflict, economic collapse, or severe supply-chain disruptions.",
+    "drivers": [
+      {
+        "name": "Full economic & supply-chain blockade or disruption",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.15 to +0.25 on economic/defense stress, internal instability risk",
+        "description": "Blockade or coercive economic pressure by China, combined with global trade restriction and supply-chain collapse, cripples export economy, especially semiconductors.",
+        "indicators": [
+          "Significant disruption of port, shipping, or logistics infrastructure due to PLA naval or gray-zone operations",
+          "Delays or bans in import of critical chip-manufacturing equipment from Western suppliers",
+          "Global demand drop and rising insurance/shipping costs for export routes"
+        ],
+        "triggerEvents": [
+          "PLA naval blockade declared or enforced around Taiwan Strait",
+          "Major export-licensing bans from key equipment suppliers (e.g., Netherlands) under geopolitical pressure"
+        ]
+      },
+      {
+        "name": "Major military escalation (limited incursion, missile strikes, or amphibious attempt)",
+        "currentProbability": 0.15,
+        "impactIfOccurs": "+0.20 to +0.35 on security breakdown, humanitarian crisis, possible regime stress",
+        "description": "PLA initiates kinetic operations leading to war — possibly limited but severe; signals end of long-term deterrence.",
+        "indicators": [
+          "Surge in PLA sorties, warships, and live-fire exercises near Strait",
+          "Intelligence reports of amphibious landing preparations or mobilization logistics",
+          "Diplomatic breakdowns or pre-war mobilization orders by PLA / PRC media"
+        ],
+        "triggerEvents": [
+          "Shot-down aircraft or missile exchange in Taiwan Strait triggering ceasefire collapse",
+          "Attempted maritime blockade or surprise amphibious landing on outlying islands"
+        ]
+      },
+      {
+        "name": "Domestic political or social destabilization",
+        "currentProbability": 0.12,
+        "impactIfOccurs": "+0.10 to +0.20 on internal stability and regime resilience",
+        "description": "Economic pain, war-time hardship, refugee flows, or political polarization cause civil unrest, weakening internal cohesion.",
+        "indicators": [
+          "Large-scale unemployment or layoffs especially in export/manufacturing sectors",
+          "Widespread public protests or civil disobedience over conscription or economic hardship",
+          "Political infighting or decline in public approval of government amid prolonged crisis"
+        ],
+        "triggerEvents": [
+          "Collapse of major semiconductor export contract or global demand crash",
+          "Massive blackouts or infrastructure failure during wartime stress",
+          "Major scandal involving government or defense procurement under war-time spending"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.35,
+    "calculation": "Conceptual — overlapping risks; some may interact and amplify each other (e.g., blockade + export crash + domestic unrest)."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Deterrence Holds / Economic Resilience",
+      "probability": 0.5,
+      "description": "Taiwan maintains democratic governance, exports via semiconductors remain stable, no major military clash; cross-Strait tensions persist but controlled.",
+      "stabilityIndex": 0.8
+    },
+    {
+      "scenario": "Strengthened Security & Tech Boom",
+      "probability": 0.2,
+      "description": "Semiconductor export boom, supply-chain diversification, stronger alliances (US/Japan), improved defense readiness — Taiwan emerges more robust and geopolitically secure.",
+      "stabilityIndex": 0.88
+    },
+    {
+      "scenario": "Economic Blockade / Supply-Chain Collapse",
+      "probability": 0.15,
+      "description": "PLA blockade or external trade disruption plus export slump cause severe economic strain; defensive readiness stressed, but no full invasion yet.",
+      "stabilityIndex": 0.55
+    },
+    {
+      "scenario": "Limited Conflict / Shelling & Incursions",
+      "probability": 0.1,
+      "description": "PLA initiates limited strikes or maritime incursions against outlying islands or ADIZ violations but avoids large-scale amphibious invasion; leads to humanitarian and economic damage.",
+      "stabilityIndex": 0.45
+    },
+    {
+      "scenario": "Full-scale Invasion / War",
+      "probability": 0.05,
+      "description": "PLA launches large-scale amphibious or airborne invasion; major war with high regional/global escalation risk — worst-case but high-impact scenario.",
+      "stabilityIndex": 0.2
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Weighted average over scenarios: Σ (scenario_probability × stabilityIndex).",
+    "result": 0.75,
+    "explanation": "Structural prior suggests ~75% chance Taiwan remains stable (politically and economically) over next 24 months under current conditions; 25% risk tail of significant disruption or conflict."
+  }
+}

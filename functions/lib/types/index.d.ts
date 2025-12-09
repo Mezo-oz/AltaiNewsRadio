@@ -19,11 +19,21 @@ export interface OSINTPacket {
     region: Region;
     timestamp: number;
     reliability: number;
+    quality?: number;
+    normalized?: boolean;
     sentiment?: 'positive' | 'negative' | 'neutral';
     entities?: string[];
     tags?: string[];
     embedding?: number[];
     linkedMarkets?: string[];
+    isEmerging?: boolean;
+    crossRegions?: string[];
+    classification?: {
+        eventType?: string;
+        severity?: string;
+        credibilityScore?: number;
+        relevanceScore?: number;
+    };
 }
 export interface IntelSignal {
     id: string;
@@ -117,6 +127,7 @@ export interface EnsembleWeights {
 }
 export interface EnsemblePrediction {
     ensembleProbability: number;
+    rawProbability?: number;
     currentPolymarket: number;
     divergence: number;
     modelDisagreement: number;

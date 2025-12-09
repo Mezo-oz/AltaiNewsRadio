@@ -1,0 +1,157 @@
+{
+  "version": "2025.12.08.1",
+  "region": "china",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "China's political stability and external strategy over the next 24 months — likelihood of internal shake-up, economic crisis, or major international escalation (e.g., Taiwan, South China Sea).",
+  "baseCase": {
+    "probability": 0.7,
+    "description": "China maintains domestic political stability, economic growth continues at modest rate, and external posture remains assertive but avoids major war. Maritime and regional coercion used selectively; no full-scale external conflict.",
+    "assumptions": [
+      "Xi retains full control and elite consensus holds",
+      "Economic headwinds and debt stress remain manageable",
+      "Foreign pressure (US/EU export controls, tariffs) only incrementally increases",
+      "PLA continues modernization and limited projection, but avoids a major conflict"
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Drivers that would significantly strengthen China's regional position or internal resilience, reducing internal risk and boosting external leverage.",
+    "drivers": [
+      {
+        "name": "Technological self-sufficiency breakthrough",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.10 to +0.15 on external leverage and economic resilience",
+        "description": "China develops or acquires advanced semiconductors, AI, and defense-industrial capacity independent of Western supply chains.",
+        "indicators": [
+          "Major semiconductor fabrication plants operational domestically",
+          "Public breakthroughs in AI infrastructure and exportable tech",
+          "Defense-industrial supply chains rebuilt using domestic inputs"
+        ],
+        "triggerEvents": [
+          "Announcement of new domestic chip-fab capacity at scale",
+          "Export-class AI/tech products deployed internationally without reliance on foreign hardware"
+        ]
+      },
+      {
+        "name": "Sustained domestic economic stabilization & reforms",
+        "currentProbability": 0.3,
+        "impactIfOccurs": "+0.05 to +0.10 on regime resilience and global economic leverage",
+        "description": "Successful reforms in real estate, debt restructuring, and domestic consumption reduce social stress and external vulnerabilities.",
+        "indicators": [
+          "Stabilizing property prices and consumer confidence",
+          "Improved local-government fiscal health, reduced reliance on debt-driven growth",
+          "Rising domestic consumption compensating for export slowdowns"
+        ],
+        "triggerEvents": [
+          "Major real-estate bailout or reform package announced and executed",
+          "Clear improvements in consumer demand and employment statistics over two quarters"
+        ]
+      },
+      {
+        "name": "Diplomatic-economic diversification",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.05 to +0.10 on external leverage",
+        "description": "China expands trade, investment, and influence with Global-South countries and reduces reliance on Western systems.",
+        "indicators": [
+          "New trade and infrastructure deals with Africa, Latin America, Southeast Asia",
+          "Increased Chinese-led financing bypassing Western financial system",
+          "Greater diplomatic gains in multilateral forums challenging Western dominance"
+        ],
+        "triggerEvents": [
+          "Signing of large-scale BRI-style infrastructure packages outside Belt & Road core regions",
+          "Major trade agreements with non-Western blocs signed and implemented"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.4,
+    "calculation": "Conceptual — overlapping potential paths that reinforce each other under structural conditions."
+  },
+  "bearCaseDrivers": {
+    "description": "Drivers that could destabilize China internally or increase chances of external conflict — raising risk for economic collapse, internal unrest, or coercive foreign action.",
+    "drivers": [
+      {
+        "name": "Economic collapse or severe slowdown",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.15 to +0.25 on social unrest or leadership crisis",
+        "description": "Real-estate crisis, local-debt defaults, export collapse, and demographic headwinds trigger major economic contraction.",
+        "indicators": [
+          "Wave of local government defaults, bankruptcy filings in property sector",
+          "Sharp GDP contraction for two or more consecutive quarters",
+          "Large-scale unemployment spikes, consumer demand collapse"
+        ],
+        "triggerEvents": [
+          "Major property developer default or financial collapse",
+          "Large-scale protests triggered by unpaid wages or social benefits"
+        ]
+      },
+      {
+        "name": "Internal elite backlash or purge factionalization",
+        "currentProbability": 0.15,
+        "impactIfOccurs": "+0.10 to +0.20 on instability risk",
+        "description": "Rivalries between military, technocrats, and party cadres lead to purge cycles, internal conflict, or leaks undermining legitimacy.",
+        "indicators": [
+          "Anonymous disclosures or insider leaks about corruption or elite misconduct",
+          "Removal of senior figures en masse outside regular turnover",
+          "Public or semi-public disputes among high-level officials"
+        ],
+        "triggerEvents": [
+          "Major scandal in military procurement or civilian corruption revealed publicly",
+          "Simultaneous removal of multiple high-ranking officials across different institutions"
+        ]
+      },
+      {
+        "name": "External military escalation (Taiwan / Regional conflict)",
+        "currentProbability": 0.18,
+        "impactIfOccurs": "+0.20 to +0.35 on geopolitical risk, economic disruption, and potential regime shock",
+        "description": "PLA provokes conflict over Taiwan or South China Sea, leading to major confrontation with US / regional powers.",
+        "indicators": [
+          "Large-scale naval mobilization, repeated incursions into contested waters",
+          "Public warnings by military leadership about territorial red lines",
+          "Increase in defense budget and visible war-prep logistics"
+        ],
+        "triggerEvents": [
+          "Naval blockade or shooting incident around Taiwan Strait / contested islands",
+          "Formal declaration of intent to 'resolve' Taiwan question by force"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.4,
+    "calculation": "Conceptual — overlapping risk paths that could reinforce under stress conditions."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Managed Continuity",
+      "probability": 0.6,
+      "description": "China maintains internal stability, navigates economic difficulties, and avoids major external war; continues gradual power projection and economic adaptation.",
+      "stabilityScore": 0.85
+    },
+    {
+      "scenario": "Economic-Tech Rebound & Diplomatic Expansion",
+      "probability": 0.15,
+      "description": "Breakthroughs in technology and reforms reduce external dependency; China expands global influence diplomatically and economically without overt conflict.",
+      "stabilityScore": 0.9
+    },
+    {
+      "scenario": "Economic Crisis & Internal Stress",
+      "probability": 0.12,
+      "description": "Severe economic downturn triggers social and regional pressures; regime survives but with reduced legitimacy, increased repression, and slower growth.",
+      "stabilityScore": 0.7
+    },
+    {
+      "scenario": "Regional Escalation & External Conflict",
+      "probability": 0.1,
+      "description": "China engages in aggressive external action (Taiwan, South China Sea), provoking crisis with major powers; internal risk increases due to economic and diplomatic costs.",
+      "stabilityScore": 0.6
+    },
+    {
+      "scenario": "Internal Elite Reshuffle & Turbulence",
+      "probability": 0.03,
+      "description": "Emergence of elite factionalism or purge cycles following corruption scandals or institutional failures, causing instability at high levels.",
+      "stabilityScore": 0.65
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Weighted average over scenarios of (scenario_probability × stabilityScore).",
+    "result": 0.82,
+    "explanation": "Under current structural conditions and probabilities, China's regime has an estimated ~82% structural resilience over the next 24 months, barring high-impact external or internal shocks."
+  }
+}

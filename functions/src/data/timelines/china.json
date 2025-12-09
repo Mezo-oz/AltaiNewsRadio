@@ -1,0 +1,127 @@
+{
+  "version": "2025.12.08.1",
+  "region": "china",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "2022-10-16",
+      "event": "20th Party Congress re-elects Xi Jinping to third term as CCP General Secretary",
+      "category": "political",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Consolidation of Xi's power, removal or marginalization of rival factions; sets stage for long-term centralized rule.",
+      "tags": [
+        "ccp_congress",
+        "power_consolidation"
+      ]
+    },
+    {
+      "date": "2023-03-11",
+      "event": "Li Qiang appointed Premier of State Council",
+      "category": "political",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Technocratic baton handed to Xi-aligned premier; economic and administrative management entrusted to him.",
+      "tags": [
+        "premier_appointment",
+        "state_council"
+      ]
+    },
+    {
+      "date": "2023-12-29",
+      "event": "Admiral Dong Jun appointed Minister of National Defense",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "First PLAN officer to hold ministerial post, signals renewed focus on naval and maritime strategy.",
+      "tags": [
+        "defense_reshuffle",
+        "navy_emphasis"
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "event": "China marks 75th anniversary of PRC founding under heavy security and nationalist propaganda campaign",
+      "category": "political",
+      "impact": "medium",
+      "ongoing": false,
+      "outcome": "Major domestic messaging push around 'national rejuvenation' and regime legitimacy.",
+      "tags": [
+        "national_day",
+        "propaganda"
+      ]
+    },
+    {
+      "date": "2024-11-15",
+      "event": "White Paper on Military Strategy released by PLA",
+      "category": "military",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Reaffirms focus on Taiwan, maritime rights, and overseas interests; indicates readiness to defend national claims.",
+      "tags": [
+        "military_strategy",
+        "defence_policy"
+      ]
+    },
+    {
+      "date": "2025-09-18",
+      "event": "Defense Minister Dong Jun delivers keynote at Xiangshan Security Forum, calls on 'peaceful development' but warns against Western interference",
+      "category": "military_diplomacy",
+      "impact": "medium",
+      "ongoing": false,
+      "outcome": "Public projection of Chinese military as global stakeholder; reinforces stance on sovereignty and regional security narrative.",
+      "tags": [
+        "xiangshan_forum",
+        "defense_diplomacy"
+      ]
+    },
+    {
+      "date": "2025-10-09",
+      "event": "Xi Jinping delivers major modernization speech signaling economic and national rejuvenation path",
+      "category": "political",
+      "impact": "medium",
+      "ongoing": false,
+      "outcome": "Blueprint for China's next phase of domestic and foreign policy; reaffirmation of centralized leadership and development priorities.",
+      "tags": [
+        "policy_speech",
+        "modernization"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2027-10-18",
+      "event": "Next CCP Party Congress (expected)",
+      "category": "political",
+      "significance": "Potential reshuffle, elite turnover, policy reset or consolidation — major uncertainty point.",
+      "tags": [
+        "ccp_congress",
+        "elite_turnover"
+      ]
+    },
+    {
+      "date": "2026-10-01",
+      "event": "77th National Day of the PRC",
+      "category": "political",
+      "significance": "Ceremonial opportunity to project regime legitimacy; likely major propaganda and security mobilization event.",
+      "tags": [
+        "national_day",
+        "propaganda"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "annual",
+      "event": "National People's Congress / State Council session",
+      "typical_timing": "March",
+      "significance": "Legislation, economic plans, budget decisions, and personnel announcements — central to governance rhythm."
+    },
+    {
+      "frequency": "annual",
+      "event": "Central Military Commission endorsement and strategy review",
+      "typical_timing": "varies, often late-year",
+      "significance": "Sets military posture, doctrine, budget allocations, and modernization priorities."
+    }
+  ]
+}

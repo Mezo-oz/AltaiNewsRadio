@@ -1,0 +1,136 @@
+{
+  "version": "2025.12.08.1",
+  "region": "yemen",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "fragmentationLevel": {
+      "score": 0.85,
+      "trend": "stable_high",
+      "description": "Degree of fragmentation between Houthi north, IRG/PLC, STC south, and various militias.",
+      "factors": [
+        "Houthis control capital and major northern population centers",
+        "STC controls significant southern nodes including Aden",
+        "IRG exists mainly as internationally recognized framework and coalition partner"
+      ]
+    },
+    "peaceProcessMomentum": {
+      "score": 0.35,
+      "trend": "stalled",
+      "description": "Momentum toward a comprehensive political settlement.",
+      "factors": [
+        "Saudi-Houthi talks intermittently reduce direct Saudi airstrikes",
+        "No durable internal Yemeni power-sharing agreement",
+        "Regional distractions (Gaza, Red Sea, Iran–Israel tensions) reduce focus on Yemen peace"
+      ]
+    },
+    "governanceCapacity": {
+      "score": 0.3,
+      "trend": "weak",
+      "description": "Capacity of any authority to provide consistent governance and services nationwide.",
+      "factors": [
+        "Houthi governance in north is repressive but structured",
+        "PLC and STC capacities remain regionally limited",
+        "National institutions fractured along war-time lines"
+      ]
+    }
+  },
+  "economic": {
+    "humanitarianEmergencyIndex": {
+      "score": 0.92,
+      "trend": "persistently_high",
+      "description": "Severity of humanitarian crisis (food insecurity, medicine, shelter).",
+      "factors": [
+        "High levels of food insecurity and malnutrition",
+        "Health system severely degraded",
+        "Aid access constrained by conflict, blockades, and political control"
+      ]
+    },
+    "oilAndPortControlRisk": {
+      "score": 0.6,
+      "trend": "increasing",
+      "description": "Sensitivity of oil exports and major ports (Hudaydah, Aden, Mukalla) to conflict, blockades, or sabotage.",
+      "factors": [
+        "Houthis influence Red Sea ports in their areas",
+        "STC/IRG and external actors contest other coastal areas",
+        "Red Sea shipping security operations affect port access"
+      ]
+    },
+    "economicFragmentation": {
+      "score": 0.8,
+      "trend": "stable_high",
+      "description": "Degree to which local war economies and independent taxation replace national economic management.",
+      "factors": [
+        "Each faction taxes fuel, goods, and transit in its areas",
+        "Parallel central bank branches and currency fragmentation",
+        "Smuggling and informal networks dominate trade"
+      ]
+    }
+  },
+  "military": {
+    "frontlineVolatility": {
+      "score": 0.6,
+      "trend": "medium",
+      "description": "Risk that front lines significantly shift in next 12 months.",
+      "factors": [
+        "Major offensives rare but local clashes frequent",
+        "Houthis maintain offensive capability in some axes",
+        "Saudi/UAE more cautious about large-scale ground operations"
+      ]
+    },
+    "houthiMissileDroneCapability": {
+      "score": 0.78,
+      "trend": "increasing",
+      "description": "Houthis' ability to launch missiles and drones against regional targets and shipping.",
+      "factors": [
+        "Access to Iranian technology and know-how",
+        "Continued testing and adaptation of anti-ship and long-range systems",
+        "Red Sea and Gulf attacks demonstrate operational range"
+      ]
+    },
+    "coalitionOperationalCommitment": {
+      "score": 0.45,
+      "trend": "declining",
+      "description": "Saudi/UAE willingness to sustain intensive operations inside Yemen.",
+      "factors": [
+        "Saudi interest in exit or de-escalation after costly years",
+        "UAE reorientation to limited coastal and counter-Houthi positions",
+        "Focus shifting to maritime security and targeted strikes, not full ground war"
+      ]
+    }
+  },
+  "security": {
+    "internalSecurityInHouthiAreas": {
+      "score": 0.65,
+      "trend": "stable",
+      "description": "Houthis' control over internal security in their territories.",
+      "factors": [
+        "Strong security apparatus and repression of dissent",
+        "Limited visible insurgency in core northern strongholds",
+        "Localized tribal tensions managed through coercion and deals"
+      ]
+    },
+    "terrorismAndExtremistActivity": {
+      "score": 0.5,
+      "trend": "medium",
+      "description": "AL-Qaeda in the Arabian Peninsula (AQAP) and ISIS presence in fragmented areas.",
+      "factors": [
+        "Un-governed or lightly governed spaces allow extremist cells to exist",
+        "Counterterrorism efforts continue but resources limited",
+        "Local tribal deals sometimes limit extremist reach"
+      ]
+    }
+  },
+  "composite": {
+    "stateReunification24mo": {
+      "score": 0.15,
+      "trend": "low",
+      "description": "Structural prior chance that Yemen is politically reunified under a single broadly accepted authority in the next 24 months."
+    },
+    "regionalSpilloverRisk12mo": {
+      "score": 0.42,
+      "trend": "increasing",
+      "description": "Risk that Yemen conflict significantly affects Red Sea shipping, Saudi/UAE security, and regional energy markets within 12 months."
+    }
+  }
+}

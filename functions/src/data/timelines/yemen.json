@@ -1,0 +1,128 @@
+{
+  "version": "2025.12.08.1",
+  "region": "yemen",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "2014-09-21",
+      "event": "Houthis seize Sana'a",
+      "category": "political_military",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Houthis become dominant force in north; IRG authority collapses in capital.",
+      "tags": [
+        "houthis",
+        "sanaa"
+      ]
+    },
+    {
+      "date": "2015-03-26",
+      "event": "Saudi-led coalition launches military intervention",
+      "category": "regional_intervention",
+      "impact": "critical",
+      "ongoing": true,
+      "outcome": "Regionalization of Yemen conflict; intensive air and ground campaigns over subsequent years.",
+      "tags": [
+        "saudi_coalition",
+        "intervention"
+      ]
+    },
+    {
+      "date": "2018-12-13",
+      "event": "Stockholm Agreement on Hudaydah",
+      "category": "diplomatic",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Ceasefire around Hudaydah port area; partial but incomplete implementation; front lines largely frozen there.",
+      "tags": [
+        "stockholm_agreement",
+        "hudaydah"
+      ]
+    },
+    {
+      "date": "2022-04-02",
+      "event": "UN-brokered truce begins",
+      "category": "diplomatic",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Significant reduction in nationwide hostilities, though not fully renewed into a permanent ceasefire.",
+      "tags": [
+        "un_truce",
+        "ceasefire"
+      ]
+    },
+    {
+      "date": "2022-04-07",
+      "event": "Formation of Presidential Leadership Council (PLC)",
+      "category": "political",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Power transferred from President Hadi to PLC; aims to unify anti-Houthi forces under one structure.",
+      "tags": [
+        "plc",
+        "political_transition"
+      ]
+    },
+    {
+      "date": "2023-12-01",
+      "event": "Houthi attacks on Red Sea shipping intensify",
+      "category": "regional_security",
+      "impact": "high",
+      "ongoing": true,
+      "outcome": "Global trade routes threatened; international naval responses increase.",
+      "tags": [
+        "houthis",
+        "red_sea",
+        "shipping"
+      ]
+    },
+    {
+      "date": "2024-01-12",
+      "event": "US-UK naval strikes on Houthi targets",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Direct Western military involvement to deter anti-shipping attacks; Houthis continue sporadic strikes.",
+      "tags": [
+        "us_uk_strikes",
+        "maritime_security"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2026-03-31",
+      "event": "Projected review point in UN-backed Yemen talks",
+      "category": "diplomatic",
+      "significance": "Opportunity to lock in or lose momentum on a broader political settlement.",
+      "tags": [
+        "un_peace_process",
+        "review"
+      ]
+    },
+    {
+      "date": "2026-12-31",
+      "event": "Informal window for potential Saudi-Houthi normalization milestone",
+      "category": "regional_politics",
+      "significance": "Saudi strategic decision point on long-term Yemen posture and border/security guarantees.",
+      "tags": [
+        "saudi_houthi",
+        "normalization"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "ongoing",
+      "event": "Local clashes on multiple fronts (Marib, Taiz, Hudaydah region)",
+      "typical_timing": "intermittent",
+      "significance": "Indicates whether front lines remain frozen or risk a renewed major offensive."
+    },
+    {
+      "frequency": "ongoing",
+      "event": "Houthi missile/drone launches toward Saudi/UAE or Red Sea",
+      "typical_timing": "sporadic",
+      "significance": "Signals escalation risk and potential for international response."
+    }
+  ]
+}

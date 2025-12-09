@@ -368,15 +368,45 @@ async function generateEnsembleForecastInternal(
   const ensembleProbability = totalWeight > 0 ? weightedSum / totalWeight : market.probability;
   const modelDisagreement = standardDeviation(probabilities);
 
+  // ============================================================
+  // STABILITY SMOOTHING - Prevent oscillation from noise
+  // ============================================================
+  // Blend with previous ensemble to dampen short-term fluctuations
+  // Formula: smoothed = previous * 0.3 + current * 0.7
+  const SMOOTHING_FACTOR = 0.3; // 30% weight to previous value (70% to current)
+  let smoothedProbability = ensembleProbability;
+  
+  try {
+    const db = getDb();
+    const historySnap = await db.ref(`ensemble/predictions/${market.slug}`)
+      .orderByChild('timestamp')
+      .limitToLast(1)
+      .once('value');
+    
+    const history = historySnap.val();
+    if (history) {
+      const lastPrediction = Object.values(history)[0] as { ensembleProbability?: number };
+      if (lastPrediction?.ensembleProbability !== undefined) {
+        const previous = lastPrediction.ensembleProbability;
+        smoothedProbability = previous * SMOOTHING_FACTOR + ensembleProbability * (1 - SMOOTHING_FACTOR);
+        logger.info(`Smoothing applied: ${(previous * 100).toFixed(1)}% → ${(ensembleProbability * 100).toFixed(1)}% → ${(smoothedProbability * 100).toFixed(1)}%`);
+      }
+    }
+  } catch (err) {
+    // If we can't get history, use raw probability
+    logger.warn('Could not apply smoothing:', err);
+  }
+
   // Determine confidence based on disagreement
   let confidence: 'low' | 'medium' | 'high' = 'medium';
   if (modelDisagreement > 0.15) confidence = 'low';
   else if (modelDisagreement < 0.08) confidence = 'high';
 
   return {
-    ensembleProbability: clamp(ensembleProbability, 0, 1),
+    ensembleProbability: clamp(smoothedProbability, 0, 1),
+    rawProbability: clamp(ensembleProbability, 0, 1), // Unsmoothed for comparison
     currentPolymarket: market.probability,
-    divergence: ensembleProbability - market.probability,
+    divergence: smoothedProbability - market.probability,
     modelDisagreement,
     confidence,
     models,

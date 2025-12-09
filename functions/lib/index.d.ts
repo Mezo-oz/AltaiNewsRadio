@@ -20,4 +20,7 @@ export { ingestTelegramHourly, ingestTelegramNow, getTelegramMessages, getTelegr
 export { syncResolutionsHourly, syncResolutionsNow, resolvePredictions, checkMarketResolutions, checkResolutionsNow, getAccuracyStats, getResolutionSyncStatus } from './modules/resolutions';
 export { timestampAssessment, verifyTimestamp, getTimestamps, upgradePendingTimestamps } from './modules/timestamps';
 export { runValidationSuite, weeklyValidation, getValidationHistory, quickHealthCheck, initializeSystemPaths, ping } from './modules/validation';
+export { uploadMilitaryBalance, setMilitaryData, queryMilitaryBalanceEndpoint, getMilitaryStatsEndpoint, getForceRatioEndpoint, synthesizeForceBalanceEndpoint, getRegionalMatchupsEndpoint } from './modules/military-balance';
+export { getSourceRegistry, classifyAndStoreIntel, classifyAndStoreBatch, getIntel, getUrgentIntelEndpoint, getIntelSummary, cleanupIntel, calculateReliability } from './ingestion';
+export { createPatchEndpoint, getPendingPatchesEndpoint, approvePatchEndpoint, rejectPatchEndpoint, rollbackPatchEndpoint, getPatchHistoryEndpoint, proposePatchesEndpoint, worldModelEndpoint } from './modules/patch-pipeline';
 //# sourceMappingURL=index.d.ts.map

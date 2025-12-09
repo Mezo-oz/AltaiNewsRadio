@@ -1768,33 +1768,37 @@ const EVENT_CATEGORIES = {
   }
 };
 
-// Icon names mapped to Storage paths
+// Icon names mapped to Storage URLs
+const storageBase = "https://firebasestorage.googleapis.com/v0/b/anrtestmap.firebasestorage.app/o/icons%2F";
 const ICON_PATHS = {
-  "airplane": "icons/airplane.png",
-  "fighter": "icons/icon-fighters-50.png",
-  "caution": "icons/caution.png",
-  "crossed_swords": "icons/crossed_swords.png",
-  "battle": "icons/crossed_swords.png",
-  "death": "icons/death.png",
-  "explosion": "icons/explosion.png",
-  "marker": "icons/marker.png",
-  "newspaper": "icons/newspaper.png",
-  "headline": "icons/newspaper.png",
-  "missile": "icons/explosion.png",
-  "drone": "icons/airplane.png",
-  "artillery": "icons/explosion.png",
-  "airstrike": "icons/airplane.png",
-  "ground_assault": "icons/crossed_swords.png",
-  "naval": "icons/marker.png",
-  "territory": "icons/marker.png",
-  "troops": "icons/crossed_swords.png",
-  "casualties": "icons/death.png",
-  "civilians": "icons/death.png",
-  "warning": "icons/caution.png",
-  "news": "icons/newspaper.png",
-  "report": "icons/newspaper.png",
-  "pin": "icons/marker.png",
-  "misc": "icons/marker.png"
+  // Current icons (matching Storage filenames)
+  "airplane": `${storageBase}airplane.png?alt=media`,
+  "fighter": `${storageBase}icon-fighters-50.png?alt=media`,
+  "caution": `${storageBase}caution.png?alt=media`,
+  "crossed_swords": `${storageBase}crossed_swords.png?alt=media`,
+  "battle": `${storageBase}crossed_swords.png?alt=media`,
+  "death": `${storageBase}death.png?alt=media`,
+  "explosion": `${storageBase}explosion.png?alt=media`,
+  "marker": `${storageBase}marker.png?alt=media`,
+  "newspaper": `${storageBase}newspaper.png?alt=media`,
+  "headline": `${storageBase}newspaper.png?alt=media`,
+  "missile": `${storageBase}explosion.png?alt=media`,
+  "drone": `${storageBase}airplane.png?alt=media`,
+  "artillery": `${storageBase}explosion.png?alt=media`,
+  "airstrike": `${storageBase}airplane.png?alt=media`,
+  "ground_assault": `${storageBase}crossed_swords.png?alt=media`,
+  "naval": `${storageBase}crossed_swords.png?alt=media`,
+  "territory": `${storageBase}marker.png?alt=media`,
+  "troops": `${storageBase}crossed_swords.png?alt=media`,
+  "casualties": `${storageBase}death.png?alt=media`,
+  "civilians": `${storageBase}death.png?alt=media`,
+  "warning": `${storageBase}caution.png?alt=media`,
+  "news": `${storageBase}newspaper.png?alt=media`,
+  "report": `${storageBase}newspaper.png?alt=media`,
+  "pin": `${storageBase}marker.png?alt=media`,
+  "misc": `${storageBase}marker.png?alt=media`,
+  "polymarket": `${storageBase}polymarket.png?alt=media`,
+  "tank": `${storageBase}crossed_swords.png?alt=media`
 };
 
 // Cache for resolved icon URLs
@@ -1808,48 +1812,35 @@ const FALLBACK_ICON = 'data:image/svg+xml,' + encodeURIComponent(`
 </svg>
 `);
 
-// Get icon URL (async with caching)
+// Get icon URL - now just returns local path directly
 async function getIconUrl(iconName) {
-  const path = ICON_PATHS[iconName] || ICON_PATHS["marker"];
-  
-  if (iconUrlCache[path]) {
-    return iconUrlCache[path];
-  }
-  
-  try {
-    const iconRef = sRef(storage, path);
-    const url = await getDownloadURL(iconRef);
-    iconUrlCache[path] = url;
-    return url;
-  } catch (e) {
-    console.warn(`Icon not found: ${path}, using fallback`);
-    // Fallback to marker
-    if (path !== "icons/marker.png") {
-      return getIconUrl("marker");
-    }
-    return null;
-  }
+  return ICON_PATHS[iconName] || ICON_PATHS["marker"] || FALLBACK_ICON;
 }
 
-// Preload all icons on startup
+// Preload all icons (verify they exist)
 async function preloadIcons() {
   const uniquePaths = [...new Set(Object.values(ICON_PATHS))];
+  let loaded = 0;
   await Promise.all(uniquePaths.map(async path => {
     try {
-      const iconRef = sRef(storage, path);
-      const url = await getDownloadURL(iconRef);
-      iconUrlCache[path] = url;
+      // Just verify the image can load
+      const img = new Image();
+      img.src = path;
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      });
+      loaded++;
     } catch (e) {
       console.warn(`Failed to preload icon: ${path}`);
     }
   }));
-  console.log(`Preloaded ${Object.keys(iconUrlCache).length} icons`);
+  console.log(`Preloaded ${loaded}/${uniquePaths.length} icons`);
 }
 
-// Sync version for places that can't await (includes fallback)
+// Sync version - returns local path directly since ICON_PATHS now uses local URLs
 function getIconUrlSync(iconName) {
-  const path = ICON_PATHS[iconName] || ICON_PATHS["marker"];
-  return iconUrlCache[path] || FALLBACK_ICON;
+  return ICON_PATHS[iconName] || ICON_PATHS["marker"] || FALLBACK_ICON;
 }
 
 // ═══════════════════════════════════════════════════════════════

@@ -1,0 +1,123 @@
+{
+  "version": "2025.12.08.1",
+  "region": "indiapak",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "1947-08-15",
+      "event": "Partition and independence of India & Pakistan",
+      "category": "political",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Sets foundations of territorial disputes, especially Kashmir.",
+      "tags": [
+        "partition",
+        "kashmir"
+      ]
+    },
+    {
+      "date": "1971-12-16",
+      "event": "Indo-Pakistani War of 1971 ends",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Bangladesh independence; enduring military rivalry continues.",
+      "tags": [
+        "1971_war"
+      ]
+    },
+    {
+      "date": "1998-05-11",
+      "event": "India conducts nuclear tests; Pakistan follows",
+      "category": "nuclear",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Formalizes nuclear deterrence; future crises framed around nuclear risk.",
+      "tags": [
+        "nuclear",
+        "deterrence"
+      ]
+    },
+    {
+      "date": "2016-09-29",
+      "event": "India conducts 'surgical strikes' across LoC",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "New Indian doctrine of cross-border retaliation.",
+      "tags": [
+        "surgical_strikes"
+      ]
+    },
+    {
+      "date": "2019-02-26",
+      "event": "Balakot air strikes & air clash",
+      "category": "military",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Major escalation after Pulwama attack; both sides strike across borders; risk of war peaks.",
+      "tags": [
+        "balakot",
+        "air_clash"
+      ]
+    },
+    {
+      "date": "2021-02-25",
+      "event": "Reaffirmation of LoC ceasefire",
+      "category": "diplomatic",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Significant reduction in firing incidents initially.",
+      "tags": [
+        "loc_ceasefire"
+      ]
+    },
+    {
+      "date": "2024-2025",
+      "event": "Renewed infiltration & LoC incidents",
+      "category": "military",
+      "impact": "medium_high",
+      "ongoing": true,
+      "outcome": "Spike in cross-border incidents and militant infiltration attempts.",
+      "tags": [
+        "loc_incidents",
+        "infiltration"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2026-05-01",
+      "event": "General election cycle in India (if early polls or state-level results trend nationally)",
+      "category": "political",
+      "significance": "India elections affect external posture and military signaling.",
+      "tags": [
+        "india_election"
+      ]
+    },
+    {
+      "date": "2025-2026",
+      "event": "Pakistan fiscal crises & IMF negotiations",
+      "category": "economic",
+      "significance": "Severe economic stress could shift military posture or internal balance.",
+      "tags": [
+        "pakistan_imf",
+        "economic_crisis"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "ongoing",
+      "event": "Ceasefire violations along the LoC",
+      "typical_timing": "year-round",
+      "significance": "Primary flashpoint for rapid escalation."
+    },
+    {
+      "frequency": "ongoing",
+      "event": "Terror attacks in J&K region",
+      "typical_timing": "intermittent",
+      "significance": "Primary trigger for India cross-border retaliation doctrine."
+    }
+  ]
+}

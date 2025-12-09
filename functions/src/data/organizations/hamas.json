@@ -1,0 +1,93 @@
+{
+  "version": "2025.12.08.1",
+  "organization": "hamas",
+  "lastUpdated": "2025-12-07",
+  "identity": {
+    "fullName": "Harakat al-Muqawama al-Islamiya (Hamas)",
+    "type": "Islamist political-military movement",
+    "primaryTheater": "Gaza Strip",
+    "ideology": "Sunni Islamist, Palestinian nationalist",
+    "notes": "Combines political party functions, de facto governance (pre-war), and an armed wing (Izz ad-Din al-Qassam Brigades)."
+  },
+  "leadership": {
+    "political": [
+      {
+        "name": "Ismail Haniyeh",
+        "role": "Head of Political Bureau",
+        "location": "external (often Qatar/region)",
+        "status": "active",
+        "influence": "very_high"
+      },
+      {
+        "name": "Yahya Sinwar",
+        "role": "Gaza-based political/military leader",
+        "location": "Gaza (in hiding)",
+        "status": "active_contested",
+        "influence": "very_high"
+      }
+    ],
+    "military": [
+      {
+        "name": "Mohammad Deif",
+        "role": "Commander of Izz ad-Din al-Qassam Brigades",
+        "location": "unknown",
+        "status": "targeted_high_value",
+        "influence": "very_high"
+      }
+    ]
+  },
+  "wings": [
+    {
+      "name": "Political Bureau",
+      "description": "External leadership body handling strategy, alliances, fundraising, and negotiations.",
+      "functions": [
+        "Politico-diplomatic outreach",
+        "Policy decisions on ceasefire and negotiations",
+        "Resource allocation"
+      ]
+    },
+    {
+      "name": "Izz ad-Din al-Qassam Brigades",
+      "description": "Armed wing responsible for military operations including rockets, tunnels, raids, and guerrilla warfare.",
+      "functions": [
+        "Rocket and missile operations",
+        "Tunnels and infiltration attacks",
+        "Urban and irregular combat"
+      ]
+    }
+  ],
+  "alliancesAndSupport": [
+    {
+      "partner": "Iran",
+      "type": "financial_military_support",
+      "notes": "Provides funds, arms, and training via IRGC/Quds Force channels."
+    },
+    {
+      "partner": "Hezbollah",
+      "type": "training_coordination",
+      "notes": "Shares tactics, operational knowledge, and sometimes coordinates messaging."
+    },
+    {
+      "partner": "Qatar",
+      "type": "political_shelter_financial_support",
+      "notes": "Hosts political leadership and finances civil service payments and humanitarian projects in Gaza."
+    }
+  ],
+  "capabilities": {
+    "military": {
+      "preWarEstimate": {
+        "rocketArsenal": "tens_of_thousands",
+        "tunnelNetwork": "hundreds_of_km_estimate",
+        "organizedBattalions": "dozens_of_battalion_equivalents"
+      },
+      "postWarResidual": {
+        "status": "degraded_but_not_zero",
+        "notes": "Large-scale stockpiles and command structures significantly damaged; pockets of capability remain, especially small cells and localized units."
+      }
+    },
+    "governance": {
+      "preWarRole": "De facto governing authority in Gaza (civil services, policing, taxation).",
+      "postWarRole": "Heavily disrupted; some underground networks and social-services arms may persist but formal governance role contested by outside actors."
+    }
+  }
+}

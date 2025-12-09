@@ -1,0 +1,136 @@
+{
+  "version": "2025.12.08.1",
+  "region": "iran",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "regimeStability": {
+      "score": 0.76,
+      "trend": "stable",
+      "description": "Clerical-security state remains durable due to repression, elite cohesion, and IRGC dominance.",
+      "factors": [
+        "IRGC consolidation across economy and politics",
+        "Lack of coordinated opposition after 2022 protests",
+        "Strong internal security apparatus"
+      ]
+    },
+    "successionRisk": {
+      "score": 0.22,
+      "trend": "increasing",
+      "description": "Uncertainty around eventual succession after Khamenei increases underlying fragility.",
+      "factors": [
+        "Ambiguous successor (e.g., Mojtaba Khamenei rumored)",
+        "Competing clerical vs. IRGC interests",
+        "Historical volatility during leadership transitions"
+      ]
+    },
+    "publicDissent": {
+      "score": 0.4,
+      "trend": "increasing",
+      "description": "Underlying dissent remains high after 2022 protests, despite repression.",
+      "factors": [
+        "Economic hardship",
+        "Women-led protest networks underground",
+        "Ethnic tensions (Kurdish, Baluchi regions)"
+      ]
+    }
+  },
+  "economic": {
+    "sanctionsImpact": {
+      "score": 0.7,
+      "trend": "increasing",
+      "description": "Sanctions continue to strain economy, oil exports, inflation, and capital flows.",
+      "factors": [
+        "Currency depreciation and inflation spikes",
+        "Oil export fluctuations",
+        "Black market reliance and smuggling"
+      ]
+    },
+    "oilRevenueStability": {
+      "score": 0.55,
+      "trend": "volatile",
+      "description": "Sensitive to global prices, sanctions enforcement, and Chinese purchasing.",
+      "factors": [
+        "Reliance on China",
+        "Opaque tanker networks",
+        "Domestic consumption"
+      ]
+    },
+    "unemploymentStress": {
+      "score": 0.48,
+      "trend": "increasing",
+      "description": "Youth unemployment pressures risk long-term instability.",
+      "factors": [
+        "Large youth population",
+        "Limited formal employment opportunities",
+        "Brain drain and emigration"
+      ]
+    }
+  },
+  "military": {
+    "externalProxyCapability": {
+      "score": 0.82,
+      "trend": "increasing",
+      "description": "IRGC successfully projects power via Hezbollah, Houthis, PMF, Syrian militias.",
+      "factors": [
+        "Drone/missile proliferation",
+        "Proxy adaptability",
+        "Regional coordination structure"
+      ]
+    },
+    "nuclearBreakoutRisk": {
+      "score": 0.3,
+      "trend": "increasing",
+      "description": "Iran's enrichment capability enables rapid breakout if political decision made.",
+      "factors": [
+        "60% enriched uranium stockpile capacity",
+        "Natanz and Fordow resilience",
+        "Reduced IAEA access"
+      ]
+    },
+    "israelConflictRisk": {
+      "score": 0.25,
+      "trend": "increasing",
+      "description": "Shadow war escalation risk with Israel remains elevated.",
+      "factors": [
+        "Syria strikes",
+        "Hezbollah coordination",
+        "Nuclear progress"
+      ]
+    }
+  },
+  "security": {
+    "domesticControl": {
+      "score": 0.78,
+      "trend": "stable",
+      "description": "Security forces maintain control despite protests and ethnic unrest.",
+      "factors": [
+        "IRGC and Basij internal security networks",
+        "Judicial repression",
+        "Surveillance and information control"
+      ]
+    },
+    "terrorismRisk": {
+      "score": 0.2,
+      "trend": "stable",
+      "description": "ISIS-K and Baluchi insurgent attacks possible but manageable.",
+      "factors": [
+        "Periodic attacks in border regions",
+        "Security apparatus response capability",
+        "Limited organizational capacity of domestic threats"
+      ]
+    }
+  },
+  "composite": {
+    "stateStability24mo": {
+      "score": 0.74,
+      "trend": "mixed",
+      "description": "Iran likely remains stable but underlying pressures rise during succession window."
+    },
+    "regionalEscalation12mo": {
+      "score": 0.32,
+      "trend": "increasing",
+      "description": "Risk of wider regional confrontation through proxies (Houthis/Hezbollah)."
+    }
+  }
+}

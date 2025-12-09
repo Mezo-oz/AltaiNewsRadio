@@ -1,0 +1,146 @@
+{
+  "version": "2025.12.08.1",
+  "region": "taiwan",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "regimeStability": {
+      "score": 0.82,
+      "trend": "stable",
+      "description": "Democratic government remains stable, with solid public legitimacy and functioning political institutions despite cross-Strait pressure.",
+      "factors": [
+        "Free elections and separation of powers maintained",
+        "Public support remains high for sovereignty and democratic rule",
+        "Opposition parties remain legal and operational"
+      ]
+    },
+    "electoralVolatility": {
+      "score": 0.35,
+      "trend": "low",
+      "description": "Risk of major political turnover or populist shock in next election cycle.",
+      "factors": [
+        "Current economic and security pressures strengthen incumbency advantage",
+        "Opposition fragmented and public sentiment cautious about destabilizing reforms",
+        "War-time environment favors continuity over abrupt political change"
+      ]
+    },
+    "crossStraitTensionIndex": {
+      "score": 0.68,
+      "trend": "increasing",
+      "description": "Level of military, diplomatic, and economic pressure from mainland China and related coercion risk.",
+      "factors": [
+        "Repeated PLA air incursions across ADIZ",
+        "Chinese propaganda and diplomatic pressure on Taiwan's allies",
+        "Persistent blockade and maritime harassment risks in South China Sea"
+      ]
+    }
+  },
+  "economic": {
+    "semiconductorExportStability": {
+      "score": 0.75,
+      "trend": "slightly declining",
+      "description": "Taiwan's ability to maintain semiconductor manufacturing output and export amid global supply-chain disruptions and geopolitical risk.",
+      "factors": [
+        "TSMC and other foundries maintaining high output",
+        "Supply of critical chip-making equipment from Europe and US remains active",
+        "Strong global demand for chips supports export volumes"
+      ]
+    },
+    "supplyChainVulnerability": {
+      "score": 0.48,
+      "trend": "increasing",
+      "description": "Risk that cross-Strait coercion, blockade, or export controls disrupt semiconductor and export-oriented supply chains.",
+      "factors": [
+        "Dependence on imported chip-equipment and rare components",
+        "Logistics chokepoints vulnerable to conflict or blockade",
+        "Potential sanctions or export bans affecting critical inputs"
+      ]
+    },
+    "foreignTradeDependency": {
+      "score": 0.62,
+      "trend": "stable",
+      "description": "Level of reliance on exports (particularly ICT/semiconductors) and global markets for economic growth.",
+      "factors": [
+        "Global demand for chips high, bolstering export revenues",
+        "Diversified trade partners beyond China (US, EU, SE Asia)",
+        "Government efforts to expand trade and economic resilience"
+      ]
+    }
+  },
+  "military": {
+    "defensiveReadiness": {
+      "score": 0.7,
+      "trend": "stable",
+      "description": "Taiwan's defense posture, mobilization capability, and deterrence capacity vis-à-vis PLA pressure.",
+      "factors": [
+        "Active conscription and reserve mobilization mechanisms",
+        "Modernization efforts: missile systems, air defense, coastal defenses strengthened since 2022",
+        "Continued US arms deliveries and security cooperation"
+      ]
+    },
+    "mobilizationCapacity": {
+      "score": 0.65,
+      "trend": "stable",
+      "description": "Ability to mobilize reserves and civil defense in event of conflict or blockade.",
+      "factors": [
+        "Civil defense training programs in place",
+        "High public awareness of security threats increases volunteer and reserve responsiveness",
+        "Legal and administrative frameworks support emergency mobilization"
+      ]
+    },
+    "navalSurveillanceCapability": {
+      "score": 0.58,
+      "trend": "increasing",
+      "description": "Capacity to detect, track, and respond to maritime incursions and amphibious threats.",
+      "factors": [
+        "Upgraded radar, drone, and coast guard capabilities",
+        "Increased cooperation with US/Japan for intelligence sharing at sea",
+        "Patrol and early-warning infrastructure expansion"
+      ]
+    },
+    "economicDefenseSustainability": {
+      "score": 0.74,
+      "trend": "mixed",
+      "description": "Stability of economy under defense costs, sanctions risk, and supply-chain disruptions influencing military funding.",
+      "factors": [
+        "Export revenues from semiconductors support fiscal base",
+        "Diversified economy reduces overdependence on any single sector",
+        "Government fiscal reserves and diversified trade partners provide buffer"
+      ]
+    }
+  },
+  "security": {
+    "internalSocialCohesion": {
+      "score": 0.78,
+      "trend": "stable",
+      "description": "Level of domestic social unity under external military and political pressure.",
+      "factors": [
+        "Strong public consensus on sovereignty and democratic identity",
+        "Civil society and local governance remain functional despite external stress",
+        "Adaptive social measures and emergency preparation mitigate morale fallout"
+      ]
+    },
+    "externalPressureVulnerability": {
+      "score": 0.6,
+      "trend": "increasing",
+      "description": "Risk from foreign interference, espionage, cyberattacks, economic coercion, and blockade attempts.",
+      "factors": [
+        "Reported PLA gray-zone operations nearby territorial waters",
+        "Chinese influence operations in media and economy",
+        "Critical dependence on foreign trade and chip-equipment imports"
+      ]
+    }
+  },
+  "composite": {
+    "survivabilityUnderStress24mo": {
+      "score": 0.78,
+      "trend": "slightly declining",
+      "description": "Combined structural resilience of Taiwan's political-economic-military system under medium to high external stress in next 24 months."
+    },
+    "escalationRisk24mo": {
+      "score": 0.22,
+      "trend": "increasing",
+      "description": "Baseline structural probability of a major cross-Strait escalation (military confrontation, blockade, or crisis) in next 18–24 months under current trajectories."
+    }
+  }
+}

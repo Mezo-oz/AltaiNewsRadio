@@ -1,0 +1,195 @@
+{
+  "version": "2025.12.08.1",
+  "region": "iran",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Ali Khamenei",
+      "role": "Supreme Leader of Iran",
+      "since": "1989",
+      "faction": "Supreme Leader Network",
+      "influence": "paramount",
+      "status": "active",
+      "notes": "Ultimate authority on military, foreign policy, and nuclear strategy; sets ideological tone and approves high-level decisions.",
+      "type": "individual"
+    },
+    {
+      "name": "Mohammad Mokhber",
+      "role": "President of Iran (caretaker/acting after Raisi death until 2024 elections)",
+      "since": "2023-2024",
+      "faction": "Technocratic / Supreme Leader-aligned",
+      "influence": "medium_high",
+      "status": "transitional",
+      "notes": "Served as acting president following Raisi's death; coordinates economic policy but not independent from Supreme Leader's network.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Hossein Salami",
+      "role": "Commander-in-Chief of IRGC",
+      "faction": "IRGC",
+      "influence": "very_high",
+      "status": "active",
+      "loyaltyToKhamenei": "very_high",
+      "notes": "Key figure in Iran's regional strategy, drone/missile programs, and asymmetric operations; central to regime survival planning.",
+      "type": "individual"
+    },
+    {
+      "name": "Esmail Qaani",
+      "role": "Commander of Quds Force",
+      "faction": "IRGC external operations",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToKhamenei": "very_high",
+      "notes": "Leads Iran's regional proxy strategy spanning Iraq, Syria, Lebanon, and Yemen; maintains relationships with Hezbollah, PMF, and Houthis.",
+      "type": "individual"
+    },
+    {
+      "name": "Gholam-Hossein Mohseni-Eje'i",
+      "role": "Head of Judiciary",
+      "faction": "Clerical / Security",
+      "influence": "high",
+      "status": "active",
+      "notes": "Controls judicial repression, arrests, interrogation practices, and legal apparatus used against opposition movements.",
+      "type": "individual"
+    },
+    {
+      "name": "Mohammad Bagher Ghalibaf",
+      "role": "Speaker of Parliament",
+      "faction": "Conservative / IRGC-affiliated technocrats",
+      "influence": "medium_high",
+      "status": "active",
+      "notes": "Former IRGC commander and mayor of Tehran; represents hybrid political-military technocrat class.",
+      "type": "individual"
+    },
+    {
+      "name": "Ali Shamkhani",
+      "role": "Former Secretary of Supreme National Security Council",
+      "faction": "Security Establishment / Pragmatic Conservatives",
+      "influence": "medium",
+      "status": "active",
+      "notes": "Longtime security figure; retains influence despite removal from official posts.",
+      "type": "individual"
+    },
+    {
+      "name": "Mohammad Dehghan",
+      "role": "Vice President for Legal Affairs",
+      "faction": "State legal apparatus",
+      "influence": "medium",
+      "status": "active",
+      "notes": "Manages legal-political coordination across ministries; influential behind the scenes.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Supreme Leader Network",
+      "description": "Clerical-security elite centered on Khamenei, controlling key state levers.",
+      "keyMembers": [
+        "Khamenei",
+        "Eje'i"
+      ],
+      "influence": "paramount",
+      "stance": "hardline"
+    },
+    {
+      "name": "IRGC",
+      "description": "Parallel military, intelligence, and economic powerhouse dominating Iran's regional strategy.",
+      "keyMembers": [
+        "Hossein Salami",
+        "Esmail Qaani"
+      ],
+      "influence": "very_high",
+      "stance": "expansionist_regionally"
+    },
+    {
+      "name": "Technocrats",
+      "description": "Civilian administrators managing economy, energy, and external trade.",
+      "keyMembers": [
+        "Mohammad Mokhber"
+      ],
+      "influence": "medium_high",
+      "stance": "pragmatic"
+    },
+    {
+      "name": "Traditional Clerics",
+      "description": "Senior clerics with influence over religious legitimacy and conservative institutions.",
+      "keyMembers": [],
+      "influence": "medium",
+      "stance": "orthodox"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "Supreme Leadership Office",
+      "fullName": "Office of the Supreme Leader",
+      "role": "Ultimate authority over political, military, and religious affairs.",
+      "head": "Ali Khamenei",
+      "influence": "paramount"
+    },
+    {
+      "name": "IRGC",
+      "fullName": "Islamic Revolutionary Guard Corps",
+      "role": "Parallel military, intelligence, and economic powerhouse; controls missile/drone programs.",
+      "head": "Hossein Salami",
+      "influence": "very_high"
+    },
+    {
+      "name": "Quds Force",
+      "fullName": "IRGC Quds Force",
+      "role": "External operations across Middle East; proxy support (Hezbollah, Houthis, Iraqi militias).",
+      "head": "Esmail Qaani",
+      "influence": "high"
+    },
+    {
+      "name": "Supreme National Security Council",
+      "fullName": "SNSC",
+      "role": "Coordinates national security, nuclear negotiations, and major foreign policy decisions.",
+      "head": "President (nominal)",
+      "influence": "high"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "Hezbollah",
+      "country": "Lebanon",
+      "relationship": "proxy_partner",
+      "relevance": "Acts as Iran's primary deterrent and offensive force against Israel."
+    },
+    {
+      "name": "Houthi Movement (Ansar Allah)",
+      "country": "Yemen",
+      "relationship": "proxy_partner",
+      "relevance": "Extends Iranian reach to Red Sea and maritime shipping lanes."
+    },
+    {
+      "name": "United States Government",
+      "country": "United States",
+      "relationship": "geopolitical_adversary",
+      "relevance": "Sanctions, military presence in Gulf, and nuclear negotiations drive Iran's strategic calculus."
+    },
+    {
+      "name": "Government of Israel",
+      "country": "Israel",
+      "relationship": "military_adversary",
+      "relevance": "Conflict in shadow war, nuclear containment, and proxy collisions across Middle East."
+    }
+  ],
+  "deceasedOrRemoved": [
+    {
+      "name": "Ebrahim Raisi",
+      "formerRole": "President of Iran",
+      "status": "deceased",
+      "date": "2024-05-19",
+      "notes": "Killed in helicopter crash; sudden death triggered temporary leadership uncertainty."
+    },
+    {
+      "name": "Qasem Soleimani",
+      "formerRole": "Quds Force Commander",
+      "status": "deceased",
+      "date": "2020-01-03",
+      "notes": "Targeted by US drone strike; his removal reshaped IRGC's regional power structure."
+    }
+  ]
+}

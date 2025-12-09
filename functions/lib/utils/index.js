@@ -95,11 +95,9 @@ function getDb() {
     }
     return _db;
 }
-/**
- * Get Firestore instance (if needed)
- */
+const firestore_1 = require("firebase-admin/firestore");
 function getFirestore() {
-    return admin.firestore();
+    return (0, firestore_1.getFirestore)(admin.app(), 'anrai');
 }
 /**
  * Get Storage bucket

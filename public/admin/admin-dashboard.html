@@ -363,6 +363,63 @@
       </div>
     </div>
 
+    <!-- DRIFT MONITOR -->
+    <div class="grid">
+      <div class="section" id="driftSummarySection">
+        <h2>📊 AIE vs Polymarket Drift</h2>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="status-label">Markets Tracked</span>
+            <span class="status-value" id="driftTotalMarkets">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Avg Divergence</span>
+            <span class="status-value" id="driftAvgDivergence">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Max Divergence</span>
+            <span class="status-value" id="driftMaxDivergence">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Critical Alerts</span>
+            <span class="status-value" id="driftCriticalCount">-</span>
+          </div>
+        </div>
+        <div style="margin-top: 15px; display: flex; gap: 10px;">
+          <button class="refresh-btn" onclick="loadDriftData()" style="padding: 6px 12px; font-size: 12px;">↻ Refresh</button>
+          <button class="refresh-btn" onclick="runDriftCheck()" style="padding: 6px 12px; font-size: 12px; background: #ff9800;">📡 Run Check</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>🎯 Alpha Opportunities</h2>
+        <div id="alphaOpportunities" style="max-height: 250px; overflow-y: auto;">
+          <div class="loading">Loading drift data...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="section full-width">
+        <h2>📈 Top Divergent Markets</h2>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Market</th>
+              <th>AIE Prob</th>
+              <th>Polymarket</th>
+              <th>Divergence</th>
+              <th>Severity</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="driftTable">
+            <tr><td colspan="6" class="loading">Loading drift data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- RECENT LOGS -->
     <div class="grid">
       <div class="section full-width">
@@ -418,7 +475,8 @@
           loadIngestionStatus(),
           loadMarketCoverage(),
           loadRecentLogs(),
-          loadRegionList()
+          loadRegionList(),
+          loadDriftData()
         ]);
         
         document.getElementById('lastUpdated').textContent = `Last updated: ${new Date().toLocaleString()}`;
@@ -724,6 +782,210 @@
 
     function viewFunctionLogs(functionName) {
       window.open(`https://console.firebase.google.com/project/anrtestmap/functions/logs?search=${functionName}`, '_blank');
+    }
+
+    // ====== DRIFT MONITOR FUNCTIONS ======
+    
+    async function loadDriftData() {
+      const db = firebase.database();
+      
+      try {
+        // Try to get cached drift data from Realtime DB
+        const driftRef = db.ref('driftMonitor/current');
+        const snapshot = await driftRef.once('value');
+        const data = snapshot.val();
+        
+        if (data && data.summary) {
+          updateDriftUI(data.summary, data.records || []);
+        } else {
+          // No cached data - compute locally from assessments vs polymarket
+          await computeLocalDrift();
+        }
+      } catch (error) {
+        console.error('Error loading drift data:', error);
+        document.getElementById('driftTable').innerHTML = 
+          '<tr><td colspan="6" style="color: #ff4444;">Error loading drift data</td></tr>';
+      }
+    }
+    
+    async function computeLocalDrift() {
+      const db = firebase.database();
+      
+      try {
+        // Get AIE assessments
+        const [deepSnap, shallowSnap, polySnap] = await Promise.all([
+          db.ref('deepAssessments').once('value'),
+          db.ref('shallowAssessments').once('value'),
+          db.ref('polymarket').once('value')
+        ]);
+        
+        const deep = deepSnap.val() || {};
+        const shallow = shallowSnap.val() || {};
+        const poly = polySnap.val() || {};
+        
+        // Merge assessments (deep takes priority)
+        const aieProbs = {};
+        Object.entries(shallow).forEach(([id, data]) => {
+          if (data.aieProb !== undefined) {
+            aieProbs[id] = { prob: data.aieProb / 100, source: 'shallow' };
+          }
+        });
+        Object.entries(deep).forEach(([id, data]) => {
+          if (data.aieProb !== undefined) {
+            aieProbs[id] = { prob: data.aieProb / 100, source: 'deep' };
+          }
+        });
+        
+        // Compare with Polymarket
+        const records = [];
+        Object.entries(poly).forEach(([id, market]) => {
+          const yesToken = market.tokens?.find(t => t.outcome === 'Yes');
+          if (!yesToken || !aieProbs[id]) return;
+          
+          const polyProb = yesToken.price;
+          const aie = aieProbs[id];
+          const divergence = aie.prob - polyProb;
+          const absDivergence = Math.abs(divergence);
+          
+          let severity = 'normal';
+          if (absDivergence >= 0.25) severity = 'critical';
+          else if (absDivergence >= 0.15) severity = 'alert';
+          else if (absDivergence >= 0.10) severity = 'warning';
+          
+          records.push({
+            marketId: id,
+            marketQuestion: market.question || 'Unknown',
+            aieProb: aie.prob,
+            polymarketProb: polyProb,
+            divergence,
+            absDivergence,
+            severity,
+            aieSource: aie.source
+          });
+        });
+        
+        // Sort by divergence
+        records.sort((a, b) => b.absDivergence - a.absDivergence);
+        
+        // Create summary
+        const summary = {
+          totalMarkets: records.length,
+          avgDivergence: records.length > 0 
+            ? records.reduce((sum, r) => sum + r.absDivergence, 0) / records.length 
+            : 0,
+          maxDivergence: records.length > 0 
+            ? Math.max(...records.map(r => r.absDivergence)) 
+            : 0,
+          criticalCount: records.filter(r => r.severity === 'critical').length,
+          alertCount: records.filter(r => r.severity === 'alert').length,
+          warningCount: records.filter(r => r.severity === 'warning').length,
+          normalCount: records.filter(r => r.severity === 'normal').length
+        };
+        
+        updateDriftUI(summary, records);
+        
+      } catch (error) {
+        console.error('Error computing local drift:', error);
+      }
+    }
+    
+    function updateDriftUI(summary, records) {
+      // Update summary stats
+      document.getElementById('driftTotalMarkets').textContent = summary.totalMarkets;
+      document.getElementById('driftAvgDivergence').innerHTML = 
+        `<span style="color: ${summary.avgDivergence > 0.15 ? '#ff4444' : summary.avgDivergence > 0.10 ? '#ff9800' : '#4caf50'}">${(summary.avgDivergence * 100).toFixed(1)}%</span>`;
+      document.getElementById('driftMaxDivergence').innerHTML = 
+        `<span style="color: ${summary.maxDivergence > 0.25 ? '#ff4444' : '#ff9800'}">${(summary.maxDivergence * 100).toFixed(1)}%</span>`;
+      
+      const criticalHtml = summary.criticalCount > 0 
+        ? `<span class="status-badge error">${summary.criticalCount}</span>`
+        : `<span class="status-badge success">0</span>`;
+      document.getElementById('driftCriticalCount').innerHTML = criticalHtml;
+      
+      // Update section color based on status
+      const section = document.getElementById('driftSummarySection');
+      section.classList.remove('error', 'warning', 'success');
+      if (summary.criticalCount > 0) section.classList.add('error');
+      else if (summary.alertCount > 0) section.classList.add('warning');
+      else section.classList.add('success');
+      
+      // Update table
+      const tableBody = document.getElementById('driftTable');
+      if (records.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="6" style="color: #888;">No drift data available</td></tr>';
+        return;
+      }
+      
+      tableBody.innerHTML = records.slice(0, 15).map(r => {
+        const severityClass = {
+          'critical': 'error',
+          'alert': 'warning', 
+          'warning': 'info',
+          'normal': 'success'
+        }[r.severity];
+        
+        const divColor = r.divergence > 0 ? '#4caf50' : '#ff4444';
+        const divSign = r.divergence > 0 ? '+' : '';
+        
+        return `
+          <tr>
+            <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${r.marketQuestion}">
+              ${r.marketQuestion.substring(0, 50)}${r.marketQuestion.length > 50 ? '...' : ''}
+            </td>
+            <td style="color: #00d4ff; font-weight: 600;">${(r.aieProb * 100).toFixed(1)}%</td>
+            <td>${(r.polymarketProb * 100).toFixed(1)}%</td>
+            <td style="color: ${divColor}; font-weight: 600;">${divSign}${(r.divergence * 100).toFixed(1)}%</td>
+            <td><span class="status-badge ${severityClass}">${r.severity}</span></td>
+            <td><span class="status-badge ${r.aieSource === 'deep' ? 'success' : 'info'}">${r.aieSource}</span></td>
+          </tr>
+        `;
+      }).join('');
+      
+      // Update alpha opportunities
+      const alphaRecords = records.filter(r => r.absDivergence >= 0.10 && r.aieSource === 'deep');
+      const alphaContainer = document.getElementById('alphaOpportunities');
+      
+      if (alphaRecords.length === 0) {
+        alphaContainer.innerHTML = '<p style="color: #888;">No significant alpha opportunities detected</p>';
+      } else {
+        alphaContainer.innerHTML = alphaRecords.slice(0, 5).map(r => {
+          const direction = r.divergence > 0 ? 'AIE Higher ↑' : 'AIE Lower ↓';
+          const dirColor = r.divergence > 0 ? '#4caf50' : '#ff4444';
+          return `
+            <div style="background: #0a0e27; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid ${dirColor};">
+              <div style="font-weight: 600; margin-bottom: 4px; font-size: 13px;">${r.marketQuestion.substring(0, 60)}...</div>
+              <div style="display: flex; justify-content: space-between; font-size: 12px; color: #888;">
+                <span>AIE: <span style="color: #00d4ff;">${(r.aieProb * 100).toFixed(1)}%</span></span>
+                <span>PM: ${(r.polymarketProb * 100).toFixed(1)}%</span>
+                <span style="color: ${dirColor};">${direction}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+    
+    async function runDriftCheck() {
+      try {
+        const btn = event.target;
+        btn.disabled = true;
+        btn.textContent = 'Running...';
+        
+        const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/checkAIEPolymarketDrift?store=true');
+        const data = await response.json();
+        
+        if (data.success) {
+          alert(`Drift check complete!\n\nMarkets: ${data.summary.totalMarkets}\nAvg Divergence: ${data.summary.avgDivergence}\nCritical: ${data.summary.byStatus.critical}`);
+          await loadDriftData();
+        } else {
+          alert('Drift check failed: ' + data.error);
+        }
+      } catch (error) {
+        alert('Error running drift check: ' + error.message);
+      } finally {
+        event.target.disabled = false;
+        event.target.textContent = '📡 Run Check';
+      }
     }
   </script>
 </body>

@@ -1,0 +1,157 @@
+{
+  "version": "2025.12.08.1",
+  "region": "israel",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Israel's internal stability and regional conflict trajectory over the next 12–24 months, with particular focus on Gaza, northern front, and domestic political shifts.",
+  "baseCase": {
+    "probability": 0.6,
+    "description": "Israel remains internally stable; the Gaza ceasefire (with interruptions) becomes a long, uneasy truce; northern front remains low- to medium-intensity; Netanyahu or a similar right-wing coalition retains power, though under heavy domestic criticism.",
+    "assumptions": [
+      "US support remains strong but pushes toward limiting further Gaza escalation",
+      "Hamas and allied groups remain degraded but not fully eliminated",
+      "Hezbollah avoids full-scale war but maintains deterrent posture",
+      "Domestic opposition cannot fully unseat Netanyahu in the next election cycle, though pressure remains high"
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Factors that improve Israel's security outlook and domestic stability.",
+    "drivers": [
+      {
+        "name": "Consolidated Gaza ceasefire and effective stabilization force",
+        "currentProbability": 0.3,
+        "impactIfOccurs": "-0.10 to -0.15 on Gaza escalation risk",
+        "description": "Deployment of an effective international or regional stabilization force in Gaza and clear governance arrangement reduce chances of renewed large-scale fighting.",
+        "indicators": [
+          "Agreement on governance entity for Gaza that excludes fully rearmed Hamas",
+          "Deployment of multinational force with rules of engagement and support from major players",
+          "Reduced rocket fire and cross-border attacks over several months"
+        ],
+        "triggerEvents": [
+          "Formal adoption of Gaza Phase 2 plan with international buy-in",
+          "Hamas or successor entity agreeing to long-term ceasefire terms under verification"
+        ]
+      },
+      {
+        "name": "Northern front de-escalation",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "-0.08 to -0.12 on regional war probability",
+        "description": "Israel and Hezbollah tacitly agree to avoid major escalation, possibly via third-party understandings.",
+        "indicators": [
+          "Decreased rocket fire from Lebanon and fewer Israeli strikes in depth",
+          "Negotiations or indirect talks involving Lebanon, UNIFIL, and major powers",
+          "Public messaging from both sides framing stability as preferable in medium term"
+        ],
+        "triggerEvents": [
+          "Formal or tacit understandings on withdrawal of some forces from border areas",
+          "Regional diplomacy explicitly linking Lebanon calm to Gaza stabilization"
+        ]
+      },
+      {
+        "name": "Political transition to a more centrist coalition",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "-0.05 to -0.10 on institutional crisis risk",
+        "description": "Netanyahu replaced or constrained by a broader unity or centrist government, reducing internal polarization.",
+        "indicators": [
+          "Polls showing sustained majority favoring alternative leadership",
+          "Defections from current coalition or new election moves",
+          "Gantz/Lapid style coalition receives strong mandate"
+        ],
+        "triggerEvents": [
+          "New elections triggered by coalition breakdown",
+          "Significant corruption trial or investigative developments that accelerate political change"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.4,
+    "calculation": "Conceptual — overlapping stabilization drivers that each reduce war and internal crisis risk."
+  },
+  "bearCaseDrivers": {
+    "description": "Factors that increase risk of larger war, domestic instability, or political crisis.",
+    "drivers": [
+      {
+        "name": "Collapse of Gaza ceasefire and renewed major war",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.15 to +0.25 on regional conflict risk and domestic strain",
+        "description": "Ceasefire fails; Hamas or successor groups rearm or attack; IDF re-enters Gaza in large numbers.",
+        "indicators": [
+          "Persistent rocket fire or tunnel attacks from Gaza despite truce",
+          "Failure of stabilization force or governance arrangements",
+          "Intelligence on Hamas regrouping and rearmament"
+        ],
+        "triggerEvents": [
+          "Mass casualty attack from Gaza against Israeli civilians or forces",
+          "Clear collapse of international stabilization framework"
+        ]
+      },
+      {
+        "name": "Full-scale northern war with Hezbollah",
+        "currentProbability": 0.15,
+        "impactIfOccurs": "+0.25 to +0.35 on regional war and domestic disruption",
+        "description": "War spreads to Lebanon; IDF engaged in simultaneous large-scale campaigns north and south.",
+        "indicators": [
+          "Rapid increase in rocket and missile fire on Israeli cities from Lebanon",
+          "Heavier IDF strikes on deep targets in Lebanon",
+          "Mass evacuations and mobilization on northern front"
+        ],
+        "triggerEvents": [
+          "Hezbollah attack causing mass casualties or strategic site damage",
+          "Israel preempts with large-scale northern campaign"
+        ]
+      },
+      {
+        "name": "Domestic political meltdown and institutional crisis",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.10 to +0.20 on governance instability risk",
+        "description": "War failures, judicial overhaul, and corruption trials converge into a severe legitimacy crisis.",
+        "indicators": [
+          "Sustained mass protests, including reservist refusal",
+          "Netanyahu or allies openly attack judiciary and military leadership",
+          "Coalition infighting spills into governance paralysis"
+        ],
+        "triggerEvents": [
+          "New judicial overhaul attempt or perceived 'self-coup' moves",
+          "High-profile resignation of senior security figures in protest"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.45,
+    "calculation": "Conceptual — overlapping escalation and internal risk drivers."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Managed Truce & Slow Stabilization",
+      "probability": 0.45,
+      "description": "Gaza truce mostly holds, occasional flare-ups contained; northern front remains limited; internal politics remain tense but stable.",
+      "stabilityScore": 0.4
+    },
+    {
+      "scenario": "Ceasefire Consolidation & Moderate Political Reset",
+      "probability": 0.2,
+      "description": "Gaza transitions to a more durable calm with international presence; government becomes somewhat more centrist or constrained; internal reforms prevent institutional breakdown.",
+      "stabilityScore": 0.55
+    },
+    {
+      "scenario": "Gaza War Resumes / Limited Regional Escalation",
+      "probability": 0.2,
+      "description": "Ceasefire collapses; IDF re-engages heavily in Gaza; northern front remains limited but volatile; domestic pressures rise sharply.",
+      "stabilityScore": 0.25
+    },
+    {
+      "scenario": "Multi-Front Regional War",
+      "probability": 0.1,
+      "description": "Simultaneous major wars in Gaza and Lebanon with Iran proxy involvement; high civilian and military costs; major global implications.",
+      "stabilityScore": 0.1
+    },
+    {
+      "scenario": "Domestic Political Crisis & Institutional Confrontation",
+      "probability": 0.05,
+      "description": "Large-scale protests, coalition collapse, and judicial/political standoffs threaten internal stability, even without full regional war.",
+      "stabilityScore": 0.2
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Σ (scenario_probability × stabilityScore).",
+    "result": 0.33,
+    "explanation": "Under current structural conditions and scenario weights, Israel faces moderately low stability (~0.33 on 0–1 scale) over the next 12–24 months, driven by Gaza, northern front, and domestic politics."
+  }
+}

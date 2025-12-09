@@ -1,0 +1,146 @@
+{
+  "version": "2025.12.08.1",
+  "region": "venezuela",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Venezuela's political-economic stability, regime survival, and risk of collapse or transition over next 24 months.",
+  "baseCase": {
+    "probability": 0.55,
+    "description": "Maduro regime survives via military/security loyalty and patronage networks; economy remains collapsed but informal economy and sanctions evasion sustain minimal functioning; occasional unrest and repression continue.",
+    "assumptions": [
+      "Security services remain loyal to regime under patronage",
+      "Oil revenues remain volatile but sufficient for some rent-distribution",
+      "Opposition remains fractured and suppressed",
+      "External support (from allies like Russia/Iran/China) provides some cushion"
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Factors that strengthen regime resilience or produce controlled liberalization with survival.",
+    "drivers": [
+      {
+        "name": "Stabilized oil revenues via global price rebound or sanctions evasion",
+        "currentProbability": 0.3,
+        "impactIfOccurs": "-0.10 to -0.15 on collapse risk",
+        "description": "Improved oil market conditions and better sanction evasion allow regime to continue patronage, reduce shortages, and avoid mass unrest.",
+        "indicators": [
+          "Sustained high global oil prices for 6+ months",
+          "Evidence of resumed export volumes via alternative channels (tanker routes, barter deals)",
+          "Partial reactivation of state social spending and imports of essential goods"
+        ],
+        "triggerEvents": [
+          "Major purchase contracts signed with China, Russia, or Iran for Venezuelan oil",
+          "International energy market shift (e.g., supply crunch) raising crude prices"
+        ]
+      },
+      {
+        "name": "Elite consolidation and repression capacity",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "-0.05 to -0.10 on elite defection and dissent risk",
+        "description": "Military and security elites double down on loyalty through economic incentives and suppression of dissent.",
+        "indicators": [
+          "Promotion and pay-offs to high-ranking officers",
+          "Crackdowns on protest leaders, arrest of opposition figures",
+          "Media control and suppression of information"
+        ],
+        "triggerEvents": [
+          "High-profile suppression of protest leading to fear and demoralization",
+          "Re-alignment of key mid-level officers with regime under new patronage deals"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.4,
+    "calculation": "Combined effect of economic stabilization and security-state reinforcement improving survivability."
+  },
+  "bearCaseDrivers": {
+    "description": "Factors that significantly increase collapse risk, mass unrest, or transition.",
+    "drivers": [
+      {
+        "name": "Global oil price crash or renewed strict sanctions",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.15 to +0.25 on collapse risk and mass unrest",
+        "description": "Severe drop of foreign exchange, shortages of food and medicines, breakdown of informal coping mechanisms.",
+        "indicators": [
+          "Oil price below threshold for at least two quarters",
+          "Noticeable decline in crude export volumes due to sanctions or shipping issues",
+          "Widespread shortages, inflation spikes, blackouts, and protest surges"
+        ],
+        "triggerEvents": [
+          "Major new sanctions targeting tanker networks or oil-for-goods pipelines",
+          "Global oil demand crash due to economic downturn or alternative energy surge"
+        ]
+      },
+      {
+        "name": "Major high-level defection or coup attempt within military/security elite",
+        "currentProbability": 0.15,
+        "impactIfOccurs": "+0.30 on regime collapse or partial fragmentation",
+        "description": "Mid- or high-rank officers switch sides or seek power outside established patronage, leading to fragmentation of armed support for regime.",
+        "indicators": [
+          "Signs of unrest or disagreement within high command or elite circles",
+          "Open defections or public statements by officers or governors",
+          "Emergence of parallel command networks or mobilization outside official channels"
+        ],
+        "triggerEvents": [
+          "A faction of military declares neutrality or support for opposition",
+          "Large-scale protests coincide with military indiscipline or mutiny"
+        ]
+      },
+      {
+        "name": "Mass civil unrest and breakdown of state capacity",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.20 to +0.30 on collapse probability and humanitarian crisis",
+        "description": "Widespread protests, strikes, and state inability to provide basic services cause widespread breakdown.",
+        "indicators": [
+          "Nationwide strike movements, frequent large protests",
+          "State failures: blackouts, medicine shortages, food scarcity",
+          "Loss of control over certain cities or regions, rise in informal governance"
+        ],
+        "triggerEvents": [
+          "Triggering event like economic shock or high-profile repression failure",
+          "Coordinated national protests or civil disobedience movement"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.45,
+    "calculation": "Multiple overlapping high-risk paths that could push regime toward collapse or serious instability."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Regime Survival with Authoritarian Stability",
+      "probability": 0.45,
+      "description": "Maduro regime persists with heavy repression and managed economy; limited reforms but no change in core power structures.",
+      "stabilityScore": 0.6
+    },
+    {
+      "scenario": "Regime Survival with Partial Economic Recovery",
+      "probability": 0.2,
+      "description": "Oil-price rebound or sanctions evasion allows modest economic relief and reduces social stress; regime maintains control with looser repression.",
+      "stabilityScore": 0.65
+    },
+    {
+      "scenario": "Incremental Political Opening (Soft Reform)",
+      "probability": 0.15,
+      "description": "Regime concedes limited political liberalization — eased repression, partial return of opposition space — but retains core controls.",
+      "stabilityScore": 0.55
+    },
+    {
+      "scenario": "Regime Collapse / Coup or Elite Defection",
+      "probability": 0.12,
+      "description": "Elite/ military defection combined with economic collapse triggers regime fall or fragmentation.",
+      "stabilityScore": 0.3
+    },
+    {
+      "scenario": "Controlled Transition / Negotiated Power-Sharing",
+      "probability": 0.08,
+      "description": "International mediation forces power-sharing agreement or negotiated transition under controlled conditions.",
+      "stabilityScore": 0.45
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Estimated regime-survival and collapse probabilities over 24 mo, weighted by scenario mixture.",
+    "result": {
+      "regimeSurvivalProb": 0.56,
+      "regimeCollapseProb": 0.22,
+      "transitionOrFragmentationProb": 0.22
+    },
+    "explanation": "Given structural vulnerabilities and external pressure, Venezuela has moderate chance of surviving intact over next 2 years, but nontrivial (~22%) chance of collapse or transition under adverse conditions."
+  }
+}

@@ -19,12 +19,185 @@ import * as crypto from 'crypto';
 import { z } from 'zod';
 import { getDb, setCorsHeaders, getOpenAI, requireAdminUser, batchProcess, sleep, getAxios } from '../utils';
 import { Region } from '../types';
+import { getRecentLongFormReports, LongFormReport } from './longform-scrapers';
+import { queryRAG, formatRAGResultsForPrompt, RAGQueryResult } from './rag-system';
+import { loadStructuredIntelligence, StructuredIntelligence } from './structured-intel';
 
 // OpenTimestamps calendar URLs
 const OTS_CALENDARS = [
   'https://a.pool.opentimestamps.org',
   'https://b.pool.opentimestamps.org'
 ];
+
+// ============================================================
+// ASCII VISUALIZATION HELPERS
+// ============================================================
+
+/**
+ * Generate ASCII sparkline for probability trend
+ */
+function generateSparkline(values: number[], width: number = 20): string {
+  if (values.length === 0) return '─'.repeat(width);
+  
+  const blocks = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  
+  // Sample values to fit width
+  const step = Math.max(1, Math.floor(values.length / width));
+  const sampled = [];
+  for (let i = 0; i < values.length; i += step) {
+    sampled.push(values[i]);
+  }
+  
+  return sampled.map(v => {
+    const normalized = (v - min) / range;
+    const index = Math.min(blocks.length - 1, Math.floor(normalized * blocks.length));
+    return blocks[index];
+  }).join('');
+}
+
+/**
+ * Generate horizontal bar chart
+ */
+function generateBar(value: number, maxValue: number = 100, width: number = 20, filled: string = '█', empty: string = '░'): string {
+  const percentage = Math.min(1, Math.max(0, value / maxValue));
+  const filledCount = Math.round(percentage * width);
+  return filled.repeat(filledCount) + empty.repeat(width - filledCount);
+}
+
+/**
+ * Generate comparison bars for AIE vs Polymarket
+ */
+function generateComparisonChart(aieProb: number, polyProb: number): string {
+  const width = 25;
+  const aieBar = generateBar(aieProb, 100, width);
+  const polyBar = generateBar(polyProb, 100, width);
+  const diff = aieProb - polyProb;
+  const diffStr = diff > 0 ? `+${diff}%` : `${diff}%`;
+  const diffIndicator = diff > 5 ? '▲' : diff < -5 ? '▼' : '◆';
+  
+  return `
+┌─────────────────────────────────────────┐
+│ PROBABILITY COMPARISON                  │
+├─────────────────────────────────────────┤
+│ AIE:  ${aieProb.toString().padStart(3)}% │${aieBar}│
+│ POLY: ${polyProb.toString().padStart(3)}% │${polyBar}│
+├─────────────────────────────────────────┤
+│ Divergence: ${diffStr.padStart(5)} ${diffIndicator}                     │
+└─────────────────────────────────────────┘`.trim();
+}
+
+/**
+ * Generate confidence meter
+ */
+function generateConfidenceMeter(confidence: string): string {
+  const levels: Record<string, number> = { 'low': 1, 'medium': 2, 'high': 3 };
+  const level = levels[confidence.toLowerCase()] || 1;
+  const indicators = ['○', '◐', '●'];
+  
+  return [1, 2, 3].map(i => i <= level ? '●' : '○').join(' ');
+}
+
+/**
+ * Generate stance indicator
+ */
+function generateStanceIndicator(stance: string, probability: number): string {
+  const arrow = probability > 65 ? '►►' : probability > 55 ? '►' : probability < 35 ? '◄◄' : probability < 45 ? '◄' : '◆';
+  const label = stance === 'YES_LEAN' ? 'YES' : stance === 'NO_LEAN' ? 'NO' : 'NEUTRAL';
+  return `${arrow} ${label}`;
+}
+
+/**
+ * Generate mini trend with direction
+ */
+function generateTrendIndicator(current: number, previous: number | null): string {
+  if (previous === null) return '─── NEW';
+  const diff = current - previous;
+  if (Math.abs(diff) < 2) return '─── STABLE';
+  if (diff > 10) return '▲▲▲ SURGE';
+  if (diff > 5) return '▲▲  UP';
+  if (diff > 0) return '▲   RISING';
+  if (diff < -10) return '▼▼▼ DROP';
+  if (diff < -5) return '▼▼  DOWN';
+  return '▼   FALLING';
+}
+
+/**
+ * Generate scenario probability bars
+ */
+function generateScenarioBars(scenarios: Array<{scenario?: string; probability?: string}>): string {
+  if (!scenarios || scenarios.length === 0) return '';
+  
+  const lines: string[] = ['┌─ SCENARIOS ─────────────────────────────┐'];
+  
+  for (const s of scenarios.slice(0, 3)) {
+    const prob = parseInt(s.probability || '0') || 0;
+    const bar = generateBar(prob, 100, 15);
+    const label = (s.scenario || 'Unknown').substring(0, 12).padEnd(12);
+    lines.push(`│ ${label} ${prob.toString().padStart(3)}% │${bar}│`);
+  }
+  
+  lines.push('└─────────────────────────────────────────┘');
+  return lines.join('\n');
+}
+
+/**
+ * Generate full ASCII dashboard for assessment
+ */
+function generateAssessmentDashboard(
+  assessment: any, 
+  polyProb: number, 
+  previousProb: number | null,
+  historicalProbs: number[] = []
+): string {
+  const aieProb = assessment.probability || 50;
+  const confidence = assessment.confidence || 'medium';
+  const stance = assessment.stance || 'NEUTRAL';
+  
+  // Build sparkline from historical data
+  const sparklineData = [...historicalProbs, aieProb];
+  const sparkline = generateSparkline(sparklineData, 30);
+  
+  const dashboard = `
+╔══════════════════════════════════════════════════════════╗
+║           AIE INTELLIGENCE ASSESSMENT                     ║
+╠══════════════════════════════════════════════════════════╣
+║                                                          ║
+║  PROBABILITY: ${aieProb.toString().padStart(3)}%  ${generateBar(aieProb, 100, 25)}      ║
+║  CONFIDENCE:  ${generateConfidenceMeter(confidence)}   (${confidence.toUpperCase().padEnd(6)})                  ║
+║  STANCE:      ${generateStanceIndicator(stance, aieProb).padEnd(15)}                        ║
+║  TREND:       ${generateTrendIndicator(aieProb, previousProb).padEnd(15)}                        ║
+║                                                          ║
+╠══════════════════════════════════════════════════════════╣
+║  30-DAY TREND                                            ║
+║  ${sparkline.padEnd(54)} ║
+║  0%                              100%                    ║
+╠══════════════════════════════════════════════════════════╣
+║                                                          ║
+║  AIE vs POLYMARKET                                       ║
+║  AIE:  ${aieProb.toString().padStart(3)}% │${generateBar(aieProb, 100, 30)}│         ║
+║  POLY: ${polyProb.toString().padStart(3)}% │${generateBar(polyProb, 100, 30)}│         ║
+║  DIFF: ${(aieProb - polyProb > 0 ? '+' : '') + (aieProb - polyProb).toString().padStart(3)}% ${aieProb > polyProb ? '▲ BULLISH' : aieProb < polyProb ? '▼ BEARISH' : '◆ ALIGNED'}                                    ║
+║                                                          ║
+╚══════════════════════════════════════════════════════════╝
+`.trim();
+
+  return dashboard;
+}
+
+/**
+ * Generate compact ASCII summary
+ */
+function generateCompactSummary(aieProb: number, polyProb: number, confidence: string, stance: string): string {
+  const diff = aieProb - polyProb;
+  const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+  const bar = generateBar(aieProb, 100, 10);
+  const confDots = generateConfidenceMeter(confidence);
+  
+  return `[${bar}] ${aieProb}% (${diffStr} vs PM) | ${confDots} | ${stance}`;
+}
 
 /**
  * Auto-timestamp an assessment to provide blockchain proof
@@ -152,11 +325,27 @@ const AlternativeScenarioSchema = z.object({
   triggers: z.array(z.string()).default([])
 }).passthrough();
 
+const CalibrationAdjustmentSchema = z.object({
+  factor: z.string(),
+  adjustment: z.number(),
+  reasoning: z.string()
+});
+
+const CalibrationBreakdownSchema = z.object({
+  baseline: z.number(),
+  adjustments: z.array(CalibrationAdjustmentSchema).default([]),
+  historicalAnalog: z.string().optional(),
+  polymarketDrift: z.number(),
+  driftExplanation: z.string().optional(),
+  calculationSummary: z.string().optional().default('')
+}).passthrough();
+
 const DeepAssessmentSchema = z.object({
   probability: coerceProbability,
   confidence: coerceConfidence,
   stance: coerceStance,
   bluf: z.string().min(1),
+  calibrationBreakdown: CalibrationBreakdownSchema.optional(),
   keyEvidence: coerceStringArray,
   drivers: coerceStringArray,
   risks: coerceStringArray,
@@ -203,6 +392,9 @@ async function fetchIntelForAssessment(region: string, question: string, limit: 
     effectiveWeight: calculatePacketWeight(packet)
   }));
   
+  // Extract key entities from question (names, countries, specific terms)
+  const keyEntities = extractKeyEntities(question);
+  
   // Extract keywords from question for relevance matching
   const questionLower = question.toLowerCase();
   const keywords = questionLower
@@ -210,15 +402,32 @@ async function fetchIntelForAssessment(region: string, question: string, limit: 
     .split(/\s+/)
     .filter((w: string) => w.length > 3);
   
-  // Score by relevance
+  // Score by relevance - STRICTER FILTERING
   packets = packets.map(p => {
     const text = ((p.summary || '') + ' ' + (p.fullText || '')).toLowerCase();
     let relevance = 0;
+    let entityMatches = 0;
+    
+    // Check for key entity matches (weighted heavily)
+    for (const entity of keyEntities) {
+      if (text.includes(entity.toLowerCase())) {
+        entityMatches += 2;
+      }
+    }
+    
+    // Check keyword matches
     for (const keyword of keywords) {
       if (text.includes(keyword)) relevance += 1;
     }
-    return { ...p, relevance };
+    
+    // Total relevance score
+    const totalRelevance = relevance + entityMatches;
+    
+    return { ...p, relevance: totalRelevance, entityMatches };
   });
+  
+  // FILTER OUT irrelevant packets (must have at least 1 entity match OR 2+ keyword matches)
+  packets = packets.filter(p => p.entityMatches > 0 || p.relevance >= 2);
   
   // Sort by: relevance first, then recency, weighted by reliability
   packets.sort((a, b) => {
@@ -231,6 +440,40 @@ async function fetchIntelForAssessment(region: string, question: string, limit: 
   });
   
   return packets.slice(0, limit);
+}
+
+/**
+ * Extract key entities (names, countries, organizations) from a question
+ */
+function extractKeyEntities(question: string): string[] {
+  const entities: string[] = [];
+  
+  // Common geopolitical entities to look for
+  const knownEntities = [
+    'Putin', 'Zelensky', 'Biden', 'Trump', 'Xi', 'Netanyahu', 'Assad', 'Khamenei',
+    'Russia', 'Ukraine', 'China', 'Taiwan', 'Israel', 'Gaza', 'Hamas', 'Iran', 'Syria',
+    'NATO', 'EU', 'UN', 'Hezbollah', 'Wagner', 'Kremlin', 'Pentagon',
+    'Moscow', 'Kyiv', 'Beijing', 'Tehran', 'Jerusalem', 'Damascus',
+    'ceasefire', 'invasion', 'nuclear', 'sanctions', 'election'
+  ];
+  
+  const questionLower = question.toLowerCase();
+  
+  for (const entity of knownEntities) {
+    if (questionLower.includes(entity.toLowerCase())) {
+      entities.push(entity);
+    }
+  }
+  
+  // Also extract capitalized words (likely proper nouns)
+  const capitalizedWords = question.match(/[A-Z][a-z]{2,}/g) || [];
+  for (const word of capitalizedWords) {
+    if (!entities.includes(word) && word.length > 2) {
+      entities.push(word);
+    }
+  }
+  
+  return entities;
 }
 
 /**
@@ -270,9 +513,83 @@ function formatIntelForPrompt(packets: any[]): string {
 }
 
 /**
+ * Format long-form think tank reports for prompt injection
+ * Selects most relevant chunks based on question keywords
+ */
+function formatLongFormIntelForPrompt(reports: LongFormReport[], question: string): string {
+  if (!reports || reports.length === 0) {
+    return '';
+  }
+  
+  const sections: string[] = [];
+  
+  // Extract question keywords for relevance matching
+  const questionWords = question.toLowerCase()
+    .replace(/[^a-z0-9\s]/g, '')
+    .split(/\s+/)
+    .filter(w => w.length > 3);
+  
+  for (const report of reports) {
+    const age = Math.round((Date.now() - report.fetchedAt) / (1000 * 60 * 60));
+    const ageStr = age < 24 ? `${age}h ago` : `${Math.round(age / 24)}d ago`;
+    
+    sections.push(`\n📊 ${report.source} (${Math.round(report.sourceReliability * 100)}% reliable, ${ageStr})`);
+    sections.push(`Title: ${report.title}`);
+    
+    if (report.chunks && report.chunks.length > 0) {
+      // Score chunks by relevance to question
+      const scoredChunks = report.chunks.map(chunk => {
+        const chunkLower = chunk.text.toLowerCase();
+        let score = 0;
+        for (const word of questionWords) {
+          if (chunkLower.includes(word)) score += 1;
+        }
+        // Boost key sections
+        const sectionLower = chunk.section.toLowerCase();
+        if (sectionLower.includes('key') || sectionLower.includes('assessment') || 
+            sectionLower.includes('conclusion') || sectionLower.includes('takeaway')) {
+          score += 2;
+        }
+        return { chunk, score };
+      });
+      
+      // Sort by relevance and take top 3 chunks
+      scoredChunks.sort((a, b) => b.score - a.score);
+      const topChunks = scoredChunks.slice(0, 3);
+      
+      for (const { chunk } of topChunks) {
+        // Truncate to ~600 chars per chunk to fit token limits
+        const truncatedText = chunk.text.length > 600 
+          ? chunk.text.substring(0, 600) + '...'
+          : chunk.text;
+        sections.push(`\n[${chunk.section}]\n${truncatedText}`);
+      }
+    } else if (report.fullText) {
+      // Fallback: use truncated full text
+      sections.push(report.fullText.substring(0, 1500) + '...');
+    }
+    
+    // Add key entities if available
+    if (report.keyEntities && report.keyEntities.length > 0) {
+      sections.push(`Key entities: ${report.keyEntities.slice(0, 10).join(', ')}`);
+    }
+    
+    sections.push('---');
+  }
+  
+  return sections.join('\n');
+}
+
+/**
  * Generate deep assessment internally - MATCHES ORIGINAL JS OUTPUT FORMAT
  */
-async function generateDeepAssessmentInternal(market: any, region: string, openai: any, intelPackets: any[] | null = null): Promise<any> {
+async function generateDeepAssessmentInternal(
+  market: any, 
+  region: string, 
+  openai: any, 
+  intelPackets: any[] | null = null,
+  ragKeys?: { openaiKey: string; pineconeKey: string }
+): Promise<any> {
   const question = market.question || '';
   const polyProb = Math.round((market.outcomes?.[0]?.price || market.probability || 0.5) * 100);
   const currentAssessment = market.assessment || {};
@@ -292,43 +609,189 @@ async function generateDeepAssessmentInternal(market: any, region: string, opena
     ? intelPackets.reduce((sum, p) => sum + (p.effectiveWeight || 0.5), 0) / intelPackets.length
     : 0.5;
 
-  // PROMPT MATCHES ORIGINAL JS - Returns same field names
-  const prompt = `You are AIE (Altai Intelligence Engine), an expert geopolitical forecasting analyst.
-Provide a COMPREHENSIVE deep assessment of this prediction market based on the intelligence provided.
+  // Fetch long-form expert analysis from think tanks (recent reports)
+  let longFormSection = '';
+  try {
+    const longFormReports = await getRecentLongFormReports(region, 3);
+    if (longFormReports && longFormReports.length > 0) {
+      longFormSection = formatLongFormIntelForPrompt(longFormReports, question);
+    }
+  } catch (error) {
+    logger.warn('Failed to fetch long-form intel:', error);
+  }
+
+  // Fetch historical intelligence via RAG (vector search)
+  let ragSection = '';
+  if (ragKeys?.openaiKey && ragKeys?.pineconeKey) {
+    try {
+      logger.info(`Querying RAG for: "${question.substring(0, 50)}..."`);
+      const ragResults = await queryRAG(
+        question,
+        region,
+        15, // Top 15 most relevant chunks from history
+        ragKeys.openaiKey,
+        ragKeys.pineconeKey
+      );
+      
+      if (ragResults && ragResults.chunks.length > 0) {
+        ragSection = formatRAGResultsForPrompt(ragResults);
+        logger.info(`RAG returned ${ragResults.chunks.length} relevant chunks in ${ragResults.queryTimeMs}ms`);
+      }
+    } catch (error) {
+      logger.warn('RAG retrieval failed (non-fatal):', error);
+    }
+  }
+
+  // Load structured intelligence data (actors, indicators, timelines, scenarios)
+  let structuredIntel: StructuredIntelligence | null = null;
+  try {
+    structuredIntel = loadStructuredIntelligence(region);
+    if (structuredIntel.actors || structuredIntel.indicators) {
+      logger.info(`Loaded structured intel for ${region}: actors=${!!structuredIntel.actors}, indicators=${!!structuredIntel.indicators}, timeline=${!!structuredIntel.timeline}, scenarios=${!!structuredIntel.scenarios}`);
+    }
+  } catch (error) {
+    logger.warn('Failed to load structured intelligence (non-fatal):', error);
+  }
+
+  // Build structured data sections
+  const structuredActors = structuredIntel?.formatted.actors || '';
+  const structuredIndicators = structuredIntel?.formatted.indicators || '';
+  const structuredTimeline = structuredIntel?.formatted.timeline || '';
+  const structuredScenarios = structuredIntel?.formatted.scenarios || '';
+  const hasStructuredData = structuredActors || structuredIndicators || structuredTimeline || structuredScenarios;
+
+  // Extract baseline probability from scenarios if available
+  const baselineProbability = structuredIntel?.scenarios?.weightedProbability?.result 
+    ? Math.round(structuredIntel.scenarios.weightedProbability.result * 100)
+    : null;
+
+  // PROMPT WITH CALIBRATION FRAMEWORK - Enforces math-first approach
+ const prompt = `You are AIE (Altai Intelligence Engine), an expert geopolitical forecasting analyst.
+You produce CALIBRATED probability assessments using a structured methodology.
+
+═══════════════════════════════════════════════════════════════════
+WRITING STYLE (MANDATORY - Apply to ALL text fields)
+═══════════════════════════════════════════════════════════════════
+
+Write like a professional intelligence analyst:
+
+1. ACTIVE VOICE: "Russia deployed troops" not "troops were deployed"
+2. DIRECT & CONCISE: Lead with conclusion. One idea per sentence. Cut filler words.
+3. SIMPLE WORDS: "shows" not "demonstrates", "use" not "utilize", "because" not "due to the fact that"
+4. BE SPECIFIC: "lost 47 tanks" not "suffered significant losses"
+5. SHORT SENTENCES: Under 25 words. Start with subject, not "There is" or "It is"
+
+BAD: "The probability of a Russia-Ukraine ceasefire in 2025 is assessed at 18%, reflecting a complex geopolitical environment with both opportunities and challenges."
+
+GOOD: "We assess 18% chance of ceasefire in 2025. Military intensity stays high, but Trump's election opens a narrow diplomatic window. Russia shows no pause in operations."
 
 MARKET: "${question}"
 REGION: ${region}
 POLYMARKET PRICE: ${polyProb}% YES
-${aieProb !== 50 ? `CURRENT AIE ASSESSMENT: ${aieProb}%` : ''}
+${baselineProbability !== null ? `SCENARIO BASELINE PROBABILITY: ${baselineProbability}%` : ''}
+${aieProb !== 50 ? `PREVIOUS AIE ASSESSMENT: ${aieProb}%` : ''}
 
-RECENT INTELLIGENCE (${intelPackets.length} sources, avg reliability: ${(avgReliability * 100).toFixed(0)}%):
+${hasStructuredData ? `═══════════════════════════════════════════════════════════════════
+STRUCTURED INTELLIGENCE DATA (Curated Expert Analysis)
+═══════════════════════════════════════════════════════════════════
+
+${structuredActors ? `--- KEY ACTORS ---\n${structuredActors}\n\n` : ''}${structuredIndicators ? `--- QUANTIFIED INDICATORS ---\n${structuredIndicators}\n\n` : ''}${structuredTimeline ? `--- EVENT TIMELINE ---\n${structuredTimeline}\n\n` : ''}${structuredScenarios ? `--- SCENARIO FRAMEWORK ---\n${structuredScenarios}` : ''}` : ''}
+
+═══════════════════════════════════════════════════════════════════
+HISTORICAL INTELLIGENCE (RAG Retrieval from ISW/RUSI/CSIS Archives)
+═══════════════════════════════════════════════════════════════════
+${ragSection || 'No historical intelligence retrieved.'}
+
+═══════════════════════════════════════════════════════════════════
+RECENT EXPERT ANALYSIS (Think Tank Reports - Last 7 Days)
+═══════════════════════════════════════════════════════════════════
+${longFormSection || 'No recent think tank analysis available.'}
+
+═══════════════════════════════════════════════════════════════════
+RECENT OSINT INTELLIGENCE (${intelPackets.length} sources, avg reliability: ${(avgReliability * 100).toFixed(0)}%)
+═══════════════════════════════════════════════════════════════════
 ${intelSection}
 
-INSTRUCTIONS:
-- Weight sources by their reliability scores when forming your assessment
-- Note any conflicting information between sources
-- Be more skeptical of low-reliability or biased sources
-- Your probability should reflect the CURRENT evidence, not defer to Polymarket
+═══════════════════════════════════════════════════════════════════
+🧠 CALIBRATION RULES (MANDATORY - FOLLOW EXACTLY)
+═══════════════════════════════════════════════════════════════════
 
-Return JSON:
+You MUST produce a calibrated probability using this exact methodology:
+
+1. START WITH BASELINE
+   ${baselineProbability !== null ? `Your starting point is the scenario-weighted baseline: ${baselineProbability}%` : 'Use 50% as default baseline if no scenario data.'}
+   Do NOT ignore this baseline. All adjustments are relative to it.
+
+2. APPLY INDICATOR ADJUSTMENTS (cite specific indicators)
+   - Political indicators → adjust by ±5-10 percentage points (pp)
+   - Economic indicators → adjust by ±2-6 pp
+   - Military indicators → adjust by ±10-20 pp
+   - Security/humanitarian indicators → adjust by ±2-5 pp
+   
+   Rule: If indicators ALIGN with baseline → small adjustment
+         If indicators CONTRADICT baseline → larger adjustment
+   
+   Example: "Military stalemate score = 72% (stable) → -6pp"
+
+3. HISTORICAL ANALOG CHECK
+   Compare to historically similar situations. 
+   Example: "High-intensity conflicts rarely produce ceasefires within 12 months (<10% historically) → -3pp"
+
+4. POLYMARKET DRIFT CHECK
+   Current Polymarket: ${polyProb}%
+   If your probability differs from Polymarket by >15pp, you MUST explain why in driftExplanation.
+   Do NOT blindly follow market sentiment, but justify divergence.
+
+5. FINAL CALCULATION
+   Your final probability = baseline + Σ(indicator adjustments) + historical adjustment
+   
+   Example calculation:
+   Baseline: 14%
+   Military (high intensity): -6pp
+   Political (regime misalignment): -3pp  
+   Diplomatic (Western pressure): +2pp
+   Historical analog: -2pp
+   Final: 14 - 6 - 3 + 2 - 2 = 5%
+
+CRITICAL INSTRUCTIONS:
+${hasStructuredData ? `- USE the structured intelligence data as your PRIMARY framework
+- Reference ONLY actors from the KEY ACTORS list
+- Ground adjustments in QUANTIFIED INDICATORS` : ''}
+- Your bluf MUST include the calibration math: "Starting from X% baseline, adjusted by..."
+- SHOW YOUR WORK in calibrationBreakdown
+- ONLY reference actors and events from provided intelligence
+- Do NOT produce generic narrative assessments
+
+Return JSON with this EXACT structure:
 {
-  "probability": <your independent estimate 0-100>,
+  "probability": <final calibrated probability 0-100>,
   "confidence": "low" | "medium" | "high",
   "stance": "YES_LEAN" | "NO_LEAN" | "NEUTRAL",
-  "bluf": "2-3 sentence bottom line assessment",
-  "keyEvidence": ["most important intel point 1", "point 2", "point 3"],
-  "drivers": ["key factor 1", "key factor 2", "key factor 3"],
-  "risks": ["risk 1", "risk 2"],
-  "conflictingInfo": ["any contradictions in the intel"],
-  "timeline": "assessment of timing/tempo",
-  "keyActors": ["actor 1 and their role", "actor 2 and their role"],
-  "informationGaps": ["what we don't know"],
-  "indicatorsToWatch": ["specific things to monitor"],
+  "calibrationBreakdown": {
+    "baseline": ${baselineProbability !== null ? baselineProbability : 50},
+    "adjustments": [
+      {"factor": "indicator/event name", "adjustment": <+/- pp as number>, "reasoning": "brief explanation"},
+      {"factor": "another factor", "adjustment": <+/- pp>, "reasoning": "explanation"}
+    ],
+    "historicalAnalog": "description of similar historical cases and adjustment applied",
+    "polymarketDrift": <difference from polymarket as number>,
+    "driftExplanation": "why AIE differs from market (required if |drift| > 15pp)",
+    "calculationSummary": "baseline + adjustments = final (show the math)"
+  },
+  "bluf": "5-6 sentences starting with 'Starting from the X% scenario baseline...' explaining calibrated reasoning and key adjustments",
+  "keyEvidence": ["evidence point 1 with source (2-3 sentences)", "point 2", "point 3", "point 4", "point 5"],
+  "drivers": ["driver 1 explaining mechanism and pp impact", "driver 2", "driver 3"],
+  "risks": ["risk 1 with potential pp impact if realized", "risk 2", "risk 3"],
+  "conflictingInfo": ["contradictions in intel with explanation"],
+  "timeline": "assessment of timing, key dates, tempo",
+  "keyActors": ["actor 1: role and influence", "actor 2: role"],
+  "informationGaps": ["gap 1 and why it matters", "gap 2"],
+  "indicatorsToWatch": ["indicator 1 to monitor", "indicator 2", "indicator 3"],
   "alternativeScenarios": [
-    {"scenario": "bull case", "probability": "X%", "triggers": ["what would cause this"]},
-    {"scenario": "bear case", "probability": "X%", "triggers": ["what would cause this"]}
+    {"scenario": "bull case", "probability": "X%", "triggers": ["trigger 1", "trigger 2", "trigger 3"]},
+    {"scenario": "bear case", "probability": "X%", "triggers": ["trigger 1", "trigger 2", "trigger 3"]}
   ],
-  "sourceAssessment": "brief note on quality/reliability of available intel",
+  "sourceAssessment": "assessment of intelligence quality and reliability",
   "model": "gpt-4o",
   "timestamp": ${Date.now()}
 }`;
@@ -339,12 +802,12 @@ Return JSON:
       messages: [
         { 
           role: "system", 
-          content: "You are a geopolitical analyst. Always respond with valid JSON only. No markdown, no explanation, just the JSON object." 
+          content: "You are a geopolitical analyst. Always respond with valid JSON only. No markdown, no explanation, just the JSON object. Provide DETAILED analysis with multiple sentences per field. Only reference actors and events from the provided intelligence." 
         },
         { role: "user", content: prompt }
       ],
       temperature: 0.3,
-      max_tokens: 2000,
+      max_tokens: 4000,
       response_format: { type: "json_object" }
     });
     
@@ -373,15 +836,60 @@ Return JSON:
     
     const validated = validationResult.data;
     
+    // Fetch historical probabilities for trend visualization
+    const db = getDb();
+    let historicalProbs: number[] = [];
+    let previousProb: number | null = null;
+    
+    try {
+      // Get previous assessment
+      const prevAssessmentSnap = await db.ref(`polymarketMarkets/${region}/${market.conditionId || market.slug}/deepAssessment/probability`).once('value');
+      if (prevAssessmentSnap.exists()) {
+        previousProb = prevAssessmentSnap.val();
+      }
+      
+      // Get assessment history (last 30 entries)
+      const historySnap = await db.ref(`assessmentHistory/${region}/${market.conditionId || market.slug}`)
+        .orderByChild('timestamp')
+        .limitToLast(30)
+        .once('value');
+      
+      if (historySnap.exists()) {
+        const history = historySnap.val();
+        historicalProbs = Object.values(history)
+          .map((h: any) => h.probability)
+          .filter((p): p is number => typeof p === 'number');
+      }
+    } catch (err) {
+      logger.warn('Could not fetch historical data for ASCII viz:', err);
+    }
+    
+    // Generate ASCII visualizations
+    const asciiDashboard = generateAssessmentDashboard(validated, polyProb, previousProb, historicalProbs);
+    const asciiCompact = generateCompactSummary(validated.probability, polyProb, validated.confidence, validated.stance);
+    const asciiComparison = generateComparisonChart(validated.probability, polyProb);
+    const asciiScenarios = validated.alternativeScenarios ? generateScenarioBars(validated.alternativeScenarios) : '';
+    
     return {
       ...validated,
       timestamp: Date.now(),
       model: "gpt-4o",
+      // ASCII Visualizations
+      ascii: {
+        dashboard: asciiDashboard,
+        compact: asciiCompact,
+        comparison: asciiComparison,
+        scenarios: asciiScenarios,
+        sparkline: generateSparkline([...historicalProbs, validated.probability], 30),
+        trend: generateTrendIndicator(validated.probability, previousProb)
+      },
       // Track what contributed (these get removed before saving)
       _contributingPackets: packetIds,
       _contributingSources: sourceNames,
       _avgSourceReliability: avgReliability,
-      _intelCount: intelPackets.length
+      _intelCount: intelPackets.length,
+      _polymarketProb: polyProb,
+      _previousProb: previousProb
     };
     
   } catch (error) {
@@ -445,6 +953,14 @@ export const deepAssessMarket = onRequest({
     
     // CORRECT DB PATH: polymarketMarkets/${region}/${marketId}/deepAssessment
     await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(deepAssessment);
+    
+    // Store in assessment history for trend visualization
+    await db.ref(`assessmentHistory/${region}/${marketId}`).push({
+      probability: deepAssessment.probability,
+      confidence: deepAssessment.confidence,
+      stance: deepAssessment.stance,
+      timestamp: deepAssessment.timestamp || Date.now()
+    });
     
     // Auto-timestamp for blockchain proof (non-blocking)
     autoTimestampAssessment(deepAssessment, region, marketId).catch(() => {});
@@ -524,6 +1040,14 @@ export const getDeepAssessment = onRequest({
     
     // CORRECT DB PATH
     await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(deepAssessment);
+    
+    // Store in assessment history for trend visualization
+    await db.ref(`assessmentHistory/${region}/${marketId}`).push({
+      probability: deepAssessment.probability,
+      confidence: deepAssessment.confidence,
+      stance: deepAssessment.stance,
+      timestamp: deepAssessment.timestamp || Date.now()
+    });
     
     // Auto-timestamp for blockchain proof (non-blocking)
     autoTimestampAssessment(deepAssessment, region, marketId).catch(() => {});
@@ -614,6 +1138,14 @@ export const autoGenerateDeepAssessments = onSchedule({
       
       // CORRECT DB PATH
       await db.ref(`polymarketMarkets/${region}/${market.id}/deepAssessment`).set(deepAssessment);
+      
+      // Store in assessment history for trend visualization
+      await db.ref(`assessmentHistory/${region}/${market.id}`).push({
+        probability: deepAssessment.probability,
+        confidence: deepAssessment.confidence,
+        stance: deepAssessment.stance,
+        timestamp: deepAssessment.timestamp || Date.now()
+      });
       
       // Auto-timestamp (non-blocking)
       autoTimestampAssessment(deepAssessment, region, market.id).catch(() => {});
@@ -732,6 +1264,14 @@ export const runDeepAssessmentsNow = onRequest({
         delete deepAssessment._intelCount;
         
         await db.ref(`polymarketMarkets/${region}/${market.id}/deepAssessment`).set(deepAssessment);
+        
+        // Store in assessment history for trend visualization
+        await db.ref(`assessmentHistory/${region}/${market.id}`).push({
+          probability: deepAssessment.probability,
+          confidence: deepAssessment.confidence,
+          stance: deepAssessment.stance,
+          timestamp: deepAssessment.timestamp || Date.now()
+        });
         
         // Auto-timestamp (non-blocking)
         autoTimestampAssessment(deepAssessment, region, market.id).catch(() => {});
@@ -864,6 +1404,14 @@ export const testAssessment = onRequest({
     // Save
     await db.ref(`polymarketMarkets/${region}/${market.id}/deepAssessment`).set(deepAssessment);
     
+    // Store in assessment history for trend visualization
+    await db.ref(`assessmentHistory/${region}/${market.id}`).push({
+      probability: deepAssessment.probability,
+      confidence: deepAssessment.confidence,
+      stance: deepAssessment.stance,
+      timestamp: deepAssessment.timestamp || Date.now()
+    });
+    
     // Auto-timestamp
     autoTimestampAssessment(deepAssessment, region, market.id).catch(() => {});
     
@@ -881,5 +1429,226 @@ export const testAssessment = onRequest({
   }
 });
 
+// ============================================================
+// "WHAT CHANGED?" DELTA ANALYZER
+// ============================================================
+
+interface DeltaAnalysis {
+  marketId: string;
+  region: string;
+  currentAssessment: {
+    probability: number;
+    confidence: string;
+    timestamp: number;
+  };
+  previousAssessment: {
+    probability: number;
+    confidence: string;
+    timestamp: number;
+  } | null;
+  probabilityChange: number;
+  direction: 'up' | 'down' | 'stable';
+  intelChanges: {
+    newPackets: number;
+    removedPackets: number;
+    totalCurrent: number;
+  };
+  changeReason: string;
+  timeSinceLast: string;
+}
+
+/**
+ * Generate "What Changed" analysis between assessments
+ */
+async function analyzeAssessmentDelta(
+  region: string, 
+  marketId: string
+): Promise<DeltaAnalysis | null> {
+  const db = getDb();
+  
+  try {
+    // Get current assessment
+    const currentSnap = await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).once('value');
+    const current = currentSnap.val();
+    
+    if (!current) return null;
+    
+    // Get assessment history
+    const historySnap = await db.ref(`assessmentHistory/${region}/${marketId}`)
+      .orderByChild('timestamp')
+      .limitToLast(2)
+      .once('value');
+    
+    const history = historySnap.val();
+    if (!history) return null;
+    
+    const historyEntries = Object.values(history) as Array<{
+      probability: number;
+      confidence: string;
+      timestamp: number;
+    }>;
+    
+    // Sort by timestamp descending
+    historyEntries.sort((a, b) => b.timestamp - a.timestamp);
+    
+    const previousAssessment = historyEntries.length > 1 ? historyEntries[1] : null;
+    
+    // Calculate probability change
+    const probChange = previousAssessment 
+      ? current.probability - previousAssessment.probability 
+      : 0;
+    
+    const direction: 'up' | 'down' | 'stable' = 
+      Math.abs(probChange) < 2 ? 'stable' :
+      probChange > 0 ? 'up' : 'down';
+    
+    // Count intel changes (estimate based on timestamps)
+    let newPackets = 0;
+    let totalCurrent = 0;
+    
+    try {
+      const intelSnap = await db.ref(`intel/${region}`)
+        .orderByChild('timestamp')
+        .limitToLast(50)
+        .once('value');
+      
+      const intel = intelSnap.val() || {};
+      const packets = Object.values(intel) as Array<{ timestamp?: number }>;
+      totalCurrent = packets.length;
+      
+      if (previousAssessment) {
+        newPackets = packets.filter(p => 
+          p.timestamp && p.timestamp > previousAssessment.timestamp
+        ).length;
+      }
+    } catch {
+      // Intel count is optional
+    }
+    
+    // Generate change reason
+    let changeReason = '';
+    if (direction === 'stable') {
+      changeReason = 'No significant probability change detected.';
+    } else {
+      const absChange = Math.abs(probChange);
+      const dirWord = direction === 'up' ? 'increased' : 'decreased';
+      
+      if (newPackets > 0) {
+        changeReason = `Probability ${dirWord} by ${absChange}pp due to ${newPackets} new intelligence packet${newPackets > 1 ? 's' : ''}.`;
+      } else {
+        changeReason = `Probability ${dirWord} by ${absChange}pp based on reassessment of existing intelligence.`;
+      }
+      
+      if (current.confidence !== previousAssessment?.confidence) {
+        changeReason += ` Confidence changed from ${previousAssessment?.confidence || 'unknown'} to ${current.confidence}.`;
+      }
+    }
+    
+    // Format time since last
+    let timeSinceLast = 'N/A';
+    if (previousAssessment) {
+      const diffMs = current.timestamp - previousAssessment.timestamp;
+      const diffHours = Math.floor(diffMs / 3600000);
+      const diffDays = Math.floor(diffHours / 24);
+      
+      if (diffDays > 0) {
+        timeSinceLast = `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+      } else if (diffHours > 0) {
+        timeSinceLast = `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+      } else {
+        timeSinceLast = 'Less than 1 hour ago';
+      }
+    }
+    
+    return {
+      marketId,
+      region,
+      currentAssessment: {
+        probability: current.probability,
+        confidence: current.confidence,
+        timestamp: current.timestamp
+      },
+      previousAssessment: previousAssessment ? {
+        probability: previousAssessment.probability,
+        confidence: previousAssessment.confidence,
+        timestamp: previousAssessment.timestamp
+      } : null,
+      probabilityChange: probChange,
+      direction,
+      intelChanges: {
+        newPackets,
+        removedPackets: 0, // Would need to track this separately
+        totalCurrent
+      },
+      changeReason,
+      timeSinceLast
+    };
+    
+  } catch (error) {
+    logger.error('Delta analysis error:', error);
+    return null;
+  }
+}
+
+/**
+ * Get "What Changed" analysis for a market
+ */
+export const getAssessmentDelta = onRequest({
+  cors: true,
+  memory: '256MiB'
+}, async (req, res) => {
+  setCorsHeaders(req, res);
+  if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+  
+  try {
+    const region = (req.query.region || req.body?.region) as string;
+    const marketId = (req.query.marketId || req.body?.marketId) as string;
+    
+    if (!region || !marketId) {
+      res.status(400).json({ error: 'region and marketId required' });
+      return;
+    }
+    
+    const delta = await analyzeAssessmentDelta(region, marketId);
+    
+    if (!delta) {
+      res.status(404).json({ error: 'No assessment found or no history available' });
+      return;
+    }
+    
+    // Format a human-readable summary
+    const summary = [
+      `📊 ${marketId}`,
+      ``,
+      `Current: ${delta.currentAssessment.probability}% (${delta.currentAssessment.confidence})`,
+      delta.previousAssessment 
+        ? `Previous: ${delta.previousAssessment.probability}% (${delta.previousAssessment.confidence})`
+        : 'Previous: First assessment',
+      ``,
+      `Change: ${delta.probabilityChange > 0 ? '+' : ''}${delta.probabilityChange}pp ${
+        delta.direction === 'up' ? '📈' : delta.direction === 'down' ? '📉' : '➡️'
+      }`,
+      ``,
+      delta.intelChanges.newPackets > 0 
+        ? `+ ${delta.intelChanges.newPackets} new intel packet(s)`
+        : 'No new intel since last assessment',
+      ``,
+      `⏱️ Last assessment: ${delta.timeSinceLast}`,
+      ``,
+      `💡 ${delta.changeReason}`
+    ].join('\n');
+    
+    res.json({
+      ok: true,
+      delta,
+      summary
+    });
+    
+  } catch (error: any) {
+    logger.error('getAssessmentDelta error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Export internal functions for use by other modules
-export { generateDeepAssessmentInternal, fetchIntelForAssessment, formatIntelForPrompt, calculatePacketWeight };
+export { generateDeepAssessmentInternal, fetchIntelForAssessment, formatIntelForPrompt, calculatePacketWeight, analyzeAssessmentDelta };

@@ -1,0 +1,205 @@
+{
+  "version": "2025.12.08.1",
+  "region": "russia",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Overall stability of the Putin regime and probability of leadership change within the next 12–18 months",
+  "baseCase": {
+    "probability": 0.04,
+    "description": "Putin remains in power and the current regime persists through the next 12–18 months without fundamental transformation.",
+    "assumptions": [
+      "No catastrophic military defeat that clearly threatens regime survival",
+      "Economic pressures manageable via war-economy adaptation and non-Western partners",
+      "Security services maintain cohesion and loyalty to the center",
+      "Elite grievances remain contained and uncoordinated",
+      "No sudden health crisis that incapacitates Putin"
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Drivers that would significantly INCREASE the probability of Putin's removal or regime-level change.",
+    "drivers": [
+      {
+        "name": "Major military disaster",
+        "currentProbability": 0.12,
+        "impactIfOccurs": "+0.15 to +0.25",
+        "description": "Catastrophic battlefield outcome (e.g., rapid loss of key occupied territories or major encirclement) that discredits military and political leadership.",
+        "indicators": [
+          "Rapid, unplanned withdrawals from multiple fronts",
+          "Large-scale POW captures and visible routs",
+          "Public blame-shifting between military and political leadership"
+        ],
+        "triggerEvents": [
+          "Loss of major symbolic or strategic city held since early in the war",
+          "Simultaneous breakthrough on multiple Ukrainian fronts",
+          "Visible collapse of a major army group"
+        ]
+      },
+      {
+        "name": "Elite defection cascade",
+        "currentProbability": 0.08,
+        "impactIfOccurs": "+0.10 to +0.20",
+        "description": "Multiple high-level figures publicly or quietly break with the Kremlin line, signaling fragmentation of loyalty.",
+        "indicators": [
+          "Unusually frank criticism from former insiders",
+          "Elites moving families and assets abroad despite risks",
+          "Anonymous leaks undermining Putin personally rather than only the MoD"
+        ],
+        "triggerEvents": [
+          "Senior figure in Security Council or Presidential Administration defects or openly dissents",
+          "Public split among regional governors or key business elites"
+        ]
+      },
+      {
+        "name": "Severe economic shock",
+        "currentProbability": 0.1,
+        "impactIfOccurs": "+0.10 to +0.15",
+        "description": "Deep economic crisis that erodes capacity to pay for war and patronage simultaneously.",
+        "indicators": [
+          "Sharp ruble collapse well beyond previous ranges",
+          "Spike in inflation and shortages in major cities",
+          "Forced austerity measures on core constituencies (security, pensioners)"
+        ],
+        "triggerEvents": [
+          "Major collapse in oil prices or export volumes",
+          "New effective sanctions on energy and shipping",
+          "Loss of key non-Western markets or financial channels"
+        ]
+      },
+      {
+        "name": "Health crisis or incapacitation",
+        "currentProbability": 0.1,
+        "impactIfOccurs": "+0.40 to +0.60",
+        "description": "Putin becomes incapacitated or dies, triggering succession struggle.",
+        "indicators": [
+          "Extended unexplained absences from public view",
+          "Visible health deterioration across multiple appearances",
+          "Unusual prominence of potential caretakers or collective bodies"
+        ],
+        "triggerEvents": [
+          "Confirmed serious illness or hospitalization",
+          "Sudden disappearance from public life without clear explanation"
+        ]
+      },
+      {
+        "name": "Coordinated palace coup",
+        "currentProbability": 0.03,
+        "impactIfOccurs": "+0.80 to +1.00",
+        "description": "Coordinated move by segments of security services and elites to remove Putin and install alternative leadership.",
+        "indicators": [
+          "Parallel security chains of command created outside presidential control",
+          "Signs of security services ignoring or delaying Kremlin directives",
+          "Increased rumors of alternative leadership being prepared"
+        ],
+        "triggerEvents": [
+          "Overt refusal to follow critical presidential orders during crisis",
+          "Simultaneous moves against key Putin loyalists across institutions"
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.16,
+    "calculation": "Combined probability that at least one high-impact pathway to removal activates in the next 12–18 months (conceptual, not a strict sum)."
+  },
+  "bearCaseDrivers": {
+    "description": "Drivers that would DECREASE the probability of Putin's removal and further entrench the current regime.",
+    "drivers": [
+      {
+        "name": "Managed war advantage",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "-0.01 to -0.03",
+        "description": "Russia consolidates recent territorial gains and stabilizes frontlines in ways that can be sold domestically as strategic success.",
+        "indicators": [
+          "Gradual Russian advances and consolidation in Donbas or other sectors",
+          "Ukrainian offensive capacity constrained by aid and manpower",
+          "Russian propaganda successfully reframes war as long-term grind under control"
+        ],
+        "triggerEvents": [
+          "Capture and consolidation of key logistics hubs like Pokrovsk and further gains",
+          "De facto stabilization of frontlines with Russia on favorable terms"
+        ]
+      },
+      {
+        "name": "Effective economic adaptation",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "-0.01 to -0.02",
+        "description": "War-economy adaptation, sanctions evasion, and non-Western trade keep living standards and elite rents above critical thresholds.",
+        "indicators": [
+          "Stable or modestly improving key macro indicators",
+          "Continued functioning of defense-industrial production lines",
+          "Non-Western markets absorb enough Russian exports to keep budget afloat"
+        ],
+        "triggerEvents": [
+          "Sustained oil export volumes at tolerable discount",
+          "No major new sanctions packages that close key loopholes"
+        ]
+      },
+      {
+        "name": "Opposition capacity further degraded",
+        "currentProbability": 0.8,
+        "impactIfOccurs": "already largely priced in",
+        "description": "Systematic neutralization of independent media, political opposition, and civil society.",
+        "indicators": [
+          "Prominent opposition figures jailed, exiled, or neutralized",
+          "Limited protest activity despite war and economic strain",
+          "High perceived risk for any organized dissent"
+        ],
+        "triggerEvents": [
+          "Further legal moves criminalizing dissent and speech",
+          "Visible collapse or fragmentation of exile opposition networks"
+        ]
+      },
+      {
+        "name": "Managed succession planning without near-term change",
+        "currentProbability": 0.15,
+        "impactIfOccurs": "-0.01",
+        "description": "Emergence of long-term transition frameworks (e.g., via State Council) that stabilize elites without removing Putin soon.",
+        "indicators": [
+          "Increased emphasis on collective bodies in official rhetoric",
+          "Gradual elevation of a cadre of loyal second-tier figures",
+          "Narratives about 2030+ transitions rather than immediate change"
+        ],
+        "triggerEvents": [
+          "Clearer institutionalization of State Council or similar bodies as power center",
+          "Public hints at long-term but not immediate transition"
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.8,
+    "calculation": "Combined probability mass assigned to pathways that preserve the current regime and leadership in the medium term."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Managed War and Regime Persistence",
+      "probability": 0.6,
+      "description": "Russia maintains current regime, continues war at controlled intensity, and absorbs costs via war-economy model.",
+      "putinRemovalProb": 0.02
+    },
+    {
+      "scenario": "Frozen Conflict / Negotiated Pause",
+      "probability": 0.18,
+      "description": "Lines stabilize close to current positions, partial sanctions relief possible, regime sells outcome as strategic defense of core gains.",
+      "putinRemovalProb": 0.02
+    },
+    {
+      "scenario": "Adverse Military Shift Against Russia",
+      "probability": 0.12,
+      "description": "Ukraine and Western support generate localized breakthroughs or costly setbacks for Russia, increasing elite anxiety.",
+      "putinRemovalProb": 0.12
+    },
+    {
+      "scenario": "Escalatory Success for Russia",
+      "probability": 0.06,
+      "description": "Russia gains substantial additional territory or coercive leverage at acceptable internal cost.",
+      "putinRemovalProb": 0.01
+    },
+    {
+      "scenario": "Internal Shock (Health, Coup, or Elite Breakdown)",
+      "probability": 0.04,
+      "description": "Regime destabilized by non-linear internal shock that is not directly triggered by battlefield dynamics.",
+      "putinRemovalProb": 0.85
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Sum over scenarios of (scenario_probability × putin_removal_prob).",
+    "result": 0.043,
+    "explanation": "Scenario-weighted structural prior suggests roughly 4.3% probability of Putin leaving power within the next 12–18 months, absent new information or shocks."
+  }
+}

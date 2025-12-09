@@ -1,0 +1,104 @@
+{
+  "version": "2025.12.08.1",
+  "region": "venezuela",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "regimeStability": {
+      "score": 0.68,
+      "trend": "declining",
+      "description": "Regime retains control via security forces and patronage, but internal pressure and external isolation erode legitimacy slowly.",
+      "factors": [
+        "Strong military and security loyalty to Maduro regime",
+        "Fragmentation among opposition, many leaders exiled or jailed",
+        "Economic collapse and hyperinflation fueling public discontent"
+      ]
+    },
+    "eliteDefectionRisk": {
+      "score": 0.15,
+      "trend": "increasing",
+      "description": "Risk that some elites or mid-level officers defect due to economic hardship or loss of patronage.",
+      "factors": [
+        "Economic stress weakening patronage networks",
+        "External pressure and sanctions limiting regime resources",
+        "Reports of corruption and internal dissatisfaction"
+      ]
+    },
+    "publicDissentRisk": {
+      "score": 0.45,
+      "trend": "increasing",
+      "description": "Domestic unrest risk due to economic hardship, shortages, and repression.",
+      "factors": [
+        "Hyperinflation and scarcity of basic goods",
+        "Widespread poverty and unemployment",
+        "Periodic protests, though often suppressed"
+      ]
+    }
+  },
+  "economic": {
+    "oilRevenueDependency": {
+      "score": 0.8,
+      "trend": "volatile",
+      "description": "Heavy dependence on oil exports for national budget and regime funding.",
+      "factors": [
+        "Decline in production capacity but still majority of export revenues",
+        "Vulnerability to global oil price swings and sanctions on oil exports",
+        "Limited diversification of economy"
+      ]
+    },
+    "externalDebtAndSanctionStress": {
+      "score": 0.75,
+      "trend": "increasing",
+      "description": "Debt burden, limited access to financing, and economic sanctions stress fiscal sustainability.",
+      "factors": [
+        "Debt repayments challenging under revenue volatility",
+        "Foreign investors largely absent or risk-averse",
+        "State-owned enterprises underperforming"
+      ]
+    },
+    "informalEconomyShare": {
+      "score": 0.65,
+      "trend": "stable_high",
+      "description": "Large share of the economy operates informally, enabling black-market survival but limiting tax base and state capacity.",
+      "factors": [
+        "Currency controls and exchange rate distortions",
+        "Smuggling, parallel markets, and remittances",
+        "Weak industrial and agricultural production"
+      ]
+    }
+  },
+  "security": {
+    "internalSecurityControl": {
+      "score": 0.72,
+      "trend": "stable",
+      "description": "State's capacity to suppress dissent, control population via intelligence and security forces remains substantial.",
+      "factors": [
+        "SEBIN and military police operate nationwide",
+        "Frequent arrests and suppression of protests",
+        "Security apparatus control key urban centers and communications"
+      ]
+    },
+    "militaryLoyalty": {
+      "score": 0.7,
+      "trend": "stable",
+      "description": "Loyalty of core military and paramilitary forces to regime remains high though under financial and operational stress.",
+      "factors": [
+        "High-ranking officers benefit from rent networks (oil, mining, import licenses)",
+        "Army command structure remains centralized",
+        "Defections rare but some lower-rank attrition observed"
+      ]
+    }
+  },
+  "composite": {
+    "stateSurvivability24mo": {
+      "score": 0.6,
+      "trend": "declining",
+      "description": "Under current structural pressures and external sanctions, Venezuela has moderate probability of surviving as a regime over next 2 years without major collapse or transition."
+    },
+    "economicCollapseRisk24mo": {
+      "score": 0.3,
+      "trend": "increasing",
+      "description": "Significant risk that economic collapse or external pressure triggers a major crisis — possibly leading to regime change or civil unrest."
+    }
+  }
+}

@@ -34,11 +34,10 @@ export function getDb(): admin.database.Database {
   return _db;
 }
 
-/**
- * Get Firestore instance (if needed)
- */
-export function getFirestore(): admin.firestore.Firestore {
-  return admin.firestore();
+import { getFirestore as getFs } from 'firebase-admin/firestore';
+
+export function getFirestore() {
+  return getFs(admin.app(), 'anrai');
 }
 
 /**

@@ -1,0 +1,157 @@
+{
+  "version": "2025.12.08.1",
+  "region": "indiapak",
+  "lastUpdated": "2025-12-07",
+  "targetQuestion": "Likelihood of India–Pakistan military crisis, limited conflict, or major war over the next 24 months.",
+  "baseCase": {
+    "probability": 0.6,
+    "description": "Persistent tension but no major war. LoC incidents continue; sporadic infiltration and militant attacks occur; India retaliates locally or through precision strikes; Pakistan limits escalation due to economic fragility; nuclear deterrence prevents all-out war.",
+    "assumptions": [
+      "Both sides prefer controlled escalation rather than total war.",
+      "Pakistan's economic fragility constrains prolonged high-intensity conflict.",
+      "India favors demonstrative retaliation without crossing nuclear red lines.",
+      "International actors (US, China, Gulf states) push for de-escalation during crises."
+    ]
+  },
+  "bullCaseDrivers": {
+    "description": "Factors that reduce crisis frequency/severity and improve deterrence stability.",
+    "drivers": [
+      {
+        "name": "Improved Pakistan economic stability",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "-0.05 to -0.10 on crisisEscalationProbability12mo",
+        "description": "More IMF support, GCC funding, and debt relief reduce incentives for diversionary conflict or risk-taking.",
+        "indicators": [
+          "Pakistan's foreign reserves rise and remain stable for multiple quarters.",
+          "IMF program on track with fewer political blowups.",
+          "Energy/import shortages ease; protests over economic hardship decline."
+        ],
+        "triggerEvents": [
+          "Successful IMF review and disbursement combined with new Gulf support packages.",
+          "Evidence of structural reforms reducing acute fiscal pressure."
+        ]
+      },
+      {
+        "name": "LoC stabilization and expanded military-to-military contacts",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "-0.05 to -0.08 on locTensionLevel",
+        "description": "Bilateral mechanisms reduce LoC firing incidents, infiltration, and miscalculation.",
+        "indicators": [
+          "Sustained reduction in ceasefire violations reported by both sides.",
+          "Reactivation of hotline mechanisms and flag meetings.",
+          "Public statements signaling willingness to maintain calm."
+        ],
+        "triggerEvents": [
+          "Formal recommitment to LoC ceasefire and new CBMs.",
+          "Third-party supported crisis hotlines integrated into military protocols."
+        ]
+      },
+      {
+        "name": "Increased international pressure for restraint",
+        "currentProbability": 0.3,
+        "impactIfOccurs": "-0.03 to -0.05 on both crisisEscalationProbability12mo and fullWarProbability24mo",
+        "description": "US, China, and others actively discourage escalation during incidents.",
+        "indicators": [
+          "Public and private messaging from US/China urging restraint after incidents.",
+          "Increased diplomatic engagement (track 1.5 / 2) on India–Pakistan crises.",
+          "Joint statements condemning terror attacks but also calling for restraint."
+        ],
+        "triggerEvents": [
+          "High-profile summit statements linking South Asia stability to global economic and security interests.",
+          "International crisis-management exercises or mechanisms explicitly including India–Pakistan scenarios."
+        ]
+      }
+    ],
+    "combinedBullProbability": 0.4,
+    "calculation": "Qualitative combination of economic stabilization, LoC CBMs, and external crisis-management pressure that reduces escalation risk."
+  },
+  "bearCaseDrivers": {
+    "description": "Factors that increase risk of major crises, limited conflict, or miscalculation.",
+    "drivers": [
+      {
+        "name": "High-impact terror attack in India attributed to Pakistan-based groups",
+        "currentProbability": 0.25,
+        "impactIfOccurs": "+0.20 to +0.30 on crisisEscalationProbability12mo",
+        "description": "Mass-casualty attack (e.g., in J&K or a major Indian city) triggers Indian retaliation and risk of rapid escalation.",
+        "indicators": [
+          "Increased militant infiltration and higher attack tempo in J&K.",
+          "Intelligence warnings about major attack planning.",
+          "Public rhetoric in India focusing on cross-border terrorism and retaliation."
+        ],
+        "triggerEvents": [
+          "Attack similar or larger in impact to Pulwama/Uri Mumbai-style operations.",
+          "India publicly attributes attack to Pakistan-based groups and signals intent to respond cross-border."
+        ]
+      },
+      {
+        "name": "Political instability or radicalization in Pakistan",
+        "currentProbability": 0.2,
+        "impactIfOccurs": "+0.10 to +0.15 on escalation and miscalculation risk",
+        "description": "Domestic political crisis, mass protests, or greater influence of hardline actors may lead leadership to adopt riskier external posture.",
+        "indicators": [
+          "Civil–military tensions increase (e.g., mass arrests of opposition, protests against the army).",
+          "Rise of hardline rhetoric in Pakistani political discourse targeting India.",
+          "Breakdown of IMF or fiscal rescue leading to social unrest."
+        ],
+        "triggerEvents": [
+          "A major political showdown, coup-like scenario, or emergency rule declaration.",
+          "Widespread unrest combined with nationalist rhetoric about external enemies."
+        ]
+      },
+      {
+        "name": "Mutual miscalculation during border incidents or air clashes",
+        "currentProbability": 0.18,
+        "impactIfOccurs": "+0.10 to +0.20 on fullWarProbability24mo",
+        "description": "Escalation ladder from artillery exchange → air strikes → mobilization, with nuclear shadows.",
+        "indicators": [
+          "Rapid mobilization of air assets near LoC or international border.",
+          "Aggressive air or missile deployments after incidents.",
+          "Breakdown or non-use of hotline/crisis communication mechanisms."
+        ],
+        "triggerEvents": [
+          "Aerial incident similar to Balakot but with higher casualties or misidentification.",
+          "Inadvertent crossing of escalation thresholds (e.g., deep strikes on sensitive targets)."
+        ]
+      }
+    ],
+    "combinedBearProbability": 0.45,
+    "calculation": "Overlapping high-risk pathways via terror attacks, internal crises, and miscalculation."
+  },
+  "scenarioMatrix": [
+    {
+      "scenario": "Managed Deterrence with Recurrent Minor Crises",
+      "probability": 0.5,
+      "description": "LoC violations and small incidents continue but remain below the threshold of major mobilization; occasional cross-border strikes or harsh rhetoric, but external powers help de-escalate.",
+      "escalationLevel": 0.4
+    },
+    {
+      "scenario": "Major Terror Attack and Limited Cross-Border Conflict",
+      "probability": 0.25,
+      "description": "A high-impact terror attack triggers Indian retaliation (air/missile strikes) and Pakistani response; fighting remains limited in duration and geography but brings region close to larger war.",
+      "escalationLevel": 0.7
+    },
+    {
+      "scenario": "Protracted High-Tension Standoff (Mobilization without Major War)",
+      "probability": 0.15,
+      "description": "Sustained mobilization and artillery exchanges along LoC/international border; deterrence holds, but miscalculation risk remains elevated over months.",
+      "escalationLevel": 0.65
+    },
+    {
+      "scenario": "Large-Scale Conventional War under Nuclear Shadow",
+      "probability": 0.07,
+      "description": "Escalation spirals from limited conflict into broad conventional war; both sides avoid nuclear use but risk is unusually high.",
+      "escalationLevel": 0.9
+    },
+    {
+      "scenario": "De-escalation and Confidence Building",
+      "probability": 0.03,
+      "description": "Rare but possible: meaningful CBMs, economic improvements in Pakistan, and external pressure lead to reduced LOc incidents and resumed dialogue.",
+      "escalationLevel": 0.25
+    }
+  ],
+  "weightedProbability": {
+    "calculation": "Weighted average escalation index over scenarios: Σ(p_scenario × escalationLevel).",
+    "result": 0.53,
+    "explanation": "Under current structural conditions and scenario weights, India–Pakistan relations exhibit a moderate escalation potential (~0.53 on a 0–1 scale) for the next 24 months, dominated by managed deterrence but with significant tail risk of limited conflict and a nontrivial small risk of major war."
+  }
+}

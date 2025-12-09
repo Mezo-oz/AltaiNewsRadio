@@ -1,0 +1,186 @@
+{
+  "version": "2025.12.08.1",
+  "region": "ukraine",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "governmentStability": {
+      "score": 0.7,
+      "trend": "stable",
+      "description": "Cohesion of the Zelenskyy administration and its ability to govern under wartime conditions.",
+      "factors": [
+        "Presidential Office remains central decision-maker",
+        "Limited fragmentation of ruling coalition despite stress",
+        "Criticism emerges but no viable alternative government in wartime"
+      ]
+    },
+    "eliteCohesion": {
+      "score": 0.62,
+      "trend": "mixed",
+      "description": "Alignment between political leadership, top military figures, and key technocrats.",
+      "factors": [
+        "Removal of Zaluzhnyi highlighted tensions in civil-military relations",
+        "Syrskyi and Umerov now aligned with Presidential Office strategy",
+        "Potential friction persists if high-casualty attrition continues without visible gains"
+      ]
+    },
+    "publicMorale": {
+      "score": 0.54,
+      "trend": "declining",
+      "description": "Civilian morale under prolonged war, strikes, and economic stress.",
+      "factors": [
+        "Continuing Russian strikes on cities and infrastructure",
+        "Widespread war fatigue and economic hardship",
+        "Persistent belief in sovereignty and survival keeps morale from collapsing"
+      ]
+    },
+    "reformMomentum": {
+      "score": 0.48,
+      "trend": "declining",
+      "description": "Progress on anticorruption, judiciary, and EU-integration reforms.",
+      "factors": [
+        "War displaces some reform priorities",
+        "EU accession conditionality creates external pressure",
+        "Institutional reforms advance unevenly across sectors"
+      ]
+    }
+  },
+  "economic": {
+    "budgetStability": {
+      "score": 0.35,
+      "trend": "declining",
+      "description": "Capacity to finance government operations and war-related expenditures.",
+      "factors": [
+        "Large fiscal deficit heavily dependent on Western grants and loans",
+        "Domestic revenue constrained by occupied and damaged regions",
+        "Uncertainty around long-term donor commitments"
+      ]
+    },
+    "infrastructureDamage": {
+      "score": 0.75,
+      "trend": "increasing",
+      "description": "Cumulative damage to energy grid, transport, industry, and housing.",
+      "factors": [
+        "Repeated strikes on power and heating infrastructure",
+        "Port and rail infrastructure targeted to disrupt exports",
+        "Reconstruction efforts constrained by ongoing fighting"
+      ]
+    },
+    "foreignAidDependence": {
+      "score": 0.85,
+      "trend": "increasing",
+      "description": "Degree to which Ukraine's economy and war effort rely on external financial support.",
+      "factors": [
+        "Budget and balance-of-payments gaps covered by EU, US, and IFIs",
+        "Delays in aid packages directly affect military operations",
+        "Domestic reforms partly driven by aid conditionality"
+      ]
+    },
+    "exportCapacity": {
+      "score": 0.4,
+      "trend": "mixed",
+      "description": "Ability to export grain, metals, and other goods via Black Sea, Danube, and overland routes.",
+      "factors": [
+        "Alternative routes via Danube and EU corridors partially offset Black Sea risks",
+        "Russian attacks on ports and logistics periodically degrade capacity",
+        "Insurance and risk premiums increase costs significantly"
+      ]
+    }
+  },
+  "military": {
+    "manpowerStrain": {
+      "score": 0.68,
+      "trend": "increasing",
+      "description": "Strain on military manpower from casualties, rotation needs, and mobilization politics.",
+      "factors": [
+        "Sustained high-intensity fighting leads to heavy losses",
+        "Domestic debate over mobilization and exemptions",
+        "Increasing reliance on older age cohorts and volunteers"
+      ]
+    },
+    "equipmentShortages": {
+      "score": 0.72,
+      "trend": "increasing",
+      "description": "Availability of artillery shells, armored vehicles, engineering assets, and air defense interceptors.",
+      "factors": [
+        "Western ammunition production still ramping up from low peacetime baselines",
+        "Russian production and imports outpace some Western supply windows",
+        "Losses of Western armor during offensives difficult to replace quickly"
+      ]
+    },
+    "airDefenseCapacity": {
+      "score": 0.58,
+      "trend": "declining",
+      "description": "Ability to protect key cities and infrastructure from missile and drone attacks.",
+      "factors": [
+        "Increased Russian use of drones and ballistic missiles",
+        "Interceptor stocks under constant strain",
+        "New systems (e.g., Patriots, IRIS-T) help but coverage remains incomplete"
+      ]
+    },
+    "offensivePotential": {
+      "score": 0.44,
+      "trend": "low",
+      "description": "Capacity to launch and sustain a major offensive capable of shifting the front lines.",
+      "factors": [
+        "Limited reserves for large-scale mechanized operations",
+        "Engineering and breaching capabilities difficult to expand under fire",
+        "Operational focus shifts toward defense and selective deep strikes"
+      ]
+    },
+    "defensiveResilience": {
+      "score": 0.73,
+      "trend": "stable",
+      "description": "Ability to hold key cities, supply lines, and defensive belts.",
+      "factors": [
+        "Well-prepared defensive positions in many sectors",
+        "High local initiative at tactical level",
+        "Persistent challenge from Russian massed artillery and glide-bomb usage"
+      ]
+    }
+  },
+  "security": {
+    "internalSecurityStability": {
+      "score": 0.65,
+      "trend": "stable",
+      "description": "Stability in rear areas and non-frontline cities.",
+      "factors": [
+        "Major urban centers remain under firm government control",
+        "Limited pro-Russian insurgent capacity inside controlled territory",
+        "Civilian stress high but channeled into war effort rather than regime opposition"
+      ]
+    },
+    "russianStrikesIntensity": {
+      "score": 0.8,
+      "trend": "increasing",
+      "description": "Intensity and frequency of Russian missile and drone strikes.",
+      "factors": [
+        "Periodic large-scale salvos aimed at power, ports, and cities",
+        "Adoption of new munitions (e.g., glide bombs) against frontline urban areas",
+        "Use of drones in swarms to deplete air defenses"
+      ]
+    },
+    "territorialControlRisk": {
+      "score": 0.6,
+      "trend": "increasing",
+      "description": "Risk of losing additional territory or key fortified towns.",
+      "factors": [
+        "Russian offensive pressure in Donbas and other sectors",
+        "Attrition of Ukrainian brigades defending strategic hubs",
+        "Resource constraints for building and sustaining new defensive lines"
+      ]
+    }
+  },
+  "composite": {
+    "warOutcomeFavorability": {
+      "score": 0.32,
+      "trend": "mixed",
+      "description": "Composite indicator of Ukraine's chance to significantly improve its position (territorially and politically) in the next 12–18 months."
+    },
+    "stateStability12mo": {
+      "score": 0.68,
+      "trend": "stable",
+      "description": "Approximate probability that Ukraine maintains internal political and institutional stability despite the war over the next 12 months."
+    }
+  }
+}

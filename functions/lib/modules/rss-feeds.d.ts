@@ -12,4 +12,5 @@ export declare const updateRSSFeed: import("firebase-functions/v2/https").HttpsF
 export declare const testRSSFeed: import("firebase-functions/v2/https").HttpsFunction;
 export declare const createEmergingRegion: import("firebase-functions/v2/https").HttpsFunction;
 export declare const listEmergingRegions: import("firebase-functions/v2/https").HttpsFunction;
+export declare const testRSSIngestion: import("firebase-functions/v2/https").HttpsFunction;
 //# sourceMappingURL=rss-feeds.d.ts.map

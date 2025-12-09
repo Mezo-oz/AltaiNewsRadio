@@ -1,0 +1,212 @@
+{
+  "version": "2025.12.08.1",
+  "region": "ukraine",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Volodymyr Zelenskyy",
+      "role": "President of Ukraine",
+      "since": "2019",
+      "faction": "Presidential Office",
+      "influence": "very_high",
+      "status": "active",
+      "notes": "Central wartime political figure; commands strong international support and directs strategic messaging.",
+      "type": "individual"
+    },
+    {
+      "name": "Denys Shmyhal",
+      "role": "Prime Minister",
+      "since": "2020",
+      "faction": "Technocrats",
+      "influence": "medium_high",
+      "status": "active",
+      "notes": "Focuses on wartime economic stabilization, reconstruction planning, and EU integration reforms.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Oleksandr Syrskyi",
+      "role": "Commander-in-Chief of the Armed Forces of Ukraine",
+      "faction": "Military Leadership",
+      "influence": "very_high",
+      "status": "active",
+      "loyaltyToZelenskyy": "high",
+      "notes": "Replaced Valerii Zaluzhnyi in early 2024; key figure in managing defensive and offensive operations on the eastern front.",
+      "type": "individual"
+    },
+    {
+      "name": "Rustem Umerov",
+      "role": "Minister of Defence",
+      "faction": "Technocrats",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToZelenskyy": "high",
+      "notes": "Former negotiator and administrator; replaced Oleksii Reznikov amid procurement reform and anticorruption pressure.",
+      "type": "individual"
+    },
+    {
+      "name": "Andriy Yermak",
+      "role": "Head of the Presidential Office",
+      "faction": "Presidential Office",
+      "influence": "very_high",
+      "status": "active",
+      "loyaltyToZelenskyy": "very_high",
+      "notes": "Most powerful non-elected figure; directs diplomacy, US/EU relations, and internal coordination across ministries.",
+      "type": "individual"
+    },
+    {
+      "name": "Dmytro Kuleba",
+      "role": "Minister of Foreign Affairs",
+      "faction": "Diplomatic",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToZelenskyy": "high",
+      "notes": "Leads Ukraine's diplomacy, EU/NATO track, and coalition-building for military support.",
+      "type": "individual"
+    },
+    {
+      "name": "Sergii Marchenko",
+      "role": "Minister of Finance",
+      "faction": "Technocrats",
+      "influence": "medium",
+      "status": "active",
+      "notes": "Manages wartime fiscal stability, donor financing, and coordination with IMF and EU.",
+      "type": "individual"
+    },
+    {
+      "name": "Kyrylo Budanov",
+      "role": "Chief of Defence Intelligence (GUR)",
+      "faction": "Military Intelligence",
+      "influence": "high",
+      "status": "active",
+      "notes": "High-profile intelligence chief known for bold operations and irregular warfare planning.",
+      "type": "individual"
+    },
+    {
+      "name": "Vasyl Maliuk",
+      "role": "Head of the Security Service of Ukraine (SBU)",
+      "faction": "Security Services",
+      "influence": "high",
+      "status": "active",
+      "notes": "Oversees domestic counterintelligence, sabotage prevention, and counterterrorism.",
+      "type": "individual"
+    },
+    {
+      "name": "Vitali Klitschko",
+      "role": "Mayor of Kyiv",
+      "faction": "Opposition / Local Power Broker",
+      "influence": "medium",
+      "status": "active",
+      "notes": "Represents an alternative political pole and occasionally clashes with the Presidential Office over governance issues.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Presidential Office",
+      "description": "Zelenskyy's inner circle responsible for political strategy, diplomacy, and wartime messaging.",
+      "keyMembers": [
+        "Volodymyr Zelenskyy",
+        "Andriy Yermak"
+      ],
+      "influence": "dominant",
+      "stance": "pro-West"
+    },
+    {
+      "name": "Military Leadership",
+      "description": "Senior commanders and General Staff managing the ground war.",
+      "keyMembers": [
+        "Oleksandr Syrskyi",
+        "Kyrylo Budanov"
+      ],
+      "influence": "very_high",
+      "stance": "pro-defense"
+    },
+    {
+      "name": "Technocrats",
+      "description": "Cabinet and economic managers focused on governance, fiscal stability, and EU reforms.",
+      "keyMembers": [
+        "Denys Shmyhal",
+        "Sergii Marchenko",
+        "Rustem Umerov"
+      ],
+      "influence": "medium_high",
+      "stance": "pro-EU"
+    },
+    {
+      "name": "Opposition / Local Power Brokers",
+      "description": "Regional leaders, opposition politicians, and independent figures with varying influence.",
+      "keyMembers": [
+        "Vitali Klitschko"
+      ],
+      "influence": "medium",
+      "stance": "mixed"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "General Staff of the Armed Forces of Ukraine",
+      "fullName": "General Staff of the Armed Forces of Ukraine",
+      "role": "Overall military planning and coordination of operations.",
+      "head": "Oleksandr Syrskyi",
+      "influence": "very_high"
+    },
+    {
+      "name": "GUR",
+      "fullName": "Main Directorate of Intelligence of the Ministry of Defence of Ukraine",
+      "role": "Military intelligence, special operations, and irregular warfare.",
+      "head": "Kyrylo Budanov",
+      "influence": "high"
+    },
+    {
+      "name": "SBU",
+      "fullName": "Security Service of Ukraine",
+      "role": "Domestic intelligence, counterintelligence, and counterterrorism.",
+      "head": "Vasyl Maliuk",
+      "influence": "high"
+    },
+    {
+      "name": "Office of the President",
+      "fullName": "Office of the President of Ukraine",
+      "role": "Strategic direction, communications, and high-level diplomacy.",
+      "head": "Andriy Yermak",
+      "influence": "very_high"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "President of the United States",
+      "country": "United States",
+      "relationship": "military_financial_support",
+      "relevance": "Primary source of advanced weapons, intelligence support, and budgetary aid."
+    },
+    {
+      "name": "European Commission Leadership",
+      "country": "European Union",
+      "relationship": "financial_support",
+      "relevance": "EU is the largest provider of macro-financial assistance and key driver of Ukraine's EU accession track."
+    },
+    {
+      "name": "NATO Secretary General",
+      "country": "NATO",
+      "relationship": "strategic_partner",
+      "relevance": "Coordinates allied military support and NATO–Ukraine integration steps."
+    },
+    {
+      "name": "Government of the United Kingdom",
+      "country": "United Kingdom",
+      "relationship": "military_support",
+      "relevance": "Early and consistent provider of weapons, training, and political backing."
+    }
+  ],
+  "deceasedOrRemoved": [
+    {
+      "name": "Valerii Zaluzhnyi",
+      "formerRole": "Commander-in-Chief of the Armed Forces",
+      "status": "removed",
+      "date": "2024-02-08",
+      "notes": "Replaced by Oleksandr Syrskyi after strategic and political disagreements; remains a respected public figure."
+    }
+  ]
+}

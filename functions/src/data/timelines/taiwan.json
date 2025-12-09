@@ -1,0 +1,133 @@
+{
+  "version": "2025.12.08.1",
+  "region": "taiwan",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "2022-04-10",
+      "event": "Tsai Ing-wen reelected President",
+      "category": "political",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Mandate reaffirmed; sets course for continued defense posture and democratic governance under rising PLA pressure.",
+      "tags": [
+        "election",
+        "presidential"
+      ]
+    },
+    {
+      "date": "2022-08-23",
+      "event": "PLA conducts large-scale drills near Taiwan's ADIZ and releases red-line statement on sovereignty",
+      "category": "security",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Cross-Strait tensions spike; Taiwan raises alert level and expands coastal surveillance. Declared as significant warning by Beijing.",
+      "tags": [
+        "PLA_drill",
+        "ADIZ",
+        "warning"
+      ]
+    },
+    {
+      "date": "2023-11-15",
+      "event": "Major battery-swap of chip-making equipment completed by TSMC; new 3nm fab begins output",
+      "category": "economic",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Semiconductor export capacity upgraded, boosting export revenue and supply-chain resilience under global chip demand surge.",
+      "tags": [
+        "semiconductor",
+        "TSMC",
+        "export"
+      ]
+    },
+    {
+      "date": "2024-05-20",
+      "event": "US approves new arms sale package to Taiwan (missile defense systems + anti-ship missiles)",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Significant boost to defensive deterrence; regional tensions increase; PLA issues condemnation.",
+      "tags": [
+        "arms_sale",
+        "US_support",
+        "defense"
+      ]
+    },
+    {
+      "date": "2024-10-30",
+      "event": "Taiwan holds large-scale civil-defense exercise across multiple cities under blackout & strike-simulation scenario",
+      "category": "civil_security",
+      "impact": "medium",
+      "ongoing": false,
+      "outcome": "Public readiness and emergency management tested; civil-defense coordination improved; morale reinforced.",
+      "tags": [
+        "civil_defense",
+        "exercise",
+        "readiness"
+      ]
+    },
+    {
+      "date": "2025-06-12",
+      "event": "Taiwan announces economic resilience plan focusing on domestic stimulus, supply-chain diversification, and chip-industry security",
+      "category": "economic",
+      "impact": "medium",
+      "ongoing": false,
+      "outcome": "Government begins fiscal and industrial measures to reduce external dependencies; signals long-term structural adaptation.",
+      "tags": [
+        "economic_plan",
+        "resilience",
+        "policy"
+      ]
+    },
+    {
+      "date": "2025-09-05",
+      "event": "PLA sorties over Taiwan ADIZ spike to record levels — public alert raised nationwide",
+      "category": "security",
+      "impact": "high",
+      "ongoing": true,
+      "outcome": "Heightened risk posture; Taiwan increases air defenses and requests urgent US reconnaissance support; international media scrutiny rises.",
+      "tags": [
+        "ADIZ_incursions",
+        "tension",
+        "military"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2026-01-01",
+      "event": "Taiwan's annual National Day (10-10) commemorations under heightened security alert",
+      "category": "political / security",
+      "significance": "Potential flashpoint for cross-Strait provocation or demonstration of national unity.",
+      "tags": [
+        "national_day",
+        "security"
+      ]
+    },
+    {
+      "date": "2027-01-12",
+      "event": "Next scheduled Legislative Yuan mid-term electoral cycle",
+      "category": "political",
+      "significance": "Potential domestic political shifts affecting Taiwan's stance toward cross-Strait policy, defense funding, and economic reforms.",
+      "tags": [
+        "election",
+        "legislation"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "annual",
+      "event": "Budget submission to Legislative Yuan",
+      "typical_timing": "October",
+      "significance": "Determines defense funding, emergency spending for civil defense, and economic policy adjustments under wartime stress."
+    },
+    {
+      "frequency": "semi-annual",
+      "event": "Joint Taiwan-US reconnaissance / defense coordination review",
+      "typical_timing": "every 6 months",
+      "significance": "Assesses local readiness, arms deliveries, and escalation thresholds; essential for deterrence planning."
+    }
+  ]
+}

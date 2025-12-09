@@ -5,13 +5,16 @@
  * News ingestion from RSS feeds.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.listEmergingRegions = exports.createEmergingRegion = exports.testRSSFeed = exports.updateRSSFeed = exports.addRSSFeed = exports.getRSSStatus = exports.ingestRSSNow = exports.ingestRSSFull = exports.ingestRSSHourly = void 0;
+exports.testRSSIngestion = exports.listEmergingRegions = exports.createEmergingRegion = exports.testRSSFeed = exports.updateRSSFeed = exports.addRSSFeed = exports.getRSSStatus = exports.ingestRSSNow = exports.ingestRSSFull = exports.ingestRSSHourly = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const params_1 = require("firebase-functions/params");
 const firebase_functions_1 = require("firebase-functions");
 const utils_1 = require("../utils");
 const types_1 = require("../types");
+const normalization_1 = require("./normalization");
+const classification_1 = require("./classification");
+const telemetry_1 = require("./telemetry");
 const OPENAI_API_KEY = (0, params_1.defineSecret)('OPENAI_API_KEY');
 // Region keyword mapping for cross-region detection
 const REGION_KEYWORDS = {
@@ -241,23 +244,68 @@ async function ingestFeedItems(feed, items) {
                     });
                 }
             }
-            // Build the packet
+            // Build the packet with normalized text
             const allRegionIds = regions.map(r => r.regionId);
             const hasEmerging = regions.some(r => r.isEmerging);
+            // Normalize intel text for better embedding quality
+            const normalizedTitle = (0, normalization_1.normalizeTitle)(item.title);
+            const normalizedSummary = (0, normalization_1.normalizeSummary)(item.description);
+            const fullText = normalizedTitle + ' ' + normalizedSummary;
+            // Log normalization stats for telemetry
+            (0, normalization_1.logNormalizationStats)(item.title + ' ' + item.description, fullText, feed.name);
+            // Skip very low quality content
+            const quality = (0, normalization_1.scoreTextQuality)(fullText);
+            if (quality < 0.2) {
+                firebase_functions_1.logger.debug(`Skipping low-quality RSS item: "${normalizedTitle.substring(0, 50)}..." (quality: ${quality.toFixed(2)})`);
+                skipped++;
+                continue;
+            }
+            // Classify the intel
+            const classification = (0, classification_1.classifyIntel)(fullText, feed.reliability);
+            // Check if should be filtered
+            const filterCheck = (0, classification_1.shouldFilterPacket)(classification);
+            if (filterCheck.shouldFilter) {
+                firebase_functions_1.logger.debug(`Filtering RSS item: "${normalizedTitle.substring(0, 50)}..." (reasons: ${filterCheck.reasons.join(', ')})`);
+                skipped++;
+                continue;
+            }
+            // Check for duplicates (non-blocking)
+            let isDuplicate = false;
+            try {
+                const dupCheck = await (0, classification_1.checkDuplicate)(fullText, primaryRegion, 12);
+                isDuplicate = dupCheck.isDuplicate;
+                if (isDuplicate) {
+                    firebase_functions_1.logger.debug(`Skipping duplicate: "${normalizedTitle.substring(0, 40)}..." (similar to ${dupCheck.duplicateOf})`);
+                    skipped++;
+                    continue;
+                }
+            }
+            catch {
+                // Continue on duplicate check failure
+            }
             const packet = {
                 id: packetId,
-                title: item.title,
-                summary: item.description,
+                title: normalizedTitle,
+                summary: normalizedSummary,
                 source: feed.name,
                 sourceType: 'rss',
                 url: item.link,
                 region: primaryRegion,
                 timestamp: item.pubDate ? new Date(item.pubDate).getTime() : Date.now(),
                 reliability: feed.reliability,
+                quality: quality,
+                normalized: true,
+                classification: {
+                    eventType: classification.eventType,
+                    severity: classification.severity,
+                    credibilityScore: classification.credibilityScore,
+                    relevanceScore: classification.relevanceScore
+                },
                 ...(hasEmerging && { isEmerging: true }),
                 ...(allRegionIds.length > 1 && { crossRegions: allRegionIds })
             };
             // CROSS-REGION: Store in ALL detected regions
+            const startTime = Date.now();
             if (regions.length > 0) {
                 for (const reg of regions) {
                     await db.ref(`osint_packets/${reg.regionId}/packets/${packetId}`).set({
@@ -267,7 +315,7 @@ async function ingestFeedItems(feed, items) {
                 }
                 // Log cross-region if multiple
                 if (regions.length > 1) {
-                    firebase_functions_1.logger.info(`Cross-region intel: "${item.title.substring(0, 50)}..." → [${allRegionIds.join(', ')}]`);
+                    firebase_functions_1.logger.info(`Cross-region intel: "${normalizedTitle.substring(0, 50)}..." → [${allRegionIds.join(', ')}]`);
                 }
             }
             else {
@@ -276,6 +324,9 @@ async function ingestFeedItems(feed, items) {
             }
             // Also save to legacy path for backwards compatibility
             await db.ref(`osint/${packetId}`).set(packet);
+            // Record telemetry
+            const latencyMs = Date.now() - startTime;
+            (0, telemetry_1.recordIngestion)(primaryRegion, feed.name, 'rss', true, latencyMs, quality).catch(() => { });
             ingested++;
         }
         catch (err) {
@@ -500,16 +551,25 @@ exports.createEmergingRegion = (0, https_1.onRequest)({ cors: true, memory: '512
                 });
                 for (const item of relevantItems.slice(0, 10)) {
                     const packetId = `emerging-${normalizedId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                    // Normalize intel text
+                    const normalizedTitle = (0, normalization_1.normalizeTitle)(item.title);
+                    const normalizedSummary = (0, normalization_1.normalizeSummary)(item.description);
+                    const quality = (0, normalization_1.scoreTextQuality)(normalizedTitle + ' ' + normalizedSummary);
+                    // Skip low quality
+                    if (quality < 0.2)
+                        continue;
                     const packet = {
                         id: packetId,
-                        title: item.title,
-                        summary: item.description,
+                        title: normalizedTitle,
+                        summary: normalizedSummary,
                         source: feedUrl.includes('bbc') ? 'BBC' : 'Al Jazeera',
                         sourceType: 'rss',
                         url: item.link,
                         region: normalizedId,
                         timestamp: item.pubDate ? new Date(item.pubDate).getTime() : Date.now(),
                         reliability: 0.85,
+                        quality: quality,
+                        normalized: true,
                         isEmerging: true,
                         conflictType: conflictType || 'emerging'
                     };
@@ -574,6 +634,62 @@ exports.listEmergingRegions = (0, https_1.onRequest)({ cors: true }, async (req,
     }
     catch (error) {
         res.status(500).json({ error: error.message });
+    }
+});
+// ============================================================
+// TEST ENDPOINT (No Auth - Rate Limited)
+// ============================================================
+exports.testRSSIngestion = (0, https_1.onRequest)({ cors: true, memory: '512MiB', timeoutSeconds: 120 }, async (req, res) => {
+    if ((0, utils_1.handleCors)(res, req.method))
+        return;
+    const db = (0, utils_1.getDb)();
+    // Rate limit: 5 minute cooldown
+    const rateLimitRef = db.ref('system/rateLimit/testRSSIngestion');
+    const lastRun = (await rateLimitRef.once('value')).val();
+    if (lastRun && Date.now() - lastRun < 5 * 60 * 1000) {
+        const waitTime = Math.ceil((5 * 60 * 1000 - (Date.now() - lastRun)) / 1000);
+        res.status(429).json({
+            error: 'Rate limited',
+            message: `Please wait ${waitTime} seconds before testing again`
+        });
+        return;
+    }
+    await rateLimitRef.set(Date.now());
+    try {
+        // Get first 2 feeds to test
+        const feedsSnap = await db.ref('rssFeeds').limitToFirst(2).once('value');
+        const feedsData = feedsSnap.val() || {};
+        const feeds = Object.values(feedsData);
+        if (feeds.length === 0) {
+            res.json({ ok: false, error: 'No RSS feeds configured' });
+            return;
+        }
+        let totalIngested = 0;
+        let totalSkipped = 0;
+        const results = [];
+        for (const feed of feeds) {
+            try {
+                const items = await parseRSSFeed(feed.url);
+                const { ingested, skipped } = await ingestFeedItems(feed, items);
+                totalIngested += ingested;
+                totalSkipped += skipped;
+                results.push({ feed: feed.name, ingested, skipped, itemsFound: items.length, status: 'ok' });
+            }
+            catch (err) {
+                results.push({ feed: feed.name, error: err.message, status: 'error' });
+            }
+        }
+        res.json({
+            ok: true,
+            message: `Test ingestion complete`,
+            totalIngested,
+            totalSkipped,
+            feedsTested: feeds.length,
+            results
+        });
+    }
+    catch (error) {
+        res.status(500).json({ ok: false, error: error.message });
     }
 });
 //# sourceMappingURL=rss-feeds.js.map

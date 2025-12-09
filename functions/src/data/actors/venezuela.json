@@ -1,0 +1,142 @@
+{
+  "version": "2025.12.08.1",
+  "region": "venezuela",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Nicolás Maduro",
+      "role": "President of Venezuela",
+      "since": "2013",
+      "faction": "PSUV / Chavista loyalists",
+      "influence": "paramount",
+      "status": "active",
+      "notes": "De facto head of state; controls executive and security apparatus; remains central despite economic collapse and international pressure.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Diosdado Cabello",
+      "role": "First Vice President of PSUV (ruling party) / former National Assembly President",
+      "faction": "Chavista inner circle / security-military bloc",
+      "influence": "very_high",
+      "status": "active",
+      "notes": "One of the most powerful power-brokers beyond Maduro, with deep ties to military, intelligence and 'pranes' networks; key to regime maintenance.",
+      "type": "individual"
+    },
+    {
+      "name": "Tareck El Aissami",
+      "role": "Former Vice President / Minister of Industries and National Production",
+      "faction": "Chavista technocratic-security bloc",
+      "influence": "high",
+      "status": "active",
+      "notes": "Manages parts of economy and has linkages to military-based economic interests; represents the intersection of security and economic factions.",
+      "type": "individual"
+    },
+    {
+      "name": "Padrino López",
+      "role": "Former Minister of Defense / high-ranking military figure",
+      "faction": "Military elite",
+      "influence": "high",
+      "status": "active",
+      "notes": "Key in military loyalty to Maduro; controls significant parts of armed forces and state security apparatus.",
+      "type": "individual"
+    },
+    {
+      "name": "Jorge Rodríguez",
+      "role": "Interior & Justice Minister / head of domestic security apparatus",
+      "faction": "State security bloc",
+      "influence": "high",
+      "status": "active",
+      "notes": "Controls police and internal security, instrumental to regime's repression capacity.",
+      "type": "individual"
+    },
+    {
+      "name": "Leopoldo López (in exile or house-arrest / opposition figure)",
+      "role": "Opposition leader (historic), symbol of dissident movement",
+      "faction": "Opposition / Democratic coalition",
+      "influence": "medium",
+      "status": "marginalized",
+      "notes": "Represents pro-democracy forces; influence largely symbolic given repression and exile of many opposition actors.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Chavista / PSUV ruling bloc",
+      "description": "Core regime loyalists, state apparatus, security services, military-aligned institutions.",
+      "keyMembers": [
+        "Nicolás Maduro",
+        "Diosdado Cabello",
+        "Tareck El Aissami",
+        "Padrino López",
+        "Jorge Rodríguez"
+      ],
+      "influence": "paramount",
+      "stance": "authoritarian, resource-rent patronage"
+    },
+    {
+      "name": "Military-Security Elite",
+      "description": "High-ranking military officers and security apparatus who hold real coercive power.",
+      "keyMembers": [
+        "Padrino López",
+        "Tareck El Aissami"
+      ],
+      "influence": "very_high",
+      "stance": "loyalty to regime under patronage"
+    },
+    {
+      "name": "Opposition / Dissident Coalition",
+      "description": "Exiled or marginalized political parties and civil society resisting regime rule.",
+      "keyMembers": [
+        "Leopoldo López"
+      ],
+      "influence": "weak_visible",
+      "stance": "pro-democracy / anti-regime"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "PSUV",
+      "fullName": "United Socialist Party of Venezuela",
+      "role": "Ruling party structure controlling political appointments and state institutions.",
+      "head": "Nicolás Maduro",
+      "influence": "very_high"
+    },
+    {
+      "name": "Bolivarian Armed Forces (FANB)",
+      "fullName": "Fuerza Armada Nacional Bolivariana",
+      "role": "National military force; enforces regime stability, controls territories, participates in resource-rent sectors (oil, mining).",
+      "head": "Padrino López (or current de facto military leadership)",
+      "influence": "very_high"
+    },
+    {
+      "name": "Intelligence & Security Agencies",
+      "fullName": "SEBIN / General Directorate of Military Counter-intelligence etc.",
+      "role": "Internal security, political repression, surveillance, suppression of dissent.",
+      "head": "Jorge Rodríguez (or proxies)",
+      "influence": "high"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "Government of United States",
+      "country": "United States",
+      "relationship": "sanctions_actor / adversary",
+      "relevance": "Primary external pressure on regime through economic sanctions, diplomatic isolation, and support for opposition."
+    },
+    {
+      "name": "Government of Russia",
+      "country": "Russia",
+      "relationship": "strategic_partner",
+      "relevance": "Provides diplomatic, limited military support and economic cooperation protecting regime from international isolation."
+    },
+    {
+      "name": "Government of China",
+      "country": "China",
+      "relationship": "economic_partner / creditor",
+      "relevance": "Major source of loans, investment in oil and mining, and political support at international fora."
+    }
+  ],
+  "deceasedOrRemoved": []
+}

@@ -1,0 +1,126 @@
+{
+  "version": "2025.12.08.1",
+  "region": "israel",
+  "lastUpdated": "2025-12-07",
+  "updateFrequency": "weekly",
+  "political": {
+    "coalitionStability": {
+      "score": 0.58,
+      "trend": "fragile",
+      "description": "Stability of Netanyahu's right-wing / religious coalition given war pressures, international pressure, and internal splits.",
+      "factors": [
+        "Far-right partners threaten to bolt if ceasefire or concessions seen as excessive",
+        "Opposition and public anger over Oct 7 failures and prolonged war",
+        "War cabinet composition and departures (e.g., Gantz) signal fractures"
+      ]
+    },
+    "publicTrustInLeadership": {
+      "score": 0.4,
+      "trend": "low",
+      "description": "Public trust in current political leadership following October 7 failures and subsequent war.",
+      "factors": [
+        "Large protests before war over judicial overhaul",
+        "War casualties, hostage issues, and displacement create discontent",
+        "Netanyahu's approval highly polarized"
+      ]
+    },
+    "institutionsResilience": {
+      "score": 0.72,
+      "trend": "stable",
+      "description": "Resilience of core democratic/legal institutions under pressure.",
+      "factors": [
+        "Supreme Court and legal system still functioning despite overhaul attempts",
+        "Military and intelligence leadership still professionalized",
+        "Civil society active in oversight and protest"
+      ]
+    }
+  },
+  "economic": {
+    "warEconomicStress": {
+      "score": 0.6,
+      "trend": "increasing",
+      "description": "Fiscal and economic cost of prolonged Gaza war and northern front readiness.",
+      "factors": [
+        "Reservists mobilized for long periods impact labor market",
+        "Defense spending spikes; reconstruction costs loom",
+        "Tourism and some sectors depressed, tech/export sectors still resilient"
+      ]
+    },
+    "aidAndInvestmentResilience": {
+      "score": 0.68,
+      "trend": "mixed",
+      "description": "Resilience of foreign investment and economic ties under war and diplomatic pressure.",
+      "factors": [
+        "US military assistance remains strong",
+        "Some European and global investor concern over instability and reputational risk",
+        "High-tech sector remains attractive but sensitive to political risk"
+      ]
+    }
+  },
+  "military": {
+    "gazaCampaignSustainability": {
+      "score": 0.66,
+      "trend": "gradually_declining",
+      "description": "IDF's capacity to sustain operations in Gaza amid ceasefire phases, international pressure, and domestic fatigue.",
+      "factors": [
+        "Partial demobilization needed for economy",
+        "Urban operations in Gaza costly and politically constrained",
+        "US pressure to limit civilian casualties and move to stabilization"
+      ]
+    },
+    "northernFrontEscalationRisk": {
+      "score": 0.35,
+      "trend": "elevated",
+      "description": "Risk that conflict with Hezbollah escalates into large-scale northern war.",
+      "factors": [
+        "Regular exchanges of fire across Lebanon-Israel border",
+        "Hezbollah rocket/missile capacities remain high",
+        "Israel's bandwidth split between Gaza, West Bank, and northern front"
+      ]
+    },
+    "readinessForMultiFrontWar": {
+      "score": 0.55,
+      "trend": "strained",
+      "description": "IDF readiness for concurrent Gaza, northern, and West Bank escalation.",
+      "factors": [
+        "Reserve force fatigue and equipment wear",
+        "Munitions stockpiles stressed but replenished by US air bridge",
+        "Command cohesion strong but physically stretched"
+      ]
+    }
+  },
+  "security": {
+    "civilianSecurityInsideIsrael": {
+      "score": 0.7,
+      "trend": "improved_from_oct7_low",
+      "description": "Protection of civilians inside Israel after Oct 7 shock, including border security and internal policing.",
+      "factors": [
+        "Significant reinforcement of southern border defenses",
+        "Increased intelligence focus on infiltration and rocket detection",
+        "Improved alert systems and emergency response"
+      ]
+    },
+    "westBankInstabilityRisk": {
+      "score": 0.55,
+      "trend": "increasing",
+      "description": "Risk of major unrest, insurgency, or collapse in parts of the West Bank.",
+      "factors": [
+        "Settler violence and IDF operations raise tension",
+        "PA legitimacy weak, Hamas influence present",
+        "Economic stress and governance deficits"
+      ]
+    }
+  },
+  "composite": {
+    "stateStability12mo": {
+      "score": 0.72,
+      "trend": "stable_but_under_pressure",
+      "description": "Israel remains internally stable, though political volatility and war fatigue remain significant."
+    },
+    "regionalEscalation12mo": {
+      "score": 0.38,
+      "trend": "elevated",
+      "description": "Risk that Gaza, northern front, or Iran tensions escalate into broader regional conflict within a year."
+    }
+  }
+}

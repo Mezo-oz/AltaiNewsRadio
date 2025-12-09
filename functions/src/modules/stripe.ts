@@ -271,6 +271,7 @@ export const checkSubscription = onRequest({
       status: subscription.status,
       plan: subscription.plan,
       startedAt: subscription.startedAt,
+      stripeCustomerId: subscription.stripeCustomerId || null,
     });
     
   } catch (error: any) {

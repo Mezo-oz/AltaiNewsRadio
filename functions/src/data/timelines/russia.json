@@ -1,0 +1,185 @@
+{
+  "version": "2025.12.08.1",
+  "region": "russia",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "2022-02-24",
+      "event": "Russia launches full-scale invasion of Ukraine",
+      "category": "military",
+      "impact": "critical",
+      "ongoing": true,
+      "outcome": "War becomes central organizing principle of Russian politics, economy, and foreign policy.",
+      "tags": [
+        "ukraine_war",
+        "invasion",
+        "strategic"
+      ]
+    },
+    {
+      "date": "2022-09-21",
+      "event": "Partial mobilization announced",
+      "category": "military",
+      "impact": "high",
+      "outcome": "Hundreds of thousands called up, emigration surge, domestic shock mitigated by repression.",
+      "tags": [
+        "mobilization",
+        "domestic_politics"
+      ]
+    },
+    {
+      "date": "2022-09-30",
+      "event": "Russia announces annexation of four Ukrainian regions",
+      "category": "political",
+      "impact": "high",
+      "outcome": "Donetsk, Luhansk, Kherson, and Zaporizhzhia claimed as Russian territory despite ongoing fighting.",
+      "tags": [
+        "annexation",
+        "ukraine_war"
+      ]
+    },
+    {
+      "date": "2023-06-23",
+      "event": "Wagner Group mutiny begins",
+      "category": "security",
+      "impact": "critical",
+      "outcome": "Wagner forces seize Rostov-on-Don facilities and advance toward Moscow; crisis ends via negotiated pullback.",
+      "tags": [
+        "wagner",
+        "mutiny",
+        "elite_risk"
+      ]
+    },
+    {
+      "date": "2023-08-23",
+      "event": "Wagner leadership killed in plane crash",
+      "category": "security",
+      "impact": "high",
+      "outcome": "Prigozhin and key Wagner commanders die in air crash; Wagner structures reabsorbed under state control.",
+      "tags": [
+        "wagner",
+        "prigozhin",
+        "security"
+      ]
+    },
+    {
+      "date": "2024-03-17",
+      "event": "Russian presidential election",
+      "category": "political",
+      "impact": "medium",
+      "outcome": "Putin declared winner with very high margin; no genuine competition; used to reaffirm regime legitimacy.",
+      "tags": [
+        "election",
+        "domestic_politics"
+      ]
+    },
+    {
+      "date": "2024-03-22",
+      "event": "Crocus City Hall terrorist attack near Moscow",
+      "category": "security",
+      "impact": "high",
+      "outcome": "Deadliest terrorist attack in Russia in years; ISIS-K claims responsibility; used to justify heightened security.",
+      "tags": [
+        "terrorism",
+        "isis_k",
+        "domestic_security"
+      ]
+    },
+    {
+      "date": "2024-05-12",
+      "event": "Shoigu removed as Defence Minister, Belousov appointed",
+      "category": "political",
+      "impact": "high",
+      "outcome": "Major reshuffle signaling focus on war-economy integration; Shoigu moved to Security Council.",
+      "tags": [
+        "reshuffle",
+        "defence_ministry",
+        "belousov",
+        "shoigu"
+      ]
+    },
+    {
+      "date": "2024-08-06",
+      "event": "Ukrainian forces launch major incursion into Russia's Kursk region",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Ukrainian units seize territory inside Kursk Oblast; Russia later conducts large-scale operations to reclaim area.",
+      "tags": [
+        "kursk_campaign",
+        "border_war"
+      ]
+    },
+    {
+      "date": "2025-04-08",
+      "event": "Russia pushes Ukrainian troops from last footholds in Kursk region",
+      "category": "military",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Russian authorities claim reclamation of most territory lost during 2024 Kursk incursion; fighting continues intermittently.",
+      "tags": [
+        "kursk_campaign",
+        "ukraine_war"
+      ]
+    },
+    {
+      "date": "2025-12-02",
+      "event": "Russia claims capture of Pokrovsk in Donetsk region",
+      "category": "military",
+      "impact": "high",
+      "ongoing": true,
+      "outcome": "Significant territorial gain in eastern Ukraine, strengthening Russia's position ahead of potential negotiations.",
+      "tags": [
+        "pokrovsk",
+        "donbas",
+        "ukraine_war"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2025-12-31",
+      "event": "Year-end presidential messaging",
+      "category": "political",
+      "significance": "Used to signal narrative about war progress, economic situation, and relations with the West.",
+      "tags": [
+        "domestic_politics",
+        "messaging"
+      ]
+    },
+    {
+      "date": "2026-05-09",
+      "event": "Victory Day parade",
+      "category": "political",
+      "significance": "Key propaganda and symbolism moment; messaging may highlight war outcomes and regime strength.",
+      "tags": [
+        "victory_day",
+        "symbolic"
+      ]
+    },
+    {
+      "date": "2026-09-01",
+      "event": "State Duma election cycle period",
+      "category": "political",
+      "significance": "Managed elections; important as barometer of elite positioning and public mood, even if tightly controlled.",
+      "tags": [
+        "election",
+        "duma"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "annual",
+      "event": "Presidential address to the Federal Assembly",
+      "typical_timing": "February–March",
+      "significance": "Sets official domestic and foreign policy narrative and priorities for the coming year."
+    },
+    {
+      "frequency": "annual",
+      "event": "Direct Line with the President",
+      "typical_timing": "Late in the year (often December)",
+      "significance": "Televised Q&A used to manage grievances and showcase leader accessibility."
+    }
+  ]
+}

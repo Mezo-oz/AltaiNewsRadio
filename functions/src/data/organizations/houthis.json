@@ -1,0 +1,91 @@
+{
+  "version": "2025.12.08.1",
+  "organization": "houthis",
+  "lastUpdated": "2025-12-07",
+  "identity": {
+    "fullName": "Ansar Allah (Houthi Movement)",
+    "type": "Zaydi Shia Islamist political-military movement",
+    "primaryTheater": "Northern Yemen (including Sana'a) and Red Sea littoral",
+    "ideology": "Zaydi Shia revivalist, anti-Western, anti-Saudi",
+    "notes": "Evolved from local insurgent movement into de facto governing authority in much of northern Yemen, with extensive paramilitary and missile/drone capabilities."
+  },
+  "leadership": {
+    "supreme": [
+      {
+        "name": "Abdul-Malik al-Houthi",
+        "role": "Supreme leader of the Houthi movement",
+        "location": "Northern Yemen (undisclosed)",
+        "status": "active",
+        "influence": "paramount"
+      }
+    ],
+    "political": [
+      {
+        "name": "Mahdi al-Mashat",
+        "role": "Head of Supreme Political Council",
+        "location": "Sana'a / northern Yemen",
+        "status": "active",
+        "influence": "very_high"
+      },
+      {
+        "name": "Mohammed Ali al-Houthi",
+        "role": "Senior political figure / public spokesperson",
+        "location": "Northern Yemen",
+        "status": "active",
+        "influence": "high"
+      }
+    ],
+    "military": [
+      {
+        "name": "Senior military commanders (collective)",
+        "role": "Missile, drone, and ground-force leaders",
+        "location": "Northern Yemen, Red Sea coastal zones",
+        "status": "active",
+        "influence": "high"
+      }
+    ]
+  },
+  "wings": [
+    {
+      "name": "Political Wing",
+      "description": "Manages governance structures in Houthi-held Yemen (ministries, courts, security, taxation).",
+      "functions": [
+        "Administration and revenue collection",
+        "Local social services and basic governance",
+        "Negotiations with external actors (UN, Saudi, etc.)"
+      ]
+    },
+    {
+      "name": "Military Wing / Armed Forces",
+      "description": "Field units, missile and drone forces, and internal security forces.",
+      "functions": [
+        "Ground combat against IRG/STC and other local forces",
+        "Cross-border missile and drone attacks on Saudi/UAE",
+        "Anti-shipping operations in Red Sea"
+      ]
+    }
+  ],
+  "alliancesAndSupport": [
+    {
+      "partner": "Islamic Republic of Iran",
+      "type": "strategic_supporter",
+      "notes": "Provides training, weapons, technical assistance for missiles and drones, and political backing."
+    },
+    {
+      "partner": "Hezbollah",
+      "type": "training_and_advisory",
+      "notes": "Reported to provide training and doctrinal support; similar operational methods in rockets, drones, and media."
+    }
+  ],
+  "capabilities": {
+    "military": {
+      "groundForces": "Large irregular/paramilitary forces with asymmetric tactics; entrenched in northern strongholds.",
+      "missilesAndDrones": "Proven capability to hit Saudi/UAE targets and Red Sea shipping using ballistic, cruise, and loitering munitions.",
+      "navalThreat": "Use of anti-ship missiles, drones, and small boats to threaten shipping lanes."
+    },
+    "governance": {
+      "preWarRole": "De facto authority in large parts of Yemen's north, including education, taxation, and policing.",
+      "currentRole": "Continues to run de facto state structures in north; uses governance as both service and control instrument."
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "version": "2025.12.08.1",
+  "region": "israel",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "2023-10-07",
+      "event": "Hamas launches large-scale attack on southern Israel",
+      "category": "security",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Mass civilian casualties and hostage-taking; triggers full-scale war in Gaza.",
+      "tags": [
+        "hamas_attack",
+        "gaza_war"
+      ]
+    },
+    {
+      "date": "2023-10-27",
+      "event": "IDF ground invasion of Gaza begins",
+      "category": "military",
+      "impact": "critical",
+      "ongoing": true,
+      "outcome": "Intensive urban combat and large-scale destruction in northern and central Gaza.",
+      "tags": [
+        "gaza_invasion",
+        "urban_warfare"
+      ]
+    },
+    {
+      "date": "2023-11-24",
+      "event": "First major ceasefire and hostage-prisoner exchange deal",
+      "category": "diplomatic",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Temporary pause in fighting; some hostages released, but war later resumes.",
+      "tags": [
+        "ceasefire",
+        "hostage_deal"
+      ]
+    },
+    {
+      "date": "2024-05-07",
+      "event": "Rafah offensive begins",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Intense fighting in southern Gaza; international criticism increases.",
+      "tags": [
+        "rafah",
+        "offensive"
+      ]
+    },
+    {
+      "date": "2025-01-15",
+      "event": "Israel resumes heavy strikes on Gaza after fragile truce",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "January truce effectively collapses; international diplomacy intensifies.",
+      "tags": [
+        "truce_breakdown"
+      ]
+    },
+    {
+      "date": "2025-06-13",
+      "event": "Israel conducts major strikes on Iranian targets amid regional escalation",
+      "category": "regional_conflict",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Twelve-day confrontation with Iran; raises risk of broader regional war.",
+      "tags": [
+        "israel_iran",
+        "strikes"
+      ]
+    },
+    {
+      "date": "2025-10-01",
+      "event": "U.S.-backed ceasefire plan in Gaza enters first implementation phase",
+      "category": "diplomatic",
+      "impact": "high",
+      "ongoing": true,
+      "outcome": "Phase 1 focuses on ceasefire, humanitarian relief, and partial withdrawals; violations and tension remain.",
+      "tags": [
+        "gaza_ceasefire_phase1",
+        "us_mediation"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2025-12-29",
+      "event": "Netanyahu–Trump meeting on Gaza plan Phase 2",
+      "category": "diplomatic",
+      "significance": "Key moment for deciding Gaza governance, demilitarization, and international force involvement.",
+      "tags": [
+        "gaza_phase2",
+        "us_mediation"
+      ]
+    },
+    {
+      "date": "2026-03-31",
+      "event": "Potential renewed domestic focus on judicial reform and political accountability",
+      "category": "political",
+      "significance": "As immediate war pressures ease, internal political reckoning over Oct 7 failures and legal reforms likely to intensify.",
+      "tags": [
+        "judicial_overhaul",
+        "protests"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "annual",
+      "event": "Memorial Day / Independence Day sequence",
+      "typical_timing": "April–May",
+      "significance": "High emotional and symbolic period; shifts in public mood and political messaging around security and casualties."
+    },
+    {
+      "frequency": "ongoing",
+      "event": "Border skirmishes with Hezbollah and Gaza factions",
+      "typical_timing": "intermittent",
+      "significance": "Baseline volatility; escalation risk indicator for northern and southern fronts."
+    }
+  ]
+}

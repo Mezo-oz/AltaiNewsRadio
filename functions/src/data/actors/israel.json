@@ -1,0 +1,194 @@
+{
+  "version": "2025.12.08.1",
+  "region": "israel",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Benjamin Netanyahu",
+      "role": "Prime Minister of Israel",
+      "since": "2022 (current term)",
+      "faction": "Likud / Right-wing coalition",
+      "influence": "very_high",
+      "status": "active",
+      "notes": "Heads the governing coalition during and after the 2023–2025 Gaza war; central figure in security decisions and post-war Gaza policy. Longest-serving Israeli prime minister.",
+      "type": "individual"
+    },
+    {
+      "name": "Isaac Herzog",
+      "role": "President of Israel",
+      "since": "2021",
+      "faction": "Ceremonial / Unity figure",
+      "influence": "medium",
+      "status": "active",
+      "notes": "Largely ceremonial but influential in messaging, diplomacy, and unity appeals during crisis.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Yoav Gallant",
+      "role": "Minister of Defense",
+      "faction": "Likud / Security establishment",
+      "influence": "very_high",
+      "status": "active",
+      "loyaltyToNetanyahu": "complex",
+      "notes": "Key figure in prosecution of the Gaza war and northern front posture; previously clashed publicly with Netanyahu over defense policy and protests.",
+      "type": "individual"
+    },
+    {
+      "name": "Eyal Zamir",
+      "role": "IDF Chief of the General Staff",
+      "faction": "Security establishment",
+      "influence": "very_high",
+      "status": "active",
+      "loyaltyToNetanyahu": "institutional",
+      "notes": "Leads IDF operations in Gaza, West Bank, and along northern front; his framing of the 'Yellow Line' in Gaza as potential new border line shapes strategic discourse.",
+      "type": "individual"
+    },
+    {
+      "name": "Yariv Levin",
+      "role": "Minister of Justice / key coalition figure",
+      "faction": "Likud",
+      "influence": "high",
+      "status": "active",
+      "notes": "Architect of judicial overhaul efforts; central in domestic political crisis that preceded the war.",
+      "type": "individual"
+    },
+    {
+      "name": "Itamar Ben-Gvir",
+      "role": "Minister of National Security",
+      "faction": "Far-right / Religious nationalist",
+      "influence": "high",
+      "status": "active",
+      "notes": "Controls parts of police and internal security; pushes hardline policies on Palestinians and West Bank settlers.",
+      "type": "individual"
+    },
+    {
+      "name": "Bezalel Smotrich",
+      "role": "Finance Minister and de facto West Bank policy influencer",
+      "faction": "Far-right religious nationalist",
+      "influence": "high",
+      "status": "active",
+      "notes": "Key role in settlement expansion and West Bank annexation discourse; controls funding priorities.",
+      "type": "individual"
+    },
+    {
+      "name": "Benny Gantz",
+      "role": "Former war cabinet member / centrist opposition leader",
+      "faction": "National Unity / Centrist opposition",
+      "influence": "high",
+      "status": "active",
+      "notes": "Former defense minister and IDF chief; served in emergency war cabinet after Oct 7; later broke with Netanyahu; potential alternate leadership center.",
+      "type": "individual"
+    },
+    {
+      "name": "Yair Lapid",
+      "role": "Opposition leader (Yesh Atid)",
+      "faction": "Centrist / Liberal",
+      "influence": "medium_high",
+      "status": "active",
+      "notes": "Key voice for anti-Netanyahu bloc; critic of Gaza war handling and judicial overhaul.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Right-wing / Religious Coalition",
+      "description": "Current governing coalition bloc including Likud and far-right religious parties.",
+      "keyMembers": [
+        "Benjamin Netanyahu",
+        "Yoav Gallant",
+        "Yariv Levin",
+        "Itamar Ben-Gvir",
+        "Bezalel Smotrich"
+      ],
+      "influence": "dominant",
+      "stance": "hardline on security, skeptical of concessions"
+    },
+    {
+      "name": "Centrist / Opposition Bloc",
+      "description": "Opposition parties focused on replacing Netanyahu, preserving institutions, and managing security with broader consensus.",
+      "keyMembers": [
+        "Benny Gantz",
+        "Yair Lapid"
+      ],
+      "influence": "medium_high",
+      "stance": "security-focused but more cautious on escalation and internal polarization"
+    },
+    {
+      "name": "Security Establishment",
+      "description": "IDF, intelligence services, and professional security officials sometimes pushing more pragmatic or risk-managed approaches than political leadership.",
+      "keyMembers": [
+        "Eyal Zamir",
+        "Yoav Gallant"
+      ],
+      "influence": "very_high",
+      "stance": "defense-first, sometimes uneasy with extreme political pressure"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "IDF General Staff",
+      "fullName": "Israel Defense Forces General Staff",
+      "role": "Operational command of all military campaigns (Gaza, West Bank, northern front, broader region).",
+      "head": "Eyal Zamir",
+      "influence": "very_high"
+    },
+    {
+      "name": "Shin Bet",
+      "fullName": "Israel Security Agency (ISA / Shin Bet)",
+      "role": "Domestic intelligence and counterterrorism.",
+      "head": "Director (not always publicly named in real time)",
+      "influence": "high"
+    },
+    {
+      "name": "Mossad",
+      "fullName": "Mossad",
+      "role": "External intelligence and covert operations.",
+      "head": "Director (name sometimes public depending on period)",
+      "influence": "high"
+    },
+    {
+      "name": "War Cabinet / Security Cabinet",
+      "fullName": "Ad hoc war cabinet and standing security cabinet",
+      "role": "Small group making major war and ceasefire decisions, especially post–Oct 7 Gaza war.",
+      "head": "Prime Minister",
+      "influence": "very_high"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "United States Government",
+      "country": "United States",
+      "relationship": "strategic_partner",
+      "relevance": "Provides decisive military aid, diplomatic cover, and pressure in ceasefire and post-war arrangements."
+    },
+    {
+      "name": "Egyptian Government",
+      "country": "Egypt",
+      "relationship": "security_partner / mediator",
+      "relevance": "Controls Rafah crossing, key mediator on Gaza, hostages, and ceasefire arrangements."
+    },
+    {
+      "name": "Qatari Government",
+      "country": "Qatar",
+      "relationship": "mediator",
+      "relevance": "Hosts Hamas political leadership; central mediator in hostage deals and ceasefire talks."
+    },
+    {
+      "name": "Hezbollah",
+      "country": "Lebanon",
+      "relationship": "adversary",
+      "relevance": "Northern front threat; escalation with Hezbollah strongly shapes Israel's war calculus."
+    }
+  ],
+  "deceasedOrRemoved": [
+    {
+      "name": "Former senior officials (various)",
+      "formerRole": "Past prime ministers, defense ministers, and intelligence chiefs",
+      "status": "out_of_current_decision_loop",
+      "date": "various",
+      "notes": "Not central to current Gaza war decision matrix but relevant historically."
+    }
+  ]
+}

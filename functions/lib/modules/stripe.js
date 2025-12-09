@@ -260,6 +260,7 @@ exports.checkSubscription = (0, https_1.onRequest)({
             status: subscription.status,
             plan: subscription.plan,
             startedAt: subscription.startedAt,
+            stripeCustomerId: subscription.stripeCustomerId || null,
         });
     }
     catch (error) {

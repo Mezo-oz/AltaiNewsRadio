@@ -45,7 +45,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.upgradePendingTimestamps = exports.getTimestamps = exports.verifyTimestamp = exports.timestampAssessment = void 0;
+exports.upgradePendingTimestampsNow = exports.upgradePendingTimestamps = exports.getTimestamps = exports.verifyTimestamp = exports.timestampAssessment = void 0;
 exports.hashAssessment = hashAssessment;
 exports.hashData = hashData;
 const https_1 = require("firebase-functions/v2/https");
@@ -331,8 +331,18 @@ exports.upgradePendingTimestamps = (0, scheduler_1.onSchedule)({ schedule: 'ever
             }
             // Try to upgrade the proof
             const proofBuffer = Buffer.from(record.proof, 'base64');
+            // Extract actual calendar URL from proof (it's embedded in the proof data)
+            // The proof contains the calendar URL that was used
+            let calendarUrl = record.calendar;
+            const proofStr = proofBuffer.toString('utf-8', 0, Math.min(proofBuffer.length, 500));
+            // Look for calendar URLs in the proof
+            const calendarMatch = proofStr.match(/https?:\/\/[a-z0-9.-]+\.opentimestamps\.org/);
+            if (calendarMatch) {
+                calendarUrl = calendarMatch[0];
+                firebase_functions_1.logger.info(`Found calendar in proof: ${calendarUrl} (stored: ${record.calendar})`);
+            }
             // Check with calendar for upgrade
-            const upgradeUrl = `${record.calendar}/timestamp/${record.hash}`;
+            const upgradeUrl = `${calendarUrl}/timestamp/${record.hash}`;
             try {
                 const response = await axios.get(upgradeUrl, {
                     headers: { 'Accept': 'application/vnd.opentimestamps.v1' },
@@ -373,5 +383,106 @@ exports.upgradePendingTimestamps = (0, scheduler_1.onSchedule)({ schedule: 'ever
         }
     }
     firebase_functions_1.logger.info(`Upgraded ${upgraded} timestamps`);
+});
+/**
+ * Manual HTTP trigger to upgrade pending timestamps (for testing)
+ */
+exports.upgradePendingTimestampsNow = (0, https_1.onRequest)({ cors: true, memory: '256MiB', timeoutSeconds: 300 }, async (req, res) => {
+    if ((0, utils_1.handleCors)(res, req.method))
+        return;
+    firebase_functions_1.logger.info('Manual upgrade: Checking for pending timestamps');
+    const db = (0, utils_1.getDb)();
+    const axios = (0, utils_1.getAxios)();
+    const snap = await db.ref('timestamps')
+        .orderByChild('status')
+        .equalTo('pending')
+        .once('value');
+    const pending = snap.val() || {};
+    const pendingList = Object.values(pending);
+    firebase_functions_1.logger.info(`Found ${pendingList.length} pending timestamps`);
+    let upgraded = 0;
+    let checked = 0;
+    let skipped = 0;
+    const errors = [];
+    const details = [];
+    for (const record of pendingList) {
+        try {
+            checked++;
+            // Skip timestamps less than 1 hour old
+            const age = Date.now() - record.submittedAt;
+            if (age < 60 * 60 * 1000) {
+                skipped++;
+                continue;
+            }
+            // Try to upgrade the proof
+            const proofBuffer = Buffer.from(record.proof, 'base64');
+            // Extract actual calendar URL from proof
+            let calendarUrl = record.calendar;
+            const proofStr = proofBuffer.toString('utf-8', 0, Math.min(proofBuffer.length, 500));
+            const calendarMatch = proofStr.match(/https?:\/\/[a-z0-9.-]+\.opentimestamps\.org/);
+            if (calendarMatch) {
+                calendarUrl = calendarMatch[0];
+            }
+            const upgradeUrl = `${calendarUrl}/timestamp/${record.hash}`;
+            try {
+                const response = await axios.get(upgradeUrl, {
+                    headers: { 'Accept': 'application/vnd.opentimestamps.v1' },
+                    timeout: 15000,
+                    responseType: 'arraybuffer'
+                });
+                if (response.status === 200) {
+                    const upgradedProof = Buffer.from(response.data);
+                    details.push({
+                        id: record.id,
+                        originalLength: proofBuffer.length,
+                        upgradedLength: upgradedProof.length,
+                        calendarUsed: calendarUrl,
+                        storedCalendar: record.calendar
+                    });
+                    if (upgradedProof.length > proofBuffer.length) {
+                        await db.ref(`timestamps/${record.id}`).update({
+                            status: 'confirmed',
+                            proof: upgradedProof.toString('base64'),
+                            confirmedAt: Date.now()
+                        });
+                        if (record.region && record.marketSlug) {
+                            await db.ref(`polymarketMarkets/${record.region}/${record.marketSlug}/assessment/timestamp`).update({
+                                status: 'confirmed',
+                                confirmedAt: Date.now()
+                            });
+                        }
+                        upgraded++;
+                        firebase_functions_1.logger.info(`Upgraded timestamp ${record.id}`);
+                    }
+                }
+            }
+            catch (upgradeError) {
+                const status = upgradeError.response?.status;
+                if (status !== 404) {
+                    errors.push(`${record.id}: ${upgradeError.message} (status: ${status})`);
+                }
+                else {
+                    details.push({
+                        id: record.id,
+                        status: '404 - not ready',
+                        calendarUsed: calendarUrl
+                    });
+                }
+            }
+        }
+        catch (err) {
+            errors.push(`${record.id}: ${err.message}`);
+        }
+    }
+    res.json({
+        ok: true,
+        total: pendingList.length,
+        checked,
+        skipped,
+        upgraded,
+        pending: pendingList.length - upgraded,
+        details: details.slice(0, 10),
+        errors: errors.slice(0, 10)
+    });
 });
 //# sourceMappingURL=timestamps.js.map

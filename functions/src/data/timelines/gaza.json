@@ -1,0 +1,141 @@
+{
+  "version": "2025.12.08.1",
+  "region": "gaza",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "2007-06-14",
+      "event": "Hamas takes control of Gaza after conflict with Fatah",
+      "category": "political",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "De facto Hamas rule in Gaza; political split with West Bank PA.",
+      "tags": [
+        "hamas_takeover",
+        "fatah_split"
+      ]
+    },
+    {
+      "date": "2014-07-08",
+      "event": "Major Gaza war (Operation Protective Edge) begins",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Intense conflict with Israel; significant casualties, infrastructure damage.",
+      "tags": [
+        "war_2014",
+        "israel",
+        "hamas"
+      ]
+    },
+    {
+      "date": "2018-03-30",
+      "event": "Great March of Return protests begin near border fence",
+      "category": "civil_unrest",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Prolonged demonstrations; Israeli live fire; humanitarian and political pressure increased.",
+      "tags": [
+        "protests",
+        "border",
+        "civil_unrest"
+      ]
+    },
+    {
+      "date": "2023-10-07",
+      "event": "Hamas-led attack into southern Israel",
+      "category": "military",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Mass casualties and hostage-taking; triggers full-scale Israeli war in Gaza.",
+      "tags": [
+        "hamas_attack",
+        "oct7"
+      ]
+    },
+    {
+      "date": "2023-10-27",
+      "event": "IDF ground invasion of Gaza",
+      "category": "military",
+      "impact": "critical",
+      "ongoing": true,
+      "outcome": "Urban combat, huge infrastructure damage, humanitarian crisis; prolonged operations across northern and central Gaza.",
+      "tags": [
+        "idf_invasion",
+        "urban_warfare"
+      ]
+    },
+    {
+      "date": "2023-11-24",
+      "event": "Temporary ceasefire and hostage-prisoner exchange",
+      "category": "diplomatic",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Limited pause in fighting; some hostages freed; humanitarian access briefly improved.",
+      "tags": [
+        "ceasefire",
+        "hostage_exchange"
+      ]
+    },
+    {
+      "date": "2024-05-07",
+      "event": "Rafah offensive begins",
+      "category": "military",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Southern Gaza urban areas increasingly devastated; Rafah crossing contested; civilian displacement skyrockets.",
+      "tags": [
+        "rafah",
+        "southern_gaza"
+      ]
+    },
+    {
+      "date": "2025-10-01",
+      "event": "Phase I implementation of new Gaza ceasefire/stabilization plan",
+      "category": "diplomatic",
+      "impact": "high",
+      "ongoing": true,
+      "outcome": "Initial steps toward ceasefire, limited withdrawals, and humanitarian ramp-up; stability remains fragile.",
+      "tags": [
+        "ceasefire_plan_phase1",
+        "stabilization"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2026-01-31",
+      "event": "Targeted milestone for Gaza reconstruction funding pledges",
+      "category": "economic",
+      "significance": "Key moment to gauge seriousness of reconstruction commitments and conditionality (demilitarization, governance changes).",
+      "tags": [
+        "reconstruction",
+        "donor_conference"
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "event": "Review checkpoint for Gaza governance and security arrangements",
+      "category": "political",
+      "significance": "Assessment of whether new governance/security structure is functioning or failing.",
+      "tags": [
+        "governance_review",
+        "security_arrangements"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "ongoing",
+      "event": "Cross-border rockets / air strikes and limited clashes",
+      "typical_timing": "intermittent",
+      "significance": "Baseline volatility; spikes in activity can signal ceasefire breakdown or brewing escalation."
+    },
+    {
+      "frequency": "ongoing",
+      "event": "Humanitarian access negotiations",
+      "typical_timing": "constant",
+      "significance": "Determines whether aid reaches civilians or is blocked; tied to political leverage games."
+    }
+  ]
+}

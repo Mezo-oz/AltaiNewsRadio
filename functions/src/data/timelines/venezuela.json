@@ -1,0 +1,140 @@
+{
+  "version": "2025.12.08.1",
+  "region": "venezuela",
+  "lastUpdated": "2025-12-07",
+  "events": [
+    {
+      "date": "1999-02-02",
+      "event": "Hugo Chávez inaugurated as President (beginning of Bolivarian era)",
+      "category": "political",
+      "impact": "critical",
+      "ongoing": false,
+      "outcome": "Start of chavista revolution; realignment of institutions toward socialism and consolidation of power.",
+      "tags": [
+        "chavez",
+        "bolivarian"
+      ]
+    },
+    {
+      "date": "2013-03-14",
+      "event": "Nicolás Maduro elected President after Chávez death",
+      "category": "political",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Continuation of Chavista policies under Maduro; increasing economic and political decline.",
+      "tags": [
+        "maduro",
+        "transition"
+      ]
+    },
+    {
+      "date": "2014-02-12",
+      "event": "Start of widespread protests against Maduro's government",
+      "category": "civil_unrest",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Crackdown begins; institutional repression intensifies; economic crisis deepens.",
+      "tags": [
+        "protests",
+        "repression"
+      ]
+    },
+    {
+      "date": "2017-08-19",
+      "event": "Constituent Assembly election called by Maduro, widely condemned internationally",
+      "category": "constitutional",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Effectively bypassed opposition-controlled National Assembly; consolidated executive power.",
+      "tags": [
+        "constitutional_crisis",
+        "power_consolidation"
+      ]
+    },
+    {
+      "date": "2019-01-23",
+      "event": "Opposition leader declares himself interim President (Juan Guaidó)",
+      "category": "political",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Deepened political crisis and international split; sanctions and diplomatic pressure escalate.",
+      "tags": [
+        "guaido",
+        "regime_crisis"
+      ]
+    },
+    {
+      "date": "2020-06-01",
+      "event": "US & Western sanctions on Venezuela intensify; oil export restrictions tighten",
+      "category": "economic",
+      "impact": "high",
+      "ongoing": false,
+      "outcome": "Oil revenues collapse further; black-market economy and informal economy expand.",
+      "tags": [
+        "sanctions",
+        "oil_crisis"
+      ]
+    },
+    {
+      "date": "2022-09-15",
+      "event": "Venezuela and Iran deepen energy and trade cooperation deal",
+      "category": "international_relations",
+      "impact": "medium",
+      "ongoing": true,
+      "outcome": "Shift toward strengthened ties with Iran, Russia, and non-Western partners to circumvent sanctions.",
+      "tags": [
+        "iran_deal",
+        "sanction_evasion"
+      ]
+    },
+    {
+      "date": "2023-05-30",
+      "event": "Major public protests over hyperinflation, shortages, and blackouts",
+      "category": "civil_unrest",
+      "impact": "medium_high",
+      "ongoing": false,
+      "outcome": "Crackdown by security forces; increased repression and low-level urban instability.",
+      "tags": [
+        "protests",
+        "economic",
+        "repression"
+      ]
+    }
+  ],
+  "upcomingEvents": [
+    {
+      "date": "2026-07-01",
+      "event": "Next presidential election cycle (expected, but legitimacy contested)",
+      "category": "political",
+      "significance": "Potential flashpoint for internal upheaval, regime legitimacy crisis or opposition resurgence.",
+      "tags": [
+        "election",
+        "regime_change"
+      ]
+    },
+    {
+      "date": "2025-12-31",
+      "event": "International oil price review affecting crude-dependent budget calculations",
+      "category": "economic",
+      "significance": "Global oil price swings may drastically impact state revenues and regime stability.",
+      "tags": [
+        "oil_price",
+        "budget"
+      ]
+    }
+  ],
+  "periodicEvents": [
+    {
+      "frequency": "annual",
+      "event": "Budget approval and oil-revenue allocation decisions",
+      "typical_timing": "December–January",
+      "significance": "Determines subsidies, social spending, and patronage handouts critical to regime survival."
+    },
+    {
+      "frequency": "ongoing",
+      "event": "Black-market currency exchange and informal economy fluctuations",
+      "typical_timing": "continuous",
+      "significance": "Core economic coping mechanism for population and elites; reflects deep structural distortions."
+    }
+  ]
+}

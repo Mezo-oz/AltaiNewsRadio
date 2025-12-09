@@ -12,9 +12,6 @@ import { logger } from 'firebase-functions';
  * Get Firebase Realtime Database instance (cached)
  */
 export declare function getDb(): admin.database.Database;
-/**
- * Get Firestore instance (if needed)
- */
 export declare function getFirestore(): admin.firestore.Firestore;
 /**
  * Get Storage bucket

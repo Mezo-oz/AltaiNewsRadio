@@ -1,0 +1,193 @@
+{
+  "version": "2025.12.08.1",
+  "region": "taiwan",
+  "lastUpdated": "2025-12-07",
+  "leaders": [
+    {
+      "name": "Tsai Ing-wen",
+      "role": "President of the Republic of China (Taiwan)",
+      "since": "2016 (re-elected 2020)",
+      "faction": "Democratic Progressive Party (DPP)",
+      "influence": "very_high",
+      "status": "active",
+      "notes": "Incumbent president; leads civilian government, oversees defense and diplomacy under wartime-era conditions; remains central in democracy vs. cross-Strait relations.",
+      "type": "individual"
+    },
+    {
+      "name": "Chen Chien-jen",
+      "role": "Premier (President of the Executive Yuan)",
+      "since": "2023-01",
+      "faction": "DPP / technocratic-administrative circle",
+      "influence": "high",
+      "status": "active",
+      "notes": "Heads civilian administration and economic policy; coordinates war-economy resilience, supply-chain stability, and domestic governance under security pressure.",
+      "type": "individual"
+    }
+  ],
+  "elites": [
+    {
+      "name": "Hsu Tain-yuan",
+      "role": "Minister of National Defense",
+      "faction": "Military / Defense establishment",
+      "influence": "very_high",
+      "status": "active",
+      "loyaltyToGovernment": "high",
+      "notes": "Top defense official, overseeing mobilization, readiness, mainland contingency planning and coordination with US security partners.",
+      "type": "individual"
+    },
+    {
+      "name": "Li Wen-jie",
+      "role": "Chief of the General Staff, Republic of China Armed Forces",
+      "faction": "Military Leadership",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToGovernment": "high",
+      "notes": "Operational head of Taiwan's military forces; key in planning defensive posture and response to PLA activity.",
+      "type": "individual"
+    },
+    {
+      "name": "Joseph Wu",
+      "role": "Minister of Foreign Affairs",
+      "faction": "Diplomatic / Pro-US/Allied camp",
+      "influence": "high",
+      "status": "active",
+      "loyaltyToGovernment": "high",
+      "notes": "Leads diplomatic outreach, security cooperation with US, Japan, and regional partners; central to maintaining international support.",
+      "type": "individual"
+    },
+    {
+      "name": "Wang Mei-huey",
+      "role": "Minister of Economic Affairs",
+      "faction": "Technocrats / Economic-industrial sector",
+      "influence": "medium_high",
+      "status": "active",
+      "loyaltyToGovernment": "high",
+      "notes": "Responsible for industry, trade, semiconductor exports, supply-chain resilience under pressure and potential blockade risks.",
+      "type": "individual"
+    },
+    {
+      "name": "Tsai Chi-chung",
+      "role": "Legislative Speaker, Legislative Yuan",
+      "faction": "Political / Parliamentary leadership",
+      "influence": "medium",
+      "status": "active",
+      "notes": "Heads legislature; significant for internal political balance, law-making especially under war-time emergency legislation.",
+      "type": "individual"
+    },
+    {
+      "name": "Hou Yu-ih",
+      "role": "Former Taipei Mayor / Opposition figure (KMT)",
+      "faction": "Opposition / Kuomintang (KMT)",
+      "influence": "medium",
+      "status": "active",
+      "notes": "Potential opposition leader; represents alternate political direction and is prominent in domestic discourse about cross-Strait policy and reconstruction.",
+      "type": "individual"
+    }
+  ],
+  "factions": [
+    {
+      "name": "Democratic Progressive Party (DPP)",
+      "description": "Ruling party, generally pro-independence or status-quo, prioritizes defense, Taiwan identity, and strengthened external alliances.",
+      "keyMembers": [
+        "Tsai Ing-wen",
+        "Chen Chien-jen",
+        "Joseph Wu",
+        "Wang Mei-huey"
+      ],
+      "influence": "dominant",
+      "stance": "defensive, pro-sovereignty"
+    },
+    {
+      "name": "Kuomintang (KMT) / Opposition Coalition",
+      "description": "Main traditional opposition party; favors negotiation, trade, and may advocate softer cross-Strait stance in some wings.",
+      "keyMembers": [
+        "Hou Yu-ih"
+      ],
+      "influence": "significant",
+      "stance": "mixed, often cautious"
+    },
+    {
+      "name": "Military & Defense Establishment",
+      "description": "Armed forces leadership and defense-related institutions responsible for deterrence, mobilization, and defense readiness.",
+      "keyMembers": [
+        "Hsu Tain-yuan",
+        "Li Wen-jie"
+      ],
+      "influence": "very_high",
+      "stance": "security-first"
+    },
+    {
+      "name": "Economic / Industrial Technocrats",
+      "description": "Managers of economy, trade, semiconductor industry, and supply-chain resilience.",
+      "keyMembers": [
+        "Wang Mei-huey"
+      ],
+      "influence": "high",
+      "stance": "economic stability & global market integration"
+    }
+  ],
+  "institutions": [
+    {
+      "name": "Executive Yuan",
+      "fullName": "Executive Yuan of the Republic of China (Taiwan)",
+      "role": "Cabinet-level executive body; implements domestic policies, economic governance, and wartime administration.",
+      "head": "Chen Chien-jen",
+      "influence": "very_high"
+    },
+    {
+      "name": "Ministry of National Defense (MND)",
+      "fullName": "Ministry of National Defense, Taiwan",
+      "role": "Defense policy, military administration, mobilization and contingency planning.",
+      "head": "Hsu Tain-yuan",
+      "influence": "very_high"
+    },
+    {
+      "name": "General Staff of ROC Armed Forces",
+      "fullName": "General Staff Headquarters",
+      "role": "Operational command of military forces, readiness, mobilization, strategic planning.",
+      "head": "Li Wen-jie",
+      "influence": "very_high"
+    },
+    {
+      "name": "Ministry of Economic Affairs (MOEA)",
+      "fullName": "Ministry of Economic Affairs of Taiwan",
+      "role": "Industry policy, trade regulation, export controls, particularly semiconductors and supply-chain resilience.",
+      "head": "Wang Mei-huey",
+      "influence": "high"
+    },
+    {
+      "name": "Legislative Yuan",
+      "fullName": "Legislative Yuan of the Republic of China (Taiwan)",
+      "role": "Legislation, emergency laws, oversight of government and defense policy under war-time or emergency status.",
+      "head": "Tsai Chi-chung",
+      "influence": "medium_high"
+    }
+  ],
+  "externalActors": [
+    {
+      "name": "United States President",
+      "country": "United States",
+      "relationship": "security-defense partner",
+      "relevance": "Primary source of arms, deterrence guarantee, diplomatic backing; essential for Taiwan defense and geopolitical balance."
+    },
+    {
+      "name": "Government of Japan",
+      "country": "Japan",
+      "relationship": "regional security partner & economic link",
+      "relevance": "Important ally against maritime coercion; plays role in regional deterrence and supply-chain cooperation for semiconductors."
+    },
+    {
+      "name": "Netherlands (chip-equipment suppliers)",
+      "country": "Netherlands",
+      "relationship": "semiconductor supply-chain partner",
+      "relevance": "Major provider of lithography and chip-manufacturing equipment critical to Taiwan's TSMC and semiconductor industry."
+    },
+    {
+      "name": "ASEAN Member States (collective)",
+      "country": "Various Southeast Asia nations",
+      "relationship": "regional neighbors & trade partners",
+      "relevance": "Important for trade diversification, supply routes, export markets if cross-Strait risks increase."
+    }
+  ],
+  "deceasedOrRemoved": []
+}
