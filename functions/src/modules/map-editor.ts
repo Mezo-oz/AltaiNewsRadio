@@ -290,6 +290,20 @@ async function createThumbnail(
           .run();
       });
       
+      // Verify the webp file was created and has content
+      if (!fs.existsSync(webpPath)) {
+        logger.error('WebP file was not created');
+        return null;
+      }
+      
+      const stats = fs.statSync(webpPath);
+      if (stats.size < 1000) {
+        logger.error(`WebP file too small: ${stats.size} bytes`);
+        return null;
+      }
+      
+      logger.info(`WebP created successfully: ${stats.size} bytes`);
+      
       // Read the converted WebP
       const webpBuffer = fs.readFileSync(webpPath);
       
@@ -307,6 +321,7 @@ async function createThumbnail(
       await file.save(webpBuffer, {
         metadata: {
           contentType: 'image/webp',
+          cacheControl: 'public, max-age=31536000',
           metadata: {
             source: 'telegram',
             channel,
@@ -318,7 +333,19 @@ async function createThumbnail(
       });
       
       await file.makePublic();
+      
+      // Small delay to ensure CDN propagation
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
       const publicUrl = `https://storage.googleapis.com/${bucket.name}/${filename}`;
+      
+      // Verify the URL is accessible
+      try {
+        const checkResponse = await axios.head(publicUrl, { timeout: 5000 });
+        logger.info(`URL verified accessible: ${checkResponse.status}`);
+      } catch (e) {
+        logger.warn('URL check failed, but continuing anyway');
+      }
       
       logger.info(`Created animated WebP: ${publicUrl}`);
       return publicUrl;

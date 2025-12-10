@@ -58,9 +58,35 @@ const admin = __importStar(require("firebase-admin"));
 const crypto = __importStar(require("crypto"));
 const zod_1 = require("zod");
 const utils_1 = require("../utils");
-const longform_scrapers_1 = require("./longform-scrapers");
-const rag_system_1 = require("./rag-system");
-const structured_intel_1 = require("./structured-intel");
+const military_balance_1 = require("./military-balance");
+const classifyIntel_1 = require("../ingestion/classifyIntel");
+// Optional imports - may not exist in all deployments
+let getRecentLongFormReports;
+let LongFormReport;
+let queryRAG;
+let formatRAGResultsForPrompt;
+let RAGQueryResult;
+let loadStructuredIntelligence;
+let StructuredIntelligence;
+try {
+    const longformModule = require('./longform-scrapers');
+    getRecentLongFormReports = longformModule.getRecentLongFormReports;
+    LongFormReport = longformModule.LongFormReport;
+}
+catch { /* Module not available */ }
+try {
+    const ragModule = require('./rag-system');
+    queryRAG = ragModule.queryRAG;
+    formatRAGResultsForPrompt = ragModule.formatRAGResultsForPrompt;
+    RAGQueryResult = ragModule.RAGQueryResult;
+}
+catch { /* Module not available */ }
+try {
+    const structuredModule = require('./structured-intel');
+    loadStructuredIntelligence = structuredModule.loadStructuredIntelligence;
+    StructuredIntelligence = structuredModule.StructuredIntelligence;
+}
+catch { /* Module not available */ }
 // OpenTimestamps calendar URLs
 const OTS_CALENDARS = [
     'https://a.pool.opentimestamps.org',
@@ -366,6 +392,88 @@ if (!admin.apps.length) {
     admin.initializeApp();
 }
 const ASSESSMENT_REGIONS = ['ukraine', 'gaza', 'israel', 'iran', 'china', 'yemen', 'syria'];
+// Map assessment regions to force balance matchup keys
+const REGION_MATCHUPS_MAP = {
+    'ukraine': 'ukraine',
+    'gaza': 'iran_israel',
+    'israel': 'iran_israel',
+    'iran': 'iran_israel',
+    'china': 'taiwan',
+    'korea': 'korea',
+    'yemen': 'gulf'
+};
+// ============================================================
+// INTERNAL: Fetch World Model data for a region
+// ============================================================
+async function fetchWorldModel(region) {
+    const { getFirestore } = await Promise.resolve().then(() => __importStar(require('firebase-admin/firestore')));
+    const firestore = getFirestore();
+    const result = {
+        actors: null,
+        indicators: null,
+        scenarios: null,
+        summary: ''
+    };
+    try {
+        // Fetch each world model component
+        const [actorsDoc, indicatorsDoc, scenariosDoc] = await Promise.all([
+            firestore.doc(`worldModels/${region}/files/actors`).get(),
+            firestore.doc(`worldModels/${region}/files/indicators`).get(),
+            firestore.doc(`worldModels/${region}/files/scenarios`).get()
+        ]);
+        if (actorsDoc.exists)
+            result.actors = actorsDoc.data();
+        if (indicatorsDoc.exists)
+            result.indicators = indicatorsDoc.data();
+        if (scenariosDoc.exists)
+            result.scenarios = scenariosDoc.data();
+        // Build summary for prompt
+        let summary = '';
+        // Key actors
+        if (result.actors?.keyActors) {
+            summary += '**KEY ACTORS:**\n';
+            for (const [name, actor] of Object.entries(result.actors.keyActors).slice(0, 5)) {
+                const a = actor;
+                summary += `- ${name}: ${a.objectives?.slice(0, 2).join(', ') || 'objectives unknown'}\n`;
+            }
+            summary += '\n';
+        }
+        // Key indicators
+        if (result.indicators) {
+            summary += '**CURRENT INDICATORS:**\n';
+            const cats = ['political', 'military', 'economic', 'social'];
+            for (const cat of cats) {
+                if (result.indicators[cat]) {
+                    const items = Object.entries(result.indicators[cat]).slice(0, 2);
+                    for (const [key, ind] of items) {
+                        const i = ind;
+                        if (i.score !== undefined) {
+                            summary += `- ${key}: ${i.score}/10 (${i.trend || 'stable'})\n`;
+                        }
+                    }
+                }
+            }
+            summary += '\n';
+        }
+        // Active scenarios
+        if (result.scenarios?.scenarios) {
+            summary += '**SCENARIO PROBABILITIES:**\n';
+            const activeScenarios = Object.entries(result.scenarios.scenarios)
+                .filter(([_, s]) => s.probability > 5)
+                .sort((a, b) => b[1].probability - a[1].probability)
+                .slice(0, 4);
+            for (const [name, scenario] of activeScenarios) {
+                const s = scenario;
+                summary += `- ${name}: ${s.probability}% (${s.timeframe || 'ongoing'})\n`;
+            }
+        }
+        result.summary = summary;
+    }
+    catch (err) {
+        firebase_functions_1.logger.warn(`Could not fetch world model for ${region}:`, err.message);
+    }
+    return result;
+}
 // ============================================================
 // INTERNAL: Fetch intel for assessment
 // ============================================================
@@ -566,7 +674,7 @@ async function generateDeepAssessmentInternal(market, region, openai, intelPacke
     // Fetch long-form expert analysis from think tanks (recent reports)
     let longFormSection = '';
     try {
-        const longFormReports = await (0, longform_scrapers_1.getRecentLongFormReports)(region, 3);
+        const longFormReports = await getRecentLongFormReports(region, 3);
         if (longFormReports && longFormReports.length > 0) {
             longFormSection = formatLongFormIntelForPrompt(longFormReports, question);
         }
@@ -579,10 +687,10 @@ async function generateDeepAssessmentInternal(market, region, openai, intelPacke
     if (ragKeys?.openaiKey && ragKeys?.pineconeKey) {
         try {
             firebase_functions_1.logger.info(`Querying RAG for: "${question.substring(0, 50)}..."`);
-            const ragResults = await (0, rag_system_1.queryRAG)(question, region, 15, // Top 15 most relevant chunks from history
+            const ragResults = await queryRAG(question, region, 15, // Top 15 most relevant chunks from history
             ragKeys.openaiKey, ragKeys.pineconeKey);
             if (ragResults && ragResults.chunks.length > 0) {
-                ragSection = (0, rag_system_1.formatRAGResultsForPrompt)(ragResults);
+                ragSection = formatRAGResultsForPrompt(ragResults);
                 firebase_functions_1.logger.info(`RAG returned ${ragResults.chunks.length} relevant chunks in ${ragResults.queryTimeMs}ms`);
             }
         }
@@ -593,7 +701,7 @@ async function generateDeepAssessmentInternal(market, region, openai, intelPacke
     // Load structured intelligence data (actors, indicators, timelines, scenarios)
     let structuredIntel = null;
     try {
-        structuredIntel = (0, structured_intel_1.loadStructuredIntelligence)(region);
+        structuredIntel = loadStructuredIntelligence(region);
         if (structuredIntel.actors || structuredIntel.indicators) {
             firebase_functions_1.logger.info(`Loaded structured intel for ${region}: actors=${!!structuredIntel.actors}, indicators=${!!structuredIntel.indicators}, timeline=${!!structuredIntel.timeline}, scenarios=${!!structuredIntel.scenarios}`);
         }
@@ -601,6 +709,69 @@ async function generateDeepAssessmentInternal(market, region, openai, intelPacke
     catch (error) {
         firebase_functions_1.logger.warn('Failed to load structured intelligence (non-fatal):', error);
     }
+    // ============================================================
+    // NEW: Fetch Military Balance, Force Balance, Classified Intel
+    // ============================================================
+    // Fetch Military Balance context (quantitative data)
+    let militaryContext = '';
+    try {
+        const mbData = await (0, military_balance_1.getMilitaryContext)(region, question);
+        if (mbData.summary) {
+            militaryContext = mbData.summary;
+            firebase_functions_1.logger.info(`Loaded military context for ${region}`);
+        }
+    }
+    catch (error) {
+        firebase_functions_1.logger.warn('Failed to fetch military context (non-fatal):', error);
+    }
+    // Fetch Force Balance synthesis (qualitative analysis)
+    let forceBalanceContext = '';
+    const forceBalanceKey = REGION_MATCHUPS_MAP[region];
+    if (forceBalanceKey && military_balance_1.REGIONAL_MATCHUPS[forceBalanceKey]) {
+        try {
+            const matchup = military_balance_1.REGIONAL_MATCHUPS[forceBalanceKey];
+            const forceBalance = await (0, military_balance_1.synthesizeForceBalance)(forceBalanceKey, matchup.sideA, matchup.sideB);
+            forceBalanceContext = `Overall Balance: ${forceBalance.qualitativeBalance.replace(/_/g, ' ')}
+Assessment: ${forceBalance.overallAssessment}
+Key Factors: ${forceBalance.keyFactors.slice(0, 3).join('; ')}
+Caveats: ${forceBalance.caveats.slice(0, 2).join('; ')}`;
+            firebase_functions_1.logger.info(`Loaded force balance synthesis for ${region}: ${forceBalance.qualitativeBalance}`);
+        }
+        catch (error) {
+            firebase_functions_1.logger.warn('Failed to fetch force balance (non-fatal):', error);
+        }
+    }
+    // Fetch World Model data (Firestore-based)
+    let worldModelContext = '';
+    try {
+        const worldModel = await fetchWorldModel(region);
+        if (worldModel.summary) {
+            worldModelContext = worldModel.summary;
+            firebase_functions_1.logger.info(`Loaded world model for ${region}`);
+        }
+    }
+    catch (error) {
+        firebase_functions_1.logger.warn('Failed to fetch world model (non-fatal):', error);
+    }
+    // Fetch classified intel from new ingestion system
+    let classifiedIntelSection = '';
+    try {
+        const { getFirestore } = await Promise.resolve().then(() => __importStar(require('firebase-admin/firestore')));
+        const firestore = getFirestore();
+        const classifiedIntel = await (0, classifyIntel_1.getRecentIntel)(region, firestore, { limit: 5, minTier: 1 });
+        if (classifiedIntel.length > 0) {
+            classifiedIntelSection = classifiedIntel.map((ci, i) => {
+                const urgencyTag = ci.urgency === 'high' || ci.urgency === 'critical' ? ' [HIGH URGENCY]' : '';
+                return `[C${i + 1}] ${ci.sourceName} (Tier ${ci.tier}, ${(ci.reliability * 100).toFixed(0)}% reliable)${urgencyTag}:\n${ci.summary || ci.text?.slice(0, 300)}`;
+            }).join('\n\n');
+            firebase_functions_1.logger.info(`Loaded ${classifiedIntel.length} classified intel packets for ${region}`);
+        }
+    }
+    catch (error) {
+        firebase_functions_1.logger.warn('Failed to fetch classified intel (non-fatal):', error);
+    }
+    // Combine all military/strategic context
+    const hasMilitaryContext = militaryContext || forceBalanceContext || worldModelContext;
     // Build structured data sections
     const structuredActors = structuredIntel?.formatted.actors || '';
     const structuredIndicators = structuredIntel?.formatted.indicators || '';
@@ -658,7 +829,16 @@ RECENT OSINT INTELLIGENCE (${intelPackets.length} sources, avg reliability: ${(a
 ═══════════════════════════════════════════════════════════════════
 ${intelSection}
 
+${classifiedIntelSection ? `═══════════════════════════════════════════════════════════════════
+CLASSIFIED INTEL (High-Confidence Sources)
 ═══════════════════════════════════════════════════════════════════
+${classifiedIntelSection}
+
+` : ''}${hasMilitaryContext ? `═══════════════════════════════════════════════════════════════════
+MILITARY & STRATEGIC CONTEXT
+═══════════════════════════════════════════════════════════════════
+${militaryContext ? `--- MILITARY BALANCE (IISS) ---\n${militaryContext}\n\n` : ''}${forceBalanceContext ? `--- FORCE BALANCE SYNTHESIS ---\n${forceBalanceContext}\n\n` : ''}${worldModelContext ? `--- WORLD MODEL DATA ---\n${worldModelContext}` : ''}
+` : ''}═══════════════════════════════════════════════════════════════════
 🧠 CALIBRATION RULES (MANDATORY - FOLLOW EXACTLY)
 ═══════════════════════════════════════════════════════════════════
 
