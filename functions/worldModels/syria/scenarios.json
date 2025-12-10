@@ -1,0 +1,122 @@
+{
+  "region": "syria",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "timeHorizon": "2025",
+  "scenarios": {
+    "hts_consolidation": {
+      "name": "HTS Consolidates Control",
+      "probability": 40,
+      "description": "HTS successfully establishes governing authority over most of Syria with Turkish backing.",
+      "triggers": [
+        "Factions accept HTS leadership",
+        "Minorities protected adequately",
+        "International engagement grows",
+        "Turkey continues support"
+      ],
+      "implications": [
+        "New Syrian state emerges",
+        "Islamist but pragmatic governance",
+        "Kurdish autonomy negotiated",
+        "Gradual recognition"
+      ],
+      "timeframe": "Throughout 2025"
+    },
+    "fragmentation": {
+      "name": "Fragmentation and Warlordism",
+      "probability": 25,
+      "description": "Central authority fails. Syria fractures into competing zones.",
+      "triggers": [
+        "Faction infighting",
+        "HTS overreach",
+        "Economic collapse",
+        "External interference"
+      ],
+      "implications": [
+        "Multiple power centers",
+        "Humanitarian catastrophe",
+        "ISIS resurgence",
+        "Regional instability"
+      ],
+      "timeframe": "2025"
+    },
+    "turkish_kurdish_war": {
+      "name": "Turkish-Kurdish Conflict Escalates",
+      "probability": 15,
+      "description": "Turkey launches major operation against SDF despite US presence.",
+      "triggers": [
+        "US withdraws or reduces forces",
+        "SDF provocation",
+        "Erdogan domestic pressure",
+        "Integration talks fail"
+      ],
+      "implications": [
+        "US-Turkey crisis",
+        "Kurdish displacement",
+        "ISIS prison breaks",
+        "Regional destabilization"
+      ],
+      "timeframe": "2025"
+    },
+    "us_withdrawal": {
+      "name": "US Troop Withdrawal",
+      "probability": 15,
+      "description": "Trump withdraws US forces from Syria.",
+      "triggers": [
+        "Trump 'America First' decision",
+        "ISIS declared defeated",
+        "Turkey pressure",
+        "Domestic politics"
+      ],
+      "implications": [
+        "SDF vulnerable",
+        "ISIS resurgence risk",
+        "Turkey advances",
+        "Iran may re-engage"
+      ],
+      "timeframe": "2025"
+    },
+    "isis_resurgence": {
+      "name": "Major ISIS Resurgence",
+      "probability": 10,
+      "description": "ISIS exploits chaos for significant territorial gains.",
+      "triggers": [
+        "Prison breaks",
+        "Security vacuum",
+        "Sectarian violence",
+        "US withdrawal"
+      ],
+      "implications": [
+        "International intervention returns",
+        "Humanitarian disaster",
+        "Regional mobilization",
+        "HTS legitimacy test"
+      ],
+      "timeframe": "2025"
+    }
+  },
+  "baselineAssumptions": [
+    "Assad does not return",
+    "HTS remains dominant rebel force",
+    "Turkey maintains influence",
+    "Iran significantly weakened",
+    "International sanctions continue initially"
+  ],
+  "wildcards": [
+    {
+      "event": "Al-Sharaa killed/removed",
+      "probability": "~10%",
+      "impact": "HTS fragmentation, power struggle"
+    },
+    {
+      "event": "Mass atrocity against minorities",
+      "probability": "~15%",
+      "impact": "International intervention, isolation"
+    },
+    {
+      "event": "Assad return attempt",
+      "probability": "<5%",
+      "impact": "Renewed civil war"
+    }
+  ]
+}

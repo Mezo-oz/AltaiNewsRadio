@@ -1,0 +1,146 @@
+{
+  "region": "china",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "military": {
+    "taiwanInvasionCapability": {
+      "score": 6,
+      "trend": "increasing",
+      "description": "PLA capability improving but amphibious operation remains extremely difficult.",
+      "indicators": [
+        "Naval buildup continues",
+        "Amphibious capacity growing",
+        "Missile forces modernized",
+        "Air force modernization",
+        "Still lacks proven capability"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "militaryModernization": {
+      "score": 7,
+      "trend": "advancing",
+      "description": "Rapid modernization across all domains. Nuclear expansion.",
+      "indicators": [
+        "Nuclear arsenal expanding to 1000+ by 2030",
+        "Carrier program advancing",
+        "Hypersonic missiles deployed",
+        "Space/cyber capabilities"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "plaExerciseIntensity": {
+      "score": 7,
+      "trend": "elevated",
+      "description": "Regular large-scale exercises near Taiwan. Normalization of pressure.",
+      "indicators": [
+        "Major exercises after Lai inauguration",
+        "Median line routinely crossed",
+        "Carrier deployments",
+        "Combined arms training"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "political": {
+    "xiControl": {
+      "score": 9,
+      "trend": "consolidated",
+      "description": "Total control. No visible opposition. Third term secured.",
+      "indicators": [
+        "Removed term limits",
+        "Loyalists dominate Politburo",
+        "Rivals purged (Qin Gang, Li Shangfu)",
+        "No succession plan visible"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "domesticStability": {
+      "score": 6,
+      "trend": "stressed",
+      "description": "Economic slowdown creating pressure. Surveillance maintains control.",
+      "indicators": [
+        "Youth unemployment high",
+        "Property crisis ongoing",
+        "Social unrest isolated",
+        "Information control tight"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "taiwanPolicy": {
+      "score": 7,
+      "trend": "hardening",
+      "description": "DPP victory rejected. Pressure increasing. No timeline announced.",
+      "indicators": [
+        "Refuses to rule out force",
+        "Economic coercion intensified",
+        "Military exercises regular",
+        "Diplomatic isolation continues"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "economic": {
+    "overallGrowth": {
+      "score": 5,
+      "trend": "slowing",
+      "description": "Structural slowdown. Property crisis drag. Deflation concerns.",
+      "indicators": [
+        "GDP growth ~5% (official)",
+        "Property sector crisis",
+        "Consumer confidence weak",
+        "Local government debt"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "techSelfSufficiency": {
+      "score": 5,
+      "trend": "mixed",
+      "description": "Making progress but advanced chips still dependent on imports/smuggling.",
+      "indicators": [
+        "Huawei breakthrough in 7nm",
+        "Still behind on EUV",
+        "Massive state investment",
+        "Export controls biting"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "tradeWarImpact": {
+      "score": 6,
+      "trend": "manageable",
+      "description": "Tariffs hurt but adapted. Trump 2.0 tariffs potential major escalation.",
+      "indicators": [
+        "Export markets diversified",
+        "BRI investments continue",
+        "Trump threatens 60%+ tariffs",
+        "Supply chain shifts ongoing"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "international": {
+    "usRelations": {
+      "score": 3,
+      "trend": "competitive",
+      "description": "Strategic competition intensifying. Trump unpredictable.",
+      "indicators": [
+        "Chip export controls",
+        "Taiwan arms sales",
+        "South China Sea friction",
+        "Some dialogue maintained"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "regionalInfluence": {
+      "score": 6,
+      "trend": "contested",
+      "description": "BRI influence but pushback growing. ASEAN hedging.",
+      "indicators": [
+        "Philippines confrontation",
+        "Vietnam balancing",
+        "Cambodia aligned",
+        "India rivalry"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  }
+}

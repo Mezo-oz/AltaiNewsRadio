@@ -1,0 +1,143 @@
+{
+  "region": "israel",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "historicalEvents": [
+    {
+      "date": "2023-01",
+      "event": "Judicial overhaul announced",
+      "significance": "Massive protests, societal division",
+      "impact": "high"
+    },
+    {
+      "date": "2023-10-07",
+      "event": "Hamas October 7 attack",
+      "significance": "1,200 killed, 250 hostages. Deadliest day since Holocaust.",
+      "impact": "high"
+    },
+    {
+      "date": "2023-10-08",
+      "event": "War declared on Hamas",
+      "significance": "National unity government formed",
+      "impact": "high"
+    },
+    {
+      "date": "2023-10-27",
+      "event": "Gaza ground invasion",
+      "significance": "IDF enters Gaza",
+      "impact": "high"
+    },
+    {
+      "date": "2024-04-13",
+      "event": "Iran drone/missile attack",
+      "significance": "First direct Iranian attack on Israel",
+      "impact": "high"
+    },
+    {
+      "date": "2024-06-09",
+      "event": "Gantz leaves war cabinet",
+      "significance": "Unity government ends",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-07-31",
+      "event": "Haniyeh assassination in Tehran",
+      "significance": "Hamas leader killed",
+      "impact": "high"
+    },
+    {
+      "date": "2024-09-17",
+      "event": "Pager attacks on Hezbollah",
+      "significance": "Unprecedented intelligence operation",
+      "impact": "high"
+    },
+    {
+      "date": "2024-09-27",
+      "event": "Nasrallah killed",
+      "significance": "Hezbollah leader assassinated in Beirut strike",
+      "impact": "high"
+    },
+    {
+      "date": "2024-10-01",
+      "event": "Iran ballistic missile attack",
+      "significance": "200 missiles in retaliation",
+      "impact": "high"
+    },
+    {
+      "date": "2024-10-16",
+      "event": "Sinwar killed",
+      "significance": "Oct 7 mastermind eliminated",
+      "impact": "high"
+    },
+    {
+      "date": "2024-10-26",
+      "event": "Israeli strike on Iran",
+      "significance": "Major strike on military targets",
+      "impact": "high"
+    },
+    {
+      "date": "2024-11-21",
+      "event": "ICC arrest warrants",
+      "significance": "Netanyahu and Gallant warrants issued",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-11-27",
+      "event": "Lebanon ceasefire begins",
+      "significance": "60-day agreement with Hezbollah",
+      "impact": "medium"
+    }
+  ],
+  "upcomingDates": [
+    {
+      "date": "2025-01-20",
+      "event": "Trump inauguration",
+      "significance": "Strong US support expected",
+      "potentialImpact": "High - policy alignment"
+    },
+    {
+      "date": "2025-01-26",
+      "event": "Lebanon ceasefire expiry",
+      "significance": "60-day period ends",
+      "potentialImpact": "High - extension or resumption"
+    },
+    {
+      "date": "2025-Q1",
+      "event": "Potential hostage deal",
+      "significance": "Trump may push for early win",
+      "potentialImpact": "High - coalition implications"
+    },
+    {
+      "date": "2025",
+      "event": "Netanyahu corruption trial continues",
+      "significance": "Legal proceedings ongoing",
+      "potentialImpact": "Medium - verdict could come"
+    }
+  ],
+  "ongoingDevelopments": [
+    {
+      "topic": "Gaza operations",
+      "status": "Shifted to targeted raids",
+      "trend": "Lower intensity",
+      "watchFor": "Withdrawal or re-escalation"
+    },
+    {
+      "topic": "Hostage negotiations",
+      "status": "Stalled",
+      "trend": "Trump team engaging",
+      "watchFor": "Framework agreement"
+    },
+    {
+      "topic": "Lebanon ceasefire",
+      "status": "Holding with violations",
+      "trend": "Fragile",
+      "watchFor": "Extension or collapse"
+    },
+    {
+      "topic": "West Bank violence",
+      "status": "Elevated IDF operations, settler violence",
+      "trend": "Deteriorating",
+      "watchFor": "PA collapse, intifada"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "region": "syria",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "keyActors": {
+    "hts_government": {
+      "type": "de_facto_government",
+      "role": "new_ruling_authority",
+      "leader": "Ahmed al-Sharaa (Abu Mohammed al-Jolani)",
+      "formalName": "Hayat Tahrir al-Sham",
+      "objectives": [
+        "Consolidate control of Syria",
+        "Gain international recognition",
+        "Remove from terror lists",
+        "Rebuild state institutions",
+        "Manage diverse factions"
+      ],
+      "background": "Former Al-Qaeda affiliate, rebranded as nationalist/Islamist",
+      "challenges": [
+        "Terror designation by US/UN",
+        "Managing ethnic/religious minorities",
+        "Economic collapse",
+        "Multiple armed factions"
+      ]
+    },
+    "assad_remnants": {
+      "type": "former_regime",
+      "status": "Collapsed. Assad fled to Russia Dec 2024.",
+      "remnants": "Some military units, Alawite community concerns"
+    },
+    "russia": {
+      "type": "state",
+      "role": "former_backer",
+      "status": "Lost main ally. Military bases uncertain. Hosting Assad.",
+      "interests": "Maintain naval base at Tartus, air base at Hmeimim"
+    },
+    "iran": {
+      "type": "state",
+      "role": "former_backer",
+      "status": "Major strategic defeat. Land bridge to Hezbollah cut.",
+      "losses": "Syria corridor, influence, weapons transit"
+    },
+    "turkey": {
+      "type": "state",
+      "role": "hts_backer",
+      "objectives": [
+        "Manage refugee return",
+        "Counter Kurdish autonomy",
+        "Influence new government",
+        "Economic opportunities"
+      ],
+      "status": "Primary external beneficiary of Assad fall"
+    },
+    "united_states": {
+      "type": "state",
+      "role": "military_presence",
+      "objectives": [
+        "Counter ISIS remnants",
+        "Support SDF/Kurdish allies",
+        "Prevent terror safe haven"
+      ],
+      "presence": "~900 troops in northeast Syria",
+      "uncertainty": "Trump may withdraw"
+    },
+    "israel": {
+      "type": "state",
+      "role": "security_operations",
+      "actions": [
+        "Massive airstrikes on Syrian military assets",
+        "Buffer zone expansion in Golan",
+        "Preventing weapons transfers"
+      ],
+      "objectives": "Prevent Iran/Hezbollah resurgence, secure border"
+    },
+    "sdf_kurds": {
+      "type": "non_state",
+      "role": "autonomous_northeast",
+      "composition": "Kurdish-led, multi-ethnic",
+      "status": "Control ~25% of Syria, US-backed, Turkey hostile",
+      "challenges": "Turkish threat, integration with new government"
+    },
+    "isis": {
+      "type": "terrorist",
+      "status": "Degraded but present. Sleeper cells, prison population",
+      "risk": "May exploit transition chaos"
+    }
+  },
+  "keyRelationships": [
+    {
+      "actors": ["turkey", "hts_government"],
+      "type": "patronage",
+      "nature": "Primary external backer"
+    },
+    {
+      "actors": ["united_states", "sdf_kurds"],
+      "type": "alliance",
+      "nature": "Anti-ISIS partnership, uncertain future"
+    },
+    {
+      "actors": ["turkey", "sdf_kurds"],
+      "type": "adversarial",
+      "nature": "Turkey views as terrorist threat"
+    },
+    {
+      "actors": ["israel", "hts_government"],
+      "type": "uncertain",
+      "nature": "Israel watching, conducting strikes"
+    }
+  ]
+}

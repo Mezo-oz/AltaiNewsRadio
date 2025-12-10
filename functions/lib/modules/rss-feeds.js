@@ -287,7 +287,7 @@ async function ingestFeedItems(feed, items) {
                 id: packetId,
                 title: normalizedTitle,
                 summary: normalizedSummary,
-                source: feed.name,
+                source: feed.name || feed.id || 'Unknown RSS',
                 sourceType: 'rss',
                 url: item.link,
                 region: primaryRegion,
@@ -342,7 +342,15 @@ exports.ingestRSSHourly = (0, scheduler_1.onSchedule)({ schedule: '0 * * * *', m
     firebase_functions_1.logger.info('Running hourly RSS ingestion');
     const db = (0, utils_1.getDb)();
     const feedsSnap = await db.ref('rssFeeds').once('value');
-    let feeds = feedsSnap.val() ? Object.values(feedsSnap.val()) : [];
+    let feeds = [];
+    if (feedsSnap.val()) {
+        feeds = Object.entries(feedsSnap.val()).map(([key, val]) => ({
+            ...val,
+            id: key,
+            name: val.name || key,
+            reliability: val.reliability || 0.8 // Add default reliability
+        }));
+    }
     // Use defaults if no feeds configured
     if (feeds.length === 0) {
         feeds = DEFAULT_FEEDS;
@@ -387,11 +395,26 @@ exports.ingestRSSNow = (0, https_1.onRequest)({ cors: true, memory: '512MiB', ti
         let feeds;
         if (feedName) {
             const snap = await db.ref(`rssFeeds/${feedName}`).once('value');
-            feeds = snap.exists() ? [snap.val()] : [];
+            feeds = snap.exists() ? [{
+                    ...snap.val(),
+                    id: feedName,
+                    name: snap.val().name || feedName,
+                    reliability: snap.val().reliability || 0.8
+                }] : [];
         }
         else {
             const snap = await db.ref('rssFeeds').once('value');
-            feeds = snap.val() ? Object.values(snap.val()) : DEFAULT_FEEDS;
+            if (snap.val()) {
+                feeds = Object.entries(snap.val()).map(([key, val]) => ({
+                    ...val,
+                    id: key,
+                    name: val.name || key,
+                    reliability: val.reliability || 0.8
+                }));
+            }
+            else {
+                feeds = DEFAULT_FEEDS;
+            }
         }
         const results = {};
         for (const feed of feeds) {

@@ -1,0 +1,203 @@
+{
+  "region": "ukraine",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "keyActors": {
+    "russia": {
+      "type": "state",
+      "role": "aggressor",
+      "leader": "Vladimir Putin",
+      "objectives": [
+        "Prevent Ukraine NATO membership",
+        "Annex eastern/southern territories",
+        "Install compliant government in Kyiv",
+        "Weaken Western alliance cohesion"
+      ],
+      "capabilities": {
+        "military": "Large conventional force, nuclear arsenal, Wagner remnants",
+        "economic": "Energy leverage over Europe, sanctions-weakened but stable",
+        "information": "Extensive disinformation networks, RT/Sputnik"
+      },
+      "constraints": [
+        "Manpower shortages requiring mobilization",
+        "Equipment losses exceeding production",
+        "Western sanctions limiting tech imports",
+        "Internal stability concerns"
+      ],
+      "redLines": [
+        "NATO troops in Ukraine",
+        "Strikes on Russian nuclear facilities",
+        "Regime change operations"
+      ],
+      "decisionMaking": "Highly centralized around Putin. Security council largely advisory."
+    },
+    "ukraine": {
+      "type": "state",
+      "role": "defender",
+      "leader": "Volodymyr Zelenskyy",
+      "objectives": [
+        "Restore 1991 borders including Crimea",
+        "NATO membership",
+        "EU accession",
+        "War crimes accountability"
+      ],
+      "capabilities": {
+        "military": "Battle-hardened forces, Western equipment, strong morale",
+        "economic": "Heavily dependent on Western aid, damaged infrastructure",
+        "information": "Effective strategic communications, global sympathy"
+      },
+      "constraints": [
+        "Manpower exhaustion after 2+ years",
+        "Ammunition dependency on West",
+        "Air defense gaps",
+        "Economic devastation"
+      ],
+      "redLines": [
+        "Territorial concessions without security guarantees",
+        "Neutrality without NATO-equivalent protection"
+      ],
+      "decisionMaking": "Zelenskyy dominant but constrained by public opinion and military advice"
+    },
+    "united_states": {
+      "type": "state",
+      "role": "primary_supporter",
+      "leader": "Donald Trump (as of Jan 2025)",
+      "objectives": [
+        "Prevent Russian victory",
+        "Avoid direct NATO-Russia conflict",
+        "Manage domestic political constraints",
+        "Shift focus to China"
+      ],
+      "capabilities": {
+        "military": "Largest weapons supplier, intelligence sharing, training",
+        "economic": "$75B+ committed aid, sanctions coordination",
+        "diplomatic": "Coalition leadership, UN engagement"
+      },
+      "constraints": [
+        "Republican Congress skepticism on aid",
+        "Trump administration policy uncertainty",
+        "Competing priorities (China, Middle East)",
+        "Election cycle pressures"
+      ],
+      "policyShift": "Trump administration likely to push for negotiations, may reduce aid flow"
+    },
+    "european_union": {
+      "type": "organization",
+      "role": "supporter",
+      "objectives": [
+        "Ukraine's territorial integrity",
+        "European security architecture",
+        "Energy independence from Russia",
+        "Ukraine EU integration"
+      ],
+      "capabilities": {
+        "economic": "€50B+ aid package, sanctions",
+        "military": "Increasing but fragmented contributions",
+        "diplomatic": "Candidate status granted"
+      },
+      "constraints": [
+        "Hungary blocking measures",
+        "Aid fatigue in some members",
+        "Energy transition costs",
+        "Varying threat perceptions"
+      ],
+      "keyMembers": ["Germany", "France", "Poland", "Baltic states"]
+    },
+    "nato": {
+      "type": "organization",
+      "role": "security_framework",
+      "objectives": [
+        "Collective defense of members",
+        "Support Ukraine without direct involvement",
+        "Deter Russian expansion"
+      ],
+      "constraints": [
+        "Article 5 limitations (Ukraine not member)",
+        "Escalation management",
+        "Consensus requirements"
+      ],
+      "relevantDecisions": [
+        "Enhanced forward presence in Baltics",
+        "Finland/Sweden accession",
+        "Ukraine membership deferred"
+      ]
+    },
+    "china": {
+      "type": "state",
+      "role": "russia_enabler",
+      "objectives": [
+        "Weaken US-led order",
+        "Maintain Russia as strategic partner",
+        "Avoid secondary sanctions",
+        "Preserve European trade"
+      ],
+      "actions": [
+        "Dual-use goods supply to Russia",
+        "Diplomatic cover at UN",
+        "No lethal weapons (officially)"
+      ],
+      "constraints": [
+        "European trade relationships",
+        "Secondary sanctions risk",
+        "Taiwan contingency planning"
+      ]
+    },
+    "belarus": {
+      "type": "state",
+      "role": "russia_ally",
+      "leader": "Alexander Lukashenko",
+      "objectives": [
+        "Regime survival",
+        "Avoid direct war involvement"
+      ],
+      "capabilities": {
+        "military": "Staging ground for Russian forces",
+        "constraints": "Army unreliable, population opposed to war"
+      }
+    }
+  },
+  "nonStateActors": {
+    "wagner_remnants": {
+      "type": "militia",
+      "status": "Absorbed into Russian military after Prigozhin death",
+      "currentRole": "Africa operations, some Ukraine deployment"
+    },
+    "russian_volunteer_corps": {
+      "type": "militia",
+      "alignment": "Pro-Ukraine",
+      "activities": "Cross-border raids into Russia"
+    },
+    "international_legion": {
+      "type": "militia",
+      "alignment": "Pro-Ukraine",
+      "composition": "Foreign volunteers in Ukrainian military"
+    }
+  },
+  "keyRelationships": [
+    {
+      "actors": ["russia", "china"],
+      "type": "strategic_partnership",
+      "nature": "Economic lifeline, diplomatic support, no limits partnership"
+    },
+    {
+      "actors": ["russia", "iran"],
+      "type": "military_cooperation",
+      "nature": "Drone supply, potential missile technology transfer"
+    },
+    {
+      "actors": ["russia", "north_korea"],
+      "type": "military_cooperation", 
+      "nature": "Artillery ammunition supply, troop deployment"
+    },
+    {
+      "actors": ["ukraine", "united_states"],
+      "type": "alliance",
+      "nature": "Primary security guarantor, weapons supplier"
+    },
+    {
+      "actors": ["ukraine", "poland"],
+      "type": "alliance",
+      "nature": "Key logistics hub, political champion"
+    }
+  ]
+}

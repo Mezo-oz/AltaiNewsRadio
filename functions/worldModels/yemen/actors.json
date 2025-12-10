@@ -1,0 +1,102 @@
+{
+  "region": "yemen",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "keyActors": {
+    "houthis": {
+      "type": "militant_movement",
+      "role": "de_facto_government_north",
+      "leader": "Abdul-Malik al-Houthi",
+      "formalName": "Ansar Allah",
+      "objectives": [
+        "Control of Yemen",
+        "Resistance axis solidarity",
+        "Anti-Israel/US posture",
+        "Red Sea influence"
+      ],
+      "capabilities": {
+        "military": "Drones, ballistic missiles, anti-ship missiles",
+        "territorial": "Control ~70% of population centers",
+        "naval": "Red Sea disruption capability proven"
+      },
+      "constraints": [
+        "Isolated internationally",
+        "Economy devastated",
+        "Limited advanced weapons resupply"
+      ],
+      "iranSupport": "Weapons, training, strategic coordination"
+    },
+    "yemeni_government": {
+      "type": "state",
+      "role": "internationally_recognized",
+      "leader": "Presidential Leadership Council",
+      "status": "Nominal control of south/east. Saudi-backed. Weak.",
+      "capabilities": "Limited military, Saudi support dependent"
+    },
+    "saudi_arabia": {
+      "type": "state",
+      "role": "intervention_leader",
+      "objectives": [
+        "Secure southern border",
+        "Counter Iranian influence",
+        "Exit war honorably"
+      ],
+      "status": "Seeking exit. Direct talks with Houthis. Reduced operations."
+    },
+    "uae": {
+      "type": "state",
+      "role": "former_coalition",
+      "status": "Withdrawn from active combat. Supports STC in south."
+    },
+    "iran": {
+      "type": "state",
+      "role": "houthi_sponsor",
+      "support": "Weapons, drones, missiles, training, strategic guidance"
+    },
+    "united_states": {
+      "type": "state",
+      "role": "anti_houthi_operations",
+      "objectives": [
+        "Red Sea shipping protection",
+        "Counter Iran proxy",
+        "Avoid ground involvement"
+      ],
+      "actions": "Airstrikes on Houthi targets, naval operations"
+    },
+    "united_kingdom": {
+      "type": "state",
+      "role": "us_partner",
+      "status": "Joint Red Sea operations with US"
+    }
+  },
+  "redSeaSituation": {
+    "houthiOperations": {
+      "start": "November 2023",
+      "targets": "Israel-linked shipping, expanded to broader targets",
+      "weapons": "Anti-ship missiles, drones, naval mines",
+      "impact": "Major shipping disruption, Suez traffic diverted"
+    },
+    "usUkResponse": {
+      "operationName": "Prosperity Guardian",
+      "actions": "Naval escorts, strikes on Houthi launch sites",
+      "effectiveness": "Limited - Houthis continue attacks"
+    }
+  },
+  "keyRelationships": [
+    {
+      "actors": ["houthis", "iran"],
+      "type": "sponsorship",
+      "nature": "Weapons supply, training, strategic coordination"
+    },
+    {
+      "actors": ["saudi_arabia", "houthis"],
+      "type": "negotiation",
+      "nature": "Direct talks for ceasefire, Saudi exit"
+    },
+    {
+      "actors": ["united_states", "houthis"],
+      "type": "conflict",
+      "nature": "US strikes on Houthi targets"
+    }
+  ]
+}

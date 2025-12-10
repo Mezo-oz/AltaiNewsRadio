@@ -1,0 +1,133 @@
+{
+  "region": "iran",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "keyActors": {
+    "iran": {
+      "type": "state",
+      "role": "regional_power",
+      "leader": "Supreme Leader Ayatollah Khamenei",
+      "president": "Masoud Pezeshkian",
+      "objectives": [
+        "Regime survival",
+        "Regional hegemony via proxy network",
+        "Nuclear capability/threshold",
+        "Sanctions relief",
+        "Resist Western/Israeli pressure"
+      ],
+      "capabilities": {
+        "military": "Large conventional forces, ballistic missiles, drones, IRGC",
+        "nuclear": "Near-threshold enrichment (60%+), breakout capability",
+        "proxy": "Hezbollah, Hamas, Houthis, Iraqi militias",
+        "cyber": "Sophisticated offensive capabilities"
+      },
+      "constraints": [
+        "Economic sanctions pressure",
+        "Domestic unrest/legitimacy crisis",
+        "Proxy losses (Hamas, Hezbollah degraded)",
+        "Conventional military inferiority vs Israel/US"
+      ],
+      "redLines": [
+        "Direct attack on Iranian territory",
+        "Regime change operations",
+        "Nuclear facility strikes"
+      ]
+    },
+    "israel": {
+      "type": "state",
+      "role": "adversary",
+      "objectives": [
+        "Prevent Iranian nuclear weapon",
+        "Degrade proxy network",
+        "Deter Iranian aggression"
+      ],
+      "capabilities": {
+        "military": "Advanced air force, presumed nuclear arsenal",
+        "intelligence": "Extensive Iran penetration (Mossad)",
+        "cyber": "Stuxnet-level capabilities"
+      },
+      "actions": [
+        "Targeted assassinations",
+        "Proxy degradation in Gaza/Lebanon",
+        "Strikes on Iranian assets in Syria",
+        "Potential direct strikes on Iran"
+      ]
+    },
+    "united_states": {
+      "type": "state",
+      "role": "iran_adversary",
+      "leader": "Donald Trump (as of Jan 2025)",
+      "objectives": [
+        "Prevent Iranian nuclear weapon",
+        "Protect regional allies",
+        "Contain Iranian influence"
+      ],
+      "approach": "Trump: Maximum pressure, potential military action. No JCPOA revival expected.",
+      "constraints": [
+        "War fatigue domestically",
+        "Focus on China",
+        "Regional ally management"
+      ]
+    },
+    "iaea": {
+      "type": "international_org",
+      "role": "nuclear_monitor",
+      "status": "Limited access, verification gaps",
+      "concerns": "Unexplained uranium particles, enrichment levels"
+    },
+    "russia": {
+      "type": "state",
+      "role": "iran_partner",
+      "relationship": "Defense cooperation, drone supply, sanctions evasion help"
+    },
+    "china": {
+      "type": "state",
+      "role": "iran_partner",
+      "relationship": "Oil purchases, economic lifeline, diplomatic support"
+    }
+  },
+  "proxyNetwork": {
+    "hezbollah": {
+      "location": "Lebanon",
+      "status": "Severely degraded by 2024 Israel campaign",
+      "capability": "Reduced but still significant rocket arsenal"
+    },
+    "hamas": {
+      "location": "Gaza",
+      "status": "Severely degraded, leadership eliminated",
+      "capability": "Guerrilla capacity only"
+    },
+    "houthis": {
+      "location": "Yemen",
+      "status": "Active, Red Sea attacks ongoing",
+      "capability": "Drones, missiles, naval mines"
+    },
+    "iraqi_militias": {
+      "location": "Iraq/Syria",
+      "status": "Active, periodic US base attacks",
+      "capability": "Rockets, drones, IEDs"
+    }
+  },
+  "keyRelationships": [
+    {
+      "actors": ["iran", "russia"],
+      "type": "strategic_partnership",
+      "nature": "Defense cooperation, drone sales, sanctions evasion"
+    },
+    {
+      "actors": ["iran", "china"],
+      "type": "economic_partnership",
+      "nature": "Oil purchases, infrastructure investment"
+    },
+    {
+      "actors": ["israel", "united_states"],
+      "type": "alliance",
+      "nature": "Shared Iran containment goal"
+    },
+    {
+      "actors": ["iran", "gulf_states"],
+      "type": "rivalry",
+      "nature": "Regional competition, recent detente efforts"
+    }
+  ]
+}

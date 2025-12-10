@@ -3,9 +3,11 @@
  * Calibration Module
  *
  * Reliability curves, Brier scores, and prediction tracking.
+ *
+ * FIXED: Added indicator performance tracking for Calibration Loop panel
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.backfillCalibration = exports.getReliabilityDiagram = exports.getCalibrationDrift = exports.getCalibrationByRegion = exports.getCalibrationReport = exports.dailyCalibrationCheck = exports.recordCalibrationPrediction = void 0;
+exports.getReliabilityStats = exports.backfillCalibration = exports.getCalibrationLoop = exports.getIndicatorPerformance = exports.getReliabilityDiagram = exports.getCalibrationDrift = exports.getCalibrationByRegion = exports.getCalibrationReport = exports.dailyCalibrationCheck = exports.recordCalibrationPrediction = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const firebase_functions_1 = require("firebase-functions");
@@ -70,7 +72,7 @@ function calculateCalibration(predictions) {
 // ============================================================
 // PREDICTION RECORDING
 // ============================================================
-exports.recordCalibrationPrediction = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.recordCalibrationPrediction = (0, https_1.onRequest)({ cors: true, memory: '256MiB' }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -131,7 +133,7 @@ exports.dailyCalibrationCheck = (0, scheduler_1.onSchedule)({ schedule: '0 7 * *
 // ============================================================
 // HTTP ENDPOINTS
 // ============================================================
-exports.getCalibrationReport = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.getCalibrationReport = (0, https_1.onRequest)({ cors: true, memory: '256MiB' }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -139,7 +141,22 @@ exports.getCalibrationReport = (0, https_1.onRequest)({ cors: true }, async (req
         const region = req.query.region;
         if (region) {
             const snap = await db.ref(`calibration/reports/${region}`).once('value');
-            res.json(snap.val() || { error: 'No calibration data' });
+            const report = snap.val();
+            // Return safe default if no data
+            if (!report) {
+                res.json({
+                    buckets: [],
+                    brierScore: 0,
+                    calibrationError: 0,
+                    resolution: 0,
+                    reliability: 0,
+                    sampleSize: 0,
+                    generatedAt: Date.now(),
+                    message: 'No calibration data available'
+                });
+                return;
+            }
+            res.json(report);
         }
         else {
             const snap = await db.ref('calibration/reports').once('value');
@@ -147,10 +164,11 @@ exports.getCalibrationReport = (0, https_1.onRequest)({ cors: true }, async (req
         }
     }
     catch (error) {
+        firebase_functions_1.logger.error('getCalibrationReport error:', error);
         res.status(500).json({ error: error.message });
     }
 });
-exports.getCalibrationByRegion = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.getCalibrationByRegion = (0, https_1.onRequest)({ cors: true, memory: '256MiB' }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -159,7 +177,13 @@ exports.getCalibrationByRegion = (0, https_1.onRequest)({ cors: true }, async (r
         const snap = await db.ref(`calibration/reports/${region}`).once('value');
         const report = snap.val();
         if (!report) {
-            res.json({ error: 'No calibration data for this region' });
+            res.json({
+                buckets: [],
+                brierScore: 0,
+                calibrationError: 0,
+                sampleSize: 0,
+                message: 'No calibration data for this region'
+            });
             return;
         }
         res.json(report);
@@ -168,7 +192,7 @@ exports.getCalibrationByRegion = (0, https_1.onRequest)({ cors: true }, async (r
         res.status(500).json({ error: error.message });
     }
 });
-exports.getCalibrationDrift = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.getCalibrationDrift = (0, https_1.onRequest)({ cors: true, memory: '256MiB' }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -185,7 +209,7 @@ exports.getCalibrationDrift = (0, https_1.onRequest)({ cors: true }, async (req,
         res.status(500).json({ error: error.message });
     }
 });
-exports.getReliabilityDiagram = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.getReliabilityDiagram = (0, https_1.onRequest)({ cors: true, memory: '256MiB' }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -198,7 +222,7 @@ exports.getReliabilityDiagram = (0, https_1.onRequest)({ cors: true }, async (re
             return;
         }
         // Format for reliability diagram
-        const diagram = report.buckets.map(b => ({
+        const diagram = (report.buckets || []).map(b => ({
             predicted: b.predicted * 100,
             actual: b.actual * 100,
             count: b.count,
@@ -206,13 +230,109 @@ exports.getReliabilityDiagram = (0, https_1.onRequest)({ cors: true }, async (re
         }));
         res.json({
             buckets: diagram,
-            brierScore: report.brierScore,
-            calibrationError: report.calibrationError,
-            sampleSize: report.sampleSize
+            brierScore: report.brierScore || 0,
+            calibrationError: report.calibrationError || 0,
+            sampleSize: report.sampleSize || 0
         });
     }
     catch (error) {
         res.status(500).json({ error: error.message });
+    }
+});
+// ============================================================
+// INDICATOR PERFORMANCE - For Calibration Loop panel
+// ============================================================
+exports.getIndicatorPerformance = (0, https_1.onRequest)({ cors: true, memory: '512MiB', timeoutSeconds: 60 }, async (req, res) => {
+    if ((0, utils_1.handleCors)(res, req.method))
+        return;
+    try {
+        const db = (0, utils_1.getDb)();
+        const region = (req.query.region || 'ukraine');
+        // Get indicator weights and performance
+        const weightsSnap = await db.ref(`calibration/indicatorWeights/${region}`).once('value');
+        const performanceSnap = await db.ref(`calibration/indicatorPerformance/${region}`).once('value');
+        const weights = weightsSnap.val() || {};
+        const performance = performanceSnap.val() || {};
+        // Combine into indicators array for frontend
+        const indicators = Object.keys(weights).length > 0
+            ? Object.entries(weights).map(([name, weight]) => ({
+                name,
+                weight: weight,
+                performance: performance[name]?.accuracy || 0,
+                predictions: performance[name]?.predictions || 0,
+                lastUpdated: performance[name]?.lastUpdated || null
+            }))
+            : [];
+        res.json({
+            region,
+            indicators,
+            totalIndicators: indicators.length,
+            lastCalibrated: performance._lastCalibrated || null
+        });
+    }
+    catch (error) {
+        firebase_functions_1.logger.error('getIndicatorPerformance error:', error);
+        res.status(500).json({
+            error: error.message,
+            indicators: [] // Always return indicators array
+        });
+    }
+});
+// ============================================================
+// CALIBRATION LOOP - Self-improving indicator weights
+// ============================================================
+exports.getCalibrationLoop = (0, https_1.onRequest)({ cors: true, memory: '512MiB', timeoutSeconds: 60 }, async (req, res) => {
+    if ((0, utils_1.handleCors)(res, req.method))
+        return;
+    try {
+        const db = (0, utils_1.getDb)();
+        const region = (req.query.region || 'ukraine');
+        // Fetch all calibration data for the loop panel
+        const [weightsSnap, performanceSnap, historySnap] = await Promise.all([
+            db.ref(`calibration/indicatorWeights/${region}`).once('value'),
+            db.ref(`calibration/indicatorPerformance/${region}`).once('value'),
+            db.ref(`calibration/history/${region}`).orderByChild('timestamp').limitToLast(50).once('value')
+        ]);
+        const weights = weightsSnap.val() || {};
+        const performance = performanceSnap.val() || {};
+        // Build indicators array
+        const indicators = Object.entries(weights).map(([name, weight]) => ({
+            name,
+            weight: weight,
+            accuracy: performance[name]?.accuracy || 0,
+            predictions: performance[name]?.predictions || 0,
+            trend: performance[name]?.trend || 'stable'
+        }));
+        // Sort by performance for top/underperforming
+        const sortedIndicators = [...indicators].sort((a, b) => b.accuracy - a.accuracy);
+        const topPerforming = sortedIndicators.slice(0, 5);
+        const underperforming = sortedIndicators.slice(-5).reverse();
+        // Build history array
+        const history = [];
+        historySnap.forEach(child => {
+            history.push(child.val());
+            return false;
+        });
+        res.json({
+            region,
+            indicators: indicators.length > 0 ? indicators : [],
+            topPerforming,
+            underperforming,
+            history: history.reverse(),
+            lastUpdated: performance._lastCalibrated || null,
+            totalPredictions: Object.values(performance).reduce((sum, p) => sum + (p?.predictions || 0), 0)
+        });
+    }
+    catch (error) {
+        firebase_functions_1.logger.error('getCalibrationLoop error:', error);
+        // Return safe defaults on error
+        res.status(500).json({
+            error: error.message,
+            indicators: [],
+            topPerforming: [],
+            underperforming: [],
+            history: []
+        });
     }
 });
 exports.backfillCalibration = (0, https_1.onRequest)({ cors: true, memory: '1GiB', timeoutSeconds: 540 }, async (req, res) => {
@@ -245,6 +365,66 @@ exports.backfillCalibration = (0, https_1.onRequest)({ cors: true, memory: '1GiB
     }
     catch (error) {
         res.status(500).json({ error: error.message });
+    }
+});
+// ============================================================
+// RELIABILITY STATS - For calibration panel
+// ============================================================
+exports.getReliabilityStats = (0, https_1.onRequest)({ cors: true, memory: '512MiB', timeoutSeconds: 60 }, async (req, res) => {
+    if ((0, utils_1.handleCors)(res, req.method))
+        return;
+    try {
+        const db = (0, utils_1.getDb)();
+        const region = (req.query.region || 'ukraine');
+        // Get calibration report
+        const reportSnap = await db.ref(`calibration/reports/${region}`).once('value');
+        const report = reportSnap.val();
+        // Get recent predictions for stats
+        const predictionsSnap = await db.ref('calibration/predictions')
+            .orderByChild('timestamp')
+            .limitToLast(100)
+            .once('value');
+        const predictions = [];
+        predictionsSnap.forEach(child => {
+            const data = child.val();
+            if (data) {
+                Object.values(data).forEach((p) => {
+                    if (p.region === region)
+                        predictions.push(p);
+                });
+            }
+            return false;
+        });
+        // Calculate stats
+        const resolved = predictions.filter(p => p.resolved);
+        const correct = resolved.filter(p => {
+            const predicted = p.predictedProbability > 50;
+            const actual = p.resolution === 'YES';
+            return predicted === actual;
+        });
+        res.json({
+            region,
+            brierScore: report?.brierScore || 0,
+            calibrationError: report?.calibrationError || 0,
+            reliability: report?.reliability || 0,
+            sampleSize: report?.sampleSize || 0,
+            totalPredictions: predictions.length,
+            resolvedPredictions: resolved.length,
+            accuracy: resolved.length > 0 ? (correct.length / resolved.length) : 0,
+            buckets: report?.buckets || [],
+            generatedAt: report?.generatedAt || null
+        });
+    }
+    catch (error) {
+        firebase_functions_1.logger.error('getReliabilityStats error:', error);
+        res.status(500).json({
+            error: error.message,
+            brierScore: 0,
+            calibrationError: 0,
+            reliability: 0,
+            sampleSize: 0,
+            buckets: []
+        });
     }
 });
 //# sourceMappingURL=calibration.js.map

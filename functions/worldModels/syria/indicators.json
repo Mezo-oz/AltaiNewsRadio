@@ -1,0 +1,157 @@
+{
+  "region": "syria",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "political": {
+    "htsConsolidation": {
+      "score": 5,
+      "trend": "early_stage",
+      "description": "Rapidly took control. Now faces governance challenge.",
+      "indicators": [
+        "Damascus captured Dec 8",
+        "Assad fled",
+        "Transitional government forming",
+        "Multiple factions to manage"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "internationalRecognition": {
+      "score": 2,
+      "trend": "pending",
+      "description": "HTS still designated terrorist. Recognition process beginning.",
+      "indicators": [
+        "US/EU engaging cautiously",
+        "Terror designation unchanged",
+        "Turkey leading engagement",
+        "Arab states watching"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "minorityProtection": {
+      "score": 4,
+      "trend": "uncertain",
+      "description": "HTS promising inclusion. Minorities wary.",
+      "indicators": [
+        "Alawite fears of reprisals",
+        "Christian community concerns",
+        "Druze seeking autonomy",
+        "Kurdish status unclear"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "factionUnity": {
+      "score": 4,
+      "trend": "fragile",
+      "description": "Multiple armed groups. HTS dominant but not unchallenged.",
+      "indicators": [
+        "SNA factions in north",
+        "SDF in northeast",
+        "Various Islamist groups",
+        "Former regime elements"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "security": {
+    "isisResurgenceRisk": {
+      "score": 6,
+      "trend": "elevated",
+      "description": "Transition chaos creates opportunity. Prison security concern.",
+      "indicators": [
+        "Thousands of ISIS prisoners",
+        "Sleeper cells active",
+        "Security vacuum in some areas",
+        "SDF capacity strained"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "israeliOperations": {
+      "score": 8,
+      "trend": "intensive",
+      "description": "Massive strikes on Syrian military assets. Buffer zone expanded.",
+      "indicators": [
+        "80%+ Syrian military destroyed",
+        "Air force eliminated",
+        "Navy destroyed",
+        "Golan buffer extended"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "kurdishTurkishTension": {
+      "score": 7,
+      "trend": "high",
+      "description": "Turkey threatens SDF. US in middle.",
+      "indicators": [
+        "Turkish forces mobilized",
+        "SNA attacks on SDF",
+        "US troops between sides",
+        "Negotiations ongoing"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "humanitarian": {
+    "refugeeReturn": {
+      "score": 4,
+      "trend": "beginning",
+      "description": "Some returns starting. Conditions not ready for mass return.",
+      "indicators": [
+        "Turkey encouraging returns",
+        "Some spontaneous returns",
+        "Infrastructure devastated",
+        "Security uncertain"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "economicCollapse": {
+      "score": 2,
+      "trend": "severe",
+      "description": "Economy in ruins. Sanctions, destruction, currency collapse.",
+      "indicators": [
+        "Currency worthless",
+        "Sanctions still in place",
+        "Infrastructure destroyed",
+        "Basic services failing"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "geopolitical": {
+    "iranInfluence": {
+      "score": 2,
+      "trend": "collapsed",
+      "description": "Major strategic defeat. Land corridor to Hezbollah cut.",
+      "indicators": [
+        "Assad ally gone",
+        "Militias evacuated/destroyed",
+        "Weapons routes closed",
+        "Hezbollah supply cut"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "russianPresence": {
+      "score": 3,
+      "trend": "uncertain",
+      "description": "Bases at risk. Negotiating with new authorities.",
+      "indicators": [
+        "Tartus naval base uncertain",
+        "Hmeimim air base uncertain",
+        "Lost key ally",
+        "Evacuations ongoing"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "turkishInfluence": {
+      "score": 8,
+      "trend": "dominant",
+      "description": "Primary external beneficiary. Major leverage.",
+      "indicators": [
+        "Backed winning side",
+        "Border control",
+        "Refugee leverage",
+        "Economic influence"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  }
+}

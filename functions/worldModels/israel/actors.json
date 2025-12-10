@@ -1,0 +1,101 @@
+{
+  "region": "israel",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "keyActors": {
+    "israel": {
+      "type": "state",
+      "role": "primary",
+      "leader": "Benjamin Netanyahu",
+      "government": "Far-right coalition with Ben Gvir, Smotrich",
+      "objectives": [
+        "Defeat Hamas, degrade Hezbollah",
+        "Prevent Iranian nuclear weapon",
+        "Recover hostages",
+        "Expand settlements (coalition priority)"
+      ],
+      "capabilities": {
+        "military": "Regional superiority, nuclear arsenal (undeclared), advanced air force",
+        "intelligence": "Mossad, Shin Bet, Unit 8200",
+        "economy": "Strong tech sector, US support"
+      },
+      "constraints": [
+        "Multi-front war challenge",
+        "Hostage situation",
+        "International isolation growing",
+        "Coalition instability"
+      ]
+    },
+    "hamas": {
+      "type": "militant_organization",
+      "role": "adversary",
+      "status": "Military capability largely destroyed. Guerrilla resistance continues.",
+      "threat_level": "Reduced but not eliminated"
+    },
+    "hezbollah": {
+      "type": "militant_organization",
+      "role": "adversary",
+      "status": "Leadership decimated. Ceasefire in place. Still significant threat.",
+      "threat_level": "Degraded but substantial"
+    },
+    "iran": {
+      "type": "state",
+      "role": "primary_adversary",
+      "objectives": [
+        "Destroy Israel via proxies",
+        "Nuclear deterrent",
+        "Regional hegemony"
+      ],
+      "threat_level": "Existential threat in Israeli view"
+    },
+    "palestinian_authority": {
+      "type": "quasi_state",
+      "role": "west_bank_governance",
+      "relationship": "Security coordination continues. Political relations frozen."
+    },
+    "united_states": {
+      "type": "state",
+      "role": "ally",
+      "leader": "Donald Trump (as of Jan 2025)",
+      "support": "Military aid, diplomatic cover, intelligence sharing"
+    },
+    "arab_states": {
+      "type": "group",
+      "members": ["UAE", "Bahrain", "Morocco", "Egypt", "Jordan", "Saudi Arabia"],
+      "relationship": "Abraham Accords normalization. Saudi deal paused by Gaza.",
+      "status": "Quiet coordination continues despite public criticism"
+    }
+  },
+  "domesticPolitics": {
+    "coalition": {
+      "composition": "Likud + Religious Zionism + Ultra-Orthodox",
+      "stability": "War maintains unity. Ceasefire could trigger collapse.",
+      "keyFigures": ["Ben Gvir (National Security)", "Smotrich (Finance)"]
+    },
+    "opposition": {
+      "leaders": ["Yair Lapid", "Benny Gantz"],
+      "status": "Weakened. War rally effect."
+    },
+    "judicialOverhaul": {
+      "status": "Paused during war",
+      "impact": "Deep societal divisions remain"
+    }
+  },
+  "keyRelationships": [
+    {
+      "actors": ["israel", "united_states"],
+      "type": "alliance",
+      "nature": "Strategic ally, $3.8B annual aid, shared intelligence"
+    },
+    {
+      "actors": ["israel", "egypt"],
+      "type": "cold_peace",
+      "nature": "Security cooperation, Gaza border coordination"
+    },
+    {
+      "actors": ["israel", "uae"],
+      "type": "normalization",
+      "nature": "Abraham Accords, economic ties, intelligence sharing"
+    }
+  ]
+}

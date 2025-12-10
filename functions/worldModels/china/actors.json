@@ -1,0 +1,126 @@
+{
+  "region": "china",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "keyActors": {
+    "china": {
+      "type": "state",
+      "role": "rising_power",
+      "leader": "Xi Jinping",
+      "objectives": [
+        "Taiwan reunification",
+        "Regional hegemony in Indo-Pacific",
+        "Technological self-sufficiency",
+        "Displace US-led order",
+        "CCP regime perpetuation"
+      ],
+      "capabilities": {
+        "military": "World's largest navy, extensive missile forces, nuclear modernization",
+        "economic": "World's second-largest economy, manufacturing dominance",
+        "technology": "AI leader, semiconductor catch-up, space program",
+        "diplomatic": "BRI influence, Global South engagement"
+      },
+      "constraints": [
+        "Economic slowdown, property crisis",
+        "Demographic decline",
+        "Technology restrictions (chips)",
+        "US-led coalition formation"
+      ]
+    },
+    "taiwan": {
+      "type": "state",
+      "role": "disputed_territory",
+      "leader": "Lai Ching-te (DPP)",
+      "objectives": [
+        "Maintain de facto independence",
+        "Avoid conflict",
+        "Strengthen defense",
+        "Expand international space"
+      ],
+      "capabilities": {
+        "military": "Defensive focus, US equipment, conscription extending",
+        "economic": "Semiconductor dominance (TSMC)",
+        "strategic": "First island chain position"
+      },
+      "constraints": [
+        "Conventional military inferiority",
+        "International isolation",
+        "Domestic political division",
+        "Economic dependence on mainland"
+      ]
+    },
+    "united_states": {
+      "type": "state",
+      "role": "china_competitor",
+      "leader": "Donald Trump (as of Jan 2025)",
+      "objectives": [
+        "Maintain Indo-Pacific primacy",
+        "Taiwan defense commitment",
+        "Technology competition",
+        "Economic decoupling"
+      ],
+      "approach": "Strategic competition. Trump: tariffs, deal-making, unpredictable.",
+      "capabilities": {
+        "military": "Superior naval power, alliance network",
+        "economic": "Sanctions, export controls",
+        "diplomatic": "AUKUS, Quad, bilateral alliances"
+      }
+    },
+    "japan": {
+      "type": "state",
+      "role": "us_ally",
+      "objectives": [
+        "Regional stability",
+        "Senkaku defense",
+        "Taiwan contingency planning"
+      ],
+      "status": "Military buildup ongoing. Closest US ally in region."
+    },
+    "philippines": {
+      "type": "state",
+      "role": "south_china_sea_claimant",
+      "status": "Increased confrontation with China. Strengthening US alliance."
+    },
+    "australia": {
+      "type": "state",
+      "role": "us_ally",
+      "status": "AUKUS partner. China relations improving slightly."
+    }
+  },
+  "flashpoints": {
+    "taiwan_strait": {
+      "status": "Primary flashpoint. PLA exercises regular. DPP government.",
+      "riskLevel": "High"
+    },
+    "south_china_sea": {
+      "status": "Regular confrontations, especially Philippines. Militarized islands.",
+      "riskLevel": "Medium-High"
+    },
+    "east_china_sea": {
+      "status": "Senkaku tensions with Japan. Regular incursions.",
+      "riskLevel": "Medium"
+    }
+  },
+  "keyRelationships": [
+    {
+      "actors": ["china", "russia"],
+      "type": "strategic_partnership",
+      "nature": "No limits partnership, anti-US alignment"
+    },
+    {
+      "actors": ["united_states", "taiwan"],
+      "type": "unofficial_alliance",
+      "nature": "Arms sales, strategic ambiguity, defense commitment unclear"
+    },
+    {
+      "actors": ["united_states", "japan"],
+      "type": "alliance",
+      "nature": "Treaty ally, Taiwan contingency coordination"
+    },
+    {
+      "actors": ["united_states", "philippines"],
+      "type": "alliance",
+      "nature": "MDT, EDCA bases, SCS coordination"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "region": "israel",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "timeHorizon": "2025",
+  "scenarios": {
+    "managed_multfront": {
+      "name": "Managed Multi-Front Situation",
+      "probability": 45,
+      "description": "Gaza winds down to low-intensity. Lebanon ceasefire holds. Iran deterred. No political resolution.",
+      "triggers": [
+        "Gaza shifts to targeted ops",
+        "Hezbollah doesn't restart",
+        "Iran avoids escalation",
+        "US support continues"
+      ],
+      "implications": [
+        "Prolonged Gaza presence",
+        "Northern residents return gradually",
+        "Coalition survives",
+        "No Palestinian state progress"
+      ],
+      "timeframe": "Throughout 2025"
+    },
+    "hostage_deal_coalition_crisis": {
+      "name": "Hostage Deal Triggers Coalition Crisis",
+      "probability": 25,
+      "description": "Comprehensive hostage deal leads to far-right exit, potential elections.",
+      "triggers": [
+        "Trump pressure for deal",
+        "Hostage family pressure",
+        "Netanyahu calculates survival",
+        "Ben Gvir/Smotrich exit"
+      ],
+      "implications": [
+        "Coalition collapse",
+        "Early elections possible",
+        "Gaza policy uncertainty",
+        "Hostages returned"
+      ],
+      "timeframe": "Q1-Q2 2025"
+    },
+    "iran_strike": {
+      "name": "Major Strike on Iran",
+      "probability": 15,
+      "description": "Israel conducts strategic strike on Iranian nuclear facilities.",
+      "triggers": [
+        "Nuclear breakout indicators",
+        "US green light",
+        "Strategic window",
+        "Netanyahu legacy calculation"
+      ],
+      "implications": [
+        "Iranian retaliation",
+        "Regional escalation",
+        "Hezbollah ceasefire collapse",
+        "Oil price spike"
+      ],
+      "timeframe": "2025"
+    },
+    "lebanon_war_resumes": {
+      "name": "Lebanon War Resumes",
+      "probability": 10,
+      "description": "Ceasefire collapses, full-scale conflict with Hezbollah resumes.",
+      "triggers": [
+        "Ceasefire violations",
+        "Hezbollah rearmament detected",
+        "Nasrallah successor escalates",
+        "Israeli preemptive action"
+      ],
+      "implications": [
+        "Two-front high intensity war",
+        "Massive rocket attacks",
+        "Regional involvement",
+        "Economic devastation"
+      ],
+      "timeframe": "Post-Jan 26 ceasefire expiry"
+    },
+    "saudi_normalization": {
+      "name": "Saudi Normalization Breakthrough",
+      "probability": 5,
+      "description": "Despite Gaza, Saudi-Israel deal achieved with Palestinian component.",
+      "triggers": [
+        "Trump deal-making",
+        "Saudi security needs",
+        "Symbolic Palestinian gesture",
+        "Regional realignment"
+      ],
+      "implications": [
+        "Historic regional shift",
+        "Iran isolation increased",
+        "Palestinian issue sidelined",
+        "Economic benefits"
+      ],
+      "lowProbabilityReason": "Gaza makes politically impossible for MBS. No Palestinian concessions forthcoming."
+    }
+  },
+  "baselineAssumptions": [
+    "Netanyahu remains PM through 2025",
+    "Trump administration strongly supportive",
+    "Iran avoids direct war",
+    "No Palestinian state process",
+    "US aid continues uninterrupted"
+  ],
+  "wildcards": [
+    {
+      "event": "Netanyahu removed (legal/political)",
+      "probability": "<15%",
+      "impact": "Policy continuity uncertain"
+    },
+    {
+      "event": "Mass hostage death",
+      "probability": "~10%",
+      "impact": "Public opinion shift, policy change"
+    },
+    {
+      "event": "West Bank intifada",
+      "probability": "~15%",
+      "impact": "Third front, PA collapse"
+    }
+  ]
+}

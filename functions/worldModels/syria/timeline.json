@@ -1,0 +1,137 @@
+{
+  "region": "syria",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "historicalEvents": [
+    {
+      "date": "2011-03",
+      "event": "Syrian civil war begins",
+      "significance": "Arab Spring protests escalate to war",
+      "impact": "high"
+    },
+    {
+      "date": "2015-09",
+      "event": "Russian intervention",
+      "significance": "Turned tide for Assad",
+      "impact": "high"
+    },
+    {
+      "date": "2017-10",
+      "event": "ISIS loses Raqqa",
+      "significance": "Caliphate territorial defeat",
+      "impact": "high"
+    },
+    {
+      "date": "2019-10",
+      "event": "Turkey Operation Peace Spring",
+      "significance": "Turkish incursion, US partial withdrawal",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-11-27",
+      "event": "HTS offensive begins",
+      "significance": "Surprise attack from Idlib",
+      "impact": "high"
+    },
+    {
+      "date": "2024-11-30",
+      "event": "Aleppo falls to rebels",
+      "significance": "Second city captured in days",
+      "impact": "high"
+    },
+    {
+      "date": "2024-12-05",
+      "event": "Hama captured",
+      "significance": "Regime collapse accelerates",
+      "impact": "high"
+    },
+    {
+      "date": "2024-12-07",
+      "event": "Homs captured",
+      "significance": "Road to Damascus open",
+      "impact": "high"
+    },
+    {
+      "date": "2024-12-08",
+      "event": "Damascus falls, Assad flees",
+      "significance": "End of Assad regime after 54 years",
+      "impact": "high"
+    },
+    {
+      "date": "2024-12-08",
+      "event": "Assad arrives in Russia",
+      "significance": "Granted asylum by Putin",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-12-09",
+      "event": "Israel begins massive airstrikes",
+      "significance": "Destroying Syrian military assets",
+      "impact": "high"
+    },
+    {
+      "date": "2024-12-10",
+      "event": "Transitional government announced",
+      "significance": "HTS-led administration forming",
+      "impact": "medium"
+    }
+  ],
+  "upcomingDates": [
+    {
+      "date": "2025-01-20",
+      "event": "Trump inauguration",
+      "significance": "US Syria policy decision",
+      "potentialImpact": "High - withdrawal possible"
+    },
+    {
+      "date": "2025-Q1",
+      "event": "Transitional government formation",
+      "significance": "New authority structure",
+      "potentialImpact": "High - sets Syria's direction"
+    },
+    {
+      "date": "2025",
+      "event": "International recognition decisions",
+      "significance": "Terror delisting process",
+      "potentialImpact": "High - enables reconstruction"
+    }
+  ],
+  "ongoingDevelopments": [
+    {
+      "topic": "HTS governance",
+      "status": "Establishing authority, managing factions",
+      "trend": "Consolidating",
+      "watchFor": "Minority treatment, faction tensions"
+    },
+    {
+      "topic": "Kurdish-Turkish tensions",
+      "status": "SDF under pressure, negotiations ongoing",
+      "trend": "Dangerous",
+      "watchFor": "Turkish offensive, US position"
+    },
+    {
+      "topic": "Israeli operations",
+      "status": "Destroying Syrian military capability",
+      "trend": "Intensive",
+      "watchFor": "Scope expansion, buffer zone"
+    },
+    {
+      "topic": "ISIS prisoners",
+      "status": "Tens of thousands detained, security concern",
+      "trend": "Risk",
+      "watchFor": "Prison breaks, handover"
+    },
+    {
+      "topic": "Russian bases",
+      "status": "Tartus/Hmeimim future uncertain",
+      "trend": "Negotiating",
+      "watchFor": "Evacuation or deal"
+    },
+    {
+      "topic": "Refugee returns",
+      "status": "Some beginning, conditions poor",
+      "trend": "Early stages",
+      "watchFor": "Mass returns, Turkey policy"
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "region": "ukraine",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "timeHorizon": "2025",
+  "scenarios": {
+    "frozen_conflict": {
+      "name": "Frozen Conflict / Ceasefire",
+      "probability": 35,
+      "description": "Fighting stops along current lines without formal peace. No territorial recognition. Similar to Korea 1953.",
+      "triggers": [
+        "Trump administration pressure on both sides",
+        "Ukrainian exhaustion / aid cutoff threat",
+        "Russian strategic pause to consolidate",
+        "Mutual recognition neither can achieve objectives"
+      ],
+      "implications": [
+        "Russia holds ~18% of Ukraine territory",
+        "Ukraine sovereignty preserved but diminished",
+        "No NATO membership near-term",
+        "Rearmament race begins"
+      ],
+      "marketImpact": {
+        "ceasefire_markets": "YES favored",
+        "territory_markets": "Status quo locks in",
+        "nato_markets": "NO favored near-term"
+      },
+      "timeframe": "Q1-Q2 2025"
+    },
+    "continued_attrition": {
+      "name": "Continued Attrition War",
+      "probability": 40,
+      "description": "Current dynamics persist. Slow Russian gains, Ukrainian defense, no breakthrough either side.",
+      "triggers": [
+        "Negotiations fail",
+        "Western aid continues at reduced levels",
+        "Neither side collapses",
+        "No major escalation"
+      ],
+      "implications": [
+        "Russia continues ~50-100km² monthly gains",
+        "Ukraine loses more Donbas territory gradually",
+        "Both economies further damaged",
+        "Casualty rates remain high (1000+/day combined)"
+      ],
+      "marketImpact": {
+        "ceasefire_markets": "NO remains likely",
+        "territory_markets": "Gradual Russian gains",
+        "offensive_markets": "Both sides NO"
+      },
+      "timeframe": "Throughout 2025"
+    },
+    "russian_breakthrough": {
+      "name": "Russian Operational Breakthrough",
+      "probability": 10,
+      "description": "Russia achieves significant advance, takes major city (Pokrovsk, Zaporizhzhia), threatens Dnipro.",
+      "triggers": [
+        "Ukrainian force collapse in sector",
+        "Western aid cutoff",
+        "Successful mobilization surge",
+        "Air superiority achieved"
+      ],
+      "implications": [
+        "Ukraine forced to major concessions",
+        "Western credibility severely damaged",
+        "NATO forward presence increases",
+        "Risk of wider conflict rises"
+      ],
+      "marketImpact": {
+        "territory_markets": "Russia capture YES",
+        "ceasefire_markets": "Forced negotiation likely",
+        "escalation_markets": "Risk increases"
+      },
+      "timeframe": "Q2-Q4 2025 if occurs"
+    },
+    "ukrainian_recovery": {
+      "name": "Ukrainian Military Recovery",
+      "probability": 8,
+      "description": "Ukraine receives surge support, stabilizes front, launches limited counteroffensive.",
+      "triggers": [
+        "Major new Western aid package",
+        "F-16 effectiveness demonstrated",
+        "Russian force degradation accelerates",
+        "Successful mobilization"
+      ],
+      "implications": [
+        "Front stabilizes",
+        "Limited territorial recovery possible",
+        "Russia forced to consider negotiations",
+        "Western commitment reinforced"
+      ],
+      "marketImpact": {
+        "territory_markets": "Ukraine recovery YES",
+        "ceasefire_markets": "From strength possible",
+        "morale_markets": "Ukrainian advantage"
+      },
+      "timeframe": "H2 2025 if occurs"
+    },
+    "negotiated_settlement": {
+      "name": "Negotiated Peace Agreement",
+      "probability": 5,
+      "description": "Formal peace treaty with territorial provisions, security guarantees, diplomatic normalization.",
+      "triggers": [
+        "Leadership change enabling flexibility",
+        "Mutual exhaustion",
+        "Great power pressure",
+        "Face-saving formula found"
+      ],
+      "implications": [
+        "Territorial compromise formalized",
+        "Security guarantees for Ukraine (non-NATO)",
+        "Sanctions relief pathway for Russia",
+        "Reconstruction begins"
+      ],
+      "marketImpact": {
+        "peace_deal_markets": "YES",
+        "sanctions_markets": "Relief begins",
+        "reconstruction_markets": "Investment flows"
+      },
+      "timeframe": "2025-2026 if occurs",
+      "lowProbabilityReason": "Fundamental positions incompatible. Neither leader can accept other's minimum demands."
+    },
+    "major_escalation": {
+      "name": "Major Escalation",
+      "probability": 2,
+      "description": "Conflict expands beyond Ukraine. NATO involvement, nuclear threats materialize, or strikes on NATO territory.",
+      "triggers": [
+        "Accidental strike on NATO",
+        "Russian tactical nuclear use",
+        "Belarus direct involvement",
+        "Attacks on NATO supply lines"
+      ],
+      "implications": [
+        "NATO Article 5 consideration",
+        "Global economic crisis",
+        "Nuclear risk elevated",
+        "All markets disrupted"
+      ],
+      "marketImpact": {
+        "all_markets": "Extreme volatility",
+        "nuclear_markets": "YES risk rises",
+        "global_markets": "Flight to safety"
+      },
+      "timeframe": "Any time",
+      "lowProbabilityReason": "All parties actively avoiding. Multiple off-ramps exist."
+    }
+  },
+  "baselineAssumptions": [
+    "Putin remains in power through 2025",
+    "Zelenskyy remains in power (no elections)",
+    "Trump takes office January 2025",
+    "EU maintains support at current levels",
+    "No direct NATO-Russia combat",
+    "Nuclear threshold not crossed"
+  ],
+  "wildcards": [
+    {
+      "event": "Putin health crisis/death",
+      "probability": "<5%",
+      "impact": "Succession chaos, potential policy shift"
+    },
+    {
+      "event": "Zelenskyy removal",
+      "probability": "<3%",
+      "impact": "Ukrainian policy continuity uncertain"
+    },
+    {
+      "event": "Chinese lethal aid to Russia",
+      "probability": "<10%",
+      "impact": "Major Western response, sanctions escalation"
+    },
+    {
+      "event": "Ukrainian nuclear facility incident",
+      "probability": "~5%",
+      "impact": "International crisis, potential intervention"
+    }
+  ],
+  "keyDatesQ12025": [
+    {
+      "date": "2025-01-20",
+      "event": "Trump inauguration",
+      "significance": "Policy shift begins"
+    },
+    {
+      "date": "2025-02-24",
+      "event": "3-year invasion anniversary",
+      "significance": "Diplomatic window, symbolic pressure"
+    },
+    {
+      "date": "2025-03",
+      "event": "Ukraine aid decisions",
+      "significance": "US funding clarity"
+    }
+  ]
+}

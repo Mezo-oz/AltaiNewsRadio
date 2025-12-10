@@ -1,0 +1,157 @@
+{
+  "region": "israel",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "security": {
+    "gazaOperations": {
+      "score": 6,
+      "trend": "winding down",
+      "description": "Major combat operations complete. Targeted raids continue.",
+      "indicators": [
+        "24/24 Hamas battalions dismantled (claimed)",
+        "Sinwar eliminated",
+        "Hostage situation unresolved",
+        "Guerrilla resistance continues"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "northernFront": {
+      "score": 5,
+      "trend": "ceasefire",
+      "description": "60-day Lebanon ceasefire. Hezbollah degraded but not destroyed.",
+      "indicators": [
+        "Ceasefire holding",
+        "Northern evacuees not returned",
+        "Hezbollah leadership eliminated",
+        "Rocket threat reduced not eliminated"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "iranThreat": {
+      "score": 7,
+      "trend": "elevated",
+      "description": "Direct exchange occurred. Nuclear threat persists.",
+      "indicators": [
+        "Iran missile attack Oct 2024",
+        "Israeli strike on Iran Oct 2024",
+        "Air defense gaps exposed",
+        "Nuclear program advancing"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "westBankStability": {
+      "score": 4,
+      "trend": "deteriorating",
+      "description": "Increased violence, settler activity, IDF operations.",
+      "indicators": [
+        "Jenin/Nablus operations ongoing",
+        "Settler violence elevated",
+        "PA security control weakening",
+        "Youth radicalization"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "political": {
+    "coalitionStability": {
+      "score": 5,
+      "trend": "fragile",
+      "description": "War maintains unity. Ceasefire deal could trigger collapse.",
+      "indicators": [
+        "Far-right threatens exit over hostage deal",
+        "Gantz already left war cabinet",
+        "No elections during war",
+        "Hostage families pressure"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "netanyahuPosition": {
+      "score": 6,
+      "trend": "stable_for_now",
+      "description": "War strengthened position. Legal troubles persist. ICC warrant.",
+      "indicators": [
+        "Corruption trial ongoing",
+        "ICC arrest warrant issued",
+        "Rally effect from war",
+        "No viable alternative"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "publicMorale": {
+      "score": 5,
+      "trend": "mixed",
+      "description": "Oct 7 trauma. Unity but fatigue. Hostage families divide opinion.",
+      "indicators": [
+        "Support for war high",
+        "Trust in government low",
+        "Hostage deal support growing",
+        "Reservist strain"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "international": {
+    "usRelations": {
+      "score": 7,
+      "trend": "strong",
+      "description": "Biden friction on Gaza. Trump expected to be more supportive.",
+      "indicators": [
+        "Arms shipments continue",
+        "Some Biden criticism",
+        "Trump team very pro-Israel",
+        "Bipartisan support in Congress"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "europeanRelations": {
+      "score": 4,
+      "trend": "strained",
+      "description": "Growing criticism. Some arms pauses. ICC cooperation.",
+      "indicators": [
+        "UK paused some arms",
+        "ICC warrant compliance",
+        "Public opinion negative",
+        "Trade continues"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "arabRelations": {
+      "score": 5,
+      "trend": "publicly_strained",
+      "description": "Abraham Accords hold. Saudi deal paused. Public criticism but quiet cooperation.",
+      "indicators": [
+        "UAE/Bahrain relations intact",
+        "Saudi normalization on hold",
+        "Jordan/Egypt relations tense",
+        "Intelligence sharing continues"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "economic": {
+    "warCosts": {
+      "score": 4,
+      "trend": "significant",
+      "description": "High war spending. Reservist economic impact. Rating downgrades.",
+      "indicators": [
+        "Defense spending surged",
+        "Credit rating cut",
+        "Reservist productivity loss",
+        "Tourism collapsed"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "techSector": {
+      "score": 6,
+      "trend": "resilient",
+      "description": "Tech sector continues despite war. Some brain drain concerns.",
+      "indicators": [
+        "Startup funding continues",
+        "Some emigration",
+        "Defense tech thriving",
+        "Workforce disruption from reserves"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  }
+}

@@ -352,15 +352,22 @@ export interface AdminUser extends User {
 // ============================================================
 // TELEGRAM
 // ============================================================
-export interface TelegramChannel {
+interface TelegramChannel {
   id: string;
   username: string;
-  name?: string;  // Display name
-  title?: string; // Alias for name (backwards compatibility)
+  name: string;
   region: Region;
   reliability: number;
   active: boolean;
   lastScraped?: number;
+  lastMessageId?: number;
+  // Extended fields
+  title?: string;
+  importance?: number;
+  bias?: string;
+  biasDirection?: string;
+  category?: string;
+  language?: string;
   messageCount?: number;
 }
 

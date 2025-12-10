@@ -1,0 +1,109 @@
+{
+  "region": "yemen",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "military": {
+    "houthiMilitaryCapability": {
+      "score": 6,
+      "trend": "demonstrated",
+      "description": "Red Sea operations prove significant capability. Drone/missile threat real.",
+      "indicators": [
+        "Anti-ship missiles effective",
+        "Drone swarms",
+        "Ballistic missiles reaching Israel",
+        "US strikes have limited impact"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "redSeaDisruption": {
+      "score": 7,
+      "trend": "sustained",
+      "description": "Major shipping disruption. Suez traffic significantly reduced.",
+      "indicators": [
+        "70%+ drop in Suez traffic",
+        "Ships rerouting via Cape",
+        "Insurance rates spiked",
+        "Attacks continuing despite strikes"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "usUkOperationsEffectiveness": {
+      "score": 4,
+      "trend": "limited",
+      "description": "Strikes degrade capability temporarily but Houthis adapt and continue.",
+      "indicators": [
+        "Multiple strike campaigns",
+        "Houthi attacks continue",
+        "Mobile launchers hard to hit",
+        "No ground option"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "political": {
+    "yemenPeaceProspects": {
+      "score": 4,
+      "trend": "stalled",
+      "description": "Saudi-Houthi talks ongoing but Red Sea operations complicate.",
+      "indicators": [
+        "Ceasefire mostly holding in Yemen",
+        "Saudi wants exit",
+        "Red Sea separate from Yemen peace",
+        "No comprehensive deal"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "houthiRegimeControl": {
+      "score": 7,
+      "trend": "consolidated",
+      "description": "Firm control of north. Population centers secured.",
+      "indicators": [
+        "Control most populated areas",
+        "Government in exile weak",
+        "Resistance minimal",
+        "Administration functioning"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "iranInfluence": {
+      "score": 7,
+      "trend": "strong",
+      "description": "Houthis integrated into Iran's axis of resistance.",
+      "indicators": [
+        "Red Sea ops coordinated with Gaza war",
+        "Advanced weapons from Iran",
+        "Strategic messaging aligned",
+        "IRGC advisors present"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "humanitarian": {
+    "yemenCrisis": {
+      "score": 2,
+      "trend": "severe",
+      "description": "World's worst humanitarian crisis continues.",
+      "indicators": [
+        "21M+ need assistance",
+        "Famine risk",
+        "Health system collapsed",
+        "Economy devastated"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "economic": {
+    "globalShippingImpact": {
+      "score": 7,
+      "trend": "significant",
+      "description": "Major disruption to global trade. Costs elevated.",
+      "indicators": [
+        "Shipping costs up 300%+",
+        "Delays for Europe-Asia trade",
+        "Energy shipment concerns",
+        "Insurance premiums spiked"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  }
+}

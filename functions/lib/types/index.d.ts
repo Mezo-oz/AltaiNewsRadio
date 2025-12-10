@@ -225,17 +225,6 @@ export interface AdminUser extends User {
     isAdmin: true;
     permissions: string[];
 }
-export interface TelegramChannel {
-    id: string;
-    username: string;
-    name?: string;
-    title?: string;
-    region: Region;
-    reliability: number;
-    active: boolean;
-    lastScraped?: number;
-    messageCount?: number;
-}
 export interface TelegramMessage {
     id: string;
     channelId: string;

@@ -1,0 +1,141 @@
+{
+  "region": "china",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "timeHorizon": "2025-2027",
+  "scenarios": {
+    "continued_competition": {
+      "name": "Continued Strategic Competition",
+      "probability": 55,
+      "description": "US-China rivalry intensifies but stays below conflict threshold. Taiwan pressure continues without invasion.",
+      "triggers": [
+        "Both sides avoid red lines",
+        "Economic interdependence restrains",
+        "Taiwan maintains status quo",
+        "Deterrence holds"
+      ],
+      "implications": [
+        "Increased military exercises",
+        "Tech/economic decoupling continues",
+        "Taiwan under pressure but safe",
+        "Alliance competition"
+      ],
+      "timeframe": "Throughout 2025-2027"
+    },
+    "trump_deal": {
+      "name": "Trump-Xi Grand Bargain",
+      "probability": 15,
+      "description": "Trump pursues transactional deal with Xi. Tariffs for concessions. Taiwan potentially sidelined.",
+      "triggers": [
+        "Trump dealmaking priority",
+        "Xi offers trade concessions",
+        "Economic focus over security",
+        "Taiwan de-prioritized"
+      ],
+      "implications": [
+        "Taiwan feels abandoned",
+        "Alliance concerns",
+        "Trade rebalancing",
+        "Short-term stability"
+      ],
+      "timeframe": "2025-2026"
+    },
+    "taiwan_blockade": {
+      "name": "Taiwan Quarantine/Blockade",
+      "probability": 10,
+      "description": "China imposes quarantine or blockade on Taiwan short of invasion.",
+      "triggers": [
+        "Taiwan independence move",
+        "Xi timeline pressure",
+        "US seen as distracted",
+        "Gray zone escalation"
+      ],
+      "implications": [
+        "Global economic crisis",
+        "US response dilemma",
+        "Semiconductor shock",
+        "Risk of escalation to war"
+      ],
+      "timeframe": "2025-2027"
+    },
+    "taiwan_invasion": {
+      "name": "Taiwan Invasion",
+      "probability": 5,
+      "description": "Full-scale PLA amphibious invasion of Taiwan.",
+      "triggers": [
+        "Xi decides window closing",
+        "Taiwan declares independence",
+        "US deterrence fails",
+        "Internal regime pressure"
+      ],
+      "implications": [
+        "US-China war likely",
+        "Global economic devastation",
+        "Nuclear escalation risk",
+        "World order collapse"
+      ],
+      "lowProbabilityReason": "Extremely risky. PLA capability uncertain. Consequences catastrophic.",
+      "timeframe": "Low probability through 2027"
+    },
+    "south_china_sea_clash": {
+      "name": "South China Sea Military Clash",
+      "probability": 10,
+      "description": "Incident between China and Philippines/US escalates to military exchange.",
+      "triggers": [
+        "Incident at Second Thomas Shoal",
+        "Coast guard collision",
+        "Miscalculation",
+        "Nationalist pressure"
+      ],
+      "implications": [
+        "US MDT invoked",
+        "Regional tension spike",
+        "Potential escalation or de-escalation",
+        "Alliance test"
+      ],
+      "timeframe": "Any time"
+    },
+    "economic_crisis": {
+      "name": "China Economic Crisis",
+      "probability": 5,
+      "description": "Property crisis spirals into broader economic collapse.",
+      "triggers": [
+        "Major developer default cascade",
+        "Banking crisis",
+        "Policy failure",
+        "Capital flight"
+      ],
+      "implications": [
+        "CCP legitimacy crisis",
+        "Nationalist distraction risk",
+        "Global economic impact",
+        "Potential instability"
+      ],
+      "lowProbabilityReason": "State control of economy. Gradual deflation more likely than crisis."
+    }
+  },
+  "baselineAssumptions": [
+    "Xi remains in power",
+    "Trump pursues unpredictable China policy",
+    "Taiwan DPP maintains cautious approach",
+    "US alliances hold",
+    "No black swan events"
+  ],
+  "wildcards": [
+    {
+      "event": "Xi health crisis",
+      "probability": "<5%",
+      "impact": "Succession chaos, policy uncertainty"
+    },
+    {
+      "event": "Taiwan leader assassination",
+      "probability": "<1%",
+      "impact": "Crisis trigger"
+    },
+    {
+      "event": "Chinese economic collapse",
+      "probability": "<10%",
+      "impact": "Regime legitimacy crisis, unpredictable response"
+    }
+  ]
+}

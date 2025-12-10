@@ -1,0 +1,227 @@
+{
+  "region": "ukraine",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "political": {
+    "westernSupportCohesion": {
+      "score": 6,
+      "trend": "declining",
+      "description": "US support uncertain under Trump. EU committed but Hungary obstructs.",
+      "indicators": [
+        "US aid packages delayed in Congress",
+        "Trump rhetoric on ending war quickly",
+        "EU EUR 50B package approved despite Hungary"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "ukrainianPoliticalStability": {
+      "score": 7,
+      "trend": "stable",
+      "description": "Zelenskyy maintains control. Martial law limits political competition.",
+      "indicators": [
+        "No elections during martial law",
+        "Military-civilian coordination functional",
+        "Some tensions with military leadership"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "russianRegimeStability": {
+      "score": 7,
+      "trend": "stable",
+      "description": "Putin consolidated after Prigozhin elimination. Elite compliance maintained.",
+      "indicators": [
+        "Wagner neutralized",
+        "No elite defections",
+        "2024 election manufactured 87% victory"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "negotiationProspects": {
+      "score": 3,
+      "trend": "increasing",
+      "description": "Trump push for talks raises prospects. Fundamentals unchanged.",
+      "indicators": [
+        "Trump-Putin call reported",
+        "Neither side showing flexibility on core demands",
+        "Ceasefire discussion intensifying"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "military": {
+    "frontlineStability": {
+      "score": 4,
+      "trend": "declining",
+      "description": "Russia making slow gains in Donbas. Ukraine defensive.",
+      "indicators": [
+        "Russia advancing ~30kmsq  per week average",
+        "Pokrovsk under threat",
+        "Kursk salient maintained but costly"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "ukrainianForceStrength": {
+      "score": 5,
+      "trend": "declining",
+      "description": "Manpower critical. Mobilization struggling. Equipment dependent on West.",
+      "indicators": [
+        "Mobilization age lowered to 25",
+        "Unit strength below optimal",
+        "Desertion/AWOL rates elevated"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "russianForceStrength": {
+      "score": 6,
+      "trend": "stable",
+      "description": "High casualties but continuous regeneration. North Korean troops deployed.",
+      "indicators": [
+        "~30,000 monthly recruitment maintained",
+        "~10,000 North Korean troops in theater",
+        "Equipment quality declining but quantity adequate"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "airDefenseEffectiveness": {
+      "score": 5,
+      "trend": "variable",
+      "description": "Critical infrastructure attacks continue. Patriot systems help but insufficient.",
+      "indicators": [
+        "80%+ interception rates claimed",
+        "Energy infrastructure ~50% damaged",
+        "F-16s operational but limited numbers"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "ukrainianOffensiveCapability": {
+      "score": 3,
+      "trend": "declining",
+      "description": "2023 counteroffensive failed. Now focused on defense and deep strikes.",
+      "indicators": [
+        "Kursk incursion shows some capability",
+        "Long-range strikes on Russian territory",
+        "Unable to achieve operational breakthroughs"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "economic": {
+    "ukrainianEconomicResilience": {
+      "score": 4,
+      "trend": "stable",
+      "description": "GDP recovering from 2022 collapse. Heavily aid-dependent.",
+      "indicators": [
+        "2024 GDP growth ~4%",
+        "50%+ budget from external aid",
+        "Grain exports resumed via corridor"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "russianEconomySanctionsImpact": {
+      "score": 6,
+      "trend": "worsening",
+      "description": "War economy functioning but structural damage accumulating.",
+      "indicators": [
+        "Ruble under pressure",
+        "Interest rates at 21%",
+        "Tech sector degrading",
+        "Military spending 40% of budget"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "energyInfrastructureStatus": {
+      "score": 3,
+      "trend": "declining",
+      "description": "Systematic Russian targeting of power grid. Winter vulnerability acute.",
+      "indicators": [
+        "~50% generation capacity lost",
+        "Rolling blackouts nationwide",
+        "Emergency imports from EU"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "westernAidFlow": {
+      "score": 5,
+      "trend": "uncertain",
+      "description": "US aid future unclear under Trump. EU compensating partially.",
+      "indicators": [
+        "US aid packages slowed",
+        "EU EUR 50B committed",
+        "Bilateral deals (UK, Nordics) continuing"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "social": {
+    "ukrainianPublicMorale": {
+      "score": 6,
+      "trend": "stable",
+      "description": "War fatigue present but resolve holds. Refugee returns limited.",
+      "indicators": [
+        "Polls show majority oppose territorial concessions",
+        "Draft resistance increasing",
+        "Civilian adaptation to war conditions"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "russianPublicSupport": {
+      "score": 6,
+      "trend": "stable",
+      "description": "Passive acceptance more than enthusiasm. Mobilization fears contained.",
+      "indicators": [
+        "No significant anti-war protests",
+        "Contract soldier recruitment sufficient",
+        "State media narrative dominant"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "humanitarianSituation": {
+      "score": 3,
+      "trend": "declining",
+      "description": "Civilian casualties ongoing. Infrastructure destruction severe.",
+      "indicators": [
+        "~10,000+ civilian deaths confirmed",
+        "6M+ internal displacement",
+        "4M+ refugees abroad",
+        "Winter energy crisis acute"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "diplomatic": {
+    "ukraineNATOProspects": {
+      "score": 3,
+      "trend": "stalled",
+      "description": "Membership blocked during active conflict. Security guarantees discussed.",
+      "indicators": [
+        "2024 summit: 'irreversible path' language",
+        "No timeline for membership",
+        "Bilateral security agreements signed"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "ukraineEUIntegration": {
+      "score": 6,
+      "trend": "progressing",
+      "description": "Candidate status granted. Accession negotiations opened.",
+      "indicators": [
+        "Negotiations opened Dec 2023",
+        "Reforms progressing despite war",
+        "2030s accession realistic"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "russiaInternationalIsolation": {
+      "score": 5,
+      "trend": "stable",
+      "description": "Isolated from West. Global South ties maintained.",
+      "indicators": [
+        "G20 participation continues",
+        "BRICS expansion",
+        "UN votes show Global South neutrality",
+        "ICC warrant limits Putin travel"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  }
+}

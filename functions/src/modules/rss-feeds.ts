@@ -348,7 +348,7 @@ async function ingestFeedItems(feed: RSSFeed, items: RSSItem[]): Promise<{ inges
         id: packetId,
         title: normalizedTitle,
         summary: normalizedSummary,
-        source: feed.name,
+        source: feed.name || feed.id || 'Unknown RSS',
         sourceType: 'rss',
         url: item.link,
         region: primaryRegion as Region,
@@ -412,8 +412,17 @@ export const ingestRSSHourly = onSchedule(
     
     const db = getDb();
     const feedsSnap = await db.ref('rssFeeds').once('value');
-    let feeds = feedsSnap.val() ? Object.values(feedsSnap.val()) as RSSFeed[] : [];
-    
+    let feeds: RSSFeed[] = [];
+
+    if (feedsSnap.val()) {
+      feeds = Object.entries(feedsSnap.val()).map(([key, val]: [string, any]) => ({
+        ...val,
+        id: key,
+        name: val.name || key,
+        reliability: val.reliability || 0.8  // Add default reliability
+      })) as RSSFeed[];
+    }
+
     // Use defaults if no feeds configured
     if (feeds.length === 0) {
       feeds = DEFAULT_FEEDS as RSSFeed[];
@@ -473,10 +482,24 @@ export const ingestRSSNow = onRequest(
       let feeds: RSSFeed[];
       if (feedName) {
         const snap = await db.ref(`rssFeeds/${feedName}`).once('value');
-        feeds = snap.exists() ? [snap.val()] : [];
+        feeds = snap.exists() ? [{
+        ...snap.val(),
+        id: feedName,
+        name: snap.val().name || feedName,
+        reliability: snap.val().reliability || 0.8
+      }] : [];
       } else {
         const snap = await db.ref('rssFeeds').once('value');
-        feeds = snap.val() ? Object.values(snap.val()) : DEFAULT_FEEDS as RSSFeed[];
+        if (snap.val()) {
+          feeds = Object.entries(snap.val()).map(([key, val]: [string, any]) => ({
+            ...val,
+            id: key,
+            name: val.name || key,
+            reliability: val.reliability || 0.8
+          })) as RSSFeed[];
+        } else {
+          feeds = DEFAULT_FEEDS as RSSFeed[];
+        }
       }
       
       const results: Record<string, any> = {};

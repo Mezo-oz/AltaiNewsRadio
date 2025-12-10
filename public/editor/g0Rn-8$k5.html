@@ -6303,7 +6303,7 @@
     
     try {
       const idToken = await currentUser.getIdToken(true);
-      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/runScraperNow', {
+      const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/runScrapersNow', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
         body: JSON.stringify({ source, region, maxReports })

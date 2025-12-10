@@ -1,0 +1,125 @@
+{
+  "region": "gaza",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "historicalEvents": [
+    {
+      "date": "2023-10-07",
+      "event": "Hamas October 7 attack",
+      "significance": "1,200 killed, 250 hostages taken. Deadliest day for Jews since Holocaust.",
+      "impact": "high"
+    },
+    {
+      "date": "2023-10-08",
+      "event": "Israel declares war",
+      "significance": "Formal war declaration, mobilization begins",
+      "impact": "high"
+    },
+    {
+      "date": "2023-10-27",
+      "event": "Ground invasion begins",
+      "significance": "IDF enters Gaza",
+      "impact": "high"
+    },
+    {
+      "date": "2023-11-24",
+      "event": "First hostage deal",
+      "significance": "7-day pause, 105 hostages released for 240 Palestinian prisoners",
+      "impact": "high"
+    },
+    {
+      "date": "2024-01",
+      "event": "Northern Gaza 'cleared'",
+      "significance": "Major combat operations shift south",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-04",
+      "event": "Iran direct attack on Israel",
+      "significance": "300+ drones/missiles launched in retaliation for Damascus strike",
+      "impact": "high"
+    },
+    {
+      "date": "2024-05",
+      "event": "Rafah operation begins",
+      "significance": "Despite US opposition, IDF enters Rafah",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-06",
+      "event": "Hostage rescue operation",
+      "significance": "4 hostages rescued alive in Nuseirat",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-07",
+      "event": "Haniyeh assassinated in Tehran",
+      "significance": "Hamas political leader killed, escalation fears",
+      "impact": "high"
+    },
+    {
+      "date": "2024-10",
+      "event": "Sinwar killed",
+      "significance": "Oct 7 mastermind eliminated in Rafah",
+      "impact": "high"
+    },
+    {
+      "date": "2024-11",
+      "event": "ICC arrest warrants",
+      "significance": "Warrants for Netanyahu, Gallant, Hamas leaders",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-11",
+      "event": "Lebanon ceasefire",
+      "significance": "Israel-Hezbollah 60-day ceasefire begins",
+      "impact": "medium"
+    }
+  ],
+  "upcomingDates": [
+    {
+      "date": "2025-01-20",
+      "event": "Trump inauguration",
+      "significance": "US policy shift expected",
+      "potentialImpact": "High - likely more pro-Israel, deal pressure"
+    },
+    {
+      "date": "2025-01-26",
+      "event": "Lebanon ceasefire expires",
+      "significance": "60-day period ends",
+      "potentialImpact": "Medium - extension or escalation"
+    },
+    {
+      "date": "2025-Q1",
+      "event": "Potential hostage deal",
+      "significance": "Trump may push for deal as early win",
+      "potentialImpact": "High if achieved"
+    }
+  ],
+  "ongoingDevelopments": [
+    {
+      "topic": "Hostage negotiations",
+      "status": "Stalled but ongoing via Qatar/Egypt",
+      "trend": "Trump team engaging",
+      "watchFor": "Framework agreement announcement"
+    },
+    {
+      "topic": "Northern Gaza siege",
+      "status": "Near-total blockade, evacuation orders",
+      "trend": "Worsening humanitarian conditions",
+      "watchFor": "Famine declaration"
+    },
+    {
+      "topic": "IDF operations",
+      "status": "Targeted raids, periodic incursions",
+      "trend": "Lower intensity than 2024",
+      "watchFor": "New major offensive or drawdown"
+    },
+    {
+      "topic": "ICC proceedings",
+      "status": "Arrest warrants issued",
+      "trend": "Countries deciding enforcement",
+      "watchFor": "Netanyahu travel restrictions"
+    }
+  ]
+}

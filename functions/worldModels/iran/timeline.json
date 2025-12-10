@@ -1,0 +1,125 @@
+{
+  "region": "iran",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "historicalEvents": [
+    {
+      "date": "2018-05",
+      "event": "Trump withdraws from JCPOA",
+      "significance": "Maximum pressure begins",
+      "impact": "high"
+    },
+    {
+      "date": "2020-01",
+      "event": "Soleimani assassination",
+      "significance": "IRGC Quds Force leader killed by US",
+      "impact": "high"
+    },
+    {
+      "date": "2021-04",
+      "event": "Natanz sabotage",
+      "significance": "Israeli operation damages enrichment facility",
+      "impact": "medium"
+    },
+    {
+      "date": "2022-09",
+      "event": "Mahsa Amini death, protests begin",
+      "significance": "Woman Life Freedom movement erupts",
+      "impact": "high"
+    },
+    {
+      "date": "2023-03",
+      "event": "Saudi-Iran rapprochement",
+      "significance": "China-brokered deal restores ties",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-04-13",
+      "event": "Iran direct attack on Israel",
+      "significance": "300+ drones/missiles, first direct strike",
+      "impact": "high"
+    },
+    {
+      "date": "2024-04-19",
+      "event": "Israeli retaliation on Isfahan",
+      "significance": "Limited strike near nuclear facility",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-05-19",
+      "event": "Raisi helicopter crash",
+      "significance": "President and FM killed, succession implications",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-07",
+      "event": "Pezeshkian elected president",
+      "significance": "Reformist wins, limited real power",
+      "impact": "low"
+    },
+    {
+      "date": "2024-07-31",
+      "event": "Haniyeh assassinated in Tehran",
+      "significance": "Hamas leader killed in Iran, major embarrassment",
+      "impact": "high"
+    },
+    {
+      "date": "2024-10-01",
+      "event": "Iran ballistic missile attack",
+      "significance": "200 missiles at Israel after Hezbollah decapitation",
+      "impact": "high"
+    },
+    {
+      "date": "2024-10-26",
+      "event": "Israeli strike on Iran",
+      "significance": "Major strike on military/air defense targets",
+      "impact": "high"
+    }
+  ],
+  "upcomingDates": [
+    {
+      "date": "2025-01-20",
+      "event": "Trump inauguration",
+      "significance": "Maximum pressure 2.0 begins",
+      "potentialImpact": "High - sanctions tightened, confrontation risk"
+    },
+    {
+      "date": "2025-Q1",
+      "event": "Iran IAEA Board meeting",
+      "significance": "Snapback consideration",
+      "potentialImpact": "Medium - potential UN sanctions restoration"
+    },
+    {
+      "date": "2025",
+      "event": "Khamenei succession planning",
+      "significance": "Supreme Leader is 85",
+      "potentialImpact": "High - potential transition period"
+    }
+  ],
+  "ongoingDevelopments": [
+    {
+      "topic": "Uranium enrichment",
+      "status": "60% enrichment continuing",
+      "trend": "Stockpile growing",
+      "watchFor": "90% enrichment or IAEA expulsion"
+    },
+    {
+      "topic": "Proxy network",
+      "status": "Hamas/Hezbollah degraded, Houthis active",
+      "trend": "Weakened but not eliminated",
+      "watchFor": "Rebuilding efforts, new proxy activation"
+    },
+    {
+      "topic": "Israel tensions",
+      "status": "Direct exchange occurred, risk persists",
+      "trend": "Tit-for-tat containment so far",
+      "watchFor": "Major escalation trigger"
+    },
+    {
+      "topic": "Oil exports to China",
+      "status": "~1.5M bpd via shadow fleet",
+      "trend": "Stable under Biden",
+      "watchFor": "Trump enforcement crackdown"
+    }
+  ]
+}

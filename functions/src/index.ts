@@ -106,7 +106,10 @@ export {
   getCalibrationDrift,
   getReliabilityDiagram,
   recordCalibrationPrediction,
-  backfillCalibration
+  backfillCalibration,
+  getCalibrationLoop,
+  getIndicatorPerformance,
+  getReliabilityStats         
 } from './modules/calibration';
 
 // ============================================================
@@ -165,7 +168,10 @@ export {
   searchTelegramChannel,
   getTelegramStatus,
   setupTelegramAuth,
-  seedTelegramChannels
+  seedTelegramChannels,
+  manageTelegramChannels,    
+  checkTelegramSession,
+  addTelegramChannel
 } from './modules/telegram-api';
 
 // ============================================================
@@ -252,3 +258,6 @@ export {
   parseTelegramPostsBatch,
   uploadMarkerMedia
 } from './modules/map-editor';
+
+
+export { ingestTelegramNow as runTelegramScraper } from './modules/telegram-api';

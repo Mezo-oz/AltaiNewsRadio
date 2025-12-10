@@ -1,0 +1,113 @@
+{
+  "region": "yemen",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "historicalEvents": [
+    {
+      "date": "2014-09",
+      "event": "Houthis capture Sanaa",
+      "significance": "Civil war begins",
+      "impact": "high"
+    },
+    {
+      "date": "2015-03",
+      "event": "Saudi intervention begins",
+      "significance": "Internationalized conflict",
+      "impact": "high"
+    },
+    {
+      "date": "2022-04",
+      "event": "UN-mediated truce",
+      "significance": "First major ceasefire",
+      "impact": "medium"
+    },
+    {
+      "date": "2023-03",
+      "event": "Saudi-Iran rapprochement",
+      "significance": "Opened Yemen peace prospects",
+      "impact": "medium"
+    },
+    {
+      "date": "2023-11-19",
+      "event": "Houthis seize Galaxy Leader",
+      "significance": "Red Sea campaign begins",
+      "impact": "high"
+    },
+    {
+      "date": "2024-01-12",
+      "event": "US/UK strikes on Yemen",
+      "significance": "Western military response begins",
+      "impact": "high"
+    },
+    {
+      "date": "2024-02",
+      "event": "US redesignates Houthis as terrorists",
+      "significance": "Reverses Biden's earlier decision",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-03",
+      "event": "Rubymar sinks",
+      "significance": "First ship sunk by Houthis",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-06",
+      "event": "Houthi attacks intensify",
+      "significance": "Expanded target set",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-09",
+      "event": "Houthis claim attacks in support of Hezbollah",
+      "significance": "Expanded regional coordination",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-12",
+      "event": "Houthi drone/missile reaches Israel",
+      "significance": "Direct Israel targeting",
+      "impact": "medium"
+    }
+  ],
+  "upcomingDates": [
+    {
+      "date": "2025-01-20",
+      "event": "Trump inauguration",
+      "significance": "Potential escalation",
+      "potentialImpact": "High - Trump may intensify strikes"
+    },
+    {
+      "date": "2025-Q1",
+      "event": "Gaza ceasefire possibility",
+      "significance": "Could enable Houthi de-escalation",
+      "potentialImpact": "High - Red Sea ops linked to Gaza"
+    }
+  ],
+  "ongoingDevelopments": [
+    {
+      "topic": "Red Sea attacks",
+      "status": "Continuing at high tempo",
+      "trend": "Persistent",
+      "watchFor": "US ship hit, major casualties"
+    },
+    {
+      "topic": "US/UK strikes",
+      "status": "Regular strikes on Houthi targets",
+      "trend": "Limited effectiveness",
+      "watchFor": "Major escalation under Trump"
+    },
+    {
+      "topic": "Saudi-Houthi talks",
+      "status": "Ongoing quietly",
+      "trend": "Progress slow",
+      "watchFor": "Bilateral deal announcement"
+    },
+    {
+      "topic": "Yemen humanitarian",
+      "status": "World's worst crisis",
+      "trend": "No improvement",
+      "watchFor": "Famine declaration"
+    }
+  ]
+}

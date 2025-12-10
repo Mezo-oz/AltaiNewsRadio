@@ -1,0 +1,122 @@
+{
+  "region": "gaza",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "timeHorizon": "2025",
+  "scenarios": {
+    "prolonged_low_intensity": {
+      "name": "Prolonged Low-Intensity Conflict",
+      "probability": 45,
+      "description": "Israel maintains military presence. Targeted operations continue. No political resolution. Humanitarian crisis persists.",
+      "triggers": [
+        "Ceasefire talks fail",
+        "Netanyahu coalition survives",
+        "Hamas maintains guerrilla capability",
+        "International pressure insufficient"
+      ],
+      "implications": [
+        "Indefinite Israeli military presence",
+        "Continued civilian suffering",
+        "Hamas regenerates over time",
+        "Regional tensions simmer"
+      ],
+      "timeframe": "Throughout 2025"
+    },
+    "ceasefire_hostage_deal": {
+      "name": "Ceasefire and Hostage Deal",
+      "probability": 30,
+      "description": "Phased ceasefire exchanging hostages for prisoners and withdrawal. Temporary calm but no permanent resolution.",
+      "triggers": [
+        "Trump administration pressure",
+        "Hostage family pressure in Israel",
+        "Hamas leadership calculates survival",
+        "Regional mediator success"
+      ],
+      "implications": [
+        "Hostages released in phases",
+        "IDF partial withdrawal",
+        "Hamas survives diminished",
+        "Governance vacuum"
+      ],
+      "timeframe": "Q1-Q2 2025"
+    },
+    "hamas_collapse": {
+      "name": "Hamas Military Collapse",
+      "probability": 10,
+      "description": "Hamas loses all organized military capability. Leadership eliminated or surrenders.",
+      "triggers": [
+        "Key leader captures",
+        "Tunnel network fully destroyed",
+        "Fighter surrender/defection",
+        "Supply lines completely cut"
+      ],
+      "implications": [
+        "Israel declares victory",
+        "Governance crisis immediate",
+        "Potential PA role",
+        "Long-term insurgency risk"
+      ],
+      "timeframe": "H2 2025 if occurs"
+    },
+    "regional_escalation": {
+      "name": "Regional War Escalation",
+      "probability": 10,
+      "description": "Gaza conflict triggers wider regional war involving Hezbollah, Iran directly.",
+      "triggers": [
+        "Major Hezbollah attack",
+        "Iran direct involvement",
+        "US forces attacked",
+        "Miscalculation spiral"
+      ],
+      "implications": [
+        "Multi-front war for Israel",
+        "US military involvement",
+        "Oil price spike",
+        "Global economic impact"
+      ],
+      "timeframe": "Any time"
+    },
+    "international_intervention": {
+      "name": "International Peacekeeping Force",
+      "probability": 5,
+      "description": "International force deployed to Gaza for humanitarian/security purposes.",
+      "triggers": [
+        "UN Security Council agreement",
+        "Israel accepts international presence",
+        "Arab states contribute forces",
+        "US guarantees"
+      ],
+      "implications": [
+        "Israeli withdrawal",
+        "International reconstruction",
+        "Hamas political transformation",
+        "Long-term presence"
+      ],
+      "lowProbabilityReason": "Israel opposes. No UNSC consensus. Arab states unwilling without political process."
+    }
+  },
+  "baselineAssumptions": [
+    "Netanyahu remains PM through 2025",
+    "US continues Israel support",
+    "Iran avoids direct confrontation",
+    "No Palestinian unity government",
+    "Humanitarian crisis continues"
+  ],
+  "wildcards": [
+    {
+      "event": "Netanyahu removed/arrested",
+      "probability": "<10%",
+      "impact": "Policy shift possible, coalition collapse"
+    },
+    {
+      "event": "Mass hostage death event",
+      "probability": "~10%",
+      "impact": "Israeli public opinion shift, policy change"
+    },
+    {
+      "event": "Sinwar confirmed dead",
+      "probability": "Already occurred Oct 2024",
+      "impact": "Hamas leadership transition"
+    }
+  ]
+}

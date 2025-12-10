@@ -1,0 +1,125 @@
+{
+  "region": "china",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "historicalEvents": [
+    {
+      "date": "2022-08",
+      "event": "Pelosi Taiwan visit",
+      "significance": "Largest PLA exercises around Taiwan ever",
+      "impact": "high"
+    },
+    {
+      "date": "2022-10",
+      "event": "20th Party Congress",
+      "significance": "Xi secures third term, loyalists promoted",
+      "impact": "high"
+    },
+    {
+      "date": "2023-02",
+      "event": "Spy balloon incident",
+      "significance": "US-China relations hit new low",
+      "impact": "medium"
+    },
+    {
+      "date": "2023-06",
+      "event": "Qin Gang disappears",
+      "significance": "Foreign Minister removed, purge signals",
+      "impact": "medium"
+    },
+    {
+      "date": "2023-11",
+      "event": "Biden-Xi San Francisco summit",
+      "significance": "Relations stabilized somewhat",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-01",
+      "event": "Taiwan election - Lai wins",
+      "significance": "DPP third consecutive term. Beijing angered.",
+      "impact": "high"
+    },
+    {
+      "date": "2024-05",
+      "event": "Lai inauguration exercises",
+      "significance": "Large PLA exercises around Taiwan",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-08",
+      "event": "Huawei Mate 70 launch",
+      "significance": "Advanced chip despite sanctions",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-10",
+      "event": "Philippines-China confrontations",
+      "significance": "Multiple incidents at contested features",
+      "impact": "medium"
+    },
+    {
+      "date": "2024-11",
+      "event": "Trump election victory",
+      "significance": "China policy uncertainty",
+      "impact": "high"
+    },
+    {
+      "date": "2024-12",
+      "event": "Biden tightens chip export controls",
+      "significance": "140+ companies added to entity list",
+      "impact": "medium"
+    }
+  ],
+  "upcomingDates": [
+    {
+      "date": "2025-01-20",
+      "event": "Trump inauguration",
+      "significance": "New China policy begins",
+      "potentialImpact": "High - tariffs, Taiwan policy, deal attempts"
+    },
+    {
+      "date": "2025-03",
+      "event": "Two Sessions (NPC/CPPCC)",
+      "significance": "Policy direction, economic targets",
+      "potentialImpact": "Medium - signals on economy, Taiwan"
+    },
+    {
+      "date": "2025",
+      "event": "Trump tariff decisions",
+      "significance": "Threatened 60% tariffs",
+      "potentialImpact": "High - economic war escalation"
+    },
+    {
+      "date": "2027",
+      "event": "PLA centenary",
+      "significance": "Xi's military modernization deadline",
+      "potentialImpact": "High - Taiwan capability assessment"
+    }
+  ],
+  "ongoingDevelopments": [
+    {
+      "topic": "Taiwan Strait tensions",
+      "status": "Elevated exercises, median line crossings routine",
+      "trend": "Persistent pressure",
+      "watchFor": "New exercise patterns, blockade rehearsals"
+    },
+    {
+      "topic": "South China Sea",
+      "status": "Regular confrontations with Philippines",
+      "trend": "Escalating",
+      "watchFor": "Serious incident, US involvement"
+    },
+    {
+      "topic": "Economic slowdown",
+      "status": "Property crisis, weak consumption",
+      "trend": "Grinding slower",
+      "watchFor": "Major stimulus, crisis escalation"
+    },
+    {
+      "topic": "Semiconductor race",
+      "status": "China making progress despite controls",
+      "trend": "Catch-up continuing",
+      "watchFor": "Breakthrough announcements, new restrictions"
+    }
+  ]
+}

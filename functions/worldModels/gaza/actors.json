@@ -1,0 +1,153 @@
+{
+  "region": "gaza",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "keyActors": {
+    "israel": {
+      "type": "state",
+      "role": "occupying_power",
+      "leader": "Benjamin Netanyahu",
+      "objectives": [
+        "Destroy Hamas military capability",
+        "Recover hostages",
+        "Prevent future Oct 7-style attacks",
+        "Establish post-war security control"
+      ],
+      "capabilities": {
+        "military": "Overwhelming conventional superiority, air dominance, Iron Dome",
+        "economic": "Strong economy but war costs mounting",
+        "intelligence": "Extensive HUMINT/SIGINT, but Oct 7 failure"
+      },
+      "constraints": [
+        "Hostage situation limits operations",
+        "International pressure on civilian casualties",
+        "Coalition government instability",
+        "US relationship management"
+      ],
+      "redLines": [
+        "Hamas survival as governing entity",
+        "Return to pre-Oct 7 status quo"
+      ]
+    },
+    "hamas": {
+      "type": "militant_organization",
+      "role": "governing_militant",
+      "leader": "Yahya Sinwar (status uncertain)",
+      "objectives": [
+        "Organizational survival",
+        "End Israeli blockade",
+        "Prisoner exchange",
+        "Maintain resistance narrative"
+      ],
+      "capabilities": {
+        "military": "Tunnel network, rockets, guerrilla tactics",
+        "political": "De facto Gaza governance since 2007",
+        "regional": "Iranian support, regional sympathy"
+      },
+      "constraints": [
+        "Massive military degradation",
+        "Leadership losses",
+        "Civilian population suffering",
+        "Limited resupply"
+      ],
+      "status": "Degraded but not eliminated. Sinwar killed Oct 2024. Command structure disrupted."
+    },
+    "palestinian_authority": {
+      "type": "quasi_state",
+      "role": "west_bank_governance",
+      "leader": "Mahmoud Abbas",
+      "objectives": [
+        "Avoid Gaza entanglement",
+        "Maintain West Bank control",
+        "International legitimacy"
+      ],
+      "relevance": "Potential post-war governance role but weak and unpopular"
+    },
+    "united_states": {
+      "type": "state",
+      "role": "israel_ally",
+      "leader": "Donald Trump (as of Jan 2025)",
+      "objectives": [
+        "Support Israeli security",
+        "Minimize regional escalation",
+        "Hostage recovery (US citizens)",
+        "Manage domestic politics"
+      ],
+      "actions": [
+        "Military aid and resupply",
+        "Diplomatic cover at UN",
+        "Ceasefire negotiation efforts",
+        "Carrier deployments for deterrence"
+      ],
+      "constraints": [
+        "Domestic progressive pressure",
+        "Arab ally relationships",
+        "Humanitarian concerns"
+      ]
+    },
+    "egypt": {
+      "type": "state",
+      "role": "mediator_border",
+      "objectives": [
+        "Prevent refugee influx",
+        "Maintain Rafah crossing control",
+        "Regional stability"
+      ],
+      "leverage": "Controls Rafah crossing, key mediator with Hamas"
+    },
+    "qatar": {
+      "type": "state",
+      "role": "mediator_financier",
+      "objectives": [
+        "Regional influence",
+        "Hamas relationship maintenance",
+        "Mediation credibility"
+      ],
+      "leverage": "Hamas political office host, financial channel, US ally"
+    },
+    "iran": {
+      "type": "state",
+      "role": "hamas_sponsor",
+      "objectives": [
+        "Maintain resistance axis",
+        "Pressure Israel indirectly",
+        "Avoid direct confrontation"
+      ],
+      "support": "Weapons, funding, training to Hamas and PIJ"
+    }
+  },
+  "nonStateActors": {
+    "palestinian_islamic_jihad": {
+      "type": "militant",
+      "alignment": "Iran-backed",
+      "role": "Secondary militant group in Gaza"
+    },
+    "unrwa": {
+      "type": "international_org",
+      "role": "Humanitarian aid, refugee services",
+      "status": "Funding cut by some donors, Israel seeks to ban"
+    }
+  },
+  "keyRelationships": [
+    {
+      "actors": ["israel", "united_states"],
+      "type": "alliance",
+      "nature": "Strategic ally, military supplier, diplomatic shield"
+    },
+    {
+      "actors": ["hamas", "iran"],
+      "type": "sponsorship",
+      "nature": "Weapons, funding, strategic coordination"
+    },
+    {
+      "actors": ["egypt", "israel"],
+      "type": "cooperation",
+      "nature": "Security coordination, blockade enforcement"
+    },
+    {
+      "actors": ["qatar", "hamas"],
+      "type": "patronage",
+      "nature": "Political hosting, financial channel"
+    }
+  ]
+}

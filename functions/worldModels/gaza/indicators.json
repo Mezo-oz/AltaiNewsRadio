@@ -1,0 +1,144 @@
+{
+  "region": "gaza",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "military": {
+    "hamasMilitaryCapability": {
+      "score": 3,
+      "trend": "declining",
+      "description": "Severely degraded. Most battalions destroyed. Tunnel network compromised.",
+      "indicators": [
+        "24 of 24 battalions reportedly dismantled",
+        "Senior leadership eliminated",
+        "Rocket fire significantly reduced",
+        "Guerrilla operations continue"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "israeliOperationalTempo": {
+      "score": 6,
+      "trend": "stable",
+      "description": "Shifted from major offensive to targeted raids. Northern Gaza largely cleared.",
+      "indicators": [
+        "Focus on Rafah and southern areas",
+        "Repeated operations in 'cleared' areas",
+        "Buffer zone establishment"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "hostageRecovery": {
+      "score": 3,
+      "trend": "stalled",
+      "description": "~100 hostages remain. Negotiations stalled. Some rescued, some found dead.",
+      "indicators": [
+        "~100 hostages remaining (some deceased)",
+        "4 rescued alive in operations",
+        "Bodies recovered periodically",
+        "Ceasefire talks deadlocked"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "humanitarian": {
+    "civilianCasualties": {
+      "score": 1,
+      "trend": "critical",
+      "description": "Massive civilian death toll. Infrastructure destroyed.",
+      "indicators": [
+        "40,000+ deaths reported (Gaza Health Ministry)",
+        "Majority of housing destroyed",
+        "Hospitals barely functional",
+        "Mass displacement"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "aidAccess": {
+      "score": 2,
+      "trend": "critical",
+      "description": "Severe restrictions. Famine conditions in north.",
+      "indicators": [
+        "Aid trucks far below needs",
+        "Northern Gaza cut off",
+        "UNRWA operations restricted",
+        "Looting of convoys"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "displacement": {
+      "score": 1,
+      "trend": "critical",
+      "description": "Nearly entire population displaced, many multiple times.",
+      "indicators": [
+        "1.9M+ displaced (90% of population)",
+        "No safe zones",
+        "Tent cities in south",
+        "Winter conditions worsening"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "political": {
+    "ceasefireProspects": {
+      "score": 3,
+      "trend": "variable",
+      "description": "Talks ongoing but fundamental gaps remain.",
+      "indicators": [
+        "Qatar/Egypt mediation continues",
+        "Hamas demands full withdrawal",
+        "Israel demands hostage release first",
+        "Temporary pauses achieved"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "netanyahuCoalitionStability": {
+      "score": 5,
+      "trend": "fragile",
+      "description": "Far-right partners threaten exit over ceasefire. War maintains unity.",
+      "indicators": [
+        "Ben Gvir/Smotrich threaten coalition",
+        "War cabinet dissolved",
+        "Hostage families pressure increasing",
+        "No elections during war"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "postWarGovernance": {
+      "score": 2,
+      "trend": "unclear",
+      "description": "No viable plan. Israel rejects Hamas and PA. International force unlikely.",
+      "indicators": [
+        "Israel has no exit strategy",
+        "PA unwilling without political process",
+        "Arab states won't participate without plan",
+        "Power vacuum risk"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "international": {
+    "usSupport": {
+      "score": 7,
+      "trend": "stable",
+      "description": "Strong military/diplomatic support. Some friction on humanitarian issues.",
+      "indicators": [
+        "Continued arms shipments",
+        "UN veto support",
+        "Biden criticism on casualties",
+        "Trump likely more supportive"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "internationalPressure": {
+      "score": 6,
+      "trend": "increasing",
+      "description": "Growing isolation. ICC warrants. UN resolutions.",
+      "indicators": [
+        "ICC arrest warrants for Netanyahu",
+        "ICJ genocide case ongoing",
+        "Multiple UN ceasefire resolutions",
+        "Some arms embargoes (UK, others)"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  }
+}

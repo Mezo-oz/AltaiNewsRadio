@@ -1,0 +1,140 @@
+{
+  "region": "iran",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "timeHorizon": "2025-2027",
+  "scenarios": {
+    "continued_standoff": {
+      "name": "Continued Standoff",
+      "probability": 45,
+      "description": "Maximum pressure continues. Iran maintains threshold status. No war, no deal.",
+      "triggers": [
+        "Trump tightens sanctions but avoids war",
+        "Iran enriches but doesn't weaponize",
+        "Israel deterred from major strike",
+        "Proxies degraded but regime survives"
+      ],
+      "implications": [
+        "Iran remains threshold nuclear state",
+        "Economic pressure continues",
+        "Regional tensions persist",
+        "No resolution"
+      ],
+      "timeframe": "Throughout 2025"
+    },
+    "nuclear_breakout": {
+      "name": "Nuclear Breakout/Threshold Cross",
+      "probability": 20,
+      "description": "Iran decides to weaponize, either overtly or covertly crossing weapons threshold.",
+      "triggers": [
+        "Israeli strike triggers decision",
+        "Regime survival calculation shifts",
+        "Maximum pressure seen as inevitable",
+        "Khamenei fatwa reversed"
+      ],
+      "implications": [
+        "Regional nuclear cascade risk",
+        "Israeli/US strike likely",
+        "Massive sanctions escalation",
+        "Regional realignment"
+      ],
+      "timeframe": "2025-2027 if occurs"
+    },
+    "israeli_strike": {
+      "name": "Major Israeli Strike on Nuclear Facilities",
+      "probability": 15,
+      "description": "Israel conducts major military operation against Iranian nuclear program.",
+      "triggers": [
+        "Breakout indicators detected",
+        "US green light under Trump",
+        "Window of opportunity (Iran air defense weak)",
+        "Israeli strategic decision"
+      ],
+      "implications": [
+        "Iranian retaliation",
+        "Regional war risk",
+        "Program delayed not destroyed",
+        "US involvement likely"
+      ],
+      "timeframe": "2025 window"
+    },
+    "us_military_action": {
+      "name": "US Military Action",
+      "probability": 10,
+      "description": "US conducts strikes on Iran, either alongside Israel or independently.",
+      "triggers": [
+        "American casualties from proxies",
+        "Clear weaponization evidence",
+        "Trump administration decision",
+        "Israeli operation support"
+      ],
+      "implications": [
+        "Major regional war",
+        "Iranian asymmetric response",
+        "Oil shock",
+        "Proxy attacks globally"
+      ],
+      "timeframe": "2025-2026"
+    },
+    "grand_bargain": {
+      "name": "Grand Bargain / New Deal",
+      "probability": 5,
+      "description": "Comprehensive agreement addressing nuclear, regional, sanctions issues.",
+      "triggers": [
+        "Both sides see benefit",
+        "Regional exhaustion",
+        "Khamenei calculation shift",
+        "Trump deal-making"
+      ],
+      "implications": [
+        "Sanctions relief",
+        "Nuclear limits",
+        "Regional behavior changes",
+        "Historic breakthrough"
+      ],
+      "lowProbabilityReason": "Trump team ideologically opposed. Iran maximum demands. Trust absent."
+    },
+    "regime_change": {
+      "name": "Regime Change / Collapse",
+      "probability": 5,
+      "description": "Islamic Republic falls due to internal or external pressure.",
+      "triggers": [
+        "Mass uprising",
+        "Khamenei death + succession crisis",
+        "Military coup",
+        "Economic collapse"
+      ],
+      "implications": [
+        "Nuclear program status uncertain",
+        "Regional power vacuum",
+        "Proxy network collapse",
+        "Massive uncertainty"
+      ],
+      "lowProbabilityReason": "Security forces capable. No organized opposition. Regime adapted."
+    }
+  },
+  "baselineAssumptions": [
+    "Khamenei remains Supreme Leader through 2025",
+    "Trump pursues maximum pressure",
+    "No JCPOA revival",
+    "Israel maintains strike capability",
+    "China continues oil purchases"
+  ],
+  "wildcards": [
+    {
+      "event": "Khamenei death",
+      "probability": "~15% annual given age",
+      "impact": "Succession crisis, potential policy shift"
+    },
+    {
+      "event": "IRGC coup",
+      "probability": "<5%",
+      "impact": "Hardline consolidation or chaos"
+    },
+    {
+      "event": "Iranian nuclear test",
+      "probability": "<5%",
+      "impact": "Immediate international crisis"
+    }
+  ]
+}

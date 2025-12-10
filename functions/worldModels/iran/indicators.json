@@ -1,0 +1,145 @@
+{
+  "region": "iran",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "nuclear": {
+    "enrichmentLevel": {
+      "score": 8,
+      "trend": "increasing",
+      "description": "Enriching to 60%, near weapons-grade. Significant stockpile accumulated.",
+      "indicators": [
+        "60% enriched uranium stockpile growing",
+        "Multiple cascades operational",
+        "IAEA access limited",
+        "Breakout time: weeks to months"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "weaponizationProgress": {
+      "score": 5,
+      "trend": "uncertain",
+      "description": "No confirmed weaponization but technical capability exists.",
+      "indicators": [
+        "Dual-use research ongoing",
+        "Missile delivery systems ready",
+        "IAEA unable to verify",
+        "Intelligence gaps"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "internationalOversight": {
+      "score": 3,
+      "trend": "declining",
+      "description": "IAEA access severely restricted. Verification gaps widening.",
+      "indicators": [
+        "Cameras removed",
+        "Inspectors limited",
+        "Undeclared sites concerns",
+        "No JCPOA compliance"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "military": {
+    "conventionalCapability": {
+      "score": 5,
+      "trend": "stable",
+      "description": "Large but dated conventional forces. Strength in asymmetric.",
+      "indicators": [
+        "500,000+ active personnel",
+        "Aging air force",
+        "Strong ballistic missile force",
+        "Drone capabilities proven"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "proxyNetworkHealth": {
+      "score": 4,
+      "trend": "declining",
+      "description": "Hamas and Hezbollah severely degraded. Houthis still active.",
+      "indicators": [
+        "Hezbollah leadership decimated",
+        "Hamas military capability destroyed",
+        "Houthis continue Red Sea ops",
+        "Iraqi militias active but constrained"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "airDefenseCapability": {
+      "score": 4,
+      "trend": "exposed",
+      "description": "Israeli strikes demonstrated vulnerabilities. S-300 gaps evident.",
+      "indicators": [
+        "Israeli strikes penetrated defenses",
+        "Key sites vulnerable",
+        "Russian systems limited",
+        "Domestic systems unproven"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "political": {
+    "regimeStability": {
+      "score": 6,
+      "trend": "fragile",
+      "description": "Succession concerns. 2022 protests suppressed but grievances remain.",
+      "indicators": [
+        "Khamenei aging (85)",
+        "Succession unclear",
+        "Economic grievances widespread",
+        "Reformist president but limited power"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "domesticUnrest": {
+      "score": 5,
+      "trend": "suppressed",
+      "description": "Woman Life Freedom crushed but underlying tensions persist.",
+      "indicators": [
+        "Protests suppressed since 2022",
+        "Internet controls tightened",
+        "Youth alienation high",
+        "Economic hardship"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "diplomacyProspects": {
+      "score": 2,
+      "trend": "poor",
+      "description": "JCPOA dead. Trump maximum pressure returning. No diplomatic path visible.",
+      "indicators": [
+        "No US-Iran talks",
+        "Trump team hawkish",
+        "Regional tensions high",
+        "European leverage limited"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  },
+  "economic": {
+    "sanctionsImpact": {
+      "score": 6,
+      "trend": "persistent",
+      "description": "Severe but adapted. China oil purchases provide lifeline.",
+      "indicators": [
+        "Inflation ~40%",
+        "Currency devalued",
+        "Oil exports via China",
+        "Sanctions evasion networks"
+      ],
+      "lastUpdated": "2024-12"
+    },
+    "oilExports": {
+      "score": 5,
+      "trend": "variable",
+      "description": "Significant volumes via China despite sanctions. Trump may crack down.",
+      "indicators": [
+        "~1.5M bpd to China",
+        "Shadow fleet operations",
+        "Sanctions enforcement lax under Biden",
+        "Trump likely to tighten"
+      ],
+      "lastUpdated": "2024-12"
+    }
+  }
+}

@@ -3,9 +3,11 @@
  * Telegram API Module
  *
  * Real Telegram API integration for channel scraping.
+ *
+ * FIXED: Added memory allocation, better error handling, session checking
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.seedTelegramChannels = exports.setupTelegramAuth = exports.getTelegramStatus = exports.searchTelegramChannel = exports.getTelegramChannelInfo = exports.getTelegramMessages = exports.ingestTelegramNow = exports.ingestTelegramHourly = void 0;
+exports.addTelegramChannel = exports.seedTelegramChannels = exports.setupTelegramAuth = exports.checkTelegramSession = exports.manageTelegramChannels = exports.getTelegramStatus = exports.searchTelegramChannel = exports.getTelegramChannelInfo = exports.getTelegramMessages = exports.ingestTelegramNow = exports.ingestTelegramHourly = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const params_1 = require("firebase-functions/params");
@@ -191,67 +193,102 @@ async function ingestTelegramMessages(channel, messages) {
             }
             // Log cross-region if multiple
             if (allRegions.length > 1) {
-                firebase_functions_1.logger.info(`Cross-region Telegram: "${normalizedTitle.substring(0, 40)}..." → [${allRegions.join(', ')}]`);
+                firebase_functions_1.logger.info(`Cross-region Telegram intel: "${normalizedTitle.substring(0, 40)}..." → [${allRegions.join(', ')}]`);
             }
-            // Also save to legacy path for backwards compatibility
-            await db.ref(`osint/${packetId}`).set(packet);
             // Record telemetry
             const latencyMs = Date.now() - startTime;
             (0, telemetry_1.recordIngestion)(primaryRegion, `Telegram: ${channel.username}`, 'telegram', true, latencyMs, quality).catch(() => { });
             ingested++;
         }
         catch (err) {
-            firebase_functions_1.logger.error('Failed to ingest Telegram message:', err);
+            firebase_functions_1.logger.error(`Error processing Telegram message ${msg.id}:`, err.message);
+            skipped++;
         }
     }
     return { ingested, skipped };
 }
 // ============================================================
+// GET CHANNELS HELPER - Returns database channels or defaults
+// ============================================================
+async function getChannels(region) {
+    const db = (0, utils_1.getDb)();
+    try {
+        // Read from telegram_channels (the one with full data)
+        const channelsSnap = await db.ref('telegram_channels').once('value');
+        const channelsData = channelsSnap.val();
+        if (channelsData && Object.keys(channelsData).length > 0) {
+            let channels = Object.entries(channelsData).map(([key, val]) => ({
+                id: key,
+                username: val.username || key,
+                name: val.username || key,
+                region: val.region || 'ukraine',
+                reliability: val.reliability || 0.5,
+                active: val.active !== false,
+                bias: val.bias,
+                lastScraped: val.lastScraped,
+                lastMessageId: val.lastMessageId
+            }));
+            if (region) {
+                channels = channels.filter(c => c.region === region);
+            }
+            return channels;
+        }
+    }
+    catch (error) {
+        firebase_functions_1.logger.warn('Failed to fetch channels from DB:', error.message);
+    }
+    return DEFAULT_CHANNELS;
+}
+// ============================================================
 // SCHEDULED INGESTION
 // ============================================================
-exports.ingestTelegramHourly = (0, scheduler_1.onSchedule)({ schedule: '15 * * * *', memory: '512MiB', timeoutSeconds: 540 }, async () => {
-    firebase_functions_1.logger.info('Running hourly Telegram ingestion');
+exports.ingestTelegramHourly = (0, scheduler_1.onSchedule)({
+    schedule: '30 * * * *',
+    memory: '1GiB',
+    timeoutSeconds: 540,
+    secrets: [TELEGRAM_SESSION]
+}, async () => {
+    firebase_functions_1.logger.info('Starting hourly Telegram ingestion');
     const db = (0, utils_1.getDb)();
-    const channelsSnap = await db.ref('telegram/channels').once('value');
-    let channels = channelsSnap.val() ? Object.values(channelsSnap.val()) : [];
-    // Use default channels if none configured
-    if (channels.length === 0) {
-        firebase_functions_1.logger.info('No channels in database, using defaults');
-        channels = DEFAULT_CHANNELS;
-    }
-    const activeChannels = channels.filter(c => c.active !== false);
-    let totalIngested = 0;
-    let successCount = 0;
-    let errorCount = 0;
-    for (const channel of activeChannels) {
+    const channels = await getChannels();
+    const stats = { total: 0, ingested: 0, skipped: 0, errors: 0 };
+    for (const channel of channels.filter(c => c.active !== false)) {
         try {
-            firebase_functions_1.logger.info(`Fetching from @${channel.username}...`);
-            const messages = await fetchChannelMessages(channel.username, 10);
+            const messages = await fetchChannelMessages(channel.username, 20);
+            stats.total += messages.length;
             if (messages.length > 0) {
-                const { ingested } = await ingestTelegramMessages(channel, messages);
-                totalIngested += ingested;
-                successCount++;
+                const result = await ingestTelegramMessages(channel, messages);
+                stats.ingested += result.ingested;
+                stats.skipped += result.skipped;
+                // Update channel last scraped
                 await db.ref(`telegram/channels/${channel.id}/lastScraped`).set(Date.now());
-                await (0, utils_1.recordIngestionSuccess)(`telegram-${channel.username}`, { packetCount: ingested });
-                firebase_functions_1.logger.info(`@${channel.username}: ${ingested} new messages`);
             }
-            else {
-                firebase_functions_1.logger.warn(`@${channel.username}: No messages found (channel may be private or invalid)`);
-            }
-            await (0, utils_1.sleep)(2000); // Rate limit between channels
         }
-        catch (error) {
-            errorCount++;
-            firebase_functions_1.logger.error(`Telegram channel ${channel.username} failed:`, error.message);
-            await (0, utils_1.recordIngestionError)(`telegram-${channel.username}`, error);
+        catch (err) {
+            firebase_functions_1.logger.error(`Error scraping ${channel.username}:`, err.message);
+            stats.errors++;
         }
+        // Rate limiting
+        await (0, utils_1.sleep)(2000);
     }
-    firebase_functions_1.logger.info(`Telegram ingestion complete: ${totalIngested} messages from ${successCount}/${activeChannels.length} channels (${errorCount} errors)`);
+    // Record scraper run
+    await db.ref('scraperRuns/telegram').push({
+        timestamp: Date.now(),
+        reports: stats.ingested,
+        indicators: stats.skipped,
+        errors: stats.errors
+    });
+    firebase_functions_1.logger.info('Telegram ingestion complete:', stats);
 });
 // ============================================================
-// HTTP ENDPOINTS
+// HTTP ENDPOINTS - With increased memory
 // ============================================================
-exports.ingestTelegramNow = (0, https_1.onRequest)({ cors: true, memory: '512MiB', timeoutSeconds: 300 }, async (req, res) => {
+exports.ingestTelegramNow = (0, https_1.onRequest)({
+    cors: true,
+    memory: '1GiB',
+    timeoutSeconds: 300,
+    secrets: [TELEGRAM_SESSION]
+}, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     const user = await (0, utils_1.requireAdminUser)(req);
@@ -260,28 +297,8 @@ exports.ingestTelegramNow = (0, https_1.onRequest)({ cors: true, memory: '512MiB
         return;
     }
     try {
-        const db = (0, utils_1.getDb)();
-        const channelUsername = req.query.channel;
-        let channels;
-        if (channelUsername) {
-            // Look for specific channel in DB or defaults
-            const snap = await db.ref(`telegram/channels`).orderByChild('username').equalTo(channelUsername).limitToFirst(1).once('value');
-            channels = snap.val() ? Object.values(snap.val()) : [];
-            // Check defaults if not in DB
-            if (channels.length === 0) {
-                const defaultChannel = DEFAULT_CHANNELS.find(c => c.username === channelUsername);
-                if (defaultChannel)
-                    channels = [defaultChannel];
-            }
-        }
-        else {
-            const snap = await db.ref('telegram/channels').once('value');
-            channels = snap.val() ? Object.values(snap.val()) : [];
-            // Use defaults if DB is empty
-            if (channels.length === 0) {
-                channels = DEFAULT_CHANNELS;
-            }
-        }
+        const region = req.query.region;
+        const channels = await getChannels(region);
         if (channels.length === 0) {
             res.status(404).json({ error: 'No channels found' });
             return;
@@ -304,7 +321,7 @@ exports.ingestTelegramNow = (0, https_1.onRequest)({ cors: true, memory: '512MiB
         res.status(500).json({ error: error.message });
     }
 });
-exports.getTelegramMessages = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.getTelegramMessages = (0, https_1.onRequest)({ cors: true, memory: '512MiB' }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -330,7 +347,7 @@ exports.getTelegramMessages = (0, https_1.onRequest)({ cors: true }, async (req,
         res.status(500).json({ error: error.message });
     }
 });
-exports.getTelegramChannelInfo = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.getTelegramChannelInfo = (0, https_1.onRequest)({ cors: true, memory: '256MiB', timeoutSeconds: 30 }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -356,7 +373,7 @@ exports.getTelegramChannelInfo = (0, https_1.onRequest)({ cors: true }, async (r
         res.status(500).json({ error: error.message });
     }
 });
-exports.searchTelegramChannel = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.searchTelegramChannel = (0, https_1.onRequest)({ cors: true, memory: '256MiB' }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -373,36 +390,185 @@ exports.searchTelegramChannel = (0, https_1.onRequest)({ cors: true }, async (re
         res.status(500).json({ error: error.message });
     }
 });
-exports.getTelegramStatus = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+// ============================================================
+// STATUS & CHANNELS LIST - FIXED with memory and fallbacks
+// ============================================================
+exports.getTelegramStatus = (0, https_1.onRequest)({ cors: true, memory: '512MiB', timeoutSeconds: 30 }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
-        const db = (0, utils_1.getDb)();
-        const channelsSnap = await db.ref('telegram/channels').once('value');
-        const channels = channelsSnap.val() ? Object.values(channelsSnap.val()) : [];
+        const channels = await getChannels();
         const now = Date.now();
         const oneHourAgo = now - 60 * 60 * 1000;
         const status = channels.map(c => ({
             id: c.id,
             username: c.username,
-            title: c.title,
+            name: c.name || c.username,
+            title: c.title || c.name || c.username,
             region: c.region,
+            reliability: c.reliability || 0.5,
             active: c.active !== false,
-            lastScraped: c.lastScraped,
+            lastScraped: c.lastScraped || null,
             isRecent: (c.lastScraped || 0) > oneHourAgo,
             messageCount: c.messageCount || 0
         }));
         res.json({
             channels: status,
             total: channels.length,
-            active: channels.filter(c => c.active !== false).length
+            active: channels.filter(c => c.active !== false).length,
+            usingDefaults: status.length === DEFAULT_CHANNELS.length && channels.every(c => DEFAULT_CHANNELS.some(d => d.id === c.id))
         });
     }
     catch (error) {
-        res.status(500).json({ error: error.message });
+        firebase_functions_1.logger.error('getTelegramStatus error:', error);
+        // Return defaults on error so frontend doesn't break
+        res.json({
+            channels: DEFAULT_CHANNELS.map(c => ({
+                id: c.id,
+                username: c.username,
+                name: c.name,
+                title: c.name,
+                region: c.region,
+                reliability: c.reliability,
+                active: c.active,
+                lastScraped: null,
+                isRecent: false,
+                messageCount: 0
+            })),
+            total: DEFAULT_CHANNELS.length,
+            active: DEFAULT_CHANNELS.filter(c => c.active).length,
+            usingDefaults: true,
+            error: error.message
+        });
     }
 });
-exports.setupTelegramAuth = (0, https_1.onRequest)({ cors: true, secrets: [TELEGRAM_API_ID, TELEGRAM_API_HASH] }, async (req, res) => {
+// ============================================================
+// ACTIVE CHANNELS LIST - New endpoint for admin panel
+// ============================================================
+exports.manageTelegramChannels = (0, https_1.onRequest)({ cors: true, memory: '512MiB', timeoutSeconds: 30 }, async (req, res) => {
+    if ((0, utils_1.handleCors)(res, req.method))
+        return;
+    try {
+        const db = (0, utils_1.getDb)();
+        // Read action from query params OR body (for POST requests)
+        const action = req.query.action || req.body?.action;
+        const region = req.query.region;
+        // Handle LIST action
+        if (action === 'list' || !action) {
+            const channels = await getChannels(region);
+            const channelList = channels.map(c => ({
+                id: c.id,
+                username: c.username,
+                name: c.name || c.username,
+                region: c.region,
+                reliability: c.reliability || 0.5,
+                importance: c.importance || 0.5,
+                bias: c.bias || 'unknown',
+                active: c.active !== false,
+                lastScraped: c.lastScraped || null
+            }));
+            res.json({
+                channels: channelList,
+                count: channelList.length,
+                region: region || 'all'
+            });
+            return;
+        }
+        // Handle ADD action
+        if (action === 'add' && req.method === 'POST') {
+            const { username, config } = req.body || {};
+            if (!username) {
+                res.status(400).json({ error: 'username is required' });
+                return;
+            }
+            // Extract from config object (frontend sends nested) or fallback to flat body
+            const channelConfig = config || req.body;
+            const channelRegion = channelConfig.region || 'global';
+            // Clean username (remove @ if present)
+            const cleanUsername = username.replace(/^@/, '');
+            const channelId = cleanUsername.toLowerCase();
+            const channel = {
+                id: channelId,
+                username: cleanUsername,
+                name: channelConfig.name || cleanUsername,
+                region: channelRegion,
+                reliability: parseFloat(channelConfig.reliability) || 0.5,
+                importance: parseFloat(channelConfig.importance) || 0.5,
+                bias: channelConfig.bias || 'unknown',
+                biasDirection: channelConfig.biasDirection || 'neutral',
+                category: channelConfig.category || 'news',
+                language: channelConfig.language || 'en',
+                active: channelConfig.active !== false
+            };
+            await db.ref(`telegram_channels/${channelId}`).set(channel);
+            firebase_functions_1.logger.info(`Added Telegram channel: @${cleanUsername}`, { channel });
+            res.json({
+                ok: true,
+                message: `Added channel @${cleanUsername}`,
+                channel
+            });
+            return;
+        }
+        // Handle DELETE/REMOVE action
+        if ((action === 'delete' || action === 'remove') && req.method === 'POST') {
+            const { username } = req.body || {};
+            if (!username) {
+                res.status(400).json({ error: 'username is required' });
+                return;
+            }
+            const channelId = username.replace(/^@/, '').toLowerCase();
+            await db.ref(`telegram_channels/${channelId}`).remove();
+            firebase_functions_1.logger.info(`Deleted Telegram channel: ${channelId}`);
+            res.json({
+                ok: true,
+                message: `Deleted channel @${channelId}`
+            });
+            return;
+        }
+        res.status(400).json({ error: `Unknown action: ${action}` });
+    }
+    catch (error) {
+        firebase_functions_1.logger.error('manageTelegramChannels error:', error);
+        res.status(500).json({
+            error: error.message,
+            channels: [],
+            count: 0
+        });
+    }
+});
+// ============================================================
+// SESSION CONFIGURATION - New endpoint for admin panel
+// ============================================================
+exports.checkTelegramSession = (0, https_1.onRequest)({ cors: true, memory: '256MiB', secrets: [TELEGRAM_SESSION, TELEGRAM_API_ID, TELEGRAM_API_HASH] }, async (req, res) => {
+    if ((0, utils_1.handleCors)(res, req.method))
+        return;
+    try {
+        // Check if secrets are configured
+        const hasApiId = !!process.env.TELEGRAM_API_ID || TELEGRAM_API_ID.value();
+        const hasApiHash = !!process.env.TELEGRAM_API_HASH || TELEGRAM_API_HASH.value();
+        const hasSession = !!process.env.TELEGRAM_SESSION || TELEGRAM_SESSION.value();
+        res.json({
+            configured: hasApiId && hasApiHash,
+            hasSession: hasSession,
+            method: hasSession ? 'mtproto' : 'web_scraping',
+            status: hasSession ? 'active' : 'limited',
+            note: hasSession
+                ? 'Full MTProto session available'
+                : 'Using public web scraping (limited rate)'
+        });
+    }
+    catch (error) {
+        firebase_functions_1.logger.error('checkTelegramSession error:', error);
+        res.json({
+            configured: false,
+            hasSession: false,
+            method: 'web_scraping',
+            status: 'limited',
+            error: error.message
+        });
+    }
+});
+exports.setupTelegramAuth = (0, https_1.onRequest)({ cors: true, memory: '256MiB', secrets: [TELEGRAM_API_ID, TELEGRAM_API_HASH] }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     const user = await (0, utils_1.requireAdminUser)(req);
@@ -420,7 +586,7 @@ exports.setupTelegramAuth = (0, https_1.onRequest)({ cors: true, secrets: [TELEG
 // ============================================================
 // SEED DEFAULT CHANNELS
 // ============================================================
-exports.seedTelegramChannels = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.seedTelegramChannels = (0, https_1.onRequest)({ cors: true, memory: '256MiB' }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     const user = await (0, utils_1.requireAdminUser)(req);
@@ -453,6 +619,46 @@ exports.seedTelegramChannels = (0, https_1.onRequest)({ cors: true }, async (req
             ok: true,
             message: `Seeded ${DEFAULT_CHANNELS.length} channels`,
             channels: DEFAULT_CHANNELS.map(c => ({ id: c.id, username: c.username, region: c.region }))
+        });
+    }
+    catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+// ============================================================
+// ADD/UPDATE CHANNEL - For admin panel
+// ============================================================
+exports.addTelegramChannel = (0, https_1.onRequest)({ cors: true, memory: '256MiB' }, async (req, res) => {
+    if ((0, utils_1.handleCors)(res, req.method))
+        return;
+    const user = await (0, utils_1.requireAdminUser)(req);
+    if (!user) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+    }
+    try {
+        const db = (0, utils_1.getDb)();
+        const { username, region, reliability } = req.body || {};
+        if (!username || !region) {
+            res.status(400).json({ error: 'username and region are required' });
+            return;
+        }
+        // Clean username (remove @ if present)
+        const cleanUsername = username.replace(/^@/, '');
+        const channelId = cleanUsername.toLowerCase();
+        const channel = {
+            id: channelId,
+            username: cleanUsername,
+            name: cleanUsername,
+            region: region,
+            reliability: parseFloat(reliability) || 0.5,
+            active: true
+        };
+        await db.ref(`telegram/channels/${channelId}`).set(channel);
+        res.json({
+            ok: true,
+            message: `Added channel @${cleanUsername}`,
+            channel
         });
     }
     catch (error) {

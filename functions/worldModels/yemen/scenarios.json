@@ -1,0 +1,104 @@
+{
+  "region": "yemen",
+  "version": 1,
+  "updatedAt": 1733875200000,
+  "timeHorizon": "2025",
+  "scenarios": {
+    "continued_disruption": {
+      "name": "Continued Red Sea Disruption",
+      "probability": 50,
+      "description": "Houthi attacks continue at current pace. US/UK strikes continue. Stalemate.",
+      "triggers": [
+        "Gaza conflict continues",
+        "Houthi capability persists",
+        "No diplomatic solution",
+        "US unwilling to escalate significantly"
+      ],
+      "implications": [
+        "Shipping costs remain elevated",
+        "Cape route normalized",
+        "Regional tensions persist",
+        "No resolution"
+      ],
+      "timeframe": "Throughout 2025"
+    },
+    "gaza_ceasefire_deescalation": {
+      "name": "Gaza Ceasefire Enables De-escalation",
+      "probability": 25,
+      "description": "Gaza ceasefire provides Houthis face-saving exit from Red Sea campaign.",
+      "triggers": [
+        "Gaza comprehensive ceasefire",
+        "Iran signals de-escalation",
+        "Houthis declare victory",
+        "Saudi mediates"
+      ],
+      "implications": [
+        "Red Sea attacks reduce/stop",
+        "Shipping normalizes",
+        "Yemen peace process advances",
+        "Iran axis weakened"
+      ],
+      "timeframe": "Following Gaza deal"
+    },
+    "us_escalation": {
+      "name": "US Major Escalation",
+      "probability": 15,
+      "description": "Trump administration conducts major campaign against Houthis.",
+      "triggers": [
+        "Major US ship hit",
+        "American casualties",
+        "Trump decides to act",
+        "Saudi cooperation"
+      ],
+      "implications": [
+        "Intensive bombing campaign",
+        "Houthi capability degraded",
+        "Regional escalation risk",
+        "Ground forces unlikely"
+      ],
+      "timeframe": "2025"
+    },
+    "saudi_houthi_deal": {
+      "name": "Saudi-Houthi Bilateral Deal",
+      "probability": 10,
+      "description": "Saudi Arabia and Houthis reach bilateral agreement independent of Red Sea.",
+      "triggers": [
+        "Saudi security guaranteed",
+        "Houthis get recognition",
+        "Economic incentives",
+        "US acquiesces"
+      ],
+      "implications": [
+        "Yemen war formally ends",
+        "Red Sea may continue",
+        "Saudi exits cleanly",
+        "Yemeni government marginalized"
+      ],
+      "timeframe": "2025"
+    }
+  },
+  "baselineAssumptions": [
+    "Gaza conflict continues into 2025",
+    "Iran maintains Houthi support",
+    "US avoids ground troops",
+    "Saudi seeks exit",
+    "Houthi leadership survives"
+  ],
+  "wildcards": [
+    {
+      "event": "US ship sunk with casualties",
+      "probability": "~10%",
+      "impact": "Major US escalation trigger"
+    },
+    {
+      "event": "Houthi leadership killed",
+      "probability": "<5%",
+      "impact": "Uncertain - may not change operations"
+    },
+    {
+      "event": "Iran cuts Houthi support",
+      "probability": "<5%",
+      "impact": "Operations would degrade over time"
+    }
+  ]
+}
