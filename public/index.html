@@ -1019,6 +1019,20 @@ html,body{
   box-shadow:0 2px 6px rgba(0,0,0,0.2);z-index:12;
 }
 
+#refreshMarketsBtn.refreshing {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+#refreshMarketsBtn .fa-sync-alt.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 #versionBoxBottomLeft,
 #versionBoxBottomLeft * {
   cursor: default !important;
@@ -3354,21 +3368,39 @@ RADIO
   <div id="marketContainer">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
       <h4 style="margin:0;">Top Markets</h4>
-      <button id="manageMarketsBtn" style="
-        background:#1976d2;
-        color:white;
-        border:none;
-        padding:4px 10px;
-        border-radius:6px;
-        font-size:12px;
-        cursor:pointer;
-        display:flex;
-        align-items:center;
-        gap:4px;
-      ">
-        <span>⚙️</span>
-        <span>Manage</span>
-      </button>
+      <div style="display:flex;gap:6px;">
+        <button id="refreshMarketsBtn" onclick="refreshAllData()" style="
+          background:#2d5a2d;
+          color:white;
+          border:none;
+          padding:4px 10px;
+          border-radius:6px;
+          font-size:12px;
+          cursor:pointer;
+          display:flex;
+          align-items:center;
+          gap:4px;
+          transition: opacity 0.2s;
+        ">
+          <i class="fas fa-sync-alt" id="refreshIcon"></i>
+          <span>Refresh</span>
+        </button>
+        <button id="manageMarketsBtn" style="
+          background:#1976d2;
+          color:white;
+          border:none;
+          padding:4px 10px;
+          border-radius:6px;
+          font-size:12px;
+          cursor:pointer;
+          display:flex;
+          align-items:center;
+          gap:4px;
+        ">
+          <span>⚙️</span>
+          <span>Manage</span>
+        </button>
+      </div>
     </div>
     <ul id="marketList"></ul>
   </div>
@@ -7373,6 +7405,52 @@ function renderDeepAnalysis(deep, cached) {
     </div>
   `;
 }
+
+// ============================================================
+// REFRESH DATA - with silent cooldown to prevent spam
+// ============================================================
+let lastRefreshTime = 0;
+const REFRESH_COOLDOWN = 30000; // 30 seconds
+
+window.refreshAllData = async function() {
+  const btn = document.getElementById('refreshMarketsBtn');
+  const icon = document.getElementById('refreshIcon');
+  const now = Date.now();
+  
+  // Silent cooldown - just ignore if within cooldown period
+  if (now - lastRefreshTime < REFRESH_COOLDOWN) {
+    return; // Silently ignore
+  }
+  
+  // Show refreshing state
+  if (btn) btn.classList.add('refreshing');
+  if (icon) icon.classList.add('spinning');
+  
+  try {
+    // Get current region
+    const currentRegion = document.querySelector('.region-tab.active')?.dataset.region || 'ukraine';
+    
+    // Reload markets
+    loadRegionMarkets(currentRegion);
+    
+    // Update sync timestamp
+    const syncTimestamp = document.getElementById('syncTimestamp');
+    if (syncTimestamp) {
+      syncTimestamp.textContent = new Date().toLocaleTimeString();
+    }
+    
+    lastRefreshTime = Date.now();
+    
+  } catch (error) {
+    console.error('Refresh error:', error);
+  } finally {
+    // Reset button state after short delay for visual feedback
+    setTimeout(() => {
+      if (btn) btn.classList.remove('refreshing');
+      if (icon) icon.classList.remove('spinning');
+    }, 1000);
+  }
+};
 </script>
 
 <!-- Blockchain Verification Modal -->
