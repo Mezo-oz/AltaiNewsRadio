@@ -22,6 +22,7 @@ export { timestampAssessment, verifyTimestamp, getTimestamps, upgradePendingTime
 export { runValidationSuite, weeklyValidation, getValidationHistory, quickHealthCheck, initializeSystemPaths, ping } from './modules/validation';
 export { uploadMilitaryBalance, setMilitaryData, queryMilitaryBalanceEndpoint, getMilitaryStatsEndpoint, getForceRatioEndpoint, synthesizeForceBalanceEndpoint, getRegionalMatchupsEndpoint } from './modules/military-balance';
 export { getSourceRegistry, classifyAndStoreIntel, classifyAndStoreBatch, getIntel, getUrgentIntelEndpoint, getIntelSummary, cleanupIntel, calculateReliability } from './ingestion';
+export { getDeepAssessmentV2, batchDeepAssessV2 } from './modules/deepAssessmentV2';
 export { createPatchEndpoint, getPendingPatchesEndpoint, approvePatchEndpoint, rejectPatchEndpoint, rollbackPatchEndpoint, getPatchHistoryEndpoint, proposePatchesEndpoint, worldModelEndpoint } from './modules/patch-pipeline';
 export { parseTelegramPost, parseTelegramPostsBatch, uploadMarkerMedia } from './modules/map-editor';
 export { ingestTelegramNow as runTelegramScraper } from './modules/telegram-api';

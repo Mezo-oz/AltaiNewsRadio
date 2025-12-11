@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Database Explorer - Find Everything</title>
+<style>
+body { font-family: monospace; padding: 20px; background: #000; color: #0f0; }
+h1 { color: #0ff; }
+.section { border: 2px solid #0f0; padding: 15px; margin: 15px 0; }
+.log { padding: 5px; margin: 5px 0; }
+.error { color: #f00; }
+.success { color: #0f0; }
+.warning { color: #ff0; }
+.info { color: #0ff; }
+button { 
+  background: #0f0; 
+  color: #000; 
+  border: none; 
+  padding: 10px 20px; 
+  margin: 5px;
+  cursor: pointer;
+  font-family: monospace;
+  font-weight: bold;
+}
+button:hover { background: #0ff; }
+.tree { margin-left: 20px; border-left: 2px solid #333; }
+.clickable { cursor: pointer; text-decoration: underline; }
+.clickable:hover { color: #0ff; }
+</style>
+</head>
+<body>
+<h1>🔍 DATABASE EXPLORER</h1>
+
+<div class="section">
+  <button onclick="exploreRoot()">🌳 Explore Root Structure</button>
+  <button onclick="findMarkets()">🔎 Find Markets</button>
+  <button onclick="findForecasts()">📊 Find Forecasts</button>
+  <button onclick="clearLogs()">🗑️ Clear</button>
+</div>
+
+<div id="log" class="section">
+  <h2>📝 EXPLORATION LOG</h2>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw",
+  authDomain: "anrtestmap.firebaseapp.com",
+  databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+  projectId: "anrtestmap",
+  storageBucket: "anrtestmap.firebasestorage.app",
+  messagingSenderId: "550110308968",
+  appId: "1:550110308968:web:740afd126d9cc07b2ca9dd"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function log(msg, type = 'success') {
+  const div = document.createElement('div');
+  div.className = `log ${type}`;
+  div.innerHTML = `${msg}`;
+  document.getElementById('log').appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function clearLogs() {
+  document.getElementById('log').innerHTML = '<h2>📝 EXPLORATION LOG</h2>';
+}
+
+async function exploreRoot() {
+  log('=== EXPLORING ROOT DATABASE STRUCTURE ===', 'warning');
+  log('Loading top-level nodes...', 'info');
+  
+  try {
+    const snapshot = await db.ref('/').once('value');
+    const data = snapshot.val();
+    
+    if (!data) {
+      log('❌ Database is empty or not accessible!', 'error');
+      return;
+    }
+    
+    const keys = Object.keys(data);
+    log(`✅ Found ${keys.length} top-level nodes:`, 'success');
+    
+    keys.forEach(key => {
+      const value = data[key];
+      const type = typeof value;
+      const isObject = type === 'object' && value !== null;
+      const count = isObject ? Object.keys(value).length : 0;
+      
+      if (isObject && count > 0) {
+        log(`  📁 <span class="clickable" onclick="exploreNode('${key}')">${key}</span> (${count} items)`, 'success');
+      } else {
+        log(`  📄 ${key} (${type})`, 'info');
+      }
+    });
+    
+    log('\n💡 Click on any folder name to explore it!', 'warning');
+    
+  } catch (err) {
+    log(`❌ Error: ${err.message}`, 'error');
+  }
+}
+
+async function exploreNode(path) {
+  log(`\n=== EXPLORING: /${path} ===`, 'warning');
+  
+  try {
+    const snapshot = await db.ref(path).once('value');
+    const data = snapshot.val();
+    
+    if (!data) {
+      log(`❌ /${path} is empty or not accessible`, 'error');
+      return;
+    }
+    
+    if (typeof data !== 'object') {
+      log(`📄 /${path} = ${data}`, 'info');
+      return;
+    }
+    
+    const keys = Object.keys(data);
+    log(`✅ /${path} contains ${keys.length} items:`, 'success');
+    
+    // Show first 20 items
+    keys.slice(0, 20).forEach(key => {
+      const value = data[key];
+      const type = typeof value;
+      const isObject = type === 'object' && value !== null;
+      
+      if (isObject) {
+        const subKeys = Object.keys(value);
+        const hasQuestion = value.question ? ` - "${value.question.substring(0, 50)}..."` : '';
+        log(`  📁 <span class="clickable" onclick="exploreNode('${path}/${key}')">${key}</span> (${subKeys.length} items)${hasQuestion}`, 'success');
+        
+        // Show sample fields
+        if (subKeys.length < 10) {
+          subKeys.slice(0, 5).forEach(subKey => {
+            log(`     └─ ${subKey}: ${typeof value[subKey]}`, 'info');
+          });
+        }
+      } else {
+        log(`  📄 ${key} = ${type}`, 'info');
+      }
+    });
+    
+    if (keys.length > 20) {
+      log(`  ... and ${keys.length - 20} more items`, 'warning');
+    }
+    
+  } catch (err) {
+    log(`❌ Error: ${err.message}`, 'error');
+  }
+}
+
+async function findMarkets() {
+  log('\n=== SEARCHING FOR MARKETS ===', 'warning');
+  
+  const possiblePaths = [
+    'markets',
+    'polymarketMarkets',
+    'markets/ukraine',
+    'markets/gaza',
+    'regions/ukraine/markets',
+    'intel/markets',
+  ];
+  
+  for (const path of possiblePaths) {
+    try {
+      log(`🔎 Checking: /${path}...`, 'info');
+      const snapshot = await db.ref(path).once('value');
+      const data = snapshot.val();
+      
+      if (data && typeof data === 'object') {
+        const count = Object.keys(data).length;
+        log(`  ✅ FOUND! /${path} has ${count} items`, 'success');
+        
+        // Show sample
+        const sampleKey = Object.keys(data)[0];
+        const sample = data[sampleKey];
+        log(`  📄 Sample: ${sampleKey}`, 'info');
+        if (sample && typeof sample === 'object') {
+          Object.keys(sample).slice(0, 5).forEach(key => {
+            const val = sample[key];
+            const display = typeof val === 'string' ? val.substring(0, 50) : val;
+            log(`     └─ ${key}: ${display}`, 'info');
+          });
+        }
+      } else {
+        log(`  ❌ /${path} not found or empty`, 'error');
+      }
+    } catch (err) {
+      log(`  ❌ /${path}: ${err.message}`, 'error');
+    }
+  }
+}
+
+async function findForecasts() {
+  log('\n=== SEARCHING FOR FORECASTS ===', 'warning');
+  
+  const possiblePaths = [
+    'forecasts',
+    'forecasts_global',
+    'forecasts/ukraine',
+    'forecasts/ukraine/markets',
+    'analysis',
+  ];
+  
+  for (const path of possiblePaths) {
+    try {
+      log(`🔎 Checking: /${path}...`, 'info');
+      const snapshot = await db.ref(path).once('value');
+      const data = snapshot.val();
+      
+      if (data && typeof data === 'object') {
+        const count = Object.keys(data).length;
+        log(`  ✅ FOUND! /${path} has ${count} items`, 'success');
+        
+        // Show sample
+        const sampleKey = Object.keys(data)[0];
+        const sample = data[sampleKey];
+        log(`  📄 Sample: ${sampleKey}`, 'info');
+        if (sample && typeof sample === 'object') {
+          Object.keys(sample).slice(0, 5).forEach(key => {
+            const val = sample[key];
+            const display = typeof val === 'string' ? val.substring(0, 50) : val;
+            log(`     └─ ${key}: ${display}`, 'info');
+          });
+        }
+      } else {
+        log(`  ❌ /${path} not found or empty`, 'error');
+      }
+    } catch (err) {
+      log(`  ❌ /${path}: ${err.message}`, 'error');
+    }
+  }
+}
+
+// Auto-run on load
+log('🚀 Database Explorer ready!', 'success');
+log('Click "Explore Root" to see the entire database structure', 'info');
+</script>
+</body>
+</html>

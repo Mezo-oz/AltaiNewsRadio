@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fix Old Assessments - Stance & BLUF</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 20px;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 30px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  margin-bottom: 20px;
+}
+
+h1 {
+  color: #333;
+  margin-bottom: 10px;
+  font-size: 28px;
+}
+
+.subtitle {
+  color: #666;
+  margin-bottom: 30px;
+  font-size: 14px;
+}
+
+.warning {
+  background: #fff3cd;
+  border-left: 4px solid #ffc107;
+  padding: 15px;
+  margin-bottom: 20px;
+  border-radius: 6px;
+}
+
+.warning strong {
+  color: #856404;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 8px;
+}
+
+select, input[type="number"] {
+  width: 100%;
+  max-width: 400px;
+  padding: 12px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.checkbox-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.checkbox-group input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+
+.checkbox-group label {
+  margin: 0;
+  font-weight: normal;
+}
+
+button {
+  padding: 14px 28px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  margin-right: 10px;
+}
+
+.btn-preview {
+  background: #f0f0f0;
+  color: #333;
+}
+
+.btn-preview:hover {
+  background: #e0e0e0;
+}
+
+.btn-run {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.btn-run:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+.loading {
+  display: none;
+  text-align: center;
+  padding: 30px;
+  color: #667eea;
+}
+
+.spinner {
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #667eea;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 15px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+#results {
+  display: none;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.summary-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 20px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.summary-value {
+  font-size: 36px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.summary-label {
+  font-size: 12px;
+  opacity: 0.9;
+  text-transform: uppercase;
+}
+
+.result-item {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+  background: #fafafa;
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.result-status {
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-updated {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-would-update {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.status-skipped {
+  background: #e2e3e5;
+  color: #383d41;
+}
+
+.status-failed {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.result-question {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 10px;
+}
+
+.result-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 10px;
+  font-size: 13px;
+}
+
+.detail-item {
+  background: white;
+  padding: 8px;
+  border-radius: 4px;
+}
+
+.detail-label {
+  font-weight: 600;
+  color: #666;
+  font-size: 11px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.detail-value {
+  color: #333;
+}
+
+.bluf-comparison {
+  margin-top: 10px;
+  padding: 10px;
+  background: white;
+  border-radius: 4px;
+}
+
+.bluf-old {
+  color: #dc3545;
+  text-decoration: line-through;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.bluf-new {
+  color: #28a745;
+  font-weight: 600;
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h1>🔧 Fix Old Assessments</h1>
+    <p class="subtitle">Retroactively update assessments with correct stance and BLUF format</p>
+
+    <div class="warning">
+      <strong>⚠️ What This Does:</strong><br>
+      Updates old market assessments that have stance contradictions (e.g., "NO LEAN" badge but text says "leans YES"). 
+      Regenerates BLUF in professional intelligence analyst format with correct likelihood terms.
+    </div>
+
+    <div class="form-group">
+      <label>Region</label>
+      <select id="region">
+        <option value="ukraine">🇺🇦 Ukraine</option>
+        <option value="gaza">🇵🇸 Gaza</option>
+        <option value="israel">🇮🇱 Israel</option>
+        <option value="syria">🇸🇾 Syria</option>
+        <option value="yemen">🇾🇪 Yemen</option>
+        <option value="iran">🇮🇷 Iran</option>
+        <option value="china">🇨🇳 China</option>
+        <option value="south-korea">🇰🇷 South Korea</option>
+        <option value="middle-east">🌍 Middle East</option>
+        <option value="india-pakistan">🇮🇳 India-Pakistan</option>
+        <option value="thailand-cambodia">🇹🇭 Thailand-Cambodia</option>
+        <option value="venezuela">🇻🇪 Venezuela</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Markets to Process</label>
+      <input type="number" id="limit" value="20" min="1" max="100">
+      <small style="color:#666;display:block;margin-top:5px;">Max 100 markets per batch</small>
+    </div>
+
+    <div class="checkbox-group">
+      <input type="checkbox" id="dryRun" checked>
+      <label for="dryRun">
+        <strong>Dry Run</strong> - Preview changes without updating (recommended first!)
+      </label>
+    </div>
+
+    <div style="margin-top:30px;">
+      <button class="btn-preview" onclick="fixStances()">👁️ Preview Changes</button>
+      <button class="btn-run" onclick="document.getElementById('dryRun').checked=false; fixStances()">🚀 Run Fix</button>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>Fixing assessments...</div>
+  </div>
+
+  <div id="results">
+    <div class="card">
+      <h2 style="margin-bottom:20px;">📊 Results</h2>
+      
+      <div class="summary" id="summary"></div>
+
+      <div id="resultsList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+<script>
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyDssMwBJrKTb5NbSomWaEu2xvh8SIn0XWw",
+  authDomain: "anrtestmap.firebaseapp.com",
+  databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+  projectId: "anrtestmap",
+  storageBucket: "anrtestmap.firebasestorage.app",
+  messagingSenderId: "550110308968",
+  appId: "1:550110308968:web:740afd126d9cc07b2ca9dd"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const FIX_URL = "https://us-central1-anrtestmap.cloudfunctions.net/fixMarketStances";
+
+async function fixStances() {
+  const region = document.getElementById('region').value;
+  const limit = parseInt(document.getElementById('limit').value);
+  const dryRun = document.getElementById('dryRun').checked;
+
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+
+  try {
+    const user = firebase.auth().currentUser;
+    if (!user) {
+      alert('Please log in first');
+      return;
+    }
+
+    const token = await user.getIdToken();
+
+    const response = await fetch(FIX_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        region,
+        limit,
+        dryRun
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Request failed');
+    }
+
+    displayResults(data);
+
+  } catch (error) {
+    console.error('Error:', error);
+    alert('Error: ' + error.message);
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+function displayResults(data) {
+  // Summary
+  const summaryHTML = `
+    <div class="summary-card">
+      <div class="summary-value">${data.summary.processed}</div>
+      <div class="summary-label">Processed</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-value">${data.dryRun ? data.summary.wouldUpdate : data.summary.updated}</div>
+      <div class="summary-label">${data.dryRun ? 'Would Update' : 'Updated'}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-value">${data.summary.skipped}</div>
+      <div class="summary-label">Skipped</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-value">${data.summary.failed}</div>
+      <div class="summary-label">Failed</div>
+    </div>
+  `;
+  document.getElementById('summary').innerHTML = summaryHTML;
+
+  // Results list
+  const resultsHTML = data.results
+    .filter(r => r.status !== 'skipped') // Show interesting results
+    .map(result => {
+      const statusClass = `status-${result.status.replace('_', '-')}`;
+      
+      return `
+        <div class="result-item">
+          <div class="result-header">
+            <div class="result-question">${result.question || result.slug}</div>
+            <div class="result-status ${statusClass}">${result.status.replace('_', ' ').toUpperCase()}</div>
+          </div>
+          
+          ${result.probability ? `
+            <div class="result-details">
+              <div class="detail-item">
+                <div class="detail-label">Probability</div>
+                <div class="detail-value">${result.probability}</div>
+              </div>
+              <div class="detail-item">
+                <div class="detail-label">Old Stance</div>
+                <div class="detail-value" style="color:#dc3545;">${result.oldStance || 'N/A'}</div>
+              </div>
+              <div class="detail-item">
+                <div class="detail-label">New Stance</div>
+                <div class="detail-value" style="color:#28a745;">${result.newStance || 'N/A'}</div>
+              </div>
+              <div class="detail-item">
+                <div class="detail-label">Likelihood Term</div>
+                <div class="detail-value">${result.likelihoodTerm || 'N/A'}</div>
+              </div>
+            </div>
+            
+            ${result.oldBluf || result.newBluf ? `
+              <div class="bluf-comparison">
+                ${result.oldBluf ? `<div class="bluf-old">Old: ${result.oldBluf}...</div>` : ''}
+                ${result.newBluf ? `<div class="bluf-new">New: ${result.newBluf}...</div>` : ''}
+              </div>
+            ` : ''}
+          ` : ''}
+          
+          ${result.error ? `<div style="color:#dc3545;margin-top:10px;">Error: ${result.error}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+  document.getElementById('resultsList').innerHTML = resultsHTML || '<p style="color:#666;">No markets needed fixing!</p>';
+  document.getElementById('results').style.display = 'block';
+}
+
+// Check auth
+firebase.auth().onAuthStateChanged(user => {
+  if (!user) {
+    alert('Please log in to use this tool');
+    window.location.href = '/';
+  }
+});
+</script>
+
+</body>
+</html>

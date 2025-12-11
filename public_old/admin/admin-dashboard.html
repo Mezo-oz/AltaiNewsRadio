@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Admin Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0e27;
+      color: #e0e0e0;
+      padding: 20px;
+    }
+    .container { max-width: 1800px; margin: 0 auto; }
+    
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: #1a1f3a;
+      border-radius: 8px;
+    }
+    h1 { color: #00d4ff; }
+    .last-updated { color: #888; font-size: 14px; }
+    .refresh-btn {
+      padding: 10px 20px;
+      background: #00d4ff;
+      color: #0a0e27;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .refresh-btn:hover { background: #00b8e6; }
+    
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .section {
+      background: #1a1f3a;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 4px solid #00d4ff;
+    }
+    .section h2 {
+      color: #00d4ff;
+      margin-bottom: 15px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section.error { border-left-color: #ff4444; }
+    .section.warning { border-left-color: #ff9800; }
+    .section.success { border-left-color: #4caf50; }
+    
+    .status-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .status-item {
+      background: #0a0e27;
+      padding: 12px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .status-label { font-weight: 600; }
+    .status-value {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-badge.success { background: #4caf50; color: white; }
+    .status-badge.error { background: #ff4444; color: white; }
+    .status-badge.warning { background: #ff9800; color: white; }
+    .status-badge.info { background: #2196f3; color: white; }
+    
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .data-table th {
+      background: #0a0e27;
+      padding: 10px;
+      text-align: left;
+      font-size: 12px;
+      color: #888;
+    }
+    .data-table td {
+      padding: 10px;
+      border-bottom: 1px solid #2a2f4a;
+      font-size: 14px;
+    }
+    .data-table tr:hover {
+      background: #0a0e27;
+    }
+    
+    .mini-btn {
+      padding: 4px 12px;
+      background: #2196f3;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: #1976d2; }
+    .mini-btn.danger { background: #ff4444; }
+    .mini-btn.danger:hover { background: #cc0000; }
+    
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+    .spinner {
+      border: 3px solid #2a2f4a;
+      border-top: 3px solid #00d4ff;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #2a2f4a;
+    }
+    .metric:last-child { border-bottom: none; }
+    .metric-value {
+      font-weight: 600;
+      color: #00d4ff;
+    }
+    
+    .log-entry {
+      background: #0a0e27;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    .log-time { color: #888; }
+    .log-level-error { color: #ff4444; }
+    .log-level-success { color: #4caf50; }
+    .log-level-info { color: #2196f3; }
+    
+    .full-width {
+      grid-column: 1 / -1;
+    }
+    
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .tab {
+      padding: 8px 16px;
+      background: #0a0e27;
+      border: none;
+      border-radius: 6px;
+      color: #888;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active {
+      background: #00d4ff;
+      color: #0a0e27;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>🔧 System Admin Dashboard</h1>
+        <div class="last-updated" id="lastUpdated">Loading...</div>
+      </div>
+      <button class="refresh-btn" onclick="loadAllData()">🔄 Refresh All</button>
+    </div>
+
+    <!-- SYSTEM OVERVIEW -->
+    <div class="grid">
+      <div class="section" id="systemHealthSection">
+        <h2>📊 System Health</h2>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="status-label">Cloud Functions</span>
+            <span class="status-value" id="functionsStatus">
+              <div class="spinner"></div>
+            </span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Scrapers</span>
+            <span class="status-value" id="scrapersStatus">
+              <div class="spinner"></div>
+            </span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Data Ingestion</span>
+            <span class="status-value" id="ingestionStatus">
+              <div class="spinner"></div>
+            </span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Market Assessments</span>
+            <span class="status-value" id="assessmentsStatus">
+              <div class="spinner"></div>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>💰 API Usage & Costs</h2>
+        <div id="apiUsage">
+          <div class="metric">
+            <span>OpenAI Embeddings (Today)</span>
+            <span class="metric-value" id="embeddingsToday">-</span>
+          </div>
+          <div class="metric">
+            <span>OpenAI Chat (Today)</span>
+            <span class="metric-value" id="chatToday">-</span>
+          </div>
+          <div class="metric">
+            <span>Estimated Cost (Today)</span>
+            <span class="metric-value" id="costToday">$0.00</span>
+          </div>
+          <div class="metric">
+            <span>Firebase Database Reads</span>
+            <span class="metric-value" id="dbReads">-</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLOUD FUNCTIONS -->
+    <div class="grid">
+      <div class="section full-width">
+        <h2>☁️ Cloud Functions Status</h2>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Function</th>
+              <th>Status</th>
+              <th>Last Run</th>
+              <th>Success Rate</th>
+              <th>Errors (24h)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="functionsTable">
+            <tr><td colspan="6" class="loading">Loading functions...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SCRAPERS & INGESTION -->
+    <div class="grid">
+      <div class="section">
+        <h2>🔍 Web Scrapers</h2>
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('scrapers', 0)">ISW</button>
+          <button class="tab" onclick="switchTab('scrapers', 1)">CIT</button>
+          <button class="tab" onclick="switchTab('scrapers', 2)">Rybar</button>
+          <button class="tab" onclick="switchTab('scrapers', 3)">Telegram</button>
+        </div>
+        <div id="scrapers-0" class="tab-content active">
+          <div id="iswStatus" class="loading">Loading...</div>
+        </div>
+        <div id="scrapers-1" class="tab-content">
+          <div id="citStatus" class="loading">Loading...</div>
+        </div>
+        <div id="scrapers-2" class="tab-content">
+          <div id="rybarStatus" class="loading">Loading...</div>
+        </div>
+        <div id="scrapers-3" class="tab-content">
+          <div id="telegramStatus" class="loading">Loading...</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>📥 Data Ingestion Status</h2>
+        <div id="ingestionData">
+          <div class="loading">Loading ingestion data...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MARKET COVERAGE -->
+    <div class="grid">
+      <div class="section full-width">
+        <h2>📍 Market Assessment Coverage by Region</h2>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Region</th>
+              <th>Total Markets</th>
+              <th>Assessed</th>
+              <th>Coverage %</th>
+              <th>Avg Data Quality</th>
+              <th>Last Assessment</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="marketCoverageTable">
+            <tr><td colspan="7" class="loading">Loading market coverage...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DATA SOURCES PER MARKET -->
+    <div class="grid">
+      <div class="section full-width">
+        <h2>🔗 Data Sources Usage</h2>
+        <div style="margin-bottom: 15px;">
+          <label style="margin-right: 10px;">Select Region:</label>
+          <select id="regionSelect" onchange="loadMarketDataSources()" style="padding: 8px; background: #0a0e27; color: #e0e0e0; border: 1px solid #333; border-radius: 4px;">
+            <option value="">Loading regions...</option>
+          </select>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Market Question</th>
+              <th>Data Sources Used</th>
+              <th>Total Intelligence</th>
+              <th>Last Assessment</th>
+              <th>Quality</th>
+            </tr>
+          </thead>
+          <tbody id="marketDataSourcesTable">
+            <tr><td colspan="5" class="loading">Select a region to view market data sources...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DRIFT MONITOR -->
+    <div class="grid">
+      <div class="section" id="driftSummarySection">
+        <h2>📊 AIE vs Polymarket Drift</h2>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="status-label">Markets Tracked</span>
+            <span class="status-value" id="driftTotalMarkets">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Avg Divergence</span>
+            <span class="status-value" id="driftAvgDivergence">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Max Divergence</span>
+            <span class="status-value" id="driftMaxDivergence">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Critical Alerts</span>
+            <span class="status-value" id="driftCriticalCount">-</span>
+          </div>
+        </div>
+        <div style="margin-top: 15px; display: flex; gap: 10px;">
+          <button class="refresh-btn" onclick="loadDriftData()" style="padding: 6px 12px; font-size: 12px;">↻ Refresh</button>
+          <button class="refresh-btn" onclick="runDriftCheck()" style="padding: 6px 12px; font-size: 12px; background: #ff9800;">📡 Run Check</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>🎯 Alpha Opportunities</h2>
+        <div id="alphaOpportunities" style="max-height: 250px; overflow-y: auto;">
+          <div class="loading">Loading drift data...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="section full-width">
+        <h2>📈 Top Divergent Markets</h2>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Market</th>
+              <th>AIE Prob</th>
+              <th>Polymarket</th>
+              <th>Divergence</th>
+              <th>Severity</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="driftTable">
+            <tr><td colspan="6" class="loading">Loading drift data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RECENT LOGS -->
+    <div class="grid">
+      <div class="section full-width">
+        <h2>📜 Recent System Logs (Last 24h)</h2>
+        <div id="recentLogs">
+          <div class="loading">Loading logs...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+  <!-- Shared Auth -->
+  <script src="../../firebase-auth-shared.js"></script>
+
+  <script>
+    let currentRegion = '';
+    
+    // Wait for auth
+    auth.onAuthStateChanged((user) => {
+      if (user) {
+        console.log('Authenticated, loading dashboard...');
+        loadAllData();
+      } else {
+        window.location.href = '../dashboard.html';
+      }
+    });
+
+    function switchTab(group, index) {
+      const tabs = document.querySelectorAll(`#${group}-0`).parentElement.querySelectorAll('.tab');
+      const contents = document.querySelectorAll('[id^="' + group + '-"]');
+      
+      tabs.forEach((tab, i) => {
+        tab.classList.toggle('active', i === index);
+      });
+      contents.forEach((content, i) => {
+        content.classList.toggle('active', i === index);
+      });
+    }
+
+    async function loadAllData() {
+      document.getElementById('lastUpdated').textContent = 'Refreshing...';
+      
+      try {
+        await Promise.all([
+          loadSystemHealth(),
+          loadCloudFunctions(),
+          loadScraperStatus(),
+          loadIngestionStatus(),
+          loadMarketCoverage(),
+          loadRecentLogs(),
+          loadRegionList(),
+          loadDriftData()
+        ]);
+        
+        document.getElementById('lastUpdated').textContent = `Last updated: ${new Date().toLocaleString()}`;
+      } catch (error) {
+        console.error('Error loading dashboard:', error);
+        document.getElementById('lastUpdated').textContent = 'Error loading data';
+      }
+    }
+
+    async function loadSystemHealth() {
+      // Check overall system health
+      const db = firebase.database();
+      
+      // Check if we have recent scraper logs
+      const scraperLogsRef = db.ref('scraper_logs').limitToLast(1);
+      const scraperSnapshot = await scraperLogsRef.once('value');
+      const hasRecentScrapes = scraperSnapshot.exists();
+      
+      // Check if we have embeddings
+      const embeddingsRef = db.ref('intelEmbeddings').limitToFirst(1);
+      const embeddingsSnapshot = await embeddingsRef.once('value');
+      const hasEmbeddings = embeddingsSnapshot.exists();
+      
+      // Check if we have assessments
+      const marketsRef = db.ref('polymarketMarkets/ukraine').limitToFirst(1);
+      const marketsSnapshot = await marketsRef.once('value');
+      const hasMarkets = marketsSnapshot.exists();
+      
+      // Update status badges
+      document.getElementById('functionsStatus').innerHTML = 
+        '<span class="status-badge success">Active</span>';
+      
+      document.getElementById('scrapersStatus').innerHTML = 
+        hasRecentScrapes 
+          ? '<span class="status-badge success">Running</span>'
+          : '<span class="status-badge warning">No Recent Data</span>';
+      
+      document.getElementById('ingestionStatus').innerHTML = 
+        hasEmbeddings 
+          ? '<span class="status-badge success">Active</span>'
+          : '<span class="status-badge error">No Data</span>';
+      
+      document.getElementById('assessmentsStatus').innerHTML = 
+        hasMarkets 
+          ? '<span class="status-badge success">Active</span>'
+          : '<span class="status-badge warning">Limited</span>';
+    }
+
+    async function loadCloudFunctions() {
+      // List of your Cloud Functions
+      const functions = [
+        { name: 'dailyIntelligenceScraper', description: 'Daily ISW/CIT/Rybar scraping' },
+        { name: 'forceAssessAllMarkets', description: 'Batch market assessment' },
+        { name: 'assessMarket', description: 'Single market assessment' },
+        { name: 'updateMarketFromPolymarket', description: 'Sync Polymarket data' }
+      ];
+      
+      let html = '';
+      for (const func of functions) {
+        // Try to get last run from logs
+        const status = '<span class="status-badge success">Deployed</span>';
+        const lastRun = 'Check Firebase Console';
+        
+        html += `
+          <tr>
+            <td><strong>${func.name}</strong><br><small style="color: #888;">${func.description}</small></td>
+            <td>${status}</td>
+            <td>${lastRun}</td>
+            <td>-</td>
+            <td>-</td>
+            <td>
+              <button class="mini-btn" onclick="viewFunctionLogs('${func.name}')">View Logs</button>
+            </td>
+          </tr>
+        `;
+      }
+      
+      document.getElementById('functionsTable').innerHTML = html;
+    }
+
+    async function loadScraperStatus() {
+      const db = firebase.database();
+      
+      // Check scraper logs for each source
+      const sources = ['ISW', 'CIT', 'RYBAR', 'TELEGRAM'];
+      
+      for (const source of sources) {
+        const logsRef = db.ref('scraper_logs').orderByChild('source').equalTo(source).limitToLast(10);
+        const snapshot = await logsRef.once('value');
+        const logs = snapshot.val();
+        
+        let html = '';
+        if (logs) {
+          const logArray = Object.values(logs).sort((a, b) => b.timestamp - a.timestamp);
+          const lastLog = logArray[0];
+          
+          html = `
+            <div class="metric">
+              <span>Last Run</span>
+              <span class="metric-value">${new Date(lastLog.timestamp).toLocaleString()}</span>
+            </div>
+            <div class="metric">
+              <span>Status</span>
+              <span class="metric-value">${lastLog.success ? '✅ Success' : '❌ Failed'}</span>
+            </div>
+            <div class="metric">
+              <span>Records Scraped</span>
+              <span class="metric-value">${lastLog.count || 0}</span>
+            </div>
+            <div class="metric">
+              <span>Region</span>
+              <span class="metric-value">${lastLog.region || 'Multiple'}</span>
+            </div>
+          `;
+        } else {
+          html = '<p style="color: #888;">No recent scraper data found.</p>';
+        }
+        
+        document.getElementById(source.toLowerCase() + 'Status').innerHTML = html;
+      }
+    }
+
+    async function loadIngestionStatus() {
+      const db = firebase.database();
+      
+      // Count embeddings by source
+      const sources = ['ISW', 'CIT', 'RYBAR', 'TELEGRAM', 'IISS'];
+      let html = '';
+      
+      for (const source of sources) {
+        const ref = db.ref(`intelEmbeddings/${source}`);
+        const snapshot = await ref.once('value');
+        const data = snapshot.val();
+        
+        let count = 0;
+        if (data) {
+          // Count total embeddings across all regions
+          Object.keys(data).forEach(region => {
+            if (data[region]) {
+              count += Object.keys(data[region]).length;
+            }
+          });
+        }
+        
+        html += `
+          <div class="metric">
+            <span>${source}</span>
+            <span class="metric-value">${count.toLocaleString()} chunks</span>
+          </div>
+        `;
+      }
+      
+      document.getElementById('ingestionData').innerHTML = html;
+    }
+
+    async function loadMarketCoverage() {
+      const db = firebase.database();
+      const regions = ['ukraine', 'gaza', 'iran', 'china'];
+      
+      let html = '';
+      
+      for (const region of regions) {
+        const marketsRef = db.ref(`polymarketMarkets/${region}`);
+        const snapshot = await marketsRef.once('value');
+        const markets = snapshot.val();
+        
+        if (!markets) {
+          html += `
+            <tr>
+              <td>${region}</td>
+              <td colspan="6" style="color: #888;">No markets found</td>
+            </tr>
+          `;
+          continue;
+        }
+        
+        const total = Object.keys(markets).length;
+        let assessed = 0;
+        let lastAssessment = 0;
+        
+        Object.values(markets).forEach(market => {
+          if (market.assessment) {
+            assessed++;
+            if (market.assessment.timestamp > lastAssessment) {
+              lastAssessment = market.assessment.timestamp;
+            }
+          }
+        });
+        
+        const coverage = total > 0 ? Math.round((assessed / total) * 100) : 0;
+        const coverageBadge = coverage >= 80 ? 'success' : coverage >= 50 ? 'warning' : 'error';
+        
+        html += `
+          <tr>
+            <td><strong>${region.toUpperCase()}</strong></td>
+            <td>${total}</td>
+            <td>${assessed}</td>
+            <td><span class="status-badge ${coverageBadge}">${coverage}%</span></td>
+            <td>-</td>
+            <td>${lastAssessment ? new Date(lastAssessment).toLocaleString() : 'Never'}</td>
+            <td>
+              <button class="mini-btn" onclick="window.location.href='force-assess.html?region=${region}'">Assess</button>
+            </td>
+          </tr>
+        `;
+      }
+      
+      document.getElementById('marketCoverageTable').innerHTML = html;
+    }
+
+    async function loadRegionList() {
+      const db = firebase.database();
+      const marketsRef = db.ref('polymarketMarkets');
+      const snapshot = await marketsRef.once('value');
+      const data = snapshot.val();
+      
+      if (data) {
+        const regions = Object.keys(data);
+        const select = document.getElementById('regionSelect');
+        select.innerHTML = '<option value="">-- Select Region --</option>' +
+          regions.map(r => `<option value="${r}">${r.toUpperCase()}</option>`).join('');
+      }
+    }
+
+    async function loadMarketDataSources() {
+      const region = document.getElementById('regionSelect').value;
+      if (!region) {
+        document.getElementById('marketDataSourcesTable').innerHTML = 
+          '<tr><td colspan="5" class="loading">Select a region to view market data sources...</td></tr>';
+        return;
+      }
+      
+      currentRegion = region;
+      
+      const db = firebase.database();
+      const marketsRef = db.ref(`polymarketMarkets/${region}`);
+      const snapshot = await marketsRef.once('value');
+      const markets = snapshot.val();
+      
+      if (!markets) {
+        document.getElementById('marketDataSourcesTable').innerHTML = 
+          '<tr><td colspan="5">No markets found for this region</td></tr>';
+        return;
+      }
+      
+      let html = '';
+      Object.entries(markets).slice(0, 20).forEach(([id, market]) => {
+        const sources = market.assessment?.sources || [];
+        const intelCount = market.assessment?.intelligenceUsed || 0;
+        const quality = market.assessment?.dataQuality || 'unknown';
+        const lastAssessed = market.assessment?.timestamp 
+          ? new Date(market.assessment.timestamp).toLocaleString()
+          : 'Never';
+        
+        const qualityBadge = 
+          quality === 'high' ? 'success' :
+          quality === 'moderate' ? 'warning' : 'error';
+        
+        html += `
+          <tr>
+            <td>${market.question || id}</td>
+            <td>${sources.join(', ') || 'None'}</td>
+            <td>${intelCount}</td>
+            <td>${lastAssessed}</td>
+            <td><span class="status-badge ${qualityBadge}">${quality}</span></td>
+          </tr>
+        `;
+      });
+      
+      if (Object.keys(markets).length > 20) {
+        html += `<tr><td colspan="5" style="text-align: center; color: #888;">Showing first 20 of ${Object.keys(markets).length} markets</td></tr>`;
+      }
+      
+      document.getElementById('marketDataSourcesTable').innerHTML = html;
+    }
+
+    async function loadRecentLogs() {
+      const db = firebase.database();
+      const logsRef = db.ref('scraper_logs').orderByChild('timestamp').limitToLast(10);
+      const snapshot = await logsRef.once('value');
+      const logs = snapshot.val();
+      
+      let html = '';
+      if (logs) {
+        const logArray = Object.values(logs).sort((a, b) => b.timestamp - a.timestamp);
+        logArray.forEach(log => {
+          const level = log.success ? 'success' : 'error';
+          html += `
+            <div class="log-entry">
+              <span class="log-time">${new Date(log.timestamp).toLocaleString()}</span>
+              <span class="log-level-${level}"> [${log.source}]</span>
+              ${log.message || (log.success ? 'Scraping successful' : 'Scraping failed')}
+              ${log.count ? `- ${log.count} items` : ''}
+            </div>
+          `;
+        });
+      } else {
+        html = '<p style="color: #888;">No logs found</p>';
+      }
+      
+      document.getElementById('recentLogs').innerHTML = html;
+    }
+
+    function viewFunctionLogs(functionName) {
+      window.open(`https://console.firebase.google.com/project/anrtestmap/functions/logs?search=${functionName}`, '_blank');
+    }
+
+    // ====== DRIFT MONITOR FUNCTIONS ======
+    
+    async function loadDriftData() {
+      const db = firebase.database();
+      
+      try {
+        // Try to get cached drift data from Realtime DB
+        const driftRef = db.ref('driftMonitor/current');
+        const snapshot = await driftRef.once('value');
+        const data = snapshot.val();
+        
+        if (data && data.summary) {
+          updateDriftUI(data.summary, data.records || []);
+        } else {
+          // No cached data - compute locally from assessments vs polymarket
+          await computeLocalDrift();
+        }
+      } catch (error) {
+        console.error('Error loading drift data:', error);
+        document.getElementById('driftTable').innerHTML = 
+          '<tr><td colspan="6" style="color: #ff4444;">Error loading drift data</td></tr>';
+      }
+    }
+    
+    async function computeLocalDrift() {
+      const db = firebase.database();
+      
+      try {
+        // Get AIE assessments
+        const [deepSnap, shallowSnap, polySnap] = await Promise.all([
+          db.ref('deepAssessments').once('value'),
+          db.ref('shallowAssessments').once('value'),
+          db.ref('polymarket').once('value')
+        ]);
+        
+        const deep = deepSnap.val() || {};
+        const shallow = shallowSnap.val() || {};
+        const poly = polySnap.val() || {};
+        
+        // Merge assessments (deep takes priority)
+        const aieProbs = {};
+        Object.entries(shallow).forEach(([id, data]) => {
+          if (data.aieProb !== undefined) {
+            aieProbs[id] = { prob: data.aieProb / 100, source: 'shallow' };
+          }
+        });
+        Object.entries(deep).forEach(([id, data]) => {
+          if (data.aieProb !== undefined) {
+            aieProbs[id] = { prob: data.aieProb / 100, source: 'deep' };
+          }
+        });
+        
+        // Compare with Polymarket
+        const records = [];
+        Object.entries(poly).forEach(([id, market]) => {
+          const yesToken = market.tokens?.find(t => t.outcome === 'Yes');
+          if (!yesToken || !aieProbs[id]) return;
+          
+          const polyProb = yesToken.price;
+          const aie = aieProbs[id];
+          const divergence = aie.prob - polyProb;
+          const absDivergence = Math.abs(divergence);
+          
+          let severity = 'normal';
+          if (absDivergence >= 0.25) severity = 'critical';
+          else if (absDivergence >= 0.15) severity = 'alert';
+          else if (absDivergence >= 0.10) severity = 'warning';
+          
+          records.push({
+            marketId: id,
+            marketQuestion: market.question || 'Unknown',
+            aieProb: aie.prob,
+            polymarketProb: polyProb,
+            divergence,
+            absDivergence,
+            severity,
+            aieSource: aie.source
+          });
+        });
+        
+        // Sort by divergence
+        records.sort((a, b) => b.absDivergence - a.absDivergence);
+        
+        // Create summary
+        const summary = {
+          totalMarkets: records.length,
+          avgDivergence: records.length > 0 
+            ? records.reduce((sum, r) => sum + r.absDivergence, 0) / records.length 
+            : 0,
+          maxDivergence: records.length > 0 
+            ? Math.max(...records.map(r => r.absDivergence)) 
+            : 0,
+          criticalCount: records.filter(r => r.severity === 'critical').length,
+          alertCount: records.filter(r => r.severity === 'alert').length,
+          warningCount: records.filter(r => r.severity === 'warning').length,
+          normalCount: records.filter(r => r.severity === 'normal').length
+        };
+        
+        updateDriftUI(summary, records);
+        
+      } catch (error) {
+        console.error('Error computing local drift:', error);
+      }
+    }
+    
+    function updateDriftUI(summary, records) {
+      // Update summary stats
+      document.getElementById('driftTotalMarkets').textContent = summary.totalMarkets;
+      document.getElementById('driftAvgDivergence').innerHTML = 
+        `<span style="color: ${summary.avgDivergence > 0.15 ? '#ff4444' : summary.avgDivergence > 0.10 ? '#ff9800' : '#4caf50'}">${(summary.avgDivergence * 100).toFixed(1)}%</span>`;
+      document.getElementById('driftMaxDivergence').innerHTML = 
+        `<span style="color: ${summary.maxDivergence > 0.25 ? '#ff4444' : '#ff9800'}">${(summary.maxDivergence * 100).toFixed(1)}%</span>`;
+      
+      const criticalHtml = summary.criticalCount > 0 
+        ? `<span class="status-badge error">${summary.criticalCount}</span>`
+        : `<span class="status-badge success">0</span>`;
+      document.getElementById('driftCriticalCount').innerHTML = criticalHtml;
+      
+      // Update section color based on status
+      const section = document.getElementById('driftSummarySection');
+      section.classList.remove('error', 'warning', 'success');
+      if (summary.criticalCount > 0) section.classList.add('error');
+      else if (summary.alertCount > 0) section.classList.add('warning');
+      else section.classList.add('success');
+      
+      // Update table
+      const tableBody = document.getElementById('driftTable');
+      if (records.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="6" style="color: #888;">No drift data available</td></tr>';
+        return;
+      }
+      
+      tableBody.innerHTML = records.slice(0, 15).map(r => {
+        const severityClass = {
+          'critical': 'error',
+          'alert': 'warning', 
+          'warning': 'info',
+          'normal': 'success'
+        }[r.severity];
+        
+        const divColor = r.divergence > 0 ? '#4caf50' : '#ff4444';
+        const divSign = r.divergence > 0 ? '+' : '';
+        
+        return `
+          <tr>
+            <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${r.marketQuestion}">
+              ${r.marketQuestion.substring(0, 50)}${r.marketQuestion.length > 50 ? '...' : ''}
+            </td>
+            <td style="color: #00d4ff; font-weight: 600;">${(r.aieProb * 100).toFixed(1)}%</td>
+            <td>${(r.polymarketProb * 100).toFixed(1)}%</td>
+            <td style="color: ${divColor}; font-weight: 600;">${divSign}${(r.divergence * 100).toFixed(1)}%</td>
+            <td><span class="status-badge ${severityClass}">${r.severity}</span></td>
+            <td><span class="status-badge ${r.aieSource === 'deep' ? 'success' : 'info'}">${r.aieSource}</span></td>
+          </tr>
+        `;
+      }).join('');
+      
+      // Update alpha opportunities
+      const alphaRecords = records.filter(r => r.absDivergence >= 0.10 && r.aieSource === 'deep');
+      const alphaContainer = document.getElementById('alphaOpportunities');
+      
+      if (alphaRecords.length === 0) {
+        alphaContainer.innerHTML = '<p style="color: #888;">No significant alpha opportunities detected</p>';
+      } else {
+        alphaContainer.innerHTML = alphaRecords.slice(0, 5).map(r => {
+          const direction = r.divergence > 0 ? 'AIE Higher ↑' : 'AIE Lower ↓';
+          const dirColor = r.divergence > 0 ? '#4caf50' : '#ff4444';
+          return `
+            <div style="background: #0a0e27; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid ${dirColor};">
+              <div style="font-weight: 600; margin-bottom: 4px; font-size: 13px;">${r.marketQuestion.substring(0, 60)}...</div>
+              <div style="display: flex; justify-content: space-between; font-size: 12px; color: #888;">
+                <span>AIE: <span style="color: #00d4ff;">${(r.aieProb * 100).toFixed(1)}%</span></span>
+                <span>PM: ${(r.polymarketProb * 100).toFixed(1)}%</span>
+                <span style="color: ${dirColor};">${direction}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+    
+    async function runDriftCheck() {
+      try {
+        const btn = event.target;
+        btn.disabled = true;
+        btn.textContent = 'Running...';
+        
+        const response = await fetch('https://us-central1-anrtestmap.cloudfunctions.net/checkAIEPolymarketDrift?store=true');
+        const data = await response.json();
+        
+        if (data.success) {
+          alert(`Drift check complete!\n\nMarkets: ${data.summary.totalMarkets}\nAvg Divergence: ${data.summary.avgDivergence}\nCritical: ${data.summary.byStatus.critical}`);
+          await loadDriftData();
+        } else {
+          alert('Drift check failed: ' + data.error);
+        }
+      } catch (error) {
+        alert('Error running drift check: ' + error.message);
+      } finally {
+        event.target.disabled = false;
+        event.target.textContent = '📡 Run Check';
+      }
+    }
+  </script>
+</body>
+</html>

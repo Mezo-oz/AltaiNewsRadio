@@ -1082,9 +1082,10 @@ exports.deepAssessMarket = (0, https_1.onRequest)({
     }
 });
 // ============================================================
-// HTTP: Get deep assessment (or generate if missing)
+// HTTP: Get deep assessment (cached for public, generate for admin)
 // ============================================================
 exports.getDeepAssessment = (0, https_1.onRequest)({
+    cors: true,
     secrets: [OPENAI_API_KEY],
     timeoutSeconds: 120,
     memory: '1GiB',
@@ -1108,12 +1109,12 @@ exports.getDeepAssessment = (0, https_1.onRequest)({
             res.status(404).json({ error: "Market not found" });
             return;
         }
-        // CORRECT: Check deepAssessment on market object
+        // Check for existing assessment
         const existingDeep = market.deepAssessment;
         const isFresh = existingDeep?.timestamp &&
             (Date.now() - existingDeep.timestamp) < (24 * 60 * 60 * 1000);
+        // If cached exists and is fresh, return it
         if (existingDeep && isFresh && forceRefresh !== 'true') {
-            // Return ORIGINAL FORMAT with cached: true
             res.json({
                 ok: true,
                 cached: true,
@@ -1123,6 +1124,29 @@ exports.getDeepAssessment = (0, https_1.onRequest)({
             });
             return;
         }
+        // For generating new assessment, require admin
+        const user = await (0, utils_1.requireAdminUser)(req);
+        if (!user) {
+            // Not admin - return stale cache if exists, otherwise error
+            if (existingDeep) {
+                res.json({
+                    ok: true,
+                    cached: true,
+                    stale: true,
+                    marketId,
+                    region,
+                    deepAssessment: existingDeep
+                });
+                return;
+            }
+            res.status(403).json({
+                ok: false,
+                error: "No assessment available. Assessments are generated periodically by the system.",
+                hint: "Check back later or contact admin"
+            });
+            return;
+        }
+        // Admin can generate new assessment
         const openai = (0, utils_1.getOpenAI)();
         const deepAssessment = await generateDeepAssessmentInternal(market, region, openai);
         // Remove internal tracking fields

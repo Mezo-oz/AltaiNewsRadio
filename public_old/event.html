@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <title>Event – Altai News Radio Live Map</title>
+
+  <meta name="description" content="Live event details from the Altai News Radio global conflict map.">
+  <meta name="robots" content="index, follow">
+
+  <!-- We'll dynamically inject real SEO metadata + JSON-LD here -->
+  <script id="dynamic-seo"></script>
+
+  <style>
+    body {
+      margin:0;
+      padding:0;
+      font-family:sans-serif;
+      background:#0f172a;
+      color:#e5e7eb;
+      padding:20px;
+    }
+    #container {
+      max-width:700px;
+      margin:0 auto;
+      padding:20px;
+      background:#1e293b;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.1);
+    }
+    .title {
+      font-size:20px;
+      font-weight:700;
+      margin-bottom:10px;
+    }
+    .timestamp {
+      font-size:13px;
+      opacity:0.8;
+      margin-bottom:20px;
+    }
+    .description {
+      font-size:15px;
+      line-height:1.6;
+      margin-bottom:20px;
+    }
+    .region {
+      font-size:13px;
+      margin-bottom:20px;
+      opacity:0.9;
+    }
+    button {
+      padding:10px 14px;
+      font-size:14px;
+      background:#2563eb;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+      color:white;
+    }
+    button:hover {
+      background:#1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <div id="loading">Loading event…</div>
+    <div id="eventContent" style="display:none;">
+      <div class="title" id="eventTitle"></div>
+      <div class="timestamp" id="eventTime"></div>
+      <div class="region" id="eventRegion"></div>
+      <div class="description" id="eventDescription"></div>
+
+      <button id="openMapBtn">View on Live Map</button>
+    </div>
+  </div>
+
+  <!-- Firebase + Loader Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
+      authDomain: "anrtestmap.firebaseapp.com",
+      databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+      projectId: "anrtestmap",
+      storageBucket: "anrtestmap.firebasestorage.app",
+      messagingSenderId: "1096990161954",
+      appId: "1:1096990161954:web:3e29a7a8a7b4d7e3a8c21f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db  = getDatabase(app);
+
+    /* ---------------------------
+       PARSE EVENT ID FROM URL
+    ----------------------------*/
+    const pathParts = window.location.pathname.split("/");
+    const eventId = pathParts[pathParts.length - 1];
+
+    const eventRef = ref(db, `features/${eventId}`);
+
+    /* -----------------------------------
+       LOAD EVENT & RENDER ON THE PAGE
+    ------------------------------------*/
+    async function loadEvent() {
+      const snap = await get(eventRef);
+      const item = snap.val();
+
+      if (!item) {
+        document.getElementById("loading").innerText = "Event not found.";
+        return;
+      }
+
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("eventContent").style.display = "block";
+
+      const props = item.properties || {};
+      const geom  = item.geometry || {};
+
+      document.getElementById("eventTitle").innerText = props.title || "Untitled Event";
+      document.getElementById("eventDescription").innerText = props.description || "No description.";
+      document.getElementById("eventRegion").innerText = "Region: " + (props.region || "Unknown");
+
+      if (props.createdAt) {
+        document.getElementById("eventTime").innerText =
+          new Date(props.createdAt).toLocaleString();
+      }
+
+      /* ---------------------------
+         VIEW ON LIVE MAP BUTTON
+      ----------------------------*/
+      document.getElementById("openMapBtn").onclick = () => {
+        const [lng, lat] = geom.coordinates || [0,0];
+        window.location.href =
+          `/?id=${eventId}&region=${props.region}&lat=${lat}&lng=${lng}`;
+      };
+
+      /* ---------------------------
+         JSON-LD (SEO)
+      ----------------------------*/
+      const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "NewsArticle",
+        "headline": props.title || "Event Update",
+        "description": props.description || "",
+        "datePublished": props.createdAt
+          ? new Date(props.createdAt).toISOString()
+          : new Date().toISOString(),
+        "author": {
+          "@type": "Organization",
+          "name": "Altai News Radio"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Altai News Radio",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://altainewsrad.io/favicon.png"
+          }
+        },
+        "articleSection": props.region || "Global",
+        "url": window.location.href,
+        "mainEntityOfPage": window.location.href
+      };
+
+      const script = document.getElementById("dynamic-seo");
+      script.type = "application/ld+json";
+      script.textContent = JSON.stringify(jsonLd, null, 2);
+    }
+
+    loadEvent();
+  </script>
+</body>
+</html>

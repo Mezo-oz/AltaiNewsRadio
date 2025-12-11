@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+  <!-- RU homepage (optional if exists) -->
+  <url>
+    <loc>https://altainewsrad.io/ru/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- RU Conflict Maps -->
+  <url>
+    <loc>https://altainewsrad.io/ru/karta-voennyh-dejstviy-ukrainy</loc>
+    <changefreq>hourly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/blizhniy-vostok-karta-konflikta</loc>
+    <changefreq>hourly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/kitay-tayvan-karta-konflikta</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/indiya-pakistan-karta-konflikta</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/yuzhnaya-koreya-konflikt</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/yemen-karta-konflikta</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/siriya-karta-konflikta</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/tailand-kambodzha-karta-konflikta</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/venesuela-karta-konflikta</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://altainewsrad.io/ru/iran-karta-konflikta</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+</urlset>

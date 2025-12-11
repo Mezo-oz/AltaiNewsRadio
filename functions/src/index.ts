@@ -237,6 +237,14 @@ export {
 } from './ingestion';
 
 // ============================================================
+// DEEP ASSESSMENT V2 - Gemini Pipeline
+// ============================================================
+export {
+  getDeepAssessmentV2,
+  batchDeepAssessV2
+} from './modules/deepAssessmentV2';
+
+// ============================================================
 // PATCH PIPELINE MODULE - World model updates
 // ============================================================
 export {
