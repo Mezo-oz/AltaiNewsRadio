@@ -1,11 +1,6 @@
 {
-  "functions": {
-    "source": "functions",
-    "codebase": "default",
-    "runtime": "nodejs20"
-  },
   "hosting": {
-    "public": "public",
+    "public": "dist",
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -13,16 +8,28 @@
     ],
     "rewrites": [
       {
-        "source": "/admin/**",
-        "destination": "/admin/admin-dashboard.html"
-      },
-      {
-        "source": "/editor/**", 
-        "destination": "/editor/index.html"
-      },
-      {
         "source": "**",
         "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "max-age=31536000"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(png|jpg|jpeg|gif|svg|ico|webp)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "max-age=31536000"
+          }
+        ]
       }
     ]
   }
