@@ -111,14 +111,20 @@ function transformMarket(market, region) {
             const prices = JSON.parse(market.outcomePrices);
             probability = parseFloat(prices[0]) || 0.5;
         }
-        catch {
+        catch (_a) {
             probability = 0.5;
         }
+    }
+    // Try multiple fields for the question/title
+    const question = market.question || market.title || market.groupItemTitle || '';
+    // Skip markets without a proper question
+    if (!question) {
+        firebase_functions_1.logger.warn(`Market ${market.id || market.conditionId} has no question/title`);
     }
     const result = {
         id: market.id || market.conditionId || '',
         slug: market.slug || market.id || '',
-        question: market.question || '',
+        question,
         description: market.description || '',
         probability,
         volume: parseFloat(market.volume) || 0,
@@ -157,7 +163,8 @@ exports.refreshPolymarketMarkets = (0, scheduler_1.onSchedule)({
             }
             const transformed = transformMarket(market, region);
             const marketId = transformed.slug || transformed.id;
-            if (!marketId) {
+            // Skip markets without an ID or question
+            if (!marketId || !transformed.question) {
                 skipped++;
                 continue;
             }
@@ -165,10 +172,7 @@ exports.refreshPolymarketMarkets = (0, scheduler_1.onSchedule)({
             const existingSnap = await db.ref(`polymarketMarkets/${region}/${marketId}/assessment`).once('value');
             const existingAssessment = existingSnap.val();
             // Update market data
-            await db.ref(`polymarketMarkets/${region}/${marketId}`).update({
-                ...transformed,
-                ...(existingAssessment && { assessment: existingAssessment })
-            });
+            await db.ref(`polymarketMarkets/${region}/${marketId}`).update(Object.assign(Object.assign({}, transformed), (existingAssessment && { assessment: existingAssessment })));
             // Store price history
             await db.ref(`marketHistory/${marketId}`).push({
                 probability: transformed.probability,
@@ -205,7 +209,8 @@ exports.refreshPolymarketMarkets_manual = (0, https_1.onRequest)({
                 continue;
             const transformed = transformMarket(market, region);
             const marketId = transformed.slug || transformed.id;
-            if (!marketId)
+            // Skip markets without an ID or question
+            if (!marketId || !transformed.question)
                 continue;
             await db.ref(`polymarketMarkets/${region}/${marketId}`).update(transformed);
             updated++;
@@ -227,10 +232,11 @@ exports.refreshPolymarketMarkets_manual = (0, https_1.onRequest)({
  * List markets for a region
  */
 exports.listMarketsForRegion = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
-        const region = (req.query.region || req.body?.region);
+        const region = (req.query.region || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.region));
         if (!region) {
             res.status(400).json({ error: 'region required' });
             return;
@@ -238,10 +244,7 @@ exports.listMarketsForRegion = (0, https_1.onRequest)({ cors: true }, async (req
         const db = (0, utils_1.getDb)();
         const snap = await db.ref(`polymarketMarkets/${region}`).once('value');
         const markets = snap.val() || {};
-        const marketList = Object.entries(markets).map(([id, data]) => ({
-            id,
-            ...data
-        }));
+        const marketList = Object.entries(markets).map(([id, data]) => (Object.assign({ id }, data)));
         // Sort by volume
         marketList.sort((a, b) => (b.volume || 0) - (a.volume || 0));
         res.json({
@@ -259,11 +262,12 @@ exports.listMarketsForRegion = (0, https_1.onRequest)({ cors: true }, async (req
  * Get single market detail
  */
 exports.getMarketDetail = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+    var _a, _b;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
-        const region = (req.query.region || req.body?.region);
-        const marketId = (req.query.marketId || req.body?.marketId);
+        const region = (req.query.region || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.region));
+        const marketId = (req.query.marketId || ((_b = req.body) === null || _b === void 0 ? void 0 : _b.marketId));
         if (!region || !marketId) {
             res.status(400).json({ error: 'region and marketId required' });
             return;
@@ -285,12 +289,7 @@ exports.getMarketDetail = (0, https_1.onRequest)({ cors: true }, async (req, res
             history.push(child.val());
             return false;
         });
-        res.json({
-            id: marketId,
-            region,
-            ...market,
-            priceHistory: history
-        });
+        res.json(Object.assign(Object.assign({ id: marketId, region }, market), { priceHistory: history }));
     }
     catch (error) {
         firebase_functions_1.logger.error('getMarketDetail error:', error);

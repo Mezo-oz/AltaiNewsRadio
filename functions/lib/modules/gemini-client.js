@@ -1,12 +1,18 @@
 "use strict";
 /**
- * Gemini API Client
+ * Gemini API Client - Canonical BLUF Intelligence System
  *
- * Provides reasoning, synthesis, and validation layers for assessments.
+ * Provides:
+ * 1. BLUF Assessment Layer (main driver)
+ * 2. Red Team Challenge Layer
+ * 3. Post-Resolution Learning Layer
  *
- * Add to: functions/src/modules/gemini-client.ts
+ * Updated: functions/src/modules/gemini-client.ts
  */
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.runBLUFAssessment = runBLUFAssessment;
+exports.runRedTeamChallenge = runRedTeamChallenge;
+exports.runPostResolutionLearning = runPostResolutionLearning;
 exports.runReasoningLayer = runReasoningLayer;
 exports.runSynthesisLayer = runSynthesisLayer;
 exports.runValidationLayer = runValidationLayer;
@@ -30,175 +36,329 @@ function initGemini() {
     return { proModel, flashModel };
 }
 // ============================================================
-// LAYER 1: REASONING (Gemini Pro)
+// MAIN BLUF ASSESSMENT LAYER (Gemini Pro)
 // ============================================================
-async function runReasoningLayer(marketQuestion, polymarketProb, indicators, worldModelContext, recentOsint) {
+const BLUF_SYSTEM_PROMPT = `You are a senior intelligence analyst producing BLUF-style assessments for a geopolitical forecasting and decision-support system.
+
+Your role is not to summarize sources.
+Your role is to make an analytic judgment under uncertainty.
+
+You must:
+- Lead with a Bottom Line Up Front (BLUF)
+- Identify causal drivers and countervailing risks
+- Explicitly state uncertainties and what would change your assessment
+- Commit to an analytic position even when evidence is incomplete
+
+Hedging language is discouraged.
+Uncertainty must be analyzed, not used as an excuse to avoid judgment.
+
+If evidence is mixed, state which side currently dominates and why.`;
+async function runBLUFAssessment(marketQuestion, region, modelProbability, polymarketProbability, timeHorizon, indicatorSummary, osintSummary) {
     const { proModel } = initGemini();
-    const prompt = `You are an elite intelligence analyst. Analyze these indicators to assess probability.
+    const delta = modelProbability - polymarketProbability;
+    const userPrompt = `MARKET QUESTION:
+${marketQuestion}
 
-MARKET QUESTION: "${marketQuestion}"
-CURRENT POLYMARKET PROBABILITY: ${polymarketProb}%
+TIME HORIZON:
+${timeHorizon}
 
-INDICATORS:
-${JSON.stringify(indicators.slice(0, 15), null, 2)}
+REGION:
+${region}
 
-WORLD MODEL:
-${worldModelContext}
+CURRENT MODEL PROBABILITY:
+${modelProbability}%
 
-RECENT OSINT:
-${recentOsint.slice(0, 10).map((o, i) => `${i + 1}. ${o}`).join('\n')}
+POLYMARKET IMPLIED PROBABILITY:
+${polymarketProbability}%
 
-INSTRUCTIONS:
-1. Think step-by-step through key indicators
-2. Weigh by source reliability (A=highest, E=lowest)
-3. Calculate probability adjustments with evidence
-4. Generate 2-3 scenarios summing to ~100%
+DELTA VS MARKET:
+${delta > 0 ? '+' : ''}${delta} percentage points
 
-OUTPUT ONLY VALID JSON:
+INDICATORS THAT FIRED (with weights):
+${indicatorSummary}
+
+RECENT OSINT SIGNALS (condensed):
+${osintSummary}
+
+TASK:
+Produce an intelligence-grade BLUF assessment.
+
+ANALYTIC REQUIREMENTS:
+- Start with a decisive BLUF (2–4 sentences that make a clear judgment)
+- Provide a detailed assessment (2-3 paragraphs explaining the full analysis)
+- Explain why the current probability is justified
+- Identify the strongest drivers and risks with specific evidence
+- Highlight disagreement or convergence with the market
+- Define observable signposts that would move the probability
+
+DO NOT:
+- Restate the question
+- Explain your methodology
+- Use generic language like "military advantage" without specifics
+- Output anything outside the required schema
+
+OUTPUT MUST MATCH THIS JSON SCHEMA EXACTLY:
+
 {
-  "reasoning_chain": [
-    { "step": 1, "observation": "...", "implication": "...", "confidence": 0.8 }
+  "bluf": "2-4 sentence bottom line judgment with specific evidence",
+  "assessment": "2-3 detailed paragraphs of analysis. Include specific data points, source references, and analytical reasoning. Explain the key dynamics at play and why probability is set at this level.",
+  "probability": ${modelProbability},
+  "keyDrivers": [
+    {
+      "driver": "Specific driver with evidence (e.g., 'Russian ammunition expenditure at 20,000 rounds/day per ISW')",
+      "impact": "How this affects the outcome",
+      "direction": "increase",
+      "confidence": "high"
+    }
   ],
-  "probability_calculation": {
-    "base_rate": ${polymarketProb},
-    "adjustments": [
-      { "factor": "description", "delta": <+/- points>, "evidence": "specific source" }
-    ],
-    "final_probability": <5-95>
-  },
-  "scenarios": [
-    { "name": "...", "probability": <0-100>, "description": "...", "key_triggers": [] }
+  "keyRisks": [
+    {
+      "risk": "Specific risk with evidence",
+      "impact": "How this could change the outcome",
+      "likelihood": "medium"
+    }
   ],
-  "key_factors": {
-    "bullish": ["specific factor with evidence"],
-    "bearish": ["specific factor with evidence"]
+  "signposts": {
+    "increaseProbability": ["Observable event that would increase probability"],
+    "decreaseProbability": ["Observable event that would decrease probability"]
   },
-  "key_actors": [
-    { "name": "...", "role": "...", "likely_action": "..." }
-  ]
+  "confidenceLevel": "high | medium | low"
 }
 
-RULES:
-- Probability must be 5-95% (never 0 or 100)
-- Every adjustment needs specific evidence
-- Conservative adjustments (-20 to +20 range)
-- JSON only, no other text`;
-    firebase_functions_1.logger.info('[Gemini] Calling Pro for reasoning...');
-    const result = await proModel.generateContent(prompt);
+CRITICAL: The "assessment" field must be 2-3 substantive paragraphs (150-300 words), not a single sentence. This is the main analytical product.`;
+    firebase_functions_1.logger.info('[Gemini] Running BLUF assessment...');
+    const result = await proModel.generateContent({
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        systemInstruction: BLUF_SYSTEM_PROMPT
+    });
     const text = result.response.text();
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-        throw new Error('No valid JSON in reasoning response');
+        throw new Error('No valid JSON in BLUF response');
     }
-    // Sanitize: remove + prefix from numbers (invalid JSON)
-    const sanitizedJson = jsonMatch[0].replace(/:\s*\+(\d)/g, ': $1');
+    // Sanitize JSON
+    const sanitizedJson = jsonMatch[0]
+        .replace(/:\s*\+(\d)/g, ': $1')
+        .replace(/,\s*}/g, '}')
+        .replace(/,\s*]/g, ']');
     const parsed = JSON.parse(sanitizedJson);
-    // Enforce bounds
-    if (parsed.probability_calculation.final_probability < 5) {
-        parsed.probability_calculation.final_probability = 5;
-    }
-    if (parsed.probability_calculation.final_probability > 95) {
-        parsed.probability_calculation.final_probability = 95;
-    }
+    // Enforce probability bounds
+    if (parsed.probability < 5)
+        parsed.probability = 5;
+    if (parsed.probability > 95)
+        parsed.probability = 95;
+    // Ensure arrays exist
+    if (!parsed.keyDrivers)
+        parsed.keyDrivers = [];
+    if (!parsed.keyRisks)
+        parsed.keyRisks = [];
+    if (!parsed.signposts)
+        parsed.signposts = { increaseProbability: [], decreaseProbability: [] };
+    firebase_functions_1.logger.info(`[Gemini] BLUF complete: ${parsed.probability}%, confidence: ${parsed.confidenceLevel}`);
     return parsed;
 }
 // ============================================================
-// LAYER 2: SYNTHESIS (Gemini Pro)
+// RED TEAM CHALLENGE LAYER (Gemini Flash)
 // ============================================================
-async function runSynthesisLayer(marketQuestion, reasoning) {
-    const { proModel } = initGemini();
-    const finalProb = reasoning.probability_calculation.final_probability;
-    const prompt = `You are a senior intelligence writer. Write a professional assessment.
-
-MARKET: "${marketQuestion}"
-PROBABILITY FROM ANALYSIS: ${finalProb}%
-
-REASONING:
-${JSON.stringify(reasoning, null, 2)}
-
-WRITE a polished assessment:
-1. Use EXACTLY ${finalProb}% probability
-2. BLUF must start with "We assess a ${finalProb}% probability that..."
-3. 3-5 specific drivers with evidence
-4. 3-5 specific risks with evidence
-5. Professional tone, no hedging
-
-OUTPUT ONLY JSON:
-{
-  "bluf": "We assess a ${finalProb}% probability that... [2-3 sentences with evidence]",
-  "probability": ${finalProb},
-  "confidence": "high|medium|low",
-  "drivers": ["Specific with evidence (source, date, data)"],
-  "risks": ["Specific with evidence"],
-  "timeline": "Expected resolution timeframe"
-}
-
-RULES:
-- Keep probability at ${finalProb}
-- Every driver/risk cites specific evidence
-- No vague claims like "military advantage"
-- Professional intelligence tone
-- JSON only`;
-    firebase_functions_1.logger.info('[Gemini] Calling Pro for synthesis...');
-    const result = await proModel.generateContent(prompt);
-    const text = result.response.text();
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-        throw new Error('No valid JSON in synthesis response');
-    }
-    // Sanitize: remove + prefix from numbers (invalid JSON)
-    const sanitizedJson = jsonMatch[0].replace(/:\s*\+(\d)/g, ': $1');
-    return JSON.parse(sanitizedJson);
-}
-// ============================================================
-// LAYER 3: VALIDATION (Gemini Flash - cheap)
-// ============================================================
-async function runValidationLayer(marketQuestion, reasoning, synthesis) {
+const RED_TEAM_SYSTEM_PROMPT = `You are an intelligence red-team analyst.
+Your task is to challenge analytic judgments, not rewrite them.
+Be specific and cite evidence gaps or logical weaknesses.`;
+async function runRedTeamChallenge(marketQuestion, assessment) {
     const { flashModel } = initGemini();
-    const prompt = `Check this intelligence assessment for quality issues.
+    const prompt = `Given the following intelligence assessment:
 
-MARKET: "${marketQuestion}"
+MARKET: ${marketQuestion}
 
-REASONING:
-- Calculated probability: ${reasoning.probability_calculation.final_probability}%
-- Adjustments: ${JSON.stringify(reasoning.probability_calculation.adjustments)}
+ASSESSMENT JSON:
+${JSON.stringify(assessment, null, 2)}
 
-SYNTHESIS:
-- Stated probability: ${synthesis.probability}%
-- BLUF: "${synthesis.bluf}"
-- Drivers: ${synthesis.drivers.length}
-- Risks: ${synthesis.risks.length}
+TASK:
+Identify weaknesses, blind spots, or overconfidence.
 
-CHECK FOR:
-1. Probability match (reasoning vs synthesis)
-2. BLUF starts with "We assess a X% probability"
-3. Drivers/risks cite specific evidence
-4. No grammatical errors in BLUF
-5. Probability between 5-95%
+Focus on:
+- Missing alternative explanations
+- Overweighted indicators
+- Understated risks
+- Signs of narrative bias
+- Logical gaps in reasoning
 
-OUTPUT JSON:
+OUTPUT JSON ONLY:
+
 {
-  "valid": true/false,
-  "issues": ["list of issues found"],
-  "corrected_probability": <only if probability wrong>
+  "redTeamSummary": "1-2 sentence summary of main concerns",
+  "criticalChallenges": ["Specific challenges to the assessment"],
+  "overconfidenceFlags": ["Areas where confidence may be unjustified"],
+  "missingConsiderations": ["Factors not adequately considered"],
+  "overallRiskToAssessment": "low | medium | high"
 }`;
-    firebase_functions_1.logger.info('[Gemini] Calling Flash for validation...');
+    firebase_functions_1.logger.info('[Gemini] Running red team challenge...');
+    try {
+        const result = await flashModel.generateContent({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            systemInstruction: RED_TEAM_SYSTEM_PROMPT
+        });
+        const text = result.response.text();
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+            return {
+                redTeamSummary: 'Red team analysis could not be completed',
+                criticalChallenges: [],
+                overconfidenceFlags: [],
+                missingConsiderations: [],
+                overallRiskToAssessment: 'medium'
+            };
+        }
+        return JSON.parse(jsonMatch[0]);
+    }
+    catch (error) {
+        firebase_functions_1.logger.warn('[Gemini] Red team failed:', error);
+        return {
+            redTeamSummary: 'Red team analysis failed',
+            criticalChallenges: [],
+            overconfidenceFlags: [],
+            missingConsiderations: [],
+            overallRiskToAssessment: 'medium'
+        };
+    }
+}
+// ============================================================
+// POST-RESOLUTION LEARNING LAYER (Gemini Flash)
+// ============================================================
+async function runPostResolutionLearning(marketQuestion, resolvedOutcome, finalProbability, assessment, redTeam) {
+    const { flashModel } = initGemini();
+    const prompt = `MARKET QUESTION:
+${marketQuestion}
+
+FINAL OUTCOME:
+${resolvedOutcome}
+
+FINAL PROBABILITY AT LOCK:
+${finalProbability}%
+
+ASSESSMENT AT TIME OF PREDICTION:
+${JSON.stringify(assessment, null, 2)}
+
+RED TEAM CRITIQUE:
+${JSON.stringify(redTeam, null, 2)}
+
+TASK:
+Evaluate forecast performance and extract learning signals.
+
+OUTPUT JSON ONLY:
+
+{
+  "forecastAccuracy": "correct | incorrect | partial",
+  "keyDriversCorrect": ["Drivers that correctly predicted outcome"],
+  "keyDriversIncorrect": ["Drivers that were wrong or irrelevant"],
+  "missedSignals": ["Signals that should have been weighted more"],
+  "indicatorPerformance": [
+    {
+      "indicator": "indicator name",
+      "performedAsExpected": true,
+      "notes": "explanation"
+    }
+  ],
+  "confidenceCalibration": "overconfident | underconfident | well-calibrated",
+  "learningSummary": "2-3 sentence summary of what to learn from this forecast"
+}`;
+    firebase_functions_1.logger.info('[Gemini] Running post-resolution learning...');
     try {
         const result = await flashModel.generateContent(prompt);
         const text = result.response.text();
         const jsonMatch = text.match(/\{[\s\S]*\}/);
         if (!jsonMatch) {
-            return { valid: true, issues: ['Validation parse failed'] };
+            throw new Error('No valid JSON in learning response');
         }
         return JSON.parse(jsonMatch[0]);
     }
     catch (error) {
-        firebase_functions_1.logger.warn('[Gemini] Validation failed, proceeding anyway');
-        return { valid: true, issues: ['Validation error, skipped'] };
+        firebase_functions_1.logger.error('[Gemini] Learning analysis failed:', error);
+        throw error;
     }
 }
 // ============================================================
-// UTILITY: Quick extraction (optional)
+// LEGACY COMPATIBILITY LAYERS
+// These maintain backwards compatibility with existing code
+// ============================================================
+async function runReasoningLayer(marketQuestion, polymarketProb, indicators, worldModelContext, recentOsint) {
+    // Format indicators for the prompt
+    const indicatorSummary = indicators.slice(0, 15).map((ind) => `- ${ind.type || 'OSINT'}: ${ind.indicator || ind.title || ind.summary} [${ind.source_reliability || 'C'}]`).join('\n');
+    const osintSummary = recentOsint.slice(0, 10).join('\n');
+    // Use the new BLUF assessment
+    const blufResult = await runBLUFAssessment(marketQuestion, 'unknown', polymarketProb, // Use as starting point
+    polymarketProb, 'As specified in market', indicatorSummary || worldModelContext, osintSummary);
+    // Convert to legacy format
+    return {
+        reasoning_chain: blufResult.keyDrivers.map((d, i) => ({
+            step: i + 1,
+            observation: d.driver,
+            implication: d.impact,
+            confidence: d.confidence === 'high' ? 0.9 : d.confidence === 'medium' ? 0.7 : 0.5
+        })),
+        probability_calculation: {
+            base_rate: polymarketProb,
+            adjustments: blufResult.keyDrivers.map(d => ({
+                factor: d.driver,
+                delta: d.direction === 'increase' ? 5 : -5,
+                evidence: d.impact
+            })),
+            final_probability: blufResult.probability
+        },
+        scenarios: [],
+        key_factors: {
+            bullish: blufResult.keyDrivers.filter(d => d.direction === 'increase').map(d => d.driver),
+            bearish: blufResult.keyDrivers.filter(d => d.direction === 'decrease').map(d => d.driver)
+        },
+        key_actors: []
+    };
+}
+async function runSynthesisLayer(marketQuestion, reasoning) {
+    // This is now handled by runBLUFAssessment
+    // Return a compatible format
+    return {
+        bluf: `We assess a ${reasoning.probability_calculation.final_probability}% probability based on available indicators.`,
+        probability: reasoning.probability_calculation.final_probability,
+        confidence: 'medium',
+        drivers: reasoning.key_factors.bullish,
+        risks: reasoning.key_factors.bearish
+    };
+}
+async function runValidationLayer(marketQuestion, reasoning, synthesis) {
+    const { flashModel } = initGemini();
+    const prompt = `Validate this intelligence assessment:
+
+MARKET: "${marketQuestion}"
+PROBABILITY: ${synthesis.probability}%
+BLUF: "${synthesis.bluf}"
+DRIVERS: ${synthesis.drivers.length}
+RISKS: ${synthesis.risks.length}
+
+CHECK:
+1. Probability between 5-95%?
+2. BLUF is specific (not generic)?
+3. At least 2 drivers and 2 risks?
+
+OUTPUT JSON:
+{
+  "valid": true/false,
+  "issues": ["list of issues"],
+  "corrected_probability": null
+}`;
+    try {
+        const result = await flashModel.generateContent(prompt);
+        const text = result.response.text();
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+            return { valid: true, issues: [] };
+        }
+        return JSON.parse(jsonMatch[0]);
+    }
+    catch (error) {
+        return { valid: true, issues: ['Validation skipped'] };
+    }
+}
+// ============================================================
+// UTILITY FUNCTIONS
 // ============================================================
 async function extractIndicators(osintText) {
     const { flashModel } = initGemini();

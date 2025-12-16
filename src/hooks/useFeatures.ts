@@ -12,6 +12,9 @@ export interface MapFeature {
   type: EventType;
   timestamp?: number;
   iconUrl?: string;
+  videoUrl?: string;
+  videoExternal?: boolean;  // 🎬 True if video is external (>20MB, plays via Telegram embed)
+  sourceUrl?: string;  // 🔗 Link to original source (Telegram, etc)
 }
 
 // Fallback test data if Firebase has no features
@@ -64,6 +67,9 @@ export function useFeatures() {
         
         // Get icon URL from properties.image (your Firebase structure)
         const iconUrl = f.properties?.image || f.properties?.style?.iconUrl || '';
+        const videoUrl = f.properties?.video || '';
+        const videoExternal = f.properties?.videoExternal || false;  // 🎬 External video flag
+        const sourceUrl = f.properties?.sourceUrl || '';  // 🔗 Extract source URL
         const type = getEventType(iconUrl);
         
         parsed.push({
@@ -74,7 +80,10 @@ export function useFeatures() {
           description: f.properties?.description || f.description,
           type,
           timestamp: f.properties?.timestamp || f.properties?.createdAt || f.timestamp,
-          iconUrl: iconUrl || null
+          iconUrl: iconUrl || null,
+          videoUrl: videoUrl || null,
+          videoExternal: videoExternal || false,  // 🎬 Include external flag
+          sourceUrl: sourceUrl || null  // 🔗 Include in feature
         });
       }
       

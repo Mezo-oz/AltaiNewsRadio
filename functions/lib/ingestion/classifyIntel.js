@@ -30,6 +30,7 @@ const sourceRegistry_1 = require("./sourceRegistry");
  * Classify a raw article using GPT-4o-mini
  */
 async function classifyArticle(raw) {
+    var _a, _b, _c;
     const OpenAI = require('openai');
     const openai = new OpenAI();
     // Truncate text to save tokens
@@ -79,9 +80,9 @@ Return ONLY valid JSON:
             type: parsed.type || 'unknown',
             tags: parsed.tags || [],
             entities: {
-                countries: parsed.entities?.countries || [],
-                organizations: parsed.entities?.organizations || [],
-                persons: parsed.entities?.persons || []
+                countries: ((_a = parsed.entities) === null || _a === void 0 ? void 0 : _a.countries) || [],
+                organizations: ((_b = parsed.entities) === null || _b === void 0 ? void 0 : _b.organizations) || [],
+                persons: ((_c = parsed.entities) === null || _c === void 0 ? void 0 : _c.persons) || []
             },
             confidence: parsed.confidence || 0.5,
             summary: parsed.summary || '',
@@ -123,7 +124,7 @@ function calculateExpiration(tier) {
 async function createIntelPacket(raw) {
     // Get source info
     const source = (0, sourceRegistry_1.getSourceById)(raw.sourceId);
-    const tier = source?.tier || 2;
+    const tier = (source === null || source === void 0 ? void 0 : source.tier) || 2;
     const reliability = (0, sourceRegistry_1.getTierReliability)(tier);
     // Classify the article
     const classification = await classifyArticle(raw);
@@ -132,7 +133,7 @@ async function createIntelPacket(raw) {
         id: raw.id,
         region: raw.region,
         sourceId: raw.sourceId,
-        sourceName: source?.name || raw.sourceId,
+        sourceName: (source === null || source === void 0 ? void 0 : source.name) || raw.sourceId,
         sourceUrl: raw.url,
         tier,
         reliability,

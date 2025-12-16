@@ -1,6 +1,9 @@
-import { Search, TrendingUp, TrendingDown, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, TrendingUp, TrendingDown, Filter, ChevronLeft, ChevronRight, Crown, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { Market } from '../hooks/useMarkets';
+import { useAuth } from '../hooks/useAuth';
+
+const FREE_MARKET_LIMIT = 5;
 
 interface MarketsPanelProps {
   markets: Market[];
@@ -23,6 +26,7 @@ export function MarketsPanel({
 }: MarketsPanelProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'volume' | 'edge' | 'probability'>('volume');
+  const { isSubscribed } = useAuth();
 
   const filteredMarkets = markets.filter(market => 
     market.question.toLowerCase().includes(searchQuery.toLowerCase())
@@ -33,6 +37,10 @@ export function MarketsPanel({
     if (sortBy === 'edge') return Math.abs(b.delta) - Math.abs(a.delta);
     return b.probability - a.probability;
   });
+
+  // Limit markets for free users
+  const displayMarkets = isSubscribed ? sortedMarkets : sortedMarkets.slice(0, FREE_MARKET_LIMIT);
+  const hiddenCount = isSubscribed ? 0 : Math.max(0, sortedMarkets.length - FREE_MARKET_LIMIT);
 
   if (isCollapsed) {
     return (
@@ -107,58 +115,86 @@ export function MarketsPanel({
       <div className="flex-1 overflow-y-auto">
         {loading ? (
           <div className="p-4 text-center text-gray-600 text-sm">Loading markets...</div>
-        ) : sortedMarkets.length === 0 ? (
+        ) : displayMarkets.length === 0 ? (
           <div className="p-4 text-center text-gray-600 text-sm">No markets found</div>
         ) : (
-          sortedMarkets.map((market) => (
-            <button
-              key={market.id}
-              onClick={() => onSelect(market.id)}
-              className={`w-full p-4 border-b border-gray-800/30 text-left hover:bg-gray-800/20 transition-all relative ${
-                selectedId === market.id ? 'bg-blue-600/10 border-l-2 border-l-blue-500' : ''
-              }`}
-            >
-              {selectedId === market.id && (
-                <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-blue-500" />
-              )}
-              
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs text-blue-400 uppercase tracking-wider">{market.regionDisplay}</span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-gray-300 mb-2">{market.question}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-baseline gap-1 mb-1">
-                    <span className="text-2xl text-white tabular-nums">{market.probability}</span>
-                    <span className="text-sm text-gray-500">%</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-xs">
-                    {market.delta > 0 ? (
-                      <>
-                        <TrendingUp className="w-3.5 h-3.5 text-green-400" />
-                        <span className="text-green-400">△ +{market.delta}pts</span>
-                      </>
-                    ) : (
-                      <>
-                        <TrendingDown className="w-3.5 h-3.5 text-red-400" />
-                        <span className="text-red-400">△ {market.delta}pts</span>
-                      </>
-                    )}
+          <>
+            {displayMarkets.map((market) => (
+              <button
+                key={market.id}
+                onClick={() => onSelect(market.id)}
+                className={`w-full p-4 border-b border-gray-800/30 text-left hover:bg-gray-800/20 transition-all relative ${
+                  selectedId === market.id ? 'bg-blue-600/10 border-l-2 border-l-blue-500' : ''
+                }`}
+              >
+                {selectedId === market.id && (
+                  <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-blue-500" />
+                )}
+                
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-xs text-blue-400 uppercase tracking-wider">{market.regionDisplay}</span>
+                    </div>
+                    <p className="text-sm leading-relaxed text-gray-300 mb-2">{market.question}</p>
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="text-xs text-gray-600 mb-1 uppercase tracking-wider">Volume</div>
-                  <div className="text-sm text-gray-400">{market.volume}</div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="flex items-baseline gap-1 mb-1">
+                      <span className="text-2xl text-white tabular-nums">{market.probability}</span>
+                      <span className="text-sm text-gray-500">%</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs">
+                      {market.delta > 0 ? (
+                        <>
+                          <TrendingUp className="w-3.5 h-3.5 text-green-400" />
+                          <span className="text-green-400">△ +{market.delta}pts</span>
+                        </>
+                      ) : (
+                        <>
+                          <TrendingDown className="w-3.5 h-3.5 text-red-400" />
+                          <span className="text-red-400">△ {market.delta}pts</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <div className="text-xs text-gray-600 mb-1 uppercase tracking-wider">Volume</div>
+                    <div className="text-sm text-gray-400">{market.volume}</div>
+                  </div>
+                </div>
+              </button>
+            ))}
+            
+            {/* Upgrade Banner for Free Users - Figma Design */}
+            {hiddenCount > 0 && (
+              <div className="p-4 bg-gradient-to-br from-yellow-600/20 via-orange-600/20 to-[#0a0e1a] border-t-2 border-yellow-500/30">
+                <div className="flex items-start gap-3">
+                  <div className="mt-1">
+                    <Lock className="w-5 h-5 text-yellow-400" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-sm text-gray-200 mb-1">
+                      {hiddenCount} More Markets Available
+                    </h3>
+                    <p className="text-xs text-gray-400 mb-3 leading-relaxed">
+                      Upgrade to Premium to access all markets with real-time Altai Model analysis and unlimited intelligence data.
+                    </p>
+                    <a
+                      href="/pricing"
+                      className="w-full px-4 py-2 bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 text-white text-sm rounded transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Crown className="w-4 h-4" />
+                      <span>Upgrade to Premium</span>
+                    </a>
+                  </div>
                 </div>
               </div>
-            </button>
-          ))
+            )}
+          </>
         )}
       </div>
       

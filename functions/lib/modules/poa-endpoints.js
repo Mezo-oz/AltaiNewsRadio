@@ -118,11 +118,7 @@ exports.verifyReceiptChainEndpoint = (0, https_1.onRequest)({
     const limit = parseInt(req.query.limit) || 100;
     try {
         const result = await (0, receipts_1.verifyReceiptChain)(component, limit);
-        res.json({
-            component,
-            ...result,
-            verifiedAt: Date.now()
-        });
+        res.json(Object.assign(Object.assign({ component }, result), { verifiedAt: Date.now() }));
     }
     catch (error) {
         res.status(500).json({ error: error.message });
@@ -163,7 +159,7 @@ exports.getReceiptByHash = (0, https_1.onRequest)({
             found: true,
             receipt,
             verification: {
-                hashMatch: receipt?.receiptHash === hash,
+                hashMatch: (receipt === null || receipt === void 0 ? void 0 : receipt.receiptHash) === hash,
                 component: index.component,
                 timestamp: new Date(index.timestamp).toISOString()
             }
@@ -214,7 +210,7 @@ exports.getRecentReceipts = (0, https_1.onRequest)({
                     .once('value');
                 if (snap.val()) {
                     const receipts = Object.values(snap.val());
-                    receipts.forEach(r => all.push({ ...r, _component: c }));
+                    receipts.forEach(r => all.push(Object.assign(Object.assign({}, r), { _component: c })));
                 }
             }
             // Sort by time, most recent first

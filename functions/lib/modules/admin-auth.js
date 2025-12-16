@@ -75,6 +75,7 @@ exports.authGate = (0, https_1.onRequest)({ minInstances: 1 }, async (req, res) 
  * Set Admin - Add or remove admin privileges
  */
 exports.setAdmin = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+    var _a, _b;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -85,13 +86,13 @@ exports.setAdmin = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
         }
         const { targetUid, targetEmail, remove } = req.body || {};
         const db = (0, utils_1.getDb)();
-        let uid = targetUid || req.query?.uid || req.query?.targetUid;
+        let uid = targetUid || ((_a = req.query) === null || _a === void 0 ? void 0 : _a.uid) || ((_b = req.query) === null || _b === void 0 ? void 0 : _b.targetUid);
         if (!uid && targetEmail) {
             try {
                 const userRecord = await admin.auth().getUserByEmail(targetEmail);
                 uid = userRecord.uid;
             }
-            catch {
+            catch (_c) {
                 res.status(404).json({ error: `User not found: ${targetEmail}` });
                 return;
             }

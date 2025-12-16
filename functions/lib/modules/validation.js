@@ -490,7 +490,7 @@ async function testDatabaseConnectivity() {
                 const snap = await db.ref(path).limitToFirst(1).once('value');
                 results.push({ path, exists: snap.exists() });
             }
-            catch {
+            catch (_a) {
                 results.push({ path, exists: false });
             }
         }
@@ -637,11 +637,7 @@ exports.runValidationSuite = (0, https_1.onRequest)({ cors: true, memory: '512Mi
             }
         }
         firebase_functions_1.logger.info(`Validation complete: ${overall} (${passCount} pass, ${warnCount} warn, ${failCount} fail)`);
-        res.json({
-            ok: true,
-            durationMs: Date.now() - start,
-            ...report
-        });
+        res.json(Object.assign({ ok: true, durationMs: Date.now() - start }, report));
     }
     catch (error) {
         firebase_functions_1.logger.error('Validation suite error:', error);
@@ -710,7 +706,7 @@ exports.getValidationHistory = (0, https_1.onRequest)({ cors: true }, async (req
             .once('value');
         const logs = snap.val() || {};
         const history = Object.entries(logs)
-            .map(([key, val]) => ({ id: key, ...val }))
+            .map(([key, val]) => (Object.assign({ id: key }, val)))
             .sort((a, b) => b.timestamp - a.timestamp);
         res.json({
             ok: true,

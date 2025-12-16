@@ -423,8 +423,8 @@ function isDuplicateContent(newText, existingTexts, threshold = 0.8) {
  * Log normalization stats for telemetry
  */
 function logNormalizationStats(original, normalized, source) {
-    const originalLength = original?.length || 0;
-    const normalizedLength = normalized?.length || 0;
+    const originalLength = (original === null || original === void 0 ? void 0 : original.length) || 0;
+    const normalizedLength = (normalized === null || normalized === void 0 ? void 0 : normalized.length) || 0;
     const reduction = originalLength > 0
         ? ((originalLength - normalizedLength) / originalLength * 100).toFixed(1)
         : '0';

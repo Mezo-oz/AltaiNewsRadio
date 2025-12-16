@@ -104,6 +104,7 @@ function deleteByPath(obj, path) {
  * Create a new patch proposal
  */
 async function createPatch(proposal, proposedBy, userId) {
+    var _a;
     const db = getFirestore();
     // Get current value from world model
     const worldModelDoc = await db
@@ -112,7 +113,7 @@ async function createPatch(proposal, proposedBy, userId) {
         .collection('files')
         .doc(proposal.file)
         .get();
-    const currentData = worldModelDoc.exists ? worldModelDoc.data()?.data : {};
+    const currentData = worldModelDoc.exists ? (_a = worldModelDoc.data()) === null || _a === void 0 ? void 0 : _a.data : {};
     const oldValue = getByPath(currentData, proposal.path);
     const patch = {
         id: `patch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -161,6 +162,7 @@ async function getPendingPatches(region, priority) {
  * Approve a patch
  */
 async function approvePatch(patchId, reviewerId, notes) {
+    var _a, _b;
     const db = getFirestore();
     // Get the patch
     const patchRef = db.collection('worldModelPatches').doc('pending').collection('patches').doc(patchId);
@@ -172,8 +174,8 @@ async function approvePatch(patchId, reviewerId, notes) {
     // Get current world model
     const wmRef = db.collection('worldModels').doc(patch.region).collection('files').doc(patch.file);
     const wmDoc = await wmRef.get();
-    let currentData = wmDoc.exists ? wmDoc.data()?.data : {};
-    const currentVersion = wmDoc.exists ? (wmDoc.data()?.version || 0) : 0;
+    let currentData = wmDoc.exists ? (_a = wmDoc.data()) === null || _a === void 0 ? void 0 : _a.data : {};
+    const currentVersion = wmDoc.exists ? (((_b = wmDoc.data()) === null || _b === void 0 ? void 0 : _b.version) || 0) : 0;
     // Archive current version
     const versionId = `v${currentVersion}_${patch.file}_${Date.now()}`;
     await db.collection('worldModels').doc(patch.region).collection('versions').doc(versionId).set({
@@ -223,16 +225,7 @@ async function approvePatch(patchId, reviewerId, notes) {
         lastPatchId: patchId
     });
     // Update patch status and move to applied
-    const appliedPatch = {
-        ...patch,
-        status: 'applied',
-        reviewedAt: new Date().toISOString(),
-        reviewedBy: reviewerId,
-        reviewNotes: notes,
-        appliedAt: new Date().toISOString(),
-        worldModelVersion: currentVersion + 1,
-        previousVersionId: versionId
-    };
+    const appliedPatch = Object.assign(Object.assign({}, patch), { status: 'applied', reviewedAt: new Date().toISOString(), reviewedBy: reviewerId, reviewNotes: notes, appliedAt: new Date().toISOString(), worldModelVersion: currentVersion + 1, previousVersionId: versionId });
     await db.collection('worldModelPatches').doc('applied').collection('patches').doc(patchId).set(appliedPatch);
     await patchRef.delete();
     firebase_functions_1.logger.info(`Applied patch ${patchId} to ${patch.region}/${patch.file} (v${currentVersion + 1})`);
@@ -249,13 +242,7 @@ async function rejectPatch(patchId, reviewerId, reason) {
         return { success: false, error: 'Patch not found' };
     }
     const patch = patchDoc.data();
-    const rejectedPatch = {
-        ...patch,
-        status: 'rejected',
-        reviewedAt: new Date().toISOString(),
-        reviewedBy: reviewerId,
-        reviewNotes: reason
-    };
+    const rejectedPatch = Object.assign(Object.assign({}, patch), { status: 'rejected', reviewedAt: new Date().toISOString(), reviewedBy: reviewerId, reviewNotes: reason });
     await db.collection('worldModelPatches').doc('rejected').collection('patches').doc(patchId).set(rejectedPatch);
     await patchRef.delete();
     firebase_functions_1.logger.info(`Rejected patch ${patchId}: ${reason}`);
@@ -265,6 +252,7 @@ async function rejectPatch(patchId, reviewerId, reason) {
  * Rollback a patch (restore previous version)
  */
 async function rollbackPatch(patchId, rollbackBy) {
+    var _a;
     const db = getFirestore();
     // Get applied patch
     const patchRef = db.collection('worldModelPatches').doc('applied').collection('patches').doc(patchId);
@@ -290,7 +278,7 @@ async function rollbackPatch(patchId, rollbackBy) {
     // Restore previous version
     const wmRef = db.collection('worldModels').doc(patch.region).collection('files').doc(patch.file);
     const currentWm = await wmRef.get();
-    const currentVersion = currentWm.data()?.version || 0;
+    const currentVersion = ((_a = currentWm.data()) === null || _a === void 0 ? void 0 : _a.version) || 0;
     await wmRef.set({
         data: prevVersion.data,
         version: currentVersion + 1,
@@ -606,6 +594,7 @@ exports.proposePatchesEndpoint = (0, https_1.onRequest)({
     timeoutSeconds: 120,
     secrets: [OPENAI_API_KEY]
 }, async (req, res) => {
+    var _a, _b;
     setCorsHeaders(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -622,8 +611,8 @@ exports.proposePatchesEndpoint = (0, https_1.onRequest)({
         const indicatorsDoc = await db.collection('worldModels').doc(region).collection('files').doc('indicators').get();
         const actorsDoc = await db.collection('worldModels').doc(region).collection('files').doc('actors').get();
         const currentWorldModel = {
-            indicators: indicatorsDoc.exists ? indicatorsDoc.data()?.data : {},
-            actors: actorsDoc.exists ? actorsDoc.data()?.data : {}
+            indicators: indicatorsDoc.exists ? (_a = indicatorsDoc.data()) === null || _a === void 0 ? void 0 : _a.data : {},
+            actors: actorsDoc.exists ? (_b = actorsDoc.data()) === null || _b === void 0 ? void 0 : _b.data : {}
         };
         // Use provided summary or fetch recent intel
         let summary = intelSummary;
@@ -638,7 +627,7 @@ exports.proposePatchesEndpoint = (0, https_1.onRequest)({
                 .get();
             const packets = [];
             intelSnapshot.forEach(doc => packets.push(doc.data()));
-            summary = packets.map(p => `[${p.type}] ${p.title}: ${p.summary || p.text?.slice(0, 200)}`).join('\n');
+            summary = packets.map(p => { var _a; return `[${p.type}] ${p.title}: ${p.summary || ((_a = p.text) === null || _a === void 0 ? void 0 : _a.slice(0, 200))}`; }).join('\n');
         }
         // Get LLM proposals
         const proposals = await proposePatches(region, summary, currentWorldModel);
@@ -673,6 +662,7 @@ exports.proposePatchesEndpoint = (0, https_1.onRequest)({
 exports.worldModelEndpoint = (0, https_1.onRequest)({
     cors: true
 }, async (req, res) => {
+    var _a, _b, _c;
     setCorsHeaders(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -693,8 +683,8 @@ exports.worldModelEndpoint = (0, https_1.onRequest)({
                     ok: true,
                     region,
                     file,
-                    data: doc.exists ? doc.data()?.data : null,
-                    version: doc.exists ? doc.data()?.version : 0
+                    data: doc.exists ? (_a = doc.data()) === null || _a === void 0 ? void 0 : _a.data : null,
+                    version: doc.exists ? (_b = doc.data()) === null || _b === void 0 ? void 0 : _b.version : 0
                 });
             }
             else {
@@ -702,7 +692,8 @@ exports.worldModelEndpoint = (0, https_1.onRequest)({
                 const snapshot = await db.collection('worldModels').doc(region).collection('files').get();
                 const files = {};
                 snapshot.forEach(doc => {
-                    files[doc.id] = doc.data()?.data;
+                    var _a;
+                    files[doc.id] = (_a = doc.data()) === null || _a === void 0 ? void 0 : _a.data;
                 });
                 res.json({ ok: true, region, files });
             }
@@ -715,7 +706,7 @@ exports.worldModelEndpoint = (0, https_1.onRequest)({
             }
             const docRef = db.collection('worldModels').doc(region).collection('files').doc(file);
             const existing = await docRef.get();
-            const currentVersion = existing.exists ? (existing.data()?.version || 0) : 0;
+            const currentVersion = existing.exists ? (((_c = existing.data()) === null || _c === void 0 ? void 0 : _c.version) || 0) : 0;
             await docRef.set({
                 data,
                 version: currentVersion + 1,

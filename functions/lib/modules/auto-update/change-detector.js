@@ -80,6 +80,7 @@ Be STRICT. If there's ANY doubt, recommend "reject" or "needs_review".`;
  * Detect changes needed based on news
  */
 async function detectChanges(region, news, currentData, openaiApiKey) {
+    var _a, _b, _c;
     const openai = new openai_1.default({ apiKey: openaiApiKey });
     // Prepare news summary
     const newsSummary = news.map(n => ({
@@ -109,7 +110,7 @@ ${JSON.stringify({
     }, null, 2)}
 
 RECENT TIMELINE EVENTS (last 5):
-${JSON.stringify(currentData.timelines.events?.slice(-5), null, 2)}
+${JSON.stringify((_a = currentData.timelines.events) === null || _a === void 0 ? void 0 : _a.slice(-5), null, 2)}
 
 Analyze the news and output ONLY confirmed changes as a JSON array of patch operations.
 If no changes are needed, output: []
@@ -124,7 +125,7 @@ If no changes are needed, output: []
             temperature: 0.1, // Low temperature for factual consistency
             response_format: { type: 'json_object' },
         });
-        const content = response.choices[0]?.message?.content;
+        const content = (_c = (_b = response.choices[0]) === null || _b === void 0 ? void 0 : _b.message) === null || _c === void 0 ? void 0 : _c.content;
         if (!content) {
             console.log('No content in LLM response');
             return [];
@@ -164,6 +165,7 @@ If no changes are needed, output: []
  * Verify a proposed patch with a second LLM call
  */
 async function verifyPatch(patch, news, openaiApiKey) {
+    var _a, _b;
     const openai = new openai_1.default({ apiKey: openaiApiKey });
     // Filter news to only relevant items
     const relevantNews = news.filter(n => {
@@ -195,7 +197,7 @@ Verify this update and output your assessment as JSON.
             temperature: 0.1,
             response_format: { type: 'json_object' },
         });
-        const content = response.choices[0]?.message?.content;
+        const content = (_b = (_a = response.choices[0]) === null || _a === void 0 ? void 0 : _a.message) === null || _b === void 0 ? void 0 : _b.content;
         if (!content) {
             return {
                 verified: false,

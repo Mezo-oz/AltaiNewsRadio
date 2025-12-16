@@ -94,7 +94,7 @@ async function checkViolations(db) {
     // Check each expectation
     for (const exp of EXPECTATIONS) {
         const latest = latestReceipts[exp.component];
-        const lastTime = latest?.timestamp || 0;
+        const lastTime = (latest === null || latest === void 0 ? void 0 : latest.timestamp) || 0;
         if (lastTime === 0) {
             // Never reported - might be new component, skip
             continue;
@@ -152,6 +152,7 @@ async function checkViolations(db) {
 // ALERT SUPPRESSION
 // ============================================================
 async function shouldSendAlert(db, alert) {
+    var _a;
     // Always send resolved alerts
     if (alert.type === 'RESOLVED') {
         return true;
@@ -159,7 +160,7 @@ async function shouldSendAlert(db, alert) {
     // Check suppression
     const suppressionKey = `sentinel/suppression/${alert.component}`;
     const snap = await db.ref(suppressionKey).once('value');
-    const lastSent = snap.val()?.timestamp || 0;
+    const lastSent = ((_a = snap.val()) === null || _a === void 0 ? void 0 : _a.timestamp) || 0;
     const suppressionMs = SUPPRESSION_WINDOW_MINS * 60 * 1000;
     if (Date.now() - lastSent < suppressionMs) {
         return false;
@@ -172,10 +173,7 @@ async function recordAlertSent(db, alert) {
         type: alert.type
     });
     // Also store in history
-    await db.ref('sentinel/history').push({
-        ...alert,
-        sentAt: Date.now()
-    });
+    await db.ref('sentinel/history').push(Object.assign(Object.assign({}, alert), { sentAt: Date.now() }));
 }
 // ============================================================
 // SCHEDULED CHECK

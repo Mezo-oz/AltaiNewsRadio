@@ -113,23 +113,45 @@ export function MapView({ region, onRegionChange, features, featureCount }: MapV
 
       console.log('[MapView] Added all layers');
 
-      // Click handler - show popup with image
+      // Click handler - show popup with video or image
       map.on('click', 'events-markers', (e) => {
         if (!e.features?.length) return;
         const feature = e.features[0];
         const coords = (feature.geometry as any).coordinates.slice();
         const props = feature.properties || {};
 
-        const imageHtml = props.iconUrl 
-          ? `<img src="${props.iconUrl}" style="width:100%;max-width:280px;border-radius:4px;margin-bottom:8px;" />`
-          : '';
+        // Build media HTML - handle external videos differently
+        let mediaHtml = '';
+        if (props.videoUrl && props.videoExternal === 'true') {
+          // Telegram-only media (>20MB / restricted) - show blurred overlay
+          const thumbUrl = props.iconUrl || '';
+          mediaHtml = `
+            <div style="position:relative;cursor:pointer;border-radius:4px;overflow:hidden;margin-bottom:8px;" onclick="window.open('${props.videoUrl}', '_blank')">
+              <img src="${thumbUrl}" style="width:100%;max-width:280px;display:block;filter:blur(8px) brightness(0.5);" />
+              <div style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;">
+                <div style="color:rgba(255,255,255,0.9);font-size:13px;">Media is too big</div>
+                <div style="background:transparent;border:2px solid rgba(255,255,255,0.8);color:#fff;padding:8px 20px;border-radius:18px;font-size:12px;font-weight:600;">VIEW IN TELEGRAM</div>
+                <div style="font-size:10px;color:rgba(255,255,255,0.5);margin-top:2px;">Telegram • Video • Large file</div>
+              </div>
+            </div>`;
+        } else if (props.videoUrl && props.videoExternal !== 'true') {
+          // Hosted/bot-accessible video (<20MB) - use video player
+          mediaHtml = `<video src="${props.videoUrl}" controls autoplay muted playsinline style="width:100%;max-width:280px;border-radius:4px;margin-bottom:8px;"></video>`;
+        } else if (props.iconUrl) {
+          mediaHtml = `<img src="${props.iconUrl}" style="width:100%;max-width:280px;border-radius:4px;margin-bottom:8px;" />`
+        }
+
+        // Build title HTML - clickable if sourceUrl exists
+        const titleHtml = props.sourceUrl 
+          ? `<a href="${props.sourceUrl}" target="_blank" rel="noopener" style="font-weight:600;color:#3b82f6;margin-bottom:4px;display:block;text-decoration:none;cursor:pointer;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${props.title || 'Event'}</a>`
+          : `<div style="font-weight:600;color:#3b82f6;margin-bottom:4px;">${props.title || 'Event'}</div>`;
 
         new maplibregl.Popup({ offset: 15, maxWidth: '320px' })
           .setLngLat(coords)
           .setHTML(`
             <div style="font-size:13px;">
-              ${imageHtml}
-              <div style="font-weight:600;color:#3b82f6;margin-bottom:4px;">${props.title || 'Event'}</div>
+              ${mediaHtml}
+              ${titleHtml}
               ${props.description ? `<div style="font-size:12px;color:#9ca3af;">${props.description}</div>` : ''}
             </div>
           `)
@@ -187,7 +209,10 @@ export function MapView({ region, onRegionChange, features, featureCount }: MapV
           description: f.description || '',
           type: f.type,
           color: EVENT_TYPES[f.type]?.color || '#3b82f6',
-          iconUrl: f.iconUrl || ''
+          iconUrl: f.iconUrl || '',
+          videoUrl: f.videoUrl || '',
+          videoExternal: f.videoExternal ? 'true' : 'false',  // 🎬 External video flag
+          sourceUrl: f.sourceUrl || ''  // 🔗 Pass source URL for clickable title
         }
       }))
     };

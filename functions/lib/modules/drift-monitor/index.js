@@ -125,6 +125,7 @@ async function getAIEAssessments() {
  * Fetch current Polymarket prices
  */
 async function getPolymarketPrices() {
+    var _a, _b;
     const prices = new Map();
     try {
         const snap = await rtdb.ref("polymarket").once("value");
@@ -132,7 +133,7 @@ async function getPolymarketPrices() {
         for (const [marketId, market] of Object.entries(data)) {
             const m = market;
             // Get YES token price (represents probability)
-            const yesPrice = m.tokens?.find((t) => t.outcome === "Yes")?.price;
+            const yesPrice = (_b = (_a = m.tokens) === null || _a === void 0 ? void 0 : _a.find((t) => t.outcome === "Yes")) === null || _b === void 0 ? void 0 : _b.price;
             if (yesPrice !== undefined) {
                 prices.set(marketId, {
                     prob: yesPrice,
@@ -217,10 +218,7 @@ async function storeDriftSnapshot(records, summary) {
     const dateKey = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
     try {
         // Store summary in Firestore (for long-term history)
-        await db.collection("drift_history").add({
-            ...summary,
-            createdAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+        await db.collection("drift_history").add(Object.assign(Object.assign({}, summary), { createdAt: admin.firestore.FieldValue.serverTimestamp() }));
         // Store current state in Realtime DB (for live dashboard)
         await rtdb.ref("driftMonitor/current").set({
             summary,
@@ -339,10 +337,7 @@ exports.getDriftHistory = (0, https_1.onRequest)({
             .orderBy("timestamp", "desc")
             .limit(100)
             .get();
-        const history = snap.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        }));
+        const history = snap.docs.map(doc => (Object.assign({ id: doc.id }, doc.data())));
         res.json({
             success: true,
             days,
@@ -381,11 +376,7 @@ exports.getCurrentDrift = (0, https_1.onRequest)({
             });
         }
         else {
-            res.json({
-                success: true,
-                fresh: false,
-                ...data
-            });
+            res.json(Object.assign({ success: true, fresh: false }, data));
         }
     }
     catch (e) {

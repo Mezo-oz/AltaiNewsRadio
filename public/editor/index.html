@@ -1640,11 +1640,11 @@ textarea.form-input {
       <!-- Telegram Quick Import -->
       <div class="tg-autofill-section">
         <div class="tg-autofill-header">
-          <span class="tg-autofill-title">📲 Quick Import from Telegram</span>
+          <span class="tg-autofill-title">🔗 Quick Import from URL</span>
           <span class="tg-autofill-badge">AUTO-FILL</span>
         </div>
         <div class="tg-input-row">
-          <input type="text" id="tgUrlInput" placeholder="Paste t.me link... (e.g., t.me/rybar/12345)">
+          <input type="text" id="tgUrlInput" placeholder="Paste URL (Telegram, Twitter/X, or any link)">
           <button type="button" class="tg-parse-btn" id="tgParseBtn">Import</button>
         </div>
         <div class="tg-status" id="tgStatus"></div>
@@ -3376,7 +3376,7 @@ function selectMedia() {
 // TELEGRAM AUTO-FILL
 // ═══════════════════════════════════════════════════════════════
 
-const TG_PARSE_ENDPOINT = 'https://us-central1-anrtestmap.cloudfunctions.net/parseTelegramPost';
+const TG_PARSE_ENDPOINT = 'https://parsepost-etjmdexmpq-uc.a.run.app';
 
 let suggestedTgLocation = null;
 

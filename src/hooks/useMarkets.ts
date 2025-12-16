@@ -14,12 +14,46 @@ export interface Market {
   delta: number;
   volume: string;
   volumeNum: number;
-  confidence?: number;
+  confidence?: 'high' | 'medium' | 'low';
   lastUpdated?: number;
   polymarketUrl?: string;
+  
+  // Rich assessment fields
+  bluf?: string;
   assessment?: string;
   keyDrivers?: string[];
   keyRisks?: string[];
+  signposts?: {
+    increaseProbability: string[];
+    decreaseProbability: string[];
+  };
+  
+  // Red team insights
+  redTeam?: {
+    summary: string;
+    challenges: string[];
+    risk: string;
+  };
+  
+  // 🔒 NEW: Confidence & Coverage fields
+  confidenceDegraded?: boolean;
+  degradationReason?: string;
+  
+  // 🔒 NEW: Narrative sources (replaces hardcoded Data Sources)
+  sourcesUsed?: string[];
+  
+  // 🔒 NEW: Enhanced Key Drivers with direction + confidence
+  keyDriversEnhanced?: {
+    driver: string;
+    direction: 'increase' | 'decrease' | 'neutral';
+    confidence: 'high' | 'medium' | 'low';
+  }[];
+  
+  // 🔒 NEW: Enhanced Key Risks with likelihood
+  keyRisksEnhanced?: {
+    risk: string;
+    likelihood: 'high' | 'medium' | 'low';
+  }[];
 }
 
 export function useMarkets(regionId: RegionId) {
@@ -46,6 +80,12 @@ export function useMarkets(regionId: RegionId) {
       for (const [slug, market] of Object.entries(data)) {
         const m = market as any;
         
+        // Debug: log first market's structure to see available fields
+        if (parsed.length === 0) {
+          console.log('[useMarkets] Sample market structure:', Object.keys(m));
+          console.log('[useMarkets] Sample market data:', JSON.stringify(m, null, 2).slice(0, 500));
+        }
+        
         const polyProb = Math.round((m.outcomes?.[0]?.price || 0.5) * 100);
         const altaiProb = m.deepAssessment?.probability || polyProb;
         const delta = altaiProb - polyProb;
@@ -60,10 +100,62 @@ export function useMarkets(regionId: RegionId) {
           volume = `$${vol.toFixed(0)}`;
         }
 
+        // Try multiple possible field locations for the question/title
+        const question = m.question 
+          || m.title 
+          || m.market?.question 
+          || m.market?.title
+          || m.description
+          || m.groupItemTitle
+          || (typeof slug === 'string' && slug.includes('-') ? slug.replace(/-/g, ' ') : `Market ${slug}`);
+
+        // 🔒 Parse enhanced drivers (handles both old string[] and new object[] format)
+        const rawDrivers = m.deepAssessment?.keyDrivers || [];
+        const keyDriversEnhanced = rawDrivers.map((d: any) => {
+          if (typeof d === 'string') {
+            // Detect direction from text
+            const lowerD = d.toLowerCase();
+            let direction: 'increase' | 'decrease' | 'neutral' = 'neutral';
+            if (lowerD.includes('↑') || lowerD.includes('increase')) direction = 'increase';
+            if (lowerD.includes('↓') || lowerD.includes('decrease')) direction = 'decrease';
+            
+            return {
+              driver: d.replace(/[↑↓→]/g, '').trim(),
+              direction,
+              confidence: 'medium' as const,
+            };
+          }
+          return {
+            driver: d.driver || d,
+            direction: d.direction || 'neutral',
+            confidence: d.confidence || 'medium',
+          };
+        });
+
+        // 🔒 Parse enhanced risks
+        const rawRisks = m.deepAssessment?.keyRisks || [];
+        const keyRisksEnhanced = rawRisks.map((r: any) => {
+          if (typeof r === 'string') {
+            return {
+              risk: r,
+              likelihood: 'medium' as const,
+            };
+          }
+          return {
+            risk: r.risk || r,
+            likelihood: r.likelihood || 'medium',
+          };
+        });
+
+        // 🔒 Get sources from audit trail or sourcesUsed
+        const sourcesUsed = m.deepAssessment?.sourcesUsed 
+          || m.deepAssessment?._audit?.sources 
+          || [];
+
         parsed.push({
-          id: m.marketId || slug,
-          slug,
-          question: m.question || 'Unknown',
+          id: m.marketId || m.conditionId || slug,
+          slug: m.slug || slug,
+          question,
           region: regionId,
           regionDisplay: region?.displayName || regionId,
           probability: altaiProb,
@@ -71,12 +163,28 @@ export function useMarkets(regionId: RegionId) {
           delta,
           volume,
           volumeNum: vol,
-          confidence: m.deepAssessment?.confidence || 75,
-          lastUpdated: m.deepAssessment?.timestamp || m.lastUpdated || Date.now(),
+          confidence: m.deepAssessment?.confidence || 'medium',
+          lastUpdated: Number(m.deepAssessment?.timestamp) || Number(m.lastUpdated) || Date.now(),
           polymarketUrl: m.url || `https://polymarket.com/event/${slug}`,
-          assessment: m.deepAssessment?.reasoning || m.deepAssessment?.summary || null,
+          
+          // Rich assessment fields
+          bluf: m.deepAssessment?.bluf || null,
+          assessment: m.deepAssessment?.reasoning || m.deepAssessment?.assessment || m.deepAssessment?.summary || null,
           keyDrivers: m.deepAssessment?.keyDrivers || null,
-          keyRisks: m.deepAssessment?.keyRisks || null
+          keyRisks: m.deepAssessment?.keyRisks || null,
+          signposts: m.deepAssessment?.signposts || null,
+          redTeam: m.deepAssessment?.redTeam || null,
+          
+          // 🔒 NEW: Confidence & Coverage
+          confidenceDegraded: m.deepAssessment?._audit?.selectionStats?.confidenceDegraded || false,
+          degradationReason: m.deepAssessment?._audit?.selectionStats?.degradationReason || null,
+          
+          // 🔒 NEW: Narrative sources
+          sourcesUsed,
+          
+          // 🔒 NEW: Enhanced drivers & risks
+          keyDriversEnhanced,
+          keyRisksEnhanced,
         });
       }
 

@@ -124,6 +124,7 @@ function saveDataFile(filePath, data) {
  * Apply approved patches to data files
  */
 async function applyApprovedPatches(patches, region) {
+    var _a, _b;
     const applied = [];
     const failed = [];
     // Group patches by file
@@ -159,9 +160,9 @@ async function applyApprovedPatches(patches, region) {
                 else {
                     failed.push({
                         patch,
-                        error: `Validation failed: ${validation.errors?.join(', ')}`
+                        error: `Validation failed: ${(_a = validation.errors) === null || _a === void 0 ? void 0 : _a.join(', ')}`
                     });
-                    await (0, patch_utils_1.logUpdate)(patch, region, 'rejected', validation.errors?.join(', '));
+                    await (0, patch_utils_1.logUpdate)(patch, region, 'rejected', (_b = validation.errors) === null || _b === void 0 ? void 0 : _b.join(', '));
                 }
             }
             else {
@@ -246,10 +247,7 @@ exports.autoUpdateWorldModel = (0, scheduler_1.onSchedule)({
             }
             // Save medium/low confidence patches for review
             if (reviewPatches.length > 0) {
-                await (0, patch_utils_1.savePendingPatchBatch)({
-                    ...patchBatch,
-                    patches: reviewPatches,
-                });
+                await (0, patch_utils_1.savePendingPatchBatch)(Object.assign(Object.assign({}, patchBatch), { patches: reviewPatches }));
             }
             results.push({
                 region,
@@ -365,10 +363,7 @@ exports.getPendingPatches = (0, https_1.onRequest)(async (req, res) => {
         query = query.where('region', '==', region);
     }
     const snapshot = await query.orderBy('createdAt', 'desc').limit(50).get();
-    const batches = snapshot.docs.map(doc => ({
-        batchId: doc.id,
-        ...doc.data(),
-    }));
+    const batches = snapshot.docs.map(doc => (Object.assign({ batchId: doc.id }, doc.data())));
     res.json({ batches });
 });
 /**

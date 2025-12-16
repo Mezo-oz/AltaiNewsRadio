@@ -190,7 +190,7 @@ async function checkThresholds() {
     const alertsCreated = [];
     // Get thresholds (allow override from DB)
     const thresholdSnap = await db.ref('system/alertThresholds').once('value');
-    const thresholds = { ...DEFAULT_THRESHOLDS, ...(thresholdSnap.val() || {}) };
+    const thresholds = Object.assign(Object.assign({}, DEFAULT_THRESHOLDS), (thresholdSnap.val() || {}));
     // 1. Check ingestion stall
     try {
         const lastPacketSnap = await db.ref('osint_packets/ukraine/packets')
@@ -281,6 +281,7 @@ async function checkThresholds() {
  * Check for ensemble prediction drift vs Polymarket
  */
 async function checkEnsembleDrift(thresholdPercent = 25) {
+    var _a;
     const db = (0, utils_1.getDb)();
     const drifts = [];
     try {
@@ -296,7 +297,7 @@ async function checkEnsembleDrift(thresholdPercent = 25) {
                 if (!assessment || !assessment.probability)
                     continue;
                 // Get Polymarket price
-                const polymarketPrice = market.outcomePrices?.[0]
+                const polymarketPrice = ((_a = market.outcomePrices) === null || _a === void 0 ? void 0 : _a[0])
                     ? parseFloat(market.outcomePrices[0]) * 100
                     : null;
                 if (polymarketPrice === null)
@@ -488,7 +489,7 @@ exports.testAlert = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
         res.json({
             ok: true,
             message: `Test alert created and dispatched to ${channel}`,
-            alertId: alert?.id
+            alertId: alert === null || alert === void 0 ? void 0 : alert.id
         });
     }
     catch (error) {
@@ -503,11 +504,7 @@ exports.runThresholdCheck = (0, https_1.onRequest)({ cors: true, timeoutSeconds:
         return;
     try {
         const result = await checkThresholds();
-        res.json({
-            ok: true,
-            ...result,
-            timestamp: Date.now()
-        });
+        res.json(Object.assign(Object.assign({ ok: true }, result), { timestamp: Date.now() }));
     }
     catch (error) {
         res.status(500).json({ ok: false, error: error.message });
@@ -557,7 +554,7 @@ exports.scheduledThresholdCheck = (0, scheduler_1.onSchedule)({ schedule: 'every
         try {
             await createAlert('critical_failure', 'critical', 'Alert System Failure', 'The scheduled threshold check itself failed', { error: error.message }, ['all']);
         }
-        catch {
+        catch (_a) {
             // Last resort logging
             firebase_functions_1.logger.error('Failed to create alert about threshold check failure');
         }
@@ -583,6 +580,7 @@ exports.hourlyDriftCheck = (0, scheduler_1.onSchedule)({ schedule: 'every 1 hour
     }
 });
 async function generateHealthReport() {
+    var _a;
     const db = (0, utils_1.getDb)();
     const now = Date.now();
     const yesterday = now - 24 * 60 * 60 * 1000;
@@ -647,7 +645,7 @@ async function generateHealthReport() {
     const lastValidation = Object.values(validationData)[0] || {};
     const testsRun = lastValidation.totalTests || 0;
     const testsPassed = lastValidation.passedTests || 0;
-    const failedTests = lastValidation.failures?.map((f) => f.test) || [];
+    const failedTests = ((_a = lastValidation.failures) === null || _a === void 0 ? void 0 : _a.map((f) => f.test)) || [];
     // Determine overall health
     let overallHealth = 'healthy';
     if (criticalAlerts > 0 || maxDrift > 40 || (testsRun > 0 && testsPassed / testsRun < 0.7)) {
@@ -732,10 +730,7 @@ exports.dailyHealthReport = (0, scheduler_1.onSchedule)({
         const report = await generateHealthReport();
         // Store report
         const db = (0, utils_1.getDb)();
-        await db.ref(`system/healthReports/${report.date}`).set({
-            ...report,
-            generatedAt: Date.now()
-        });
+        await db.ref(`system/healthReports/${report.date}`).set(Object.assign(Object.assign({}, report), { generatedAt: Date.now() }));
         // Send to Discord
         const config = await getAlertConfig();
         if (config.discordWebhook) {

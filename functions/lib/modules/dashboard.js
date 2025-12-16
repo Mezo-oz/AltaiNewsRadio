@@ -132,7 +132,7 @@ exports.getIntelFeed = (0, https_1.onRequest)({ cors: true }, async (req, res) =
         snap.forEach(child => {
             const item = child.val();
             if (!region || item.region === region) {
-                intel.push({ id: child.key, ...item });
+                intel.push(Object.assign({ id: child.key }, item));
             }
             return false;
         });
@@ -166,7 +166,7 @@ exports.getAlerts = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
         snap.forEach(child => {
             const alert = child.val();
             if (!unreadOnly || !alert.read) {
-                alerts.push({ id: child.key, ...alert });
+                alerts.push(Object.assign({ id: child.key }, alert));
             }
             return false;
         });

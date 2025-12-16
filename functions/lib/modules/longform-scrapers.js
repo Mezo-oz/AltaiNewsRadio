@@ -191,10 +191,11 @@ function extractArticleContent(html, config, cheerio) {
             // Get all paragraphs and text
             let text = '';
             content.find('p, h1, h2, h3, h4, li').each((_, el) => {
-                const tagName = el.tagName?.toLowerCase() || el.name?.toLowerCase();
+                var _a, _b;
+                const tagName = ((_a = el.tagName) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || ((_b = el.name) === null || _b === void 0 ? void 0 : _b.toLowerCase());
                 const elText = $(el).text().trim();
                 if (elText) {
-                    if (tagName?.startsWith('h')) {
+                    if (tagName === null || tagName === void 0 ? void 0 : tagName.startsWith('h')) {
                         text += `\n\n## ${elText}\n\n`;
                     }
                     else if (tagName === 'li') {
@@ -425,10 +426,11 @@ async function scrapeISWFullReport(region) {
             const content = $report(selector);
             if (content.length) {
                 content.find('p, h2, h3, h4, li').each((_, el) => {
-                    const tagName = el.tagName?.toLowerCase() || el.name?.toLowerCase();
+                    var _a, _b;
+                    const tagName = ((_a = el.tagName) === null || _a === void 0 ? void 0 : _a.toLowerCase()) || ((_b = el.name) === null || _b === void 0 ? void 0 : _b.toLowerCase());
                     const elText = $report(el).text().trim();
                     if (elText && elText.length > 20) {
-                        if (tagName?.startsWith('h')) {
+                        if (tagName === null || tagName === void 0 ? void 0 : tagName.startsWith('h')) {
                             fullText += `\n\n## ${elText}\n\n`;
                         }
                         else if (tagName === 'li') {
@@ -607,11 +609,7 @@ async function getRecentLongFormReports(region, limit = 5) {
     snap.forEach((child) => {
         const data = child.val();
         if (data) {
-            reports.push({
-                id: child.key,
-                ...data,
-                chunks: data.chunks ? Object.values(data.chunks) : []
-            });
+            reports.push(Object.assign(Object.assign({ id: child.key }, data), { chunks: data.chunks ? Object.values(data.chunks) : [] }));
         }
     });
     // Sort by fetchedAt descending
@@ -718,17 +716,20 @@ exports.getLongFormIntel = (0, https_1.onRequest)({ cors: true, timeoutSeconds: 
             ok: true,
             region,
             count: reports.length,
-            reports: reports.map(r => ({
-                id: r.id,
-                source: r.source,
-                title: r.title,
-                url: r.url,
-                publishedDate: r.publishedDate,
-                wordCount: r.wordCount,
-                chunkCount: r.chunks?.length || 0,
-                topics: r.topics,
-                keyEntities: r.keyEntities
-            }))
+            reports: reports.map(r => {
+                var _a;
+                return ({
+                    id: r.id,
+                    source: r.source,
+                    title: r.title,
+                    url: r.url,
+                    publishedDate: r.publishedDate,
+                    wordCount: r.wordCount,
+                    chunkCount: ((_a = r.chunks) === null || _a === void 0 ? void 0 : _a.length) || 0,
+                    topics: r.topics,
+                    keyEntities: r.keyEntities
+                });
+            })
         });
     }
     catch (error) {

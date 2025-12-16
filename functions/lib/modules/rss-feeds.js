@@ -4,6 +4,17 @@
  *
  * News ingestion from RSS feeds.
  */
+var __rest = (this && this.__rest) || function (s, e) {
+    var t = {};
+    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
+        t[p] = s[p];
+    if (s != null && typeof Object.getOwnPropertySymbols === "function")
+        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+                t[p[i]] = s[p[i]];
+        }
+    return t;
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.testRSSIngestion = exports.listEmergingRegions = exports.createEmergingRegion = exports.testRSSFeed = exports.updateRSSFeed = exports.addRSSFeed = exports.getRSSStatus = exports.ingestRSSNow = exports.ingestRSSFull = exports.ingestRSSHourly = void 0;
 const https_1 = require("firebase-functions/v2/https");
@@ -147,6 +158,7 @@ const DEFAULT_FEEDS = [
     { name: 'SCMP', url: 'https://www.scmp.com/rss/91/feed', region: 'china', reliability: 0.75 },
 ];
 async function parseRSSFeed(url) {
+    var _a;
     const axios = (0, utils_1.getAxios)();
     try {
         const response = await axios.get(url, {
@@ -191,8 +203,8 @@ async function parseRSSFeed(url) {
         return items;
     }
     catch (error) {
-        const status = error?.response?.status;
-        const message = error?.message || 'Unknown error';
+        const status = (_a = error === null || error === void 0 ? void 0 : error.response) === null || _a === void 0 ? void 0 : _a.status;
+        const message = (error === null || error === void 0 ? void 0 : error.message) || 'Unknown error';
         firebase_functions_1.logger.warn(`RSS feed ${url} failed: ${status ? `HTTP ${status}` : message}`);
         return [];
     }
@@ -280,38 +292,21 @@ async function ingestFeedItems(feed, items) {
                     continue;
                 }
             }
-            catch {
+            catch (_a) {
                 // Continue on duplicate check failure
             }
-            const packet = {
-                id: packetId,
-                title: normalizedTitle,
-                summary: normalizedSummary,
-                source: feed.name || feed.id || 'Unknown RSS',
-                sourceType: 'rss',
-                url: item.link,
-                region: primaryRegion,
-                timestamp: item.pubDate ? new Date(item.pubDate).getTime() : Date.now(),
-                reliability: feed.reliability,
-                quality: quality,
-                normalized: true,
-                classification: {
+            const packet = Object.assign(Object.assign({ id: packetId, title: normalizedTitle, summary: normalizedSummary, source: feed.name || feed.id || 'Unknown RSS', sourceType: 'rss', url: item.link, region: primaryRegion, timestamp: item.pubDate ? new Date(item.pubDate).getTime() : Date.now(), reliability: feed.reliability, quality: quality, normalized: true, classification: {
                     eventType: classification.eventType,
                     severity: classification.severity,
                     credibilityScore: classification.credibilityScore,
                     relevanceScore: classification.relevanceScore
-                },
-                ...(hasEmerging && { isEmerging: true }),
-                ...(allRegionIds.length > 1 && { crossRegions: allRegionIds })
-            };
+                } }, (hasEmerging && { isEmerging: true })), (allRegionIds.length > 1 && { crossRegions: allRegionIds }));
             // CROSS-REGION: Store in ALL detected regions
             const startTime = Date.now();
             if (regions.length > 0) {
                 for (const reg of regions) {
-                    await db.ref(`osint_packets/${reg.regionId}/packets/${packetId}`).set({
-                        ...packet,
-                        region: reg.regionId // Set correct region for each copy
-                    });
+                    await db.ref(`osint_packets/${reg.regionId}/packets/${packetId}`).set(Object.assign(Object.assign({}, packet), { region: reg.regionId // Set correct region for each copy
+                     }));
                 }
                 // Log cross-region if multiple
                 if (regions.length > 1) {
@@ -344,12 +339,8 @@ exports.ingestRSSHourly = (0, scheduler_1.onSchedule)({ schedule: '0 * * * *', m
     const feedsSnap = await db.ref('rssFeeds').once('value');
     let feeds = [];
     if (feedsSnap.val()) {
-        feeds = Object.entries(feedsSnap.val()).map(([key, val]) => ({
-            ...val,
-            id: key,
-            name: val.name || key,
-            reliability: val.reliability || 0.8 // Add default reliability
-        }));
+        feeds = Object.entries(feedsSnap.val()).map(([key, val]) => (Object.assign(Object.assign({}, val), { id: key, name: val.name || key, reliability: val.reliability || 0.8 // Add default reliability
+         })));
     }
     // Use defaults if no feeds configured
     if (feeds.length === 0) {
@@ -395,22 +386,12 @@ exports.ingestRSSNow = (0, https_1.onRequest)({ cors: true, memory: '512MiB', ti
         let feeds;
         if (feedName) {
             const snap = await db.ref(`rssFeeds/${feedName}`).once('value');
-            feeds = snap.exists() ? [{
-                    ...snap.val(),
-                    id: feedName,
-                    name: snap.val().name || feedName,
-                    reliability: snap.val().reliability || 0.8
-                }] : [];
+            feeds = snap.exists() ? [Object.assign(Object.assign({}, snap.val()), { id: feedName, name: snap.val().name || feedName, reliability: snap.val().reliability || 0.8 })] : [];
         }
         else {
             const snap = await db.ref('rssFeeds').once('value');
             if (snap.val()) {
-                feeds = Object.entries(snap.val()).map(([key, val]) => ({
-                    ...val,
-                    id: key,
-                    name: val.name || key,
-                    reliability: val.reliability || 0.8
-                }));
+                feeds = Object.entries(snap.val()).map(([key, val]) => (Object.assign(Object.assign({}, val), { id: key, name: val.name || key, reliability: val.reliability || 0.8 })));
             }
             else {
                 feeds = DEFAULT_FEEDS;
@@ -491,7 +472,7 @@ exports.updateRSSFeed = (0, https_1.onRequest)({ cors: true }, async (req, res) 
     }
     try {
         const db = (0, utils_1.getDb)();
-        const { id, ...updates } = req.body || {};
+        const _a = req.body || {}, { id } = _a, updates = __rest(_a, ["id"]);
         if (!id) {
             res.status(400).json({ error: 'id required' });
             return;

@@ -64,10 +64,11 @@ const CALENDAR_URLS = [
  * Normalizes the data to ensure consistent hashing
  */
 function hashAssessment(assessment) {
+    var _a, _b;
     const canonical = {
         marketId: assessment.marketId || assessment.id || '',
         question: assessment.question || assessment.marketQuestion || '',
-        probability: assessment.probability ?? assessment.aiProbability ?? null,
+        probability: (_b = (_a = assessment.probability) !== null && _a !== void 0 ? _a : assessment.aiProbability) !== null && _b !== void 0 ? _b : null,
         reasoning: assessment.reasoning || assessment.rationale || '',
         stance: assessment.stance || '',
         confidence: assessment.confidence || '',
@@ -311,6 +312,7 @@ exports.getTimestamps = (0, https_1.onRequest)({ cors: true }, async (req, res) 
  * Checks if pending proofs have been confirmed on Bitcoin
  */
 exports.upgradePendingTimestamps = (0, scheduler_1.onSchedule)({ schedule: 'every 2 hours', memory: '256MiB', timeoutSeconds: 300 }, async () => {
+    var _a;
     firebase_functions_1.logger.info('Checking for pending timestamps to upgrade');
     const db = (0, utils_1.getDb)();
     const axios = (0, utils_1.getAxios)();
@@ -372,7 +374,7 @@ exports.upgradePendingTimestamps = (0, scheduler_1.onSchedule)({ schedule: 'ever
                 }
             }
             catch (upgradeError) {
-                if (upgradeError.response?.status !== 404) {
+                if (((_a = upgradeError.response) === null || _a === void 0 ? void 0 : _a.status) !== 404) {
                     firebase_functions_1.logger.warn(`Upgrade check failed for ${record.id}:`, upgradeError.message);
                 }
                 // 404 means proof not ready yet, which is normal
@@ -388,6 +390,7 @@ exports.upgradePendingTimestamps = (0, scheduler_1.onSchedule)({ schedule: 'ever
  * Manual HTTP trigger to upgrade pending timestamps (for testing)
  */
 exports.upgradePendingTimestampsNow = (0, https_1.onRequest)({ cors: true, memory: '256MiB', timeoutSeconds: 300 }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     firebase_functions_1.logger.info('Manual upgrade: Checking for pending timestamps');
@@ -457,7 +460,7 @@ exports.upgradePendingTimestampsNow = (0, https_1.onRequest)({ cors: true, memor
                 }
             }
             catch (upgradeError) {
-                const status = upgradeError.response?.status;
+                const status = (_a = upgradeError.response) === null || _a === void 0 ? void 0 : _a.status;
                 if (status !== 404) {
                     errors.push(`${record.id}: ${upgradeError.message} (status: ${status})`);
                 }
