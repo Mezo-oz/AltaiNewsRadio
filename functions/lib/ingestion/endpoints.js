@@ -190,6 +190,7 @@ exports.classifyAndStoreBatch = (0, https_1.onRequest)({
     memory: '1GiB',
     secrets: [OPENAI_API_KEY]
 }, async (req, res) => {
+    var _a;
     setCorsHeaders(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -230,7 +231,7 @@ exports.classifyAndStoreBatch = (0, https_1.onRequest)({
                     packets.push(result.value);
                 }
                 else {
-                    errors.push(result.reason?.message || 'Unknown error');
+                    errors.push(((_a = result.reason) === null || _a === void 0 ? void 0 : _a.message) || 'Unknown error');
                 }
             }
         }
@@ -395,7 +396,7 @@ exports.calculateReliability = (0, https_1.onRequest)({
             return;
         }
         const result = (0, sourceRegistry_1.calculateAggregateReliability)(sourceIds);
-        res.json({ ok: true, ...result });
+        res.json(Object.assign({ ok: true }, result));
     }
     catch (error) {
         firebase_functions_1.logger.error('calculateReliability error:', error);

@@ -108,14 +108,16 @@ function getTierConfig(tier) {
  * Get reliability score for a tier
  */
 function getTierReliability(tier) {
+    var _a;
     const config = getTierConfig(tier);
-    return config?.reliability ?? 0.5;
+    return (_a = config === null || config === void 0 ? void 0 : config.reliability) !== null && _a !== void 0 ? _a : 0.5;
 }
 /**
  * Get max age in hours before content is considered stale
  */
 function getMaxAgeHours(tier) {
-    return registry.global.maxAgeHours[String(tier)] ?? 168;
+    var _a;
+    return (_a = registry.global.maxAgeHours[String(tier)]) !== null && _a !== void 0 ? _a : 168;
 }
 /**
  * Get all available regions

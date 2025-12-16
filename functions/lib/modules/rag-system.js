@@ -174,20 +174,23 @@ class PineconeClient {
                 }
             });
             const matches = response.data.matches || [];
-            return matches.map((match) => ({
-                id: match.id,
-                score: match.score,
-                text: match.metadata?.text || '',
-                source: match.metadata?.source || '',
-                sourceReliability: match.metadata?.sourceReliability || 0,
-                title: match.metadata?.title || '',
-                url: match.metadata?.url || '',
-                publishedDate: match.metadata?.publishedDate || '',
-                region: match.metadata?.region || '',
-                section: match.metadata?.section || '',
-                entities: JSON.parse(match.metadata?.entities || '[]'),
-                topics: JSON.parse(match.metadata?.topics || '[]')
-            }));
+            return matches.map((match) => {
+                var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+                return ({
+                    id: match.id,
+                    score: match.score,
+                    text: ((_a = match.metadata) === null || _a === void 0 ? void 0 : _a.text) || '',
+                    source: ((_b = match.metadata) === null || _b === void 0 ? void 0 : _b.source) || '',
+                    sourceReliability: ((_c = match.metadata) === null || _c === void 0 ? void 0 : _c.sourceReliability) || 0,
+                    title: ((_d = match.metadata) === null || _d === void 0 ? void 0 : _d.title) || '',
+                    url: ((_e = match.metadata) === null || _e === void 0 ? void 0 : _e.url) || '',
+                    publishedDate: ((_f = match.metadata) === null || _f === void 0 ? void 0 : _f.publishedDate) || '',
+                    region: ((_g = match.metadata) === null || _g === void 0 ? void 0 : _g.region) || '',
+                    section: ((_h = match.metadata) === null || _h === void 0 ? void 0 : _h.section) || '',
+                    entities: JSON.parse(((_j = match.metadata) === null || _j === void 0 ? void 0 : _j.entities) || '[]'),
+                    topics: JSON.parse(((_k = match.metadata) === null || _k === void 0 ? void 0 : _k.topics) || '[]')
+                });
+            });
         }
         catch (error) {
             firebase_functions_1.logger.error('Pinecone query error:', error);
@@ -645,21 +648,19 @@ exports.queryRAGEndpoint = (0, https_1.onRequest)({
     timeoutSeconds: 60,
     secrets: [OPENAI_API_KEY, PINECONE_API_KEY]
 }, async (req, res) => {
+    var _a, _b;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
-        const question = (req.query.question || req.body?.question);
-        const region = (req.query.region || req.body?.region);
+        const question = (req.query.question || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.question));
+        const region = (req.query.region || ((_b = req.body) === null || _b === void 0 ? void 0 : _b.region));
         const topK = parseInt(req.query.topK) || 20;
         if (!question) {
             res.status(400).json({ error: 'question parameter required' });
             return;
         }
         const results = await queryRAG(question, region, topK, OPENAI_API_KEY.value(), PINECONE_API_KEY.value());
-        res.json({
-            ok: true,
-            ...results
-        });
+        res.json(Object.assign({ ok: true }, results));
     }
     catch (error) {
         firebase_functions_1.logger.error('Query RAG error:', error);

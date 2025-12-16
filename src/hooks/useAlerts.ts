@@ -55,20 +55,26 @@ export function useAlerts(markets: Market[] = []) {
     return () => unsubscribe();
   }, []);
 
-  // Generate edge alerts from markets with high delta
+  // Generate alerts from markets with significant model vs market gap
+  // Filter out markets without proper questions
   const edgeAlerts = useMemo((): Alert[] => {
     return markets
-      .filter(m => Math.abs(m.delta) >= 5)
-      .map(m => ({
-        id: `edge-${m.id}`,
-        title: `High edge detected: ${m.question.slice(0, 30)}...`,
-        message: `Δ${m.delta >= 0 ? '+' : ''}${m.delta}pts vs Polymarket`,
-        delta: `Δ${m.delta >= 0 ? '+' : ''}${m.delta}pts`,
-        region: m.region,
-        timestamp: m.lastUpdated || Date.now(),
-        severity: (Math.abs(m.delta) >= 10 ? 'critical' : 'warning') as Alert['severity'],
-        type: 'edge' as const
-      }))
+      .filter(m => Math.abs(m.delta) >= 5 && m.question && m.question !== 'Unknown')
+      .map(m => {
+        const gapDirection = m.delta > 0 ? 'underestimates' : 'overestimates';
+        const absDelta = Math.abs(m.delta);
+        
+        return {
+          id: `edge-${m.id}`,
+          title: m.question.length > 50 ? `${m.question.slice(0, 47)}...` : m.question,
+          message: `Model vs Market gap: ${m.delta >= 0 ? '+' : ''}${m.delta}pts — Market ${gapDirection} YES`,
+          delta: `${m.delta >= 0 ? '+' : ''}${m.delta}pts`,
+          region: m.region,
+          timestamp: m.lastUpdated || Date.now(),
+          severity: (absDelta >= 10 ? 'critical' : 'warning') as Alert['severity'],
+          type: 'edge' as const
+        };
+      })
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, 8);
   }, [markets]);

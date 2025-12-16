@@ -255,13 +255,16 @@ exports.getIndicatorPerformance = (0, https_1.onRequest)({ cors: true, memory: '
         const performance = performanceSnap.val() || {};
         // Combine into indicators array for frontend
         const indicators = Object.keys(weights).length > 0
-            ? Object.entries(weights).map(([name, weight]) => ({
-                name,
-                weight: weight,
-                performance: performance[name]?.accuracy || 0,
-                predictions: performance[name]?.predictions || 0,
-                lastUpdated: performance[name]?.lastUpdated || null
-            }))
+            ? Object.entries(weights).map(([name, weight]) => {
+                var _a, _b, _c;
+                return ({
+                    name,
+                    weight: weight,
+                    performance: ((_a = performance[name]) === null || _a === void 0 ? void 0 : _a.accuracy) || 0,
+                    predictions: ((_b = performance[name]) === null || _b === void 0 ? void 0 : _b.predictions) || 0,
+                    lastUpdated: ((_c = performance[name]) === null || _c === void 0 ? void 0 : _c.lastUpdated) || null
+                });
+            })
             : [];
         res.json({
             region,
@@ -296,13 +299,16 @@ exports.getCalibrationLoop = (0, https_1.onRequest)({ cors: true, memory: '512Mi
         const weights = weightsSnap.val() || {};
         const performance = performanceSnap.val() || {};
         // Build indicators array
-        const indicators = Object.entries(weights).map(([name, weight]) => ({
-            name,
-            weight: weight,
-            accuracy: performance[name]?.accuracy || 0,
-            predictions: performance[name]?.predictions || 0,
-            trend: performance[name]?.trend || 'stable'
-        }));
+        const indicators = Object.entries(weights).map(([name, weight]) => {
+            var _a, _b, _c;
+            return ({
+                name,
+                weight: weight,
+                accuracy: ((_a = performance[name]) === null || _a === void 0 ? void 0 : _a.accuracy) || 0,
+                predictions: ((_b = performance[name]) === null || _b === void 0 ? void 0 : _b.predictions) || 0,
+                trend: ((_c = performance[name]) === null || _c === void 0 ? void 0 : _c.trend) || 'stable'
+            });
+        });
         // Sort by performance for top/underperforming
         const sortedIndicators = [...indicators].sort((a, b) => b.accuracy - a.accuracy);
         const topPerforming = sortedIndicators.slice(0, 5);
@@ -320,7 +326,7 @@ exports.getCalibrationLoop = (0, https_1.onRequest)({ cors: true, memory: '512Mi
             underperforming,
             history: history.reverse(),
             lastUpdated: performance._lastCalibrated || null,
-            totalPredictions: Object.values(performance).reduce((sum, p) => sum + (p?.predictions || 0), 0)
+            totalPredictions: Object.values(performance).reduce((sum, p) => sum + ((p === null || p === void 0 ? void 0 : p.predictions) || 0), 0)
         });
     }
     catch (error) {
@@ -404,15 +410,15 @@ exports.getReliabilityStats = (0, https_1.onRequest)({ cors: true, memory: '512M
         });
         res.json({
             region,
-            brierScore: report?.brierScore || 0,
-            calibrationError: report?.calibrationError || 0,
-            reliability: report?.reliability || 0,
-            sampleSize: report?.sampleSize || 0,
+            brierScore: (report === null || report === void 0 ? void 0 : report.brierScore) || 0,
+            calibrationError: (report === null || report === void 0 ? void 0 : report.calibrationError) || 0,
+            reliability: (report === null || report === void 0 ? void 0 : report.reliability) || 0,
+            sampleSize: (report === null || report === void 0 ? void 0 : report.sampleSize) || 0,
             totalPredictions: predictions.length,
             resolvedPredictions: resolved.length,
             accuracy: resolved.length > 0 ? (correct.length / resolved.length) : 0,
-            buckets: report?.buckets || [],
-            generatedAt: report?.generatedAt || null
+            buckets: (report === null || report === void 0 ? void 0 : report.buckets) || [],
+            generatedAt: (report === null || report === void 0 ? void 0 : report.generatedAt) || null
         });
     }
     catch (error) {

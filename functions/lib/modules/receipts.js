@@ -7,6 +7,17 @@
  *
  * Add to: functions/src/modules/receipts.ts
  */
+var __rest = (this && this.__rest) || function (s, e) {
+    var t = {};
+    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
+        t[p] = s[p];
+    if (s != null && typeof Object.getOwnPropertySymbols === "function")
+        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+                t[p[i]] = s[p[i]];
+        }
+    return t;
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EXPECTED_CADENCES = exports.ReceiptEmitter = void 0;
 exports.sha256 = sha256;
@@ -104,10 +115,7 @@ class ReceiptEmitter {
         };
         // Calculate receipt hash (includes all fields)
         const receiptHash = sha256(receiptData);
-        const receipt = {
-            ...receiptData,
-            receiptHash
-        };
+        const receipt = Object.assign(Object.assign({}, receiptData), { receiptHash });
         // Store receipt
         await this.storeReceipt(receipt);
         // Log for debugging
@@ -194,6 +202,7 @@ async function withReceipt(config, fn) {
  * Call this from a scheduled function every 5-15 minutes
  */
 async function emitHeartbeat() {
+    var _a, _b, _c;
     const db = (0, utils_1.getDb)();
     // Gather system health metrics
     const [latestScraperSnap, latestAssessmentSnap, latestPolymarketSnap] = await Promise.all([
@@ -202,9 +211,9 @@ async function emitHeartbeat() {
         db.ref('receipts/_latest/polymarket').once('value')
     ]);
     const metrics = {
-        scraperLastRun: latestScraperSnap.val()?.timestamp || 0,
-        assessmentLastRun: latestAssessmentSnap.val()?.timestamp || 0,
-        polymarketLastRun: latestPolymarketSnap.val()?.timestamp || 0,
+        scraperLastRun: ((_a = latestScraperSnap.val()) === null || _a === void 0 ? void 0 : _a.timestamp) || 0,
+        assessmentLastRun: ((_b = latestAssessmentSnap.val()) === null || _b === void 0 ? void 0 : _b.timestamp) || 0,
+        polymarketLastRun: ((_c = latestPolymarketSnap.val()) === null || _c === void 0 ? void 0 : _c.timestamp) || 0,
         memoryUsage: process.memoryUsage().heapUsed,
         uptime: process.uptime()
     };
@@ -222,7 +231,7 @@ async function emitHeartbeat() {
  * Verify a receipt hash matches its contents
  */
 function verifyReceiptIntegrity(receipt) {
-    const { receiptHash, ...receiptData } = receipt;
+    const { receiptHash } = receipt, receiptData = __rest(receipt, ["receiptHash"]);
     const calculatedHash = sha256(receiptData);
     return calculatedHash === receiptHash;
 }
@@ -275,7 +284,7 @@ async function checkCadenceViolations() {
     for (const expectation of exports.EXPECTED_CADENCES) {
         const snap = await db.ref(`receipts/_latest/${expectation.component}`).once('value');
         const latest = snap.val();
-        const lastRun = latest?.timestamp || 0;
+        const lastRun = (latest === null || latest === void 0 ? void 0 : latest.timestamp) || 0;
         const deadline = lastRun + expectation.expectedIntervalMs + expectation.graceMs;
         if (now > deadline) {
             violations.push({

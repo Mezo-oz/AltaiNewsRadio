@@ -136,6 +136,9 @@ export function AlertsPanel({ alerts, formatTime }: AlertsPanelProps) {
 
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-gray-300 leading-relaxed mb-1">{alert.title}</p>
+                {alert.message && (
+                  <p className="text-xs text-gray-500 mb-1">{alert.message}</p>
+                )}
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-500">{formatTime(alert.timestamp)}</span>
                   {alert.region && (

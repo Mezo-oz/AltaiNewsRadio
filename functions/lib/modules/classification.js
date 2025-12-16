@@ -109,6 +109,7 @@ const ANALYSIS_INDICATORS = [
  * Detect event type from text
  */
 function detectEventType(text) {
+    var _a;
     const lowerText = text.toLowerCase();
     const scores = {};
     for (const [type, keywords] of Object.entries(EVENT_TYPE_KEYWORDS)) {
@@ -123,7 +124,7 @@ function detectEventType(text) {
     if (sorted[0][1] === 0) {
         return { type: 'unknown' };
     }
-    return { type: sorted[0][0], subtype: sorted[1]?.[1] > 0 ? sorted[1][0] : undefined };
+    return { type: sorted[0][0], subtype: ((_a = sorted[1]) === null || _a === void 0 ? void 0 : _a[1]) > 0 ? sorted[1][0] : undefined };
 }
 /**
  * Detect severity level
@@ -255,6 +256,7 @@ function extractLocations(text) {
  * Detect regions mentioned in text
  */
 function detectRegions(text) {
+    var _a;
     const lowerText = text.toLowerCase();
     const regionScores = {};
     const regionKeywords = {
@@ -279,7 +281,7 @@ function detectRegions(text) {
         .sort((a, b) => b[1] - a[1]);
     return {
         regions: sorted.map(([r]) => r),
-        primary: sorted[0]?.[0] || 'global'
+        primary: ((_a = sorted[0]) === null || _a === void 0 ? void 0 : _a[0]) || 'global'
     };
 }
 /**
@@ -315,24 +317,8 @@ function classifyIntel(text, sourceReliability = 0.7, targetKeywords = []) {
     if (flags.isPropaganda) {
         relevanceScore *= 0.7;
     }
-    return {
-        eventType: eventResult.type,
-        eventSubtype: eventResult.subtype,
-        severity,
-        ...flags,
-        relevanceScore,
-        matchedKeywords,
-        matchedIndicators: [], // Would need indicator library integration
-        isDuplicate: false, // Checked separately
-        credibilityScore: credibility.score,
-        credibilityFactors: credibility.factors,
-        detectedRegions: regionResult.regions,
-        primaryRegion: regionResult.primary,
-        mentionedEntities: entities,
-        mentionedLocations: locations,
-        classifiedAt: Date.now(),
-        classifierVersion: '1.0.0'
-    };
+    return Object.assign(Object.assign({ eventType: eventResult.type, eventSubtype: eventResult.subtype, severity }, flags), { relevanceScore,
+        matchedKeywords, matchedIndicators: [], isDuplicate: false, credibilityScore: credibility.score, credibilityFactors: credibility.factors, detectedRegions: regionResult.regions, primaryRegion: regionResult.primary, mentionedEntities: entities, mentionedLocations: locations, classifiedAt: Date.now(), classifierVersion: '1.0.0' });
 }
 /**
  * Check if intel packet is a duplicate

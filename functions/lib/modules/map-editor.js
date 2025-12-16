@@ -401,6 +401,7 @@ exports.parseTelegramPost = (0, https_1.onRequest)({
     memory: '512MiB',
     secrets: [OPENAI_API_KEY]
 }, async (req, res) => {
+    var _a, _b, _c, _d;
     setCorsHeaders(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -408,8 +409,8 @@ exports.parseTelegramPost = (0, https_1.onRequest)({
     }
     try {
         const url = req.method === 'POST' ? req.body.url : req.query.url;
-        const generateThumbnail = req.body?.generateThumbnail !== false && req.query?.generateThumbnail !== 'false';
-        const shouldExtractLocation = req.body?.extractLocation !== false && req.query?.extractLocation !== 'false';
+        const generateThumbnail = ((_a = req.body) === null || _a === void 0 ? void 0 : _a.generateThumbnail) !== false && ((_b = req.query) === null || _b === void 0 ? void 0 : _b.generateThumbnail) !== 'false';
+        const shouldExtractLocation = ((_c = req.body) === null || _c === void 0 ? void 0 : _c.extractLocation) !== false && ((_d = req.query) === null || _d === void 0 ? void 0 : _d.extractLocation) !== 'false';
         if (!url) {
             res.status(400).json({ ok: false, error: 'Required: url (Telegram post URL)' });
             return;

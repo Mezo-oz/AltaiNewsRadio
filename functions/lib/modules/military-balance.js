@@ -106,6 +106,7 @@ async function getMultipleMilitaryStats(countryCodes) {
  * Calculate force ratio between two countries
  */
 async function calculateForceRatio(country1, country2, metric = 'tanks') {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const stats = await getMultipleMilitaryStats([country1, country2]);
     const s1 = stats[country1.toLowerCase()];
     const s2 = stats[country2.toLowerCase()];
@@ -115,20 +116,20 @@ async function calculateForceRatio(country1, country2, metric = 'tanks') {
     let val1, val2;
     switch (metric) {
         case 'tanks':
-            val1 = s1.equipment?.tanks || 0;
-            val2 = s2.equipment?.tanks || 0;
+            val1 = ((_a = s1.equipment) === null || _a === void 0 ? void 0 : _a.tanks) || 0;
+            val2 = ((_b = s2.equipment) === null || _b === void 0 ? void 0 : _b.tanks) || 0;
             break;
         case 'aircraft':
-            val1 = s1.equipment?.aircraft || 0;
-            val2 = s2.equipment?.aircraft || 0;
+            val1 = ((_c = s1.equipment) === null || _c === void 0 ? void 0 : _c.aircraft) || 0;
+            val2 = ((_d = s2.equipment) === null || _d === void 0 ? void 0 : _d.aircraft) || 0;
             break;
         case 'personnel':
-            val1 = s1.personnel?.active || 0;
-            val2 = s2.personnel?.active || 0;
+            val1 = ((_e = s1.personnel) === null || _e === void 0 ? void 0 : _e.active) || 0;
+            val2 = ((_f = s2.personnel) === null || _f === void 0 ? void 0 : _f.active) || 0;
             break;
         case 'budget':
-            val1 = s1.budget?.usd_billions || 0;
-            val2 = s2.budget?.usd_billions || 0;
+            val1 = ((_g = s1.budget) === null || _g === void 0 ? void 0 : _g.usd_billions) || 0;
+            val2 = ((_h = s2.budget) === null || _h === void 0 ? void 0 : _h.usd_billions) || 0;
             break;
     }
     if (val2 === 0)
@@ -161,6 +162,7 @@ async function synthesizeForceBalance(region, sideA, sideB) {
     const allStats = await getMultipleMilitaryStats(allCountries);
     // Aggregate stats by side
     const aggregateSide = (countries) => {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
         const agg = {
             personnel: { active: 0, reserve: 0, paramilitary: 0 },
             equipment: { tanks: 0, apc_ifv: 0, artillery: 0, mlrs: 0, aircraft: 0, helicopters: 0, ships: 0, submarines: 0 },
@@ -170,18 +172,18 @@ async function synthesizeForceBalance(region, sideA, sideB) {
         for (const code of countries) {
             const stats = allStats[code.toLowerCase()];
             if (stats) {
-                agg.personnel.active += stats.personnel?.active || 0;
-                agg.personnel.reserve += stats.personnel?.reserve || 0;
-                agg.personnel.paramilitary += stats.personnel?.paramilitary || 0;
-                agg.equipment.tanks += stats.equipment?.tanks || 0;
-                agg.equipment.apc_ifv += stats.equipment?.apc_ifv || 0;
-                agg.equipment.artillery += stats.equipment?.artillery || 0;
-                agg.equipment.mlrs += stats.equipment?.mlrs || 0;
-                agg.equipment.aircraft += stats.equipment?.aircraft || 0;
-                agg.equipment.helicopters += stats.equipment?.helicopters || 0;
-                agg.equipment.ships += stats.equipment?.ships || 0;
-                agg.equipment.submarines += stats.equipment?.submarines || 0;
-                agg.budget.usd_billions += stats.budget?.usd_billions || 0;
+                agg.personnel.active += ((_a = stats.personnel) === null || _a === void 0 ? void 0 : _a.active) || 0;
+                agg.personnel.reserve += ((_b = stats.personnel) === null || _b === void 0 ? void 0 : _b.reserve) || 0;
+                agg.personnel.paramilitary += ((_c = stats.personnel) === null || _c === void 0 ? void 0 : _c.paramilitary) || 0;
+                agg.equipment.tanks += ((_d = stats.equipment) === null || _d === void 0 ? void 0 : _d.tanks) || 0;
+                agg.equipment.apc_ifv += ((_e = stats.equipment) === null || _e === void 0 ? void 0 : _e.apc_ifv) || 0;
+                agg.equipment.artillery += ((_f = stats.equipment) === null || _f === void 0 ? void 0 : _f.artillery) || 0;
+                agg.equipment.mlrs += ((_g = stats.equipment) === null || _g === void 0 ? void 0 : _g.mlrs) || 0;
+                agg.equipment.aircraft += ((_h = stats.equipment) === null || _h === void 0 ? void 0 : _h.aircraft) || 0;
+                agg.equipment.helicopters += ((_j = stats.equipment) === null || _j === void 0 ? void 0 : _j.helicopters) || 0;
+                agg.equipment.ships += ((_k = stats.equipment) === null || _k === void 0 ? void 0 : _k.ships) || 0;
+                agg.equipment.submarines += ((_l = stats.equipment) === null || _l === void 0 ? void 0 : _l.submarines) || 0;
+                agg.budget.usd_billions += ((_m = stats.budget) === null || _m === void 0 ? void 0 : _m.usd_billions) || 0;
                 agg.countries.push({ name: stats.country, stats });
             }
         }
@@ -356,6 +358,7 @@ async function queryMilitaryBalance(query, options = {}) {
  * Returns both structured data and relevant text chunks
  */
 async function getMilitaryContext(region, question) {
+    var _a, _b, _c, _d;
     // Map regions to relevant countries
     const regionCountryMap = {
         'ukraine': ['russia', 'ukraine', 'belarus'],
@@ -382,9 +385,9 @@ async function getMilitaryContext(region, question) {
     if (Object.keys(structuredData).length > 0) {
         summary += '**MILITARY BALANCE DATA (IISS):**\n';
         for (const [code, stats] of Object.entries(structuredData)) {
-            summary += `${stats.country}: ${stats.personnel.active?.toLocaleString() || '?'} active personnel, `;
-            summary += `${stats.equipment?.tanks?.toLocaleString() || '?'} tanks, `;
-            summary += `$${stats.budget?.usd_billions || '?'}B defense budget\n`;
+            summary += `${stats.country}: ${((_a = stats.personnel.active) === null || _a === void 0 ? void 0 : _a.toLocaleString()) || '?'} active personnel, `;
+            summary += `${((_c = (_b = stats.equipment) === null || _b === void 0 ? void 0 : _b.tanks) === null || _c === void 0 ? void 0 : _c.toLocaleString()) || '?'} tanks, `;
+            summary += `$${((_d = stats.budget) === null || _d === void 0 ? void 0 : _d.usd_billions) || '?'}B defense budget\n`;
         }
     }
     if (relevantChunks.length > 0) {
@@ -570,11 +573,7 @@ exports.uploadMilitaryBalance = (0, https_1.onRequest)({
         }
         firebase_functions_1.logger.info(`Processing Military Balance ${year} upload`);
         const result = await ingestMilitaryBalancePDF(text, parseInt(year));
-        res.json({
-            ok: true,
-            ...result,
-            message: `Ingested ${result.chunksCreated} chunks from Military Balance ${year}`
-        });
+        res.json(Object.assign(Object.assign({ ok: true }, result), { message: `Ingested ${result.chunksCreated} chunks from Military Balance ${year}` }));
     }
     catch (error) {
         firebase_functions_1.logger.error('uploadMilitaryBalance error:', error);
@@ -605,10 +604,7 @@ exports.setMilitaryData = (0, https_1.onRequest)({
             return;
         }
         const firestore = getFirestore();
-        await firestore.collection('militaryData').doc(data.countryCode.toLowerCase()).set({
-            ...data,
-            updatedAt: Date.now()
-        });
+        await firestore.collection('militaryData').doc(data.countryCode.toLowerCase()).set(Object.assign(Object.assign({}, data), { updatedAt: Date.now() }));
         firebase_functions_1.logger.info(`Set military data for ${data.countryCode}`);
         res.json({ ok: true, countryCode: data.countryCode });
     }
@@ -713,7 +709,7 @@ exports.getForceRatioEndpoint = (0, https_1.onRequest)({
             res.status(404).json({ ok: false, error: 'Could not calculate ratio - missing data' });
             return;
         }
-        res.json({ ok: true, ...result });
+        res.json(Object.assign({ ok: true }, result));
     }
     catch (error) {
         firebase_functions_1.logger.error('getForceRatio error:', error);
@@ -730,6 +726,7 @@ exports.synthesizeForceBalanceEndpoint = (0, https_1.onRequest)({
     timeoutSeconds: 60,
     secrets: [OPENAI_API_KEY]
 }, async (req, res) => {
+    var _a, _b;
     (0, utils_1.setCorsHeaders)(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -768,7 +765,7 @@ exports.synthesizeForceBalanceEndpoint = (0, https_1.onRequest)({
             region = body.region;
             sideA = body.sideA;
             sideB = body.sideB;
-            if (!region || !sideA?.countries?.length || !sideB?.countries?.length) {
+            if (!region || !((_a = sideA === null || sideA === void 0 ? void 0 : sideA.countries) === null || _a === void 0 ? void 0 : _a.length) || !((_b = sideB === null || sideB === void 0 ? void 0 : sideB.countries) === null || _b === void 0 ? void 0 : _b.length)) {
                 res.status(400).json({
                     ok: false,
                     error: 'POST requires: region, sideA: { name, countries[] }, sideB: { name, countries[] }'

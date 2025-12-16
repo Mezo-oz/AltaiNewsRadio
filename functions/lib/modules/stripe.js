@@ -76,7 +76,7 @@ exports.createCheckoutSession = (0, https_1.onRequest)({
         let userId = null;
         let userEmail = null;
         const authHeader = req.headers.authorization;
-        if (authHeader?.startsWith('Bearer ')) {
+        if (authHeader === null || authHeader === void 0 ? void 0 : authHeader.startsWith('Bearer ')) {
             try {
                 const token = authHeader.split('Bearer ')[1];
                 const decodedToken = await admin.auth().verifyIdToken(token);
@@ -124,6 +124,7 @@ exports.stripeWebhook = (0, https_1.onRequest)({
     secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET],
     memory: "256MiB",
 }, async (req, res) => {
+    var _a, _b;
     const stripeClient = require('stripe')(STRIPE_SECRET_KEY.value());
     const sig = req.headers['stripe-signature'];
     let event;
@@ -142,8 +143,8 @@ exports.stripeWebhook = (0, https_1.onRequest)({
         case 'checkout.session.completed': {
             const session = event.data.object;
             const customerId = session.customer;
-            const firebaseUserId = session.metadata?.firebaseUserId;
-            const customerEmail = session.customer_details?.email || session.customer_email;
+            const firebaseUserId = (_a = session.metadata) === null || _a === void 0 ? void 0 : _a.firebaseUserId;
+            const customerEmail = ((_b = session.customer_details) === null || _b === void 0 ? void 0 : _b.email) || session.customer_email;
             firebase_functions_1.logger.info(`✅ Checkout completed for customer ${customerId}, user ${firebaseUserId}`);
             // Save subscription to Firebase - CORRECT FIELD NAMES
             if (firebaseUserId && firebaseUserId !== 'anonymous') {
@@ -174,7 +175,7 @@ exports.stripeWebhook = (0, https_1.onRequest)({
             // Find user by Stripe customer ID
             const customerSnap = await db.ref(`stripeCustomers/${customerId}`).once('value');
             const customerData = customerSnap.val();
-            if (customerData?.firebaseUserId) {
+            if (customerData === null || customerData === void 0 ? void 0 : customerData.firebaseUserId) {
                 await db.ref(`users/${customerData.firebaseUserId}/subscription/status`).set(status);
                 // Invalidate subscription cache
                 await (0, utils_1.cacheInvalidate)(`subscription:${customerData.firebaseUserId}`);
@@ -189,7 +190,7 @@ exports.stripeWebhook = (0, https_1.onRequest)({
             // Find user by Stripe customer ID
             const customerSnap = await db.ref(`stripeCustomers/${customerId}`).once('value');
             const customerData = customerSnap.val();
-            if (customerData?.firebaseUserId) {
+            if (customerData === null || customerData === void 0 ? void 0 : customerData.firebaseUserId) {
                 await db.ref(`users/${customerData.firebaseUserId}/subscription`).update({
                     status: 'cancelled',
                     cancelledAt: Date.now(),
@@ -206,7 +207,7 @@ exports.stripeWebhook = (0, https_1.onRequest)({
             // Find user and update status
             const customerSnap = await db.ref(`stripeCustomers/${invoice.customer}`).once('value');
             const customerData = customerSnap.val();
-            if (customerData?.firebaseUserId) {
+            if (customerData === null || customerData === void 0 ? void 0 : customerData.firebaseUserId) {
                 await db.ref(`users/${customerData.firebaseUserId}/subscription`).update({
                     status: 'past_due',
                     lastPaymentFailed: Date.now(),
@@ -234,7 +235,7 @@ exports.checkSubscription = (0, https_1.onRequest)({
     try {
         // CORRECT: Get auth from header like original JS
         const authHeader = req.headers.authorization;
-        if (!authHeader?.startsWith('Bearer ')) {
+        if (!(authHeader === null || authHeader === void 0 ? void 0 : authHeader.startsWith('Bearer '))) {
             // CORRECT FIELD NAME: isPremium (not subscribed)
             res.json({ isPremium: false, reason: 'not_authenticated' });
             return;
@@ -284,7 +285,7 @@ exports.createPortalSession = (0, https_1.onRequest)({
         const stripeClient = require('stripe')(STRIPE_SECRET_KEY.value());
         // CORRECT: Get user from auth header like original JS
         const authHeader = req.headers.authorization;
-        if (!authHeader?.startsWith('Bearer ')) {
+        if (!(authHeader === null || authHeader === void 0 ? void 0 : authHeader.startsWith('Bearer '))) {
             res.status(401).json({ error: 'Not authenticated' });
             return;
         }
@@ -295,7 +296,7 @@ exports.createPortalSession = (0, https_1.onRequest)({
         const db = (0, utils_1.getDb)();
         const subSnap = await db.ref(`users/${userId}/subscription`).once('value');
         const subscription = subSnap.val();
-        if (!subscription?.stripeCustomerId) {
+        if (!(subscription === null || subscription === void 0 ? void 0 : subscription.stripeCustomerId)) {
             res.status(400).json({ error: 'No subscription found' });
             return;
         }

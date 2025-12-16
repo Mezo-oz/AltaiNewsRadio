@@ -45,8 +45,9 @@ exports.getSystemHealth = (0, https_1.onRequest)({ cors: true, memory: '512MiB' 
         let recentForecasts = 0;
         forecastsSnap.forEach(market => {
             market.forEach(prediction => {
+                var _a;
                 totalForecasts++;
-                const timestamp = prediction.val()?.timestamp || 0;
+                const timestamp = ((_a = prediction.val()) === null || _a === void 0 ? void 0 : _a.timestamp) || 0;
                 if (timestamp > oneDayAgo)
                     recentForecasts++;
                 return false;

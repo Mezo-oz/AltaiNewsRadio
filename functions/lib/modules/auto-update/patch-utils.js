@@ -212,10 +212,11 @@ async function getPreviousVersion(region, fileType) {
  * Rollback to a previous version
  */
 async function rollbackToVersion(archiveId) {
+    var _a;
     const doc = await db.collection('data_archives').doc(archiveId).get();
     if (!doc.exists)
         return null;
-    return doc.data()?.data;
+    return (_a = doc.data()) === null || _a === void 0 ? void 0 : _a.data;
 }
 // ============================================================================
 // UPDATE LOGGING
@@ -238,10 +239,7 @@ async function logUpdate(patch, region, status, error) {
         confidence: patch.confidence,
         status,
     };
-    await db.collection('update_logs').doc(logEntry.id).set({
-        ...logEntry,
-        error: error || null,
-    });
+    await db.collection('update_logs').doc(logEntry.id).set(Object.assign(Object.assign({}, logEntry), { error: error || null }));
     return logEntry.id;
 }
 /**
@@ -279,12 +277,7 @@ function generatePatchBatchId() {
  */
 async function savePendingPatchBatch(batch) {
     const batchId = generatePatchBatchId();
-    await db.collection('pending_patches').doc(batchId).set({
-        ...batch,
-        batchId,
-        createdAt: new Date().toISOString(),
-        status: 'pending',
-    });
+    await db.collection('pending_patches').doc(batchId).set(Object.assign(Object.assign({}, batch), { batchId, createdAt: new Date().toISOString(), status: 'pending' }));
     return batchId;
 }
 /**

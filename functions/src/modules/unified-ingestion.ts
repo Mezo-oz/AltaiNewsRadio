@@ -1,0 +1,2422 @@
+/**
+ * UNIFIED INGESTION SYSTEM
+ * 
+ * Single source of truth for ALL intelligence ingestion.
+ * 
+ * Design Principles:
+ * 1. EVERY WORD is captured - no truncation anywhere
+ * 2. Raw HTML stored for auditability
+ * 3. One storage location: /articles/{id}
+ * 4. Complete audit trail for every ingestion
+ * 
+ * Replaces: scrapers.ts, rss-feeds.ts, full-text-ingestion.ts, 
+ *           isw-audit.ts (ingestion parts), longform-scrapers.ts
+ */
+
+import { onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { logger } from 'firebase-functions';
+import * as crypto from 'crypto';
+import { getDb, getAxios, getCheerio, handleCors, sleep } from '../utils';
+
+// ============================================================
+// GUARDRAILS & THRESHOLDS
+// ============================================================
+
+const COVERAGE_THRESHOLD = 0.80;  // Fail if below 80% coverage
+const MIN_WORD_COUNT = 100;       // Reject articles below this
+const MIN_CONTENT_RATIO = 0.7;    // Letters vs total chars (catches boilerplate)
+
+/**
+ * Check content cleanliness - catches selector failures that produce long junk
+ */
+function checkContentCleanliness(text: string): { clean: boolean; ratio: number; issues: string[] } {
+  const issues: string[] = [];
+  
+  // Check letter-to-char ratio (catches navigation, cookie banners)
+  const letters = (text.match(/[a-zA-Z]/g) || []).length;
+  const ratio = letters / text.length;
+  
+  if (ratio < MIN_CONTENT_RATIO) {
+    issues.push(`Low letter ratio: ${(ratio * 100).toFixed(1)}%`);
+  }
+  
+  // Check for repeated lines (navigation, footers)
+  const lines = text.split('\n').filter(l => l.trim().length > 20);
+  const uniqueLines = new Set(lines);
+  if (lines.length > 5 && uniqueLines.size / lines.length < 0.7) {
+    issues.push(`High repetition: ${lines.length} lines, only ${uniqueLines.size} unique`);
+  }
+  
+  // Check for common boilerplate phrases
+  const boilerplate = [
+    'cookie', 'privacy policy', 'subscribe to', 'sign up for',
+    'advertisement', 'sponsored content', 'read more', 'related articles'
+  ];
+  const lowerText = text.toLowerCase();
+  const boilerplateCount = boilerplate.filter(b => lowerText.includes(b)).length;
+  if (boilerplateCount > 3) {
+    issues.push(`Boilerplate detected: ${boilerplateCount} markers`);
+  }
+  
+  return {
+    clean: issues.length === 0,
+    ratio,
+    issues
+  };
+}
+
+/**
+ * Alert on ingestion failures
+ */
+async function alertIngestionFailure(category: string, reason: string, details: any): Promise<void> {
+  const db = getDb();
+  
+  const alert = {
+    category,
+    reason,
+    details,
+    timestamp: Date.now(),
+    status: 'unresolved'
+  };
+  
+  await db.ref(`alerts/ingestion/${Date.now()}`).set(alert);
+  logger.error(`[ALERT] Ingestion failure: ${category} - ${reason}`, details);
+}
+
+// ============================================================
+// CIRCUIT BREAKER FUNCTIONS
+// ============================================================
+
+/**
+ * Get source health state from DB
+ */
+async function getSourceHealth(domain: string): Promise<SourceHealth> {
+  const db = getDb();
+  const snap = await db.ref(`source_health/${domain.replace(/\./g, '_')}/state`).once('value');
+  
+  if (snap.exists()) {
+    return snap.val();
+  }
+  
+  return {
+    domain,
+    consecutiveFailures: 0,
+    pausedUntil: null,
+    lastSuccess: null,
+    lastError: null,
+    lastErrorTime: null,
+    totalFailures24h: 0,
+    totalSuccesses24h: 0,
+  };
+}
+
+/**
+ * Check if source is paused (circuit breaker open)
+ */
+async function isSourcePaused(domain: string): Promise<{ paused: boolean; reason?: string; resumesAt?: number }> {
+  const health = await getSourceHealth(domain);
+  const now = Date.now();
+  
+  if (health.pausedUntil && health.pausedUntil > now) {
+    return {
+      paused: true,
+      reason: `Paused after ${health.consecutiveFailures} consecutive failures: ${health.lastError}`,
+      resumesAt: health.pausedUntil
+    };
+  }
+  
+  return { paused: false };
+}
+
+/**
+ * Record source fetch success - resets circuit breaker
+ */
+async function recordSourceSuccess(domain: string): Promise<void> {
+  const db = getDb();
+  const path = `source_health/${domain.replace(/\./g, '_')}/state`;
+  
+  await db.ref(path).update({
+    consecutiveFailures: 0,
+    pausedUntil: null,
+    lastSuccess: Date.now(),
+  });
+  
+  // Increment 24h success counter
+  const today = new Date().toISOString().split('T')[0];
+  await db.ref(`source_health/${domain.replace(/\./g, '_')}/daily/${today}/successes`)
+    .transaction((current: number | null) => (current || 0) + 1);
+}
+
+/**
+ * Record source fetch failure - may trip circuit breaker
+ */
+async function recordSourceFailure(domain: string, error: string): Promise<{ tripped: boolean; pausedUntil?: number }> {
+  const db = getDb();
+  const path = `source_health/${domain.replace(/\./g, '_')}/state`;
+  const health = await getSourceHealth(domain);
+  
+  const newFailures = health.consecutiveFailures + 1;
+  const now = Date.now();
+  
+  const updates: Partial<SourceHealth> = {
+    consecutiveFailures: newFailures,
+    lastError: error,
+    lastErrorTime: now,
+  };
+  
+  // Trip circuit breaker if too many failures
+  let tripped = false;
+  let pausedUntil: number | undefined;
+  
+  if (newFailures >= CIRCUIT_BREAKER_CONFIG.maxConsecutiveFailures) {
+    pausedUntil = now + CIRCUIT_BREAKER_CONFIG.pauseDurationMs;
+    updates.pausedUntil = pausedUntil;
+    tripped = true;
+    
+    logger.error(`[CircuitBreaker] TRIPPED for ${domain}: ${newFailures} consecutive failures. Paused until ${new Date(pausedUntil).toISOString()}`);
+    
+    // Alert on circuit breaker trip
+    await alertIngestionFailure('circuit_breaker', 'source_paused', {
+      domain,
+      consecutiveFailures: newFailures,
+      lastError: error,
+      pausedUntil: new Date(pausedUntil).toISOString()
+    });
+  }
+  
+  await db.ref(path).update(updates);
+  
+  // Increment 24h failure counter
+  const today = new Date().toISOString().split('T')[0];
+  await db.ref(`source_health/${domain.replace(/\./g, '_')}/daily/${today}/failures`)
+    .transaction((current: number | null) => (current || 0) + 1);
+  
+  return { tripped, pausedUntil };
+}
+
+/**
+ * Record quarantine event for monitoring
+ */
+async function recordQuarantine(domain: string, reason: string): Promise<void> {
+  const db = getDb();
+  const today = new Date().toISOString().split('T')[0];
+  
+  await db.ref(`source_health/${domain.replace(/\./g, '_')}/daily/${today}/quarantined`)
+    .transaction((current: number | null) => (current || 0) + 1);
+  
+  logger.warn(`[Quarantine] Article from ${domain} quarantined: ${reason}`);
+}
+
+// ============================================================
+// TYPES
+// ============================================================
+
+export interface Article {
+  id: string;
+  url: string;
+  canonicalUrl: string;
+  
+  // Source metadata
+  source: string;
+  sourceDomain: string;
+  sourceType: 'wire' | 'analysis' | 'news' | 'telegram' | 'government';
+  reliability: number;
+  reliabilityTier: 'tier1' | 'tier2' | 'tier3';
+  
+  // 🔒 ASSESSMENT ROLE - Controls what appears in narrative text
+  assessmentRole: 'primary_analysis' | 'primary_reporting' | 'confirmation_only' | 'market_context' | 'experimental';
+  
+  // Content - NEVER TRUNCATED
+  title: string;
+  fullText: string;
+  rawHtml: string;
+  wordCount: number;
+  
+  // 🎬 MEDIA - For Telegram videos/photos
+  media?: {
+    type: 'video' | 'photo' | 'document';
+    url?: string;           // Direct URL to media (if extractable)
+    thumbnailUrl?: string;  // Video thumbnail
+    duration?: string;      // Video duration
+  };
+  
+  // Classification
+  regions: string[];
+  regionScores?: Record<string, number>;  // Optional: confidence per region
+  language?: string;
+  
+  // Status
+  extractionStatus: 'ok' | 'partial' | 'selector_fail' | 'too_short' | 'blocked' | 'paywall' | 'quarantined';
+  paywalled?: boolean;
+  contentVersion?: number;  // For re-extraction tracking
+  quarantineReason?: string;  // Why article was quarantined
+  
+  // Timestamps
+  publishedAt: number | null;
+  fetchedAt: number;
+  
+  // Audit
+  audit: {
+    extractionMethod: string;
+    selectorsUsed: string[];
+    contentHash: string;
+    fetchDurationMs: number;
+    fingerprint?: string;  // title + first 400 chars hash for dedup
+  };
+}
+
+export interface SourceConfig {
+  name: string;
+  domain: string;
+  reliability: number;
+  reliabilityTier: 'tier1' | 'tier2' | 'tier3';
+  sourceType: 'wire' | 'analysis' | 'news' | 'telegram' | 'government';
+  
+  // 🔒 ASSESSMENT ROLE - Controls what appears in narrative text
+  // primary_analysis/primary_reporting = CAN appear in narrative
+  // confirmation_only/market_context/experimental = CANNOT appear in narrative
+  // Optional for backwards compatibility - defaults based on sourceType
+  assessmentRole?: 'primary_analysis' | 'primary_reporting' | 'confirmation_only' | 'market_context' | 'experimental';
+  
+  // For RSS-based sources
+  rssUrl?: string;
+  
+  // For scrape-based sources (ISW, etc)
+  listUrl?: string;
+  listSelector?: string;
+  baseUrl?: string;  // Base URL for resolving relative links
+  
+  // Content extraction
+  selectors: {
+    title: string[];
+    content: string[];
+    date: string[];
+    author: string[];
+  };
+  
+  // Elements to remove before extraction
+  removeSelectors: string[];
+  
+  // Rate limiting
+  delayMs: number;
+}
+
+/**
+ * Get assessmentRole for a source, with smart defaults
+ */
+function getAssessmentRole(config: SourceConfig): 'primary_analysis' | 'primary_reporting' | 'confirmation_only' | 'market_context' | 'experimental' {
+  if (config.assessmentRole) return config.assessmentRole;
+  
+  // Default based on sourceType
+  switch (config.sourceType) {
+    case 'analysis':
+    case 'government':
+      return 'primary_analysis';
+    case 'wire':
+    case 'news':
+      return 'primary_reporting';
+    case 'telegram':
+      return 'confirmation_only';
+    default:
+      return 'primary_reporting';
+  }
+}
+
+export interface IngestionRun {
+  id: string;
+  startedAt: number;
+  completedAt?: number;
+  source: string;
+  category: 'wire' | 'news' | 'analysis' | 'telegram';
+  trigger: 'scheduled' | 'manual';
+  
+  stats: {
+    articlesFoundTotal: number;    // Total on index/RSS (for visibility)
+    articlesPlanned: number;       // How many we intended to process (limit)
+    articlesIngested: number;
+    articlesDuplicate: number;
+    articlesFailedExtraction: number;
+    totalWordsIngested: number;
+    coverageRatio: number;         // ingested / articlesPlanned (NOT total)
+  };
+  
+  byRegion?: Record<string, number>;  // Articles per region
+  bySource?: Record<string, number>;  // Articles per source (for multi-source runs)
+  
+  articles: {
+    url: string;
+    status: 'ingested' | 'duplicate' | 'failed' | 'too_short' | 'paywall';
+    wordCount?: number;
+    error?: string;
+    skipReason?: string;
+  }[];
+  
+  errors: string[];
+}
+
+// ============================================================
+// CIRCUIT BREAKER - Prevents hammering broken sources
+// ============================================================
+
+export interface SourceHealth {
+  domain: string;
+  consecutiveFailures: number;
+  pausedUntil: number | null;
+  lastSuccess: number | null;
+  lastError: string | null;
+  lastErrorTime: number | null;
+  totalFailures24h: number;
+  totalSuccesses24h: number;
+}
+
+const CIRCUIT_BREAKER_CONFIG = {
+  maxConsecutiveFailures: 5,      // Pause after 5 failures
+  pauseDurationMs: 6 * 60 * 60 * 1000,  // 6 hours
+  maxArticlesPerSourcePerRun: 15,
+  maxTotalFetchesPerCategoryRun: 100,
+};
+
+// Quarantine thresholds
+const QUARANTINE_THRESHOLDS = {
+  minLetterRatio: 0.55,           // Below this = quarantine
+  maxBoilerplateCount: 4,         // Above this = quarantine
+  minUniqueLineRatio: 0.5,        // Below this = quarantine
+};
+
+// ============================================================
+// SOURCE REGISTRY - All sources in one place
+// ============================================================
+
+export const SOURCE_REGISTRY: Record<string, SourceConfig> = {
+  // === TIER 1: Wire Services & Primary Analysis ===
+  
+  // NOTE: AFP intentionally disabled public RSS/scraping - they sell content through syndication
+  // Use AP + BBC as tier1 wire replacements instead
+  
+  // NOTE: Reuters is currently blocked (403/401 on all endpoints)
+  // Tabled for now - using AP + BBC as replacement tier1 wires
+  
+  'apnews.com': {
+    name: 'AP News',
+    domain: 'apnews.com',
+    reliability: 0.93,
+    reliabilityTier: 'tier1',
+    sourceType: 'wire',
+    assessmentRole: 'primary_reporting',
+    // RSS unreliable - use list-based ingestion instead
+    listUrl: 'https://apnews.com/world-news',
+    listSelector: 'a[href*="/article/"]',
+    baseUrl: 'https://apnews.com',
+    selectors: {
+      title: ['h1.Page-headline', 'h1[class*="Headline"]', 'article h1', 'h1'],
+      content: ['.RichTextStoryBody p', '.Article p', 'article p', '[class*="StoryBody"] p', 'main p'],
+      date: ['.Timestamp', 'time[datetime]', '[class*="Timestamp"]'],
+      author: ['.Page-authors', '.byline', '[class*="Author"]']
+    },
+    removeSelectors: ['.ad', '.related', 'aside', 'script', 'style', 'nav', 'footer'],
+    delayMs: 2500
+  },
+  
+  'understandingwar.org': {
+    name: 'ISW',
+    domain: 'understandingwar.org',
+    reliability: 0.90,
+    reliabilityTier: 'tier1',
+    sourceType: 'analysis',
+    assessmentRole: 'primary_analysis',  // Think tank analysis
+    listUrl: 'https://www.understandingwar.org/publications',
+    listSelector: 'a[href*="/backgrounder/"], a[href*="/research/"], .views-row a, .view-content a',
+    baseUrl: 'https://www.understandingwar.org',
+    selectors: {
+      title: ['h1.page-title', 'h1'],
+      content: ['.field-name-body p', '.body-content p', 'article p', '.node-content p', '.entry-content p', 'main p'],
+      date: ['.field-name-post-date', '.date', 'time'],
+      author: ['.field-name-field-author']
+    },
+    removeSelectors: ['.sidebar', 'nav', 'footer', 'script', 'style', '.share-buttons', '.social', '.related-posts'],
+    delayMs: 2000
+  },
+  
+  // === TIER 1: News ===
+  
+  'bbc.com': {
+    name: 'BBC',
+    domain: 'bbc.com',
+    reliability: 0.88,
+    reliabilityTier: 'tier1',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    rssUrl: 'https://feeds.bbci.co.uk/news/world/rss.xml',
+    selectors: {
+      title: ['h1#main-heading', 'h1[id*="heading"]', 'article h1', 'h1'],
+      content: ['[data-component="text-block"] p', '[data-testid="paragraph"] p', 'article p', '.ssrcss-uf6wea-RichTextComponentWrapper p', '.article__body p', 'main p'],
+      date: ['time[datetime]', '[data-testid="timestamp"]'],
+      author: ['[data-testid="byline"]', '.author-name']
+    },
+    removeSelectors: ['.ad', 'aside', 'nav', 'footer', 'script', 'style', '[data-component="links-block"]', '[data-component="image-block"]'],
+    delayMs: 2000
+  },
+  
+  // === TIER 2: Regional & Specialized ===
+  
+  'aljazeera.com': {
+    name: 'Al Jazeera',
+    domain: 'aljazeera.com',
+    reliability: 0.82,
+    reliabilityTier: 'tier2',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    rssUrl: 'https://www.aljazeera.com/xml/rss/all.xml',
+    selectors: {
+      title: ['h1.article__title', 'header h1', 'article h1', 'h1'],
+      content: ['.wysiwyg p', '.article__body p', 'article p', '[class*="article-body"] p', 'main p'],
+      date: ['.article__date time', 'time[datetime]', '[class*="date"]'],
+      author: ['.article__author-name', '[class*="author"]', '.byline']
+    },
+    removeSelectors: ['.ad', 'aside', '.related', 'script', 'style', 'nav', 'footer', '.more-on'],
+    delayMs: 2000
+  },
+  
+  'theguardian.com': {
+    name: 'The Guardian',
+    domain: 'theguardian.com',
+    reliability: 0.85,
+    reliabilityTier: 'tier2',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    rssUrl: 'https://www.theguardian.com/world/rss',
+    selectors: {
+      title: ['h1[class*="headline"]', 'article h1', 'h1'],
+      content: ['.article-body-commercial-selector p', '[data-gu-name="body"] p', 'article p', '#maincontent p', 'main p'],
+      date: ['time[datetime]', '[class*="timestamp"]'],
+      author: ['address a', '[rel="author"]', '[class*="byline"]']
+    },
+    removeSelectors: ['.ad', 'aside', 'script', 'style', 'nav', 'footer', '.related', 'figure'],
+    delayMs: 1500
+  },
+  
+  'criticalthreats.org': {
+    name: 'Critical Threats',
+    domain: 'criticalthreats.org',
+    reliability: 0.87,
+    reliabilityTier: 'tier1',
+    sourceType: 'analysis',
+    assessmentRole: 'primary_analysis',  // Think tank analysis
+    listUrl: 'https://www.criticalthreats.org/analysis',
+    listSelector: '.view-content a[href*="/analysis/"], .views-row a[href*="/analysis/"], article a[href*="/analysis/"], a[href*="/analysis/"]',
+    baseUrl: 'https://www.criticalthreats.org',
+    selectors: {
+      title: ['h1.entry-title', 'h1'],
+      content: ['.entry-content p', 'article p', 'main p'],
+      date: ['.entry-date', 'time[datetime]'],
+      author: ['.author']
+    },
+    removeSelectors: ['.sidebar', 'script', 'style', 'nav', 'footer'],
+    delayMs: 2000
+  },
+
+  // === NEW TIER 1: Analysis & Think Tanks ===
+  
+  'axios.com': {
+    name: 'Axios',
+    domain: 'axios.com',
+    reliability: 0.88,
+    reliabilityTier: 'tier1',
+    sourceType: 'analysis',
+    assessmentRole: 'primary_analysis',  // Think tank analysis
+    // List page blocked - use RSS feed instead
+    rssUrl: 'https://api.axios.com/feed/',
+    selectors: {
+      title: ['h1', 'article h1', '[class*="headline"]'],
+      content: ['[class*="story-body"] p', 'article p', 'main p', '[class*="content"] p'],
+      date: ['time[datetime]', '[class*="date"]'],
+      author: ['[class*="author"]', '.byline']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.ad', '[class*="newsletter"]', '[class*="related"]'],
+    delayMs: 2000
+  },
+  
+  'csis.org': {
+    name: 'CSIS',
+    domain: 'csis.org',
+    reliability: 0.89,
+    reliabilityTier: 'tier1',
+    sourceType: 'analysis',
+    assessmentRole: 'primary_analysis',  // Think tank analysis
+    listUrl: 'https://www.csis.org/analysis',
+    listSelector: 'a[href*="/analysis/"]',
+    baseUrl: 'https://www.csis.org',
+    selectors: {
+      title: ['h1.page-title', 'h1', 'article h1'],
+      content: ['.body-content p', '.field-body p', 'article p', 'main p'],
+      date: ['.date', 'time[datetime]', '[class*="date"]'],
+      author: ['.author', '[class*="author"]', '.byline']
+    },
+    removeSelectors: ['.sidebar', 'aside', 'nav', 'footer', 'script', 'style', '.related'],
+    delayMs: 2500
+  },
+  
+  'rusi.org': {
+    name: 'RUSI',
+    domain: 'rusi.org',
+    reliability: 0.88,
+    reliabilityTier: 'tier1',
+    sourceType: 'analysis',
+    assessmentRole: 'primary_analysis',  // Think tank analysis
+    listUrl: 'https://www.rusi.org/explore-our-research/publications/commentary',
+    listSelector: 'a[href*="/explore-our-research/"], a[href*="/publications/"]',
+    baseUrl: 'https://www.rusi.org',
+    selectors: {
+      title: ['h1', 'article h1', '.page-title'],
+      content: ['.article-content p', '.body p', 'article p', 'main p'],
+      date: ['time[datetime]', '.date', '[class*="date"]'],
+      author: ['.author', '[class*="author"]']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related', '.sidebar'],
+    delayMs: 2500
+  },
+  
+  // === TIER 1: Government Sources ===
+  
+  'gov.uk': {
+    name: 'UK MoD Defence Intelligence',
+    domain: 'gov.uk',
+    reliability: 0.92,
+    reliabilityTier: 'tier1',
+    sourceType: 'government',
+    assessmentRole: 'primary_analysis',  // Government sources
+    listUrl: 'https://www.gov.uk/government/collections/defence-intelligence-updates',
+    listSelector: 'a[href*="/government/publications/"]',
+    baseUrl: 'https://www.gov.uk',
+    selectors: {
+      title: ['h1', '.gem-c-title__text', 'article h1'],
+      content: ['.govspeak p', '.gem-c-govspeak p', 'article p', 'main p'],
+      date: ['time[datetime]', '.gem-c-metadata__definition'],
+      author: ['.gem-c-metadata__definition']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related'],
+    delayMs: 2000
+  },
+  
+  // === NEW TIER 1: News ===
+  
+  'npr.org': {
+    name: 'NPR',
+    domain: 'npr.org',
+    reliability: 0.87,
+    reliabilityTier: 'tier1',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    listUrl: 'https://www.npr.org/sections/world/',
+    listSelector: 'a[href*="/2025/"], a[href*="/2024/"]',
+    baseUrl: 'https://www.npr.org',
+    selectors: {
+      title: ['h1', 'article h1', '.storytitle'],
+      content: ['.storytext p', '#storytext p', 'article p', 'main p'],
+      date: ['time[datetime]', '.dateblock', '[class*="date"]'],
+      author: ['.byline', '[class*="author"]']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related', '#ad'],
+    delayMs: 2000
+  },
+  
+  'pbs.org': {
+    name: 'PBS NewsHour',
+    domain: 'pbs.org',
+    reliability: 0.87,
+    reliabilityTier: 'tier1',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    listUrl: 'https://www.pbs.org/newshour/world',
+    listSelector: 'a[href*="/newshour/world/"]',
+    baseUrl: 'https://www.pbs.org',
+    selectors: {
+      title: ['h1', 'article h1', '.post-title'],
+      content: ['.body-text p', '.post-body p', 'article p', 'main p'],
+      date: ['time[datetime]', '.post-date', '[class*="date"]'],
+      author: ['.byline', '[class*="author"]']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related'],
+    delayMs: 2000
+  },
+  
+  // === NEW TIER 2: Regional News ===
+  
+  'france24.com': {
+    name: 'France 24',
+    domain: 'france24.com',
+    reliability: 0.84,
+    reliabilityTier: 'tier2',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    rssUrl: 'https://www.france24.com/en/rss',
+    selectors: {
+      title: ['h1', 'article h1', '.article__title'],
+      content: ['.article__text p', '.t-content__body p', 'article p', 'main p'],
+      date: ['time[datetime]', '.article__date', '[class*="date"]'],
+      author: ['.article__author', '[class*="author"]']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related', '.ad'],
+    delayMs: 2000
+  },
+  
+  'dw.com': {
+    name: 'Deutsche Welle',
+    domain: 'dw.com',
+    reliability: 0.85,
+    reliabilityTier: 'tier2',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    rssUrl: 'https://rss.dw.com/rdf/rss-en-world',
+    selectors: {
+      title: ['h1', 'article h1', '.article-header h1'],
+      content: ['.rich-text p', '.article-body p', 'article p', 'main p'],
+      date: ['time[datetime]', '[class*="date"]'],
+      author: ['.author', '[class*="author"]']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related', '.ad'],
+    delayMs: 2000
+  },
+  
+  'politico.eu': {
+    name: 'Politico Europe',
+    domain: 'politico.eu',
+    reliability: 0.84,
+    reliabilityTier: 'tier2',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    listUrl: 'https://www.politico.eu/section/foreign-affairs/',
+    listSelector: 'a[href*="/article/"]',
+    baseUrl: 'https://www.politico.eu',
+    selectors: {
+      title: ['h1', 'article h1', '.article-header h1'],
+      content: ['.article__content p', '.story-text p', 'article p', 'main p'],
+      date: ['time[datetime]', '[class*="date"]'],
+      author: ['.author', '[class*="author"]', '.byline']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related', '.ad', '.paywall'],
+    delayMs: 2500
+  },
+  
+  'japantimes.co.jp': {
+    name: 'Japan Times',
+    domain: 'japantimes.co.jp',
+    reliability: 0.82,
+    reliabilityTier: 'tier2',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    listUrl: 'https://www.japantimes.co.jp/news/world/',
+    listSelector: 'a[href*="/news/"]',
+    baseUrl: 'https://www.japantimes.co.jp',
+    selectors: {
+      title: ['h1', 'article h1', '.article-title'],
+      content: ['.article-body p', '.jtarticle p', 'article p', 'main p'],
+      date: ['time[datetime]', '.date', '[class*="date"]'],
+      author: ['.author', '[class*="author"]', '.byline']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related', '.ad'],
+    delayMs: 2000
+  },
+  
+  // === TIER 2: Ukraine-Specific ===
+  
+  'kyivindependent.com': {
+    name: 'Kyiv Independent',
+    domain: 'kyivindependent.com',
+    reliability: 0.83,
+    reliabilityTier: 'tier2',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    // List page blocked - use RSS feed instead
+    rssUrl: 'https://kyivindependent.com/feed/',
+    selectors: {
+      title: ['h1', 'article h1', '.post-title'],
+      content: ['.post-content p', '.article-content p', 'article p', 'main p'],
+      date: ['time[datetime]', '.post-date', '[class*="date"]'],
+      author: ['.author', '[class*="author"]', '.byline']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related', '.ad', '.newsletter'],
+    delayMs: 2000
+  },
+  
+  'kyivpost.com': {
+    name: 'Kyiv Post',
+    domain: 'kyivpost.com',
+    reliability: 0.80,
+    reliabilityTier: 'tier2',
+    sourceType: 'news',
+    assessmentRole: 'primary_reporting',  // News source
+    listUrl: 'https://www.kyivpost.com/war',
+    listSelector: 'a[href*="/post/"]',
+    baseUrl: 'https://www.kyivpost.com',
+    selectors: {
+      title: ['h1', 'article h1', '.article-title'],
+      content: ['.article-body p', '.post-content p', 'article p', 'main p'],
+      date: ['time[datetime]', '.date', '[class*="date"]'],
+      author: ['.author', '[class*="author"]', '.byline']
+    },
+    removeSelectors: ['aside', 'nav', 'footer', 'script', 'style', '.related', '.ad'],
+    delayMs: 2000
+  }
+};
+
+// ============================================================
+// TELEGRAM CHANNELS
+// ============================================================
+
+export const TELEGRAM_CHANNELS: Record<string, { name: string; region: string; reliability: number }> = {
+  'rybar': { name: 'Рыбарь', region: 'ukraine', reliability: 0.70 },
+  'DeepStateUA': { name: 'DeepState', region: 'ukraine', reliability: 0.78 },
+  'wartranslated': { name: 'War Translated', region: 'ukraine', reliability: 0.80 },
+  'meduzalive': { name: 'Meduza Live', region: 'ukraine', reliability: 0.85 },
+  'bbcrussian': { name: 'BBC Russian', region: 'ukraine', reliability: 0.88 },
+  'Middle_East_Spectator': { name: 'Middle East Spectator', region: 'israel', reliability: 0.72 },
+  'israelradar': { name: 'Israel Radar', region: 'israel', reliability: 0.75 },
+  'bbcpersian': { name: 'BBC Persian', region: 'iran', reliability: 0.85 },
+};
+
+// ============================================================
+// REGION DETECTION
+// ============================================================
+
+const REGION_KEYWORDS: Record<string, string[]> = {
+  ukraine: ['ukraine', 'ukrainian', 'kyiv', 'kiev', 'zelensky', 'zelenskyy', 'donbas', 'donbass', 'crimea', 'kharkiv', 'odesa', 'odessa', 'pokrovsk', 'bakhmut', 'avdiivka', 'kherson', 'zaporizhzhia'],
+  russia: ['russia', 'russian', 'putin', 'kremlin', 'moscow', 'lavrov', 'shoigu', 'gerasimov'],
+  iran: ['iran', 'iranian', 'tehran', 'irgc', 'khamenei', 'raisi', 'persian gulf'],
+  israel: ['israel', 'israeli', 'idf', 'netanyahu', 'tel aviv', 'jerusalem', 'west bank'],
+  gaza: ['gaza', 'hamas', 'palestinian', 'rafah', 'khan younis', 'jabalia'],
+  yemen: ['yemen', 'yemeni', 'houthi', 'sanaa', 'aden', 'red sea'],
+  syria: ['syria', 'syrian', 'assad', 'damascus', 'idlib', 'aleppo'],
+  china: ['china', 'chinese', 'beijing', 'pla', 'xi jinping', 'taiwan strait'],
+  taiwan: ['taiwan', 'taiwanese', 'taipei', 'tsai'],
+  korea: ['north korea', 'dprk', 'pyongyang', 'kim jong', 'korean peninsula'],
+  lebanon: ['lebanon', 'lebanese', 'hezbollah', 'beirut', 'nasrallah'],
+  iraq: ['iraq', 'iraqi', 'baghdad', 'mosul', 'basra'],
+  afghanistan: ['afghanistan', 'afghan', 'kabul', 'taliban'],
+};
+
+function detectRegions(text: string): string[] {
+  const lowerText = text.toLowerCase();
+  const detected: string[] = [];
+  
+  for (const [region, keywords] of Object.entries(REGION_KEYWORDS)) {
+    if (keywords.some(kw => lowerText.includes(kw))) {
+      detected.push(region);
+    }
+  }
+  
+  return detected.length > 0 ? detected : ['global'];
+}
+
+// ============================================================
+// CONTENT EXTRACTION
+// ============================================================
+
+function generateContentHash(text: string): string {
+  return crypto.createHash('sha256').update(text.trim().toLowerCase()).digest('hex').substring(0, 16);
+}
+
+function canonicalizeUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    // Remove tracking parameters
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref', 'fbclid', 'gclid', 'mc_cid', 'mc_eid'].forEach(p => {
+      parsed.searchParams.delete(p);
+    });
+    // Remove hash/fragment
+    parsed.hash = '';
+    // Remove www, m., amp. prefixes
+    parsed.hostname = parsed.hostname.replace(/^(www\.|m\.|amp\.)/, '');
+    // Remove trailing slash
+    parsed.pathname = parsed.pathname.replace(/\/$/, '');
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+async function fetchWithRetry(url: string, retries: number = 2): Promise<{ html: string; durationMs: number } | null> {
+  const axios = getAxios();
+  const startTime = Date.now();
+  
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const response = await axios.get(url, {
+        timeout: 30000,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+        },
+        maxRedirects: 5
+      });
+      
+      return {
+        html: response.data,
+        durationMs: Date.now() - startTime
+      };
+    } catch (error: any) {
+      logger.warn(`[Fetch] Attempt ${attempt + 1} failed for ${url}: ${error.message}`);
+      if (attempt < retries) {
+        await sleep(1000 * (attempt + 1));
+      }
+    }
+  }
+  
+  return null;
+}
+
+/**
+ * Extract full article content - NEVER TRUNCATES
+ */
+async function extractArticle(url: string, config: SourceConfig): Promise<Article | null> {
+  const fetchResult = await fetchWithRetry(url);
+  if (!fetchResult) {
+    logger.error(`[Extract] Failed to fetch: ${url}`);
+    return null;
+  }
+  
+  const { html, durationMs } = fetchResult;
+  const cheerio = getCheerio();
+  const $ = cheerio.load(html);
+  
+  // Remove unwanted elements
+  config.removeSelectors.forEach(sel => $(sel).remove());
+  
+  // Extract title
+  let title = '';
+  for (const selector of config.selectors.title) {
+    const found = $(selector).first().text().trim();
+    if (found) {
+      title = found;
+      break;
+    }
+  }
+  
+  if (!title) {
+    logger.warn(`[Extract] No title found: ${url}`);
+    return null;
+  }
+  
+  // Extract content - FIRST SUCCESSFUL SELECTOR WINS
+  const paragraphs: string[] = [];
+  const selectorsUsed: string[] = [];
+  
+  for (const selector of config.selectors.content) {
+    const temp: string[] = [];
+    
+    $(selector).each((_, el) => {
+      const text = $(el).text().trim();
+      // Include any paragraph with meaningful content
+      if (text && text.length > 20) {
+        // Avoid exact duplicates
+        if (!temp.includes(text)) {
+          temp.push(text);
+        }
+      }
+    });
+    
+    if (temp.length > 0) {
+      paragraphs.push(...temp);
+      selectorsUsed.push(selector);
+      break;  // CRITICAL: Stop after first successful selector
+    }
+  }
+  
+  // Calculate word count from primary selectors
+  const primaryWordCount = paragraphs.join(' ').split(/\s+/).length;
+  
+  // Fallback: ONLY if primary selectors found very little (< 100 words)
+  // AND we don't already have decent content (< 300 words)
+  if (primaryWordCount < 100) {
+    logger.info(`[Extract] Primary selectors found only ${primaryWordCount} words, trying fallback for ${url}`);
+    
+    const fallbackSelectors = ['.field-name-body', '.body-content', '.entry-content', '.article-body', 'article', 'main'];
+    
+    for (const selector of fallbackSelectors) {
+      const el = $(selector).first();  // Only first match to avoid duplicates
+      if (el.length) {
+        const text = el.text().trim();
+        const words = text.split(/\s+/).length;
+        
+        // Gate: only use fallback if reasonable size (not entire page)
+        if (words > 150 && words < 5000) {
+          text.split(/\n\n+/).forEach(p => {
+            const trimmed = p.trim();
+            if (trimmed.length > 30 && !paragraphs.includes(trimmed)) {
+              paragraphs.push(trimmed);
+            }
+          });
+          selectorsUsed.push(`${selector} (fallback)`);
+          break;  // Stop after first successful fallback too
+        }
+      }
+    }
+  }
+  
+  // Join ALL paragraphs - NO TRUNCATION
+  const fullText = paragraphs.join('\n\n');
+  const wordCount = fullText.split(/\s+/).filter(w => w.length > 0).length;
+  
+  // Minimum quality gate
+  if (wordCount < 50) {
+    logger.warn(`[Extract] Too short (${wordCount} words): ${url}`);
+    return null;
+  }
+  
+  // Extract date
+  let publishedAt: number | null = null;
+  for (const selector of config.selectors.date) {
+    const el = $(selector).first();
+    if (el.length) {
+      const datetime = el.attr('datetime') || el.text().trim();
+      if (datetime) {
+        const parsed = Date.parse(datetime);
+        if (!isNaN(parsed)) {
+          publishedAt = parsed;
+          break;
+        }
+      }
+    }
+  }
+  
+  // Detect regions from content
+  const regions = detectRegions(title + ' ' + fullText);
+  
+  // Generate article ID and hashes
+  const contentHash = generateContentHash(fullText);
+  const fingerprint = generateContentHash(title + ' ' + fullText.substring(0, 400));  // For dedup
+  const articleId = `${config.domain.replace(/\./g, '-')}-${Date.now()}-${contentHash.substring(0, 6)}`;
+  
+  // Determine extraction status
+  let extractionStatus: Article['extractionStatus'] = 'ok';
+  if (wordCount < 100) extractionStatus = 'too_short';
+  else if (selectorsUsed.some(s => s.includes('fallback'))) extractionStatus = 'partial';
+  
+  return {
+    id: articleId,
+    url,
+    canonicalUrl: canonicalizeUrl(url),
+    
+    source: config.name,
+    sourceDomain: config.domain,
+    sourceType: config.sourceType,
+    reliability: config.reliability,
+    reliabilityTier: config.reliabilityTier,
+    assessmentRole: config.assessmentRole,  // 🔒 For narrative filtering
+    
+    title,
+    fullText,  // COMPLETE - NEVER TRUNCATED
+    rawHtml: html,  // Stored for audit
+    wordCount,
+    
+    regions,
+    extractionStatus,
+    language: 'en',  // TODO: detect language
+    
+    publishedAt,
+    fetchedAt: Date.now(),
+    
+    audit: {
+      extractionMethod: selectorsUsed.length > 0 ? 'selectors' : 'fallback',
+      selectorsUsed,
+      contentHash,
+      fetchDurationMs: durationMs,
+      fingerprint
+    }
+  };
+}
+
+/**
+ * Extract Telegram message - FULL MESSAGE WITH MEDIA SUPPORT
+ */
+async function extractTelegramChannel(username: string): Promise<Article[]> {
+  const axios = getAxios();
+  const channelConfig = TELEGRAM_CHANNELS[username];
+  
+  if (!channelConfig) {
+    logger.warn(`[Telegram] Unknown channel: ${username}`);
+    return [];
+  }
+  
+  try {
+    const url = `https://t.me/s/${username}`;
+    const response = await axios.get(url, {
+      timeout: 15000,
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+    
+    const html = response.data;
+    const articles: Article[] = [];
+    
+    // Parse messages from HTML - more permissive regex to catch all message types
+    const messageMatches = html.match(/<div class="tgme_widget_message[^"]*"[^>]*data-post="[^"]+"[^>]*>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/gi) || [];
+    
+    for (const msgHtml of messageMatches.slice(0, 20)) {
+      const idMatch = msgHtml.match(/data-post="[^/]+\/(\d+)"/i);
+      const dateMatch = msgHtml.match(/datetime="([^"]+)"/i);
+      
+      if (!idMatch) continue;
+      
+      const messageId = idMatch[1];
+      const publishedAt = dateMatch ? new Date(dateMatch[1]).getTime() : Date.now();
+      
+      // Extract text content (may be empty for video-only posts)
+      const textMatch = msgHtml.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+      let fullText = '';
+      if (textMatch) {
+        fullText = textMatch[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+      
+      // 🎬 DETECT VIDEO
+      let media: Article['media'] | undefined;
+      
+      // Check for video
+      const videoMatch = msgHtml.match(/class="tgme_widget_message_video_player[^"]*"/i);
+      const videoThumbMatch = msgHtml.match(/background-image:url\('([^']+)'\)/i);
+      const videoDurationMatch = msgHtml.match(/class="message_video_duration[^"]*"[^>]*>([^<]+)</i);
+      
+      if (videoMatch) {
+        media = {
+          type: 'video',
+          thumbnailUrl: videoThumbMatch ? videoThumbMatch[1] : undefined,
+          duration: videoDurationMatch ? videoDurationMatch[1].trim() : undefined,
+          // Direct video URL requires authentication, so we store the post URL
+          url: `https://t.me/${username}/${messageId}`,
+        };
+        logger.info(`[Telegram] Found video in ${username}/${messageId}, duration: ${media.duration || 'unknown'}`);
+      }
+      
+      // Check for photo (if no video)
+      if (!media) {
+        const photoMatch = msgHtml.match(/class="tgme_widget_message_photo_wrap[^"]*"[^>]*style="[^"]*background-image:url\('([^']+)'\)/i);
+        if (photoMatch) {
+          media = {
+            type: 'photo',
+            url: photoMatch[1],
+          };
+        }
+      }
+      
+      // Skip if no text AND no media
+      if (fullText.length < 10 && !media) continue;
+      
+      // For video-only posts, use a descriptive title
+      const title = fullText.length > 10 
+        ? fullText.substring(0, 100) + (fullText.length > 100 ? '...' : '')
+        : media?.type === 'video' 
+          ? `[Video${media.duration ? ` ${media.duration}` : ''}] from ${channelConfig.name}`
+          : `[Media] from ${channelConfig.name}`;
+      
+      const contentHash = generateContentHash(fullText || `media-${messageId}`);
+      
+      const regions = detectRegions(fullText);
+      if (regions.length === 0 || regions[0] === 'global') {
+        regions.unshift(channelConfig.region);
+      }
+      
+      articles.push({
+        id: `telegram-${username}-${messageId}`,
+        url: `https://t.me/${username}/${messageId}`,
+        canonicalUrl: `https://t.me/${username}/${messageId}`,
+        
+        source: `Telegram: ${channelConfig.name}`,
+        sourceDomain: `t.me/${username}`,
+        sourceType: 'telegram',
+        reliability: channelConfig.reliability,
+        reliabilityTier: channelConfig.reliability >= 0.85 ? 'tier1' : channelConfig.reliability >= 0.75 ? 'tier2' : 'tier3',
+        assessmentRole: 'confirmation_only',  // 🔒 Telegram = confirmation only, NOT narrative
+        
+        title,
+        fullText: fullText || `[${media?.type || 'media'}]`,  // Never empty
+        rawHtml: msgHtml,
+        wordCount: fullText.split(/\s+/).filter(w => w.length > 0).length,
+        
+        // 🎬 MEDIA - Store video/photo info
+        media,
+        
+        regions,
+        extractionStatus: 'ok',
+        language: 'ru',  // Most Telegram channels are Russian
+        
+        publishedAt,
+        fetchedAt: Date.now(),
+        
+        audit: {
+          extractionMethod: 'telegram-web',
+          selectorsUsed: media ? ['tgme_widget_message_text', `tgme_widget_message_${media.type}`] : ['tgme_widget_message_text'],
+          contentHash,
+          fetchDurationMs: 0,
+          fingerprint: contentHash
+        }
+      });
+    }
+    
+    logger.info(`[Telegram] Extracted ${articles.length} messages from ${username} (${articles.filter(a => a.media).length} with media)`);
+    return articles;
+  } catch (error: any) {
+    logger.error(`[Telegram] Failed to fetch ${username}: ${error.message}`);
+    return [];
+  }
+}
+
+// ============================================================
+// RSS PARSING
+// ============================================================
+
+interface RSSItem {
+  title: string;
+  link: string;
+  pubDate: string;
+}
+
+async function fetchRSSFeed(rssUrl: string): Promise<RSSItem[]> {
+  const axios = getAxios();
+  const items: RSSItem[] = [];
+  
+  try {
+    const response = await axios.get(rssUrl, {
+      timeout: 15000,
+      headers: { 
+        'Accept': 'application/rss+xml, application/xml, text/xml',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.5'
+      }
+    });
+    
+    const xml = response.data;
+    
+    // Parse RSS items
+    const itemMatches = xml.match(/<item[^>]*>[\s\S]*?<\/item>/gi) || [];
+    
+    for (const itemXml of itemMatches.slice(0, 30)) {
+      const title = (itemXml.match(/<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i) || [])[1]?.trim() || '';
+      const link = (itemXml.match(/<link[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/i) || [])[1]?.trim() || '';
+      const pubDate = (itemXml.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i) || [])[1]?.trim() || '';
+      
+      if (title && link) {
+        items.push({ title, link, pubDate });
+      }
+    }
+  } catch (error: any) {
+    logger.error(`[RSS] Failed to fetch ${rssUrl}: ${error.message}`);
+  }
+  
+  return items;
+}
+
+// ============================================================
+// STORAGE - GUARDRAIL: Multi-level deduplication
+// ============================================================
+
+/**
+ * Check for duplicates using URL + hash + fingerprint
+ * Per ChatGPT review: some sources republish with tiny changes
+ */
+async function checkDuplicate(article: Article): Promise<{ isDuplicate: boolean; reason?: string }> {
+  const db = getDb();
+  
+  // Level 1: Canonical URL (primary)
+  const urlKey = article.canonicalUrl.replace(/[.#$\/\[\]]/g, '_');
+  const urlSnap = await db.ref(`dedup/urls/${urlKey}`).once('value');
+  if (urlSnap.exists()) {
+    return { isDuplicate: true, reason: 'canonical_url' };
+  }
+  
+  // Level 2: Content hash (secondary)
+  const hashSnap = await db.ref(`content_hashes/${article.audit.contentHash}`).once('value');
+  if (hashSnap.exists()) {
+    return { isDuplicate: true, reason: 'content_hash' };
+  }
+  
+  // Level 3: Fingerprint - title + first 400 chars (tertiary)
+  if (article.audit.fingerprint) {
+    const fpSnap = await db.ref(`dedup/fingerprints/${article.audit.fingerprint}`).once('value');
+    if (fpSnap.exists()) {
+      return { isDuplicate: true, reason: 'fingerprint' };
+    }
+  }
+  
+  return { isDuplicate: false };
+}
+
+/**
+ * Store article with full deduplication, cleanliness validation, and quarantine
+ */
+async function storeArticle(article: Article): Promise<{ stored: boolean; reason?: string; quarantined?: boolean }> {
+  const db = getDb();
+  
+  // GUARDRAIL 1: Check content cleanliness with quarantine thresholds
+  const cleanliness = checkContentCleanliness(article.fullText);
+  
+  // Check if article should be quarantined (bad extraction that shouldn't be in evidence packs)
+  const quarantineReasons: string[] = [];
+  
+  if (cleanliness.ratio < QUARANTINE_THRESHOLDS.minLetterRatio) {
+    quarantineReasons.push(`Letter ratio too low: ${(cleanliness.ratio * 100).toFixed(1)}% < ${QUARANTINE_THRESHOLDS.minLetterRatio * 100}%`);
+  }
+  
+  // Check for high boilerplate
+  const lowerText = article.fullText.toLowerCase();
+  const boilerplate = ['cookie', 'privacy policy', 'subscribe to', 'sign up for', 'advertisement', 'sponsored content', 'read more', 'related articles'];
+  const boilerplateCount = boilerplate.filter(b => lowerText.includes(b)).length;
+  if (boilerplateCount > QUARANTINE_THRESHOLDS.maxBoilerplateCount) {
+    quarantineReasons.push(`High boilerplate: ${boilerplateCount} markers`);
+  }
+  
+  // Check for repetition
+  const lines = article.fullText.split('\n').filter(l => l.trim().length > 20);
+  const uniqueLines = new Set(lines);
+  if (lines.length > 5 && uniqueLines.size / lines.length < QUARANTINE_THRESHOLDS.minUniqueLineRatio) {
+    quarantineReasons.push(`High repetition: ${uniqueLines.size}/${lines.length} unique lines`);
+  }
+  
+  // QUARANTINE: Bad extraction - still store for audit but mark as quarantined
+  if (quarantineReasons.length > 0) {
+    article.extractionStatus = 'quarantined';
+    article.quarantineReason = quarantineReasons.join('; ');
+    await recordQuarantine(article.sourceDomain, article.quarantineReason);
+    logger.warn(`[Store] QUARANTINED ${article.url}: ${article.quarantineReason}`);
+  } else if (!cleanliness.clean) {
+    // Not bad enough to quarantine, but flag as partial
+    logger.warn(`[Store] Content cleanliness issues for ${article.url}: ${cleanliness.issues.join(', ')}`);
+    if (article.extractionStatus === 'ok') {
+      article.extractionStatus = 'partial';
+    }
+  }
+  
+  // GUARDRAIL 2: Multi-level duplicate check
+  const dupCheck = await checkDuplicate(article);
+  if (dupCheck.isDuplicate) {
+    logger.debug(`[Store] Duplicate skipped (${dupCheck.reason}): ${article.url}`);
+    return { stored: false, reason: `duplicate_${dupCheck.reason}` };
+  }
+  
+  // Store article (including quarantined ones for audit trail)
+  await db.ref(`articles/${article.id}`).set({
+    ...article,
+    // Compress rawHtml for storage
+    rawHtml: article.rawHtml.length > 100000 ? article.rawHtml.substring(0, 100000) + '...[truncated for storage]' : article.rawHtml,
+    // Add cleanliness metadata
+    _cleanliness: {
+      ratio: cleanliness.ratio,
+      issues: cleanliness.issues,
+      quarantineReasons: quarantineReasons.length > 0 ? quarantineReasons : undefined
+    }
+  });
+  
+  // Store all dedup keys
+  const dedupData = {
+    articleId: article.id,
+    url: article.url,
+    storedAt: Date.now()
+  };
+  
+  // URL key
+  const urlKey = article.canonicalUrl.replace(/[.#$\/\[\]]/g, '_');
+  await db.ref(`dedup/urls/${urlKey}`).set(dedupData);
+  
+  // Content hash
+  await db.ref(`content_hashes/${article.audit.contentHash}`).set(dedupData);
+  
+  // Fingerprint
+  if (article.audit.fingerprint) {
+    await db.ref(`dedup/fingerprints/${article.audit.fingerprint}`).set(dedupData);
+  }
+  
+  // Index by region for fast queries (include quarantined for tracking, but they'll be filtered in assessment)
+  for (const region of article.regions) {
+    await db.ref(`articles_by_region/${region}/${article.id}`).set({
+      title: article.title,
+      source: article.source,
+      sourceType: article.sourceType,
+      reliability: article.reliability,
+      reliabilityTier: article.reliabilityTier,
+      wordCount: article.wordCount,
+      extractionStatus: article.extractionStatus,
+      publishedAt: article.publishedAt,
+      fetchedAt: article.fetchedAt
+    });
+  }
+  
+  const statusEmoji = article.extractionStatus === 'quarantined' ? '⚠️' : '✓';
+  logger.info(`[Store] ${statusEmoji} Saved: ${article.source} - "${article.title.substring(0, 50)}..." (${article.wordCount} words, ${article.extractionStatus})`);
+  return { stored: true, quarantined: article.extractionStatus === 'quarantined' };
+}
+
+async function logIngestionRun(run: IngestionRun): Promise<void> {
+  const db = getDb();
+  await db.ref(`ingestion_runs/${run.id}`).set(run);
+  await db.ref(`ingestion_runs/latest/${run.source}`).set(run);
+}
+
+// ============================================================
+// MAIN INGESTION FUNCTIONS
+// ============================================================
+
+/**
+ * Ingest from RSS-based source (Reuters, AP, BBC, etc)
+ * Includes circuit breaker protection
+ */
+export async function ingestFromRSS(sourceDomain: string, limit: number = 15): Promise<IngestionRun> {
+  const config = SOURCE_REGISTRY[sourceDomain];
+  if (!config || !config.rssUrl) {
+    throw new Error(`No RSS config for ${sourceDomain}`);
+  }
+  
+  // CIRCUIT BREAKER: Check if source is paused
+  const pauseCheck = await isSourcePaused(sourceDomain);
+  if (pauseCheck.paused) {
+    logger.warn(`[Ingest] SKIPPED ${config.name}: ${pauseCheck.reason}`);
+    return {
+      id: `${sourceDomain.replace(/\./g, '-')}-${Date.now()}-paused`,
+      startedAt: Date.now(),
+      completedAt: Date.now(),
+      source: config.name,
+      category: config.sourceType === 'wire' ? 'wire' : config.sourceType === 'analysis' ? 'analysis' : 'news',
+      trigger: 'manual',
+      stats: {
+        articlesFoundTotal: 0,
+        articlesPlanned: 0,
+        articlesIngested: 0,
+        articlesDuplicate: 0,
+        articlesFailedExtraction: 0,
+        totalWordsIngested: 0,
+        coverageRatio: 0
+      },
+      articles: [],
+      errors: [`Source paused until ${new Date(pauseCheck.resumesAt!).toISOString()}: ${pauseCheck.reason}`]
+    };
+  }
+  
+  // Determine category from sourceType
+  const category = config.sourceType === 'wire' ? 'wire' : 
+                   config.sourceType === 'analysis' ? 'analysis' : 'news';
+  
+  // Enforce max articles per source
+  const effectiveLimit = Math.min(limit, CIRCUIT_BREAKER_CONFIG.maxArticlesPerSourcePerRun);
+  
+  const sanitizedDomain = sourceDomain.replace(/\./g, '-');
+  const runId = `${sanitizedDomain}-${Date.now()}`;
+  const run: IngestionRun = {
+    id: runId,
+    startedAt: Date.now(),
+    source: config.name,
+    category,
+    trigger: 'manual',
+    stats: {
+      articlesFoundTotal: 0,
+      articlesPlanned: 0,
+      articlesIngested: 0,
+      articlesDuplicate: 0,
+      articlesFailedExtraction: 0,
+      totalWordsIngested: 0,
+      coverageRatio: 0
+    },
+    byRegion: {},
+    articles: [],
+    errors: []
+  };
+  
+  logger.info(`[Ingest] Starting RSS ingestion: ${config.name}`);
+  
+  let overallSuccess = false;
+  
+  try {
+    const rssItems = await fetchRSSFeed(config.rssUrl);
+    run.stats.articlesFoundTotal = rssItems.length;
+    run.stats.articlesPlanned = Math.min(rssItems.length, effectiveLimit);
+    
+    // RSS feed fetched successfully
+    overallSuccess = rssItems.length > 0;
+    
+    let processed = 0;
+    for (const item of rssItems) {
+      if (processed >= effectiveLimit) break;
+      
+      try {
+        const article = await extractArticle(item.link, config);
+        
+        if (!article) {
+          run.stats.articlesFailedExtraction++;
+          run.articles.push({ url: item.link, status: 'failed', error: 'Extraction failed' });
+          continue;
+        }
+        
+        const storeResult = await storeArticle(article);
+        
+        if (storeResult.stored) {
+          run.stats.articlesIngested++;
+          run.stats.totalWordsIngested += article.wordCount;
+          run.articles.push({ url: item.link, status: 'ingested', wordCount: article.wordCount });
+          
+          // Track by region
+          for (const region of article.regions) {
+            run.byRegion![region] = (run.byRegion![region] || 0) + 1;
+          }
+        } else {
+          run.stats.articlesDuplicate++;
+          run.articles.push({ url: item.link, status: 'duplicate', skipReason: storeResult.reason });
+        }
+        
+        processed++;
+        await sleep(config.delayMs);
+        
+      } catch (error: any) {
+        run.errors.push(`${item.link}: ${error.message}`);
+        run.articles.push({ url: item.link, status: 'failed', error: error.message });
+      }
+    }
+    
+  } catch (error: any) {
+    run.errors.push(`RSS fetch failed: ${error.message}`);
+    overallSuccess = false;
+  }
+  
+  // CIRCUIT BREAKER: Record success or failure
+  if (overallSuccess && run.stats.articlesIngested > 0) {
+    await recordSourceSuccess(sourceDomain);
+  } else if (run.stats.articlesFoundTotal === 0) {
+    // No items found = potential source issue
+    await recordSourceFailure(sourceDomain, run.errors.join('; ') || 'No articles found');
+  }
+  
+  // Calculate coverage ratio based on PLANNED, not total
+  // (We don't want to fail because RSS has 100 items but we only intended to process 10)
+  run.stats.coverageRatio = run.stats.articlesPlanned > 0 
+    ? run.stats.articlesIngested / run.stats.articlesPlanned 
+    : 0;
+  
+  run.completedAt = Date.now();
+  await logIngestionRun(run);
+  
+  logger.info(`[Ingest] Completed ${config.name}: ${run.stats.articlesIngested}/${run.stats.articlesPlanned} planned (${run.stats.articlesFoundTotal} total on feed), ${Math.round(run.stats.coverageRatio * 100)}% coverage, ${run.stats.totalWordsIngested} words`);
+  return run;
+}
+
+/**
+ * Ingest from list-based source (ISW, Critical Threats)
+ * Includes circuit breaker protection
+ */
+export async function ingestFromList(sourceDomain: string, limit: number = 10): Promise<IngestionRun> {
+  const config = SOURCE_REGISTRY[sourceDomain];
+  if (!config || !config.listUrl) {
+    throw new Error(`No list config for ${sourceDomain}`);
+  }
+  
+  // CIRCUIT BREAKER: Check if source is paused
+  const pauseCheck = await isSourcePaused(sourceDomain);
+  if (pauseCheck.paused) {
+    logger.warn(`[Ingest] SKIPPED ${config.name}: ${pauseCheck.reason}`);
+    return {
+      id: `${sourceDomain.replace(/\./g, '-')}-${Date.now()}-paused`,
+      startedAt: Date.now(),
+      completedAt: Date.now(),
+      source: config.name,
+      category: 'analysis',
+      trigger: 'manual',
+      stats: {
+        articlesFoundTotal: 0,
+        articlesPlanned: 0,
+        articlesIngested: 0,
+        articlesDuplicate: 0,
+        articlesFailedExtraction: 0,
+        totalWordsIngested: 0,
+        coverageRatio: 0
+      },
+      articles: [],
+      errors: [`Source paused until ${new Date(pauseCheck.resumesAt!).toISOString()}: ${pauseCheck.reason}`]
+    };
+  }
+  
+  // Enforce max articles per source
+  const effectiveLimit = Math.min(limit, CIRCUIT_BREAKER_CONFIG.maxArticlesPerSourcePerRun);
+  
+  const sanitizedDomain = sourceDomain.replace(/\./g, '-');
+  const runId = `${sanitizedDomain}-${Date.now()}`;
+  const run: IngestionRun = {
+    id: runId,
+    startedAt: Date.now(),
+    source: config.name,
+    category: 'analysis',  // List-based sources are typically analysis
+    trigger: 'manual',
+    stats: {
+      articlesFoundTotal: 0,
+      articlesPlanned: 0,
+      articlesIngested: 0,
+      articlesDuplicate: 0,
+      articlesFailedExtraction: 0,
+      totalWordsIngested: 0,
+      coverageRatio: 0
+    },
+    byRegion: {},
+    articles: [],
+    errors: []
+  };
+  
+  logger.info(`[Ingest] Starting list ingestion: ${config.name}`);
+  
+  let overallSuccess = false;
+  
+  try {
+    const fetchResult = await fetchWithRetry(config.listUrl);
+    if (!fetchResult) {
+      throw new Error(`Failed to fetch list page: ${config.listUrl}`);
+    }
+    
+    logger.info(`[Ingest] ${config.name}: Fetched list page (${fetchResult.html.length} chars, ${fetchResult.durationMs}ms)`);
+    
+    const cheerio = getCheerio();
+    const $ = cheerio.load(fetchResult.html);
+    
+    const links: string[] = [];
+    $(config.listSelector).each((_, el) => {
+      let href = $(el).attr('href');
+      if (href) {
+        if (!href.startsWith('http')) {
+          href = `${config.baseUrl || `https://${config.domain}`}${href}`;
+        }
+        if (!links.includes(href)) {
+          links.push(href);
+        }
+      }
+    });
+    
+    logger.info(`[Ingest] ${config.name}: Found ${links.length} links using selector "${config.listSelector}"`);
+    if (links.length > 0) {
+      logger.info(`[Ingest] ${config.name}: First 3 links: ${links.slice(0, 3).join(', ')}`);
+    }
+    
+    run.stats.articlesFoundTotal = links.length;
+    run.stats.articlesPlanned = Math.min(links.length, effectiveLimit);
+    
+    // List page fetched and links found = success
+    overallSuccess = links.length > 0;
+    
+    let processed = 0;
+    for (const link of links.slice(0, effectiveLimit)) {
+      try {
+        const article = await extractArticle(link, config);
+        
+        if (!article) {
+          run.stats.articlesFailedExtraction++;
+          run.articles.push({ url: link, status: 'failed', error: 'Extraction failed' });
+          continue;
+        }
+        
+        const storeResult = await storeArticle(article);
+        
+        if (storeResult.stored) {
+          run.stats.articlesIngested++;
+          run.stats.totalWordsIngested += article.wordCount;
+          run.articles.push({ url: link, status: 'ingested', wordCount: article.wordCount });
+          
+          // Track by region
+          for (const region of article.regions) {
+            run.byRegion![region] = (run.byRegion![region] || 0) + 1;
+          }
+        } else {
+          run.stats.articlesDuplicate++;
+          run.articles.push({ url: link, status: 'duplicate', skipReason: storeResult.reason });
+        }
+        
+        processed++;
+        await sleep(config.delayMs);
+        
+      } catch (error: any) {
+        run.errors.push(`${link}: ${error.message}`);
+        run.articles.push({ url: link, status: 'failed', error: error.message });
+      }
+    }
+    
+  } catch (error: any) {
+    run.errors.push(`List fetch failed: ${error.message}`);
+    overallSuccess = false;
+  }
+  
+  // CIRCUIT BREAKER: Record success or failure
+  if (overallSuccess && run.stats.articlesIngested > 0) {
+    await recordSourceSuccess(sourceDomain);
+  } else if (run.stats.articlesFoundTotal === 0 || run.errors.length > 0) {
+    // No links found or errors = potential source issue
+    await recordSourceFailure(sourceDomain, run.errors.join('; ') || 'No articles found');
+  }
+  
+  // Calculate coverage ratio based on PLANNED, not total
+  // This avoids false-alarming when index page has 50 items but we only intended to process 5
+  run.stats.coverageRatio = run.stats.articlesPlanned > 0 
+    ? run.stats.articlesIngested / run.stats.articlesPlanned 
+    : 0;
+  
+  // GUARDRAIL: Fail-closed if coverage is bad for analysis sources
+  // Note: This now correctly checks against what we PLANNED to ingest
+  if (run.stats.articlesPlanned > 0 && run.stats.coverageRatio < COVERAGE_THRESHOLD) {
+    await alertIngestionFailure(run.category, 'low_coverage', {
+      source: config.name,
+      foundTotal: run.stats.articlesFoundTotal,
+      planned: run.stats.articlesPlanned,
+      ingested: run.stats.articlesIngested,
+      coverageRatio: run.stats.coverageRatio,
+      threshold: COVERAGE_THRESHOLD
+    });
+    logger.warn(`[Ingest] LOW COVERAGE: ${config.name} only ${Math.round(run.stats.coverageRatio * 100)}% of planned (threshold: ${COVERAGE_THRESHOLD * 100}%)`);
+  }
+  
+  run.completedAt = Date.now();
+  await logIngestionRun(run);
+  
+  logger.info(`[Ingest] Completed ${config.name}: ${run.stats.articlesIngested}/${run.stats.articlesPlanned} planned (${run.stats.articlesFoundTotal} total on index), ${Math.round(run.stats.coverageRatio * 100)}% coverage, ${run.stats.totalWordsIngested} words`);
+  return run;
+}
+
+/**
+ * Ingest from Telegram channels
+ */
+export async function ingestFromTelegram(channels?: string[]): Promise<IngestionRun> {
+  const channelList = channels || Object.keys(TELEGRAM_CHANNELS);
+  
+  const runId = `telegram-${Date.now()}`;
+  const run: IngestionRun = {
+    id: runId,
+    startedAt: Date.now(),
+    source: 'Telegram',
+    category: 'telegram',
+    trigger: 'manual',
+    stats: {
+      articlesFoundTotal: 0,
+      articlesPlanned: 0,  // For Telegram, planned = found (we process all)
+      articlesIngested: 0,
+      articlesDuplicate: 0,
+      articlesFailedExtraction: 0,
+      totalWordsIngested: 0,
+      coverageRatio: 0
+    },
+    byRegion: {},
+    articles: [],
+    errors: []
+  };
+  
+  logger.info(`[Ingest] Starting Telegram ingestion: ${channelList.length} channels`);
+  
+  for (const username of channelList) {
+    try {
+      const messages = await extractTelegramChannel(username);
+      run.stats.articlesFoundTotal += messages.length;
+      run.stats.articlesPlanned += messages.length;  // Telegram: we process all found
+      
+      for (const article of messages) {
+        const storeResult = await storeArticle(article);
+        
+        if (storeResult.stored) {
+          run.stats.articlesIngested++;
+          run.stats.totalWordsIngested += article.wordCount;
+          run.articles.push({ url: article.url, status: 'ingested', wordCount: article.wordCount });
+          
+          // Track by region
+          for (const region of article.regions) {
+            run.byRegion![region] = (run.byRegion![region] || 0) + 1;
+          }
+        } else {
+          run.stats.articlesDuplicate++;
+          run.articles.push({ url: article.url, status: 'duplicate', skipReason: storeResult.reason });
+        }
+      }
+      
+      await sleep(2000);
+      
+    } catch (error: any) {
+      run.errors.push(`${username}: ${error.message}`);
+    }
+  }
+  
+  // Calculate coverage ratio
+  run.stats.coverageRatio = run.stats.articlesPlanned > 0 
+    ? run.stats.articlesIngested / run.stats.articlesPlanned 
+    : 0;
+  
+  run.completedAt = Date.now();
+  await logIngestionRun(run);
+  
+  logger.info(`[Ingest] Completed Telegram: ${run.stats.articlesIngested}/${run.stats.articlesPlanned} messages, ${Math.round(run.stats.coverageRatio * 100)}% coverage, ${run.stats.totalWordsIngested} words`);
+  return run;
+}
+
+// ============================================================
+// HTTP ENDPOINTS
+// ============================================================
+
+/**
+ * Manual trigger for any source
+ */
+export const ingest = onRequest(
+  { cors: true, memory: '1GiB', timeoutSeconds: 540 },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const source = req.query.source as string || req.body?.source;
+    const limit = parseInt(req.query.limit as string) || 10;
+    
+    if (!source) {
+      res.status(400).json({ 
+        error: 'Missing source parameter',
+        availableSources: {
+          rss: Object.entries(SOURCE_REGISTRY).filter(([_, c]) => c.rssUrl).map(([d]) => d),
+          list: Object.entries(SOURCE_REGISTRY).filter(([_, c]) => c.listUrl).map(([d]) => d),
+          telegram: Object.keys(TELEGRAM_CHANNELS)
+        }
+      });
+      return;
+    }
+    
+    try {
+      let run: IngestionRun;
+      
+      if (source === 'telegram' || TELEGRAM_CHANNELS[source]) {
+        run = await ingestFromTelegram(source === 'telegram' ? undefined : [source]);
+      } else if (SOURCE_REGISTRY[source]?.rssUrl) {
+        run = await ingestFromRSS(source, limit);
+      } else if (SOURCE_REGISTRY[source]?.listUrl) {
+        run = await ingestFromList(source, limit);
+      } else {
+        res.status(400).json({ error: `Unknown source: ${source}` });
+        return;
+      }
+      
+      res.json({
+        success: true,
+        run: {
+          id: run.id,
+          source: run.source,
+          duration: `${((run.completedAt || Date.now()) - run.startedAt) / 1000}s`,
+          stats: run.stats,
+          errors: run.errors.length > 0 ? run.errors : undefined
+        }
+      });
+      
+    } catch (error: any) {
+      logger.error('[Ingest] Error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  }
+);
+
+/**
+ * Test extraction without storing
+ */
+export const testExtract = onRequest(
+  { cors: true, memory: '512MiB', timeoutSeconds: 60 },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const url = req.query.url as string;
+    if (!url) {
+      res.status(400).json({ error: 'Missing url parameter' });
+      return;
+    }
+    
+    try {
+      // Find matching source config
+      const domain = new URL(url).hostname.replace(/^www\./, '');
+      const config = SOURCE_REGISTRY[domain] || SOURCE_REGISTRY[domain.split('.').slice(-2).join('.')];
+      
+      if (!config) {
+        res.status(400).json({ 
+          error: `Unknown source domain: ${domain}`,
+          availableSources: Object.keys(SOURCE_REGISTRY)
+        });
+        return;
+      }
+      
+      const article = await extractArticle(url, config);
+      
+      if (!article) {
+        res.status(422).json({ error: 'Extraction failed - could not extract content' });
+        return;
+      }
+      
+      res.json({
+        success: true,
+        article: {
+          source: article.source,
+          title: article.title,
+          wordCount: article.wordCount,
+          regions: article.regions,
+          reliability: article.reliability,
+          reliabilityTier: article.reliabilityTier,
+          publishedAt: article.publishedAt,
+          audit: article.audit,
+          // Show full text preview (first 2000 chars) + indicator of total length
+          fullTextPreview: article.fullText.substring(0, 2000),
+          fullTextTotalChars: article.fullText.length,
+          fullTextTotalWords: article.wordCount
+        }
+      });
+      
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+);
+
+/**
+ * Get ingestion status and history
+ */
+export const ingestionStatus = onRequest(
+  { cors: true },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const db = getDb();
+    
+    try {
+      // Get latest runs by source
+      const latestSnap = await db.ref('ingestion_runs/latest').once('value');
+      const latest = latestSnap.val() || {};
+      
+      // Get article counts by region
+      const regionCounts: Record<string, number> = {};
+      for (const region of Object.keys(REGION_KEYWORDS)) {
+        const countSnap = await db.ref(`articles_by_region/${region}`).once('value');
+        regionCounts[region] = countSnap.numChildren();
+      }
+      
+      // Get total article count
+      const totalSnap = await db.ref('articles').once('value');
+      const totalCount = totalSnap.numChildren();
+      
+      res.json({
+        totalArticles: totalCount,
+        articlesByRegion: regionCounts,
+        latestIngestionRuns: Object.entries(latest).map(([source, run]: [string, any]) => ({
+          source,
+          completedAt: run.completedAt,
+          articlesIngested: run.stats?.articlesIngested,
+          totalWords: run.stats?.totalWordsIngested
+        })),
+        sources: {
+          rss: Object.entries(SOURCE_REGISTRY).filter(([_, c]) => c.rssUrl).map(([d, c]) => ({ domain: d, name: c.name })),
+          list: Object.entries(SOURCE_REGISTRY).filter(([_, c]) => c.listUrl).map(([d, c]) => ({ domain: d, name: c.name })),
+          telegram: Object.entries(TELEGRAM_CHANNELS).map(([u, c]) => ({ username: u, name: c.name }))
+        }
+      });
+      
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+);
+
+/**
+ * Global health summary - single glance system status
+ */
+export const systemHealth = onRequest(
+  { cors: true },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const db = getDb();
+    
+    try {
+      const now = Date.now();
+      const categories = ['wire', 'news', 'analysis', 'telegram'];
+      const failingCategories: string[] = [];
+      const categoryStatus: Record<string, any> = {};
+      
+      // Check each category
+      for (const category of categories) {
+        const snap = await db.ref(`system/ingestion/lastRunByCategory/${category}`).once('value');
+        const data = snap.val();
+        
+        if (!data) {
+          failingCategories.push(category);
+          categoryStatus[category] = { status: 'never_run', stale: true };
+          continue;
+        }
+        
+        const isStale = (now - data.timestamp) > (data.staleAfterMs || 28 * 60 * 60 * 1000);
+        const isFailed = data.status === 'failed' || data.status === 'low_coverage';
+        
+        categoryStatus[category] = {
+          status: data.status,
+          lastRun: data.timestamp,
+          ageHours: Math.round((now - data.timestamp) / (1000 * 60 * 60) * 10) / 10,
+          stale: isStale,
+          articlesIngested: data.articlesIngested
+        };
+        
+        if (isStale || isFailed) {
+          failingCategories.push(category);
+        }
+      }
+      
+      // Check tier1 presence in last 24h
+      // Use category heartbeats (wire + analysis) since they contain tier1 sources
+      // This is more reliable than looking up by source name which has key format issues
+      let tier1Present = false;
+      
+      const wireStatus = categoryStatus['wire'];
+      const analysisStatus = categoryStatus['analysis'];
+      
+      // Wire services (Reuters, AP) are tier1
+      if (wireStatus && 
+          wireStatus.status === 'success' && 
+          !wireStatus.stale && 
+          wireStatus.articlesIngested > 0) {
+        tier1Present = true;
+      }
+      
+      // Analysis sources (ISW) are tier1
+      if (analysisStatus && 
+          analysisStatus.status === 'success' && 
+          !analysisStatus.stale && 
+          analysisStatus.articlesIngested > 0) {
+        tier1Present = true;
+      }
+      
+      if (!tier1Present) {
+        failingCategories.push('tier1_missing');
+      }
+      
+      // Get last assessment time
+      const assessmentSnap = await db.ref('assessmentHistory').limitToLast(1).once('value');
+      const lastAssessment = assessmentSnap.val();
+      let lastAssessmentTime: number | null = null;
+      if (lastAssessment) {
+        const firstRegion = Object.values(lastAssessment)[0] as any;
+        if (firstRegion) {
+          const firstMarket = Object.values(firstRegion)[0] as any;
+          if (firstMarket) {
+            const assessments = Object.values(firstMarket) as any[];
+            if (assessments.length > 0) {
+              lastAssessmentTime = assessments[assessments.length - 1]?.timestamp || null;
+            }
+          }
+        }
+      }
+      
+      // Overall health
+      const healthy = failingCategories.length === 0;
+      
+      // Write summary for Pi - Firebase doesn't accept null, so omit if not present
+      const summary: Record<string, any> = {
+        healthy,
+        timestamp: now,
+        failingCategories,
+        categoryStatus,
+        tier1Present
+      };
+      
+      // Only add lastAssessmentTime if it exists
+      if (lastAssessmentTime) {
+        summary.lastAssessmentTime = lastAssessmentTime;
+      }
+      
+      await db.ref('system/ingestion/healthSummary/latest').set(summary);
+      
+      res.json(summary);
+      
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+);
+
+/**
+ * Source health status - shows circuit breaker state for all sources
+ */
+export const sourceHealthStatus = onRequest(
+  { cors: true },
+  async (req, res) => {
+    if (handleCors(res, req.method)) return;
+    
+    const db = getDb();
+    const now = Date.now();
+    const today = new Date().toISOString().split('T')[0];
+    
+    try {
+      // Get all source health states
+      const healthSnap = await db.ref('source_health').once('value');
+      const healthData = healthSnap.val() || {};
+      
+      const sources: Record<string, any> = {};
+      
+      // Check each registered source
+      for (const [domain, config] of Object.entries(SOURCE_REGISTRY)) {
+        const domainKey = domain.replace(/\./g, '_');
+        const health = healthData[domainKey]?.state || {};
+        const dailyStats = healthData[domainKey]?.daily?.[today] || {};
+        
+        const isPaused = health.pausedUntil && health.pausedUntil > now;
+        
+        sources[domain] = {
+          name: config.name,
+          tier: config.reliabilityTier,
+          type: config.sourceType,
+          status: isPaused ? 'paused' : health.consecutiveFailures > 0 ? 'degraded' : 'healthy',
+          consecutiveFailures: health.consecutiveFailures || 0,
+          pausedUntil: isPaused ? new Date(health.pausedUntil).toISOString() : null,
+          lastSuccess: health.lastSuccess ? new Date(health.lastSuccess).toISOString() : null,
+          lastError: health.lastError || null,
+          lastErrorTime: health.lastErrorTime ? new Date(health.lastErrorTime).toISOString() : null,
+          today: {
+            successes: dailyStats.successes || 0,
+            failures: dailyStats.failures || 0,
+            quarantined: dailyStats.quarantined || 0,
+          }
+        };
+      }
+      
+      // Calculate summary
+      const pausedSources = Object.values(sources).filter((s: any) => s.status === 'paused');
+      const degradedSources = Object.values(sources).filter((s: any) => s.status === 'degraded');
+      
+      res.json({
+        timestamp: now,
+        summary: {
+          totalSources: Object.keys(sources).length,
+          healthy: Object.values(sources).filter((s: any) => s.status === 'healthy').length,
+          degraded: degradedSources.length,
+          paused: pausedSources.length,
+        },
+        pausedSources: pausedSources.map((s: any) => ({
+          name: s.name,
+          pausedUntil: s.pausedUntil,
+          reason: s.lastError
+        })),
+        sources
+      });
+      
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+);
+
+/**
+ * Scheduled health check - runs after all ingestion completes (8 AM UTC)
+ */
+export const scheduledHealthCheck = onSchedule(
+  { schedule: '0 8 * * *', timeZone: 'UTC', memory: '256MiB', timeoutSeconds: 60 },
+  async () => {
+    logger.info('[HealthCheck] Running daily health check...');
+    
+    const db = getDb();
+    const now = Date.now();
+    const categories = ['wire', 'news', 'analysis', 'telegram'];
+    const failingCategories: string[] = [];
+    
+    // Check each category
+    for (const category of categories) {
+      const snap = await db.ref(`system/ingestion/lastRunByCategory/${category}`).once('value');
+      const data = snap.val();
+      
+      if (!data) {
+        failingCategories.push(category);
+        continue;
+      }
+      
+      const isStale = (now - data.timestamp) > (data.staleAfterMs || 28 * 60 * 60 * 1000);
+      const isFailed = data.status === 'failed' || data.status === 'low_coverage';
+      
+      if (isStale || isFailed) {
+        failingCategories.push(category);
+      }
+    }
+    
+    // Check tier1 presence - use category heartbeats
+    let tier1Present = false;
+    const wireSnap = await db.ref('system/ingestion/lastRunByCategory/wire').once('value');
+    const analysisSnap = await db.ref('system/ingestion/lastRunByCategory/analysis').once('value');
+    const wireData = wireSnap.val();
+    const analysisData = analysisSnap.val();
+    
+    // Wire (Reuters, AP) or Analysis (ISW) with fresh, successful run = tier1 present
+    const wireOk = wireData && 
+      wireData.status === 'success' && 
+      wireData.articlesIngested > 0 &&
+      (now - wireData.timestamp) < (wireData.staleAfterMs || 28 * 60 * 60 * 1000);
+      
+    const analysisOk = analysisData && 
+      analysisData.status === 'success' && 
+      analysisData.articlesIngested > 0 &&
+      (now - analysisData.timestamp) < (analysisData.staleAfterMs || 28 * 60 * 60 * 1000);
+    
+    tier1Present = wireOk || analysisOk;
+    
+    if (!tier1Present) {
+      failingCategories.push('tier1_missing');
+    }
+    
+    const healthy = failingCategories.length === 0;
+    
+    // Write summary
+    const summary = {
+      healthy,
+      timestamp: now,
+      failingCategories,
+      tier1Present
+    };
+    
+    await db.ref('system/ingestion/healthSummary/latest').set(summary);
+    await db.ref(`system/ingestion/healthSummary/history/${new Date().toISOString().split('T')[0]}`).set(summary);
+    
+    if (!healthy) {
+      logger.error(`[HealthCheck] SYSTEM UNHEALTHY: ${failingCategories.join(', ')}`);
+      await alertIngestionFailure('system', 'health_check_failed', { failingCategories });
+    } else {
+      logger.info('[HealthCheck] System healthy');
+    }
+  }
+);
+
+// ============================================================
+// SCHEDULED INGESTION - SPLIT BY CATEGORY
+// Per ChatGPT review: separate schedules prevent one brittle source
+// from breaking everything
+// ============================================================
+
+/**
+ * Wire Services (AP) - 6 AM UTC
+ * Highest reliability, most time-sensitive
+ * Uses LIST ingestion (not RSS) because RSS feeds are blocked/unreliable
+ * Note: Reuters blocked, AFP disabled public access - AP is primary wire
+ */
+export const scheduledWireIngestion = onSchedule(
+  { schedule: '0 6 * * *', timeZone: 'UTC', memory: '1GiB', timeoutSeconds: 300 },
+  async () => {
+    logger.info('[Scheduled:Wire] Starting wire services ingestion...');
+    
+    // AP is primary wire (Reuters blocked, AFP disabled public access)
+    const wireSources = ['apnews.com'];
+    const results: { source: string; ingested: number; words: number }[] = [];
+    
+    for (const source of wireSources) {
+      try {
+        // Use LIST ingestion (not RSS) - feeds are blocked/unreliable
+        const run = await ingestFromList(source, 15);  // Higher limit since single source
+        results.push({ source, ingested: run.stats.articlesIngested, words: run.stats.totalWordsIngested });
+        await sleep(3000);
+      } catch (error: any) {
+        logger.error(`[Scheduled:Wire] ${source} failed:`, error.message);
+      }
+    }
+    
+    const total = results.reduce((sum, r) => sum + r.ingested, 0);
+    logger.info(`[Scheduled:Wire] Complete: ${total} articles from ${wireSources.length} sources`);
+    
+    // Store run summary
+    const db = getDb();
+    await db.ref(`ingestion_runs/scheduled/wire/${new Date().toISOString().split('T')[0]}`).set({
+      completedAt: Date.now(),
+      category: 'wire',
+      results
+    });
+    
+    // HEARTBEAT: For Pi auditing
+    await db.ref('system/ingestion/lastRunByCategory/wire').set({
+      timestamp: Date.now(),
+      articlesIngested: total,
+      status: total > 0 ? 'success' : 'empty',
+      expectedIntervalHours: 24,
+      staleAfterMs: 28 * 60 * 60 * 1000,  // 28 hours (24h + 4h buffer)
+      lastError: null
+    });
+  }
+);
+
+/**
+ * News Sources - 6:30 AM UTC
+ * Mix of RSS and list-based sources
+ */
+export const scheduledNewsIngestion = onSchedule(
+  { schedule: '30 6 * * *', timeZone: 'UTC', memory: '2GiB', timeoutSeconds: 540 },
+  async () => {
+    logger.info('[Scheduled:News] Starting news sources ingestion...');
+    
+    // RSS-based sources (includes Axios and Kyiv Independent)
+    const rssSources = ['bbc.com', 'theguardian.com', 'aljazeera.com', 'france24.com', 'dw.com', 'axios.com', 'kyivindependent.com'];
+    // List-based sources
+    const listSources = ['npr.org', 'pbs.org', 'politico.eu', 'japantimes.co.jp', 'kyivpost.com'];
+    
+    const results: { source: string; ingested: number; words: number }[] = [];
+    
+    // Process RSS sources
+    for (const source of rssSources) {
+      try {
+        const run = await ingestFromRSS(source, 6);
+        results.push({ source, ingested: run.stats.articlesIngested, words: run.stats.totalWordsIngested });
+        await sleep(2000);
+      } catch (error: any) {
+        logger.error(`[Scheduled:News] ${source} failed:`, error.message);
+      }
+    }
+    
+    // Process list-based sources
+    for (const source of listSources) {
+      try {
+        const run = await ingestFromList(source, 6);
+        results.push({ source, ingested: run.stats.articlesIngested, words: run.stats.totalWordsIngested });
+        await sleep(2000);
+      } catch (error: any) {
+        logger.error(`[Scheduled:News] ${source} failed:`, error.message);
+      }
+    }
+    
+    const total = results.reduce((sum, r) => sum + r.ingested, 0);
+    logger.info(`[Scheduled:News] Complete: ${total} articles from ${rssSources.length + listSources.length} sources`);
+    
+    const db = getDb();
+    await db.ref(`ingestion_runs/scheduled/news/${new Date().toISOString().split('T')[0]}`).set({
+      completedAt: Date.now(),
+      category: 'news',
+      results
+    });
+    
+    // HEARTBEAT: For Pi auditing
+    await db.ref('system/ingestion/lastRunByCategory/news').set({
+      timestamp: Date.now(),
+      articlesIngested: total,
+      status: total > 0 ? 'success' : 'empty',
+      expectedIntervalHours: 24,
+      staleAfterMs: 28 * 60 * 60 * 1000,  // 28 hours
+      lastError: null
+    });
+  }
+);
+
+/**
+ * Analysis Sources (ISW, Critical Threats, CSIS, RUSI, UK MoD) - 7 AM UTC
+ * Uses INDEX PAGE ENUMERATION (not RSS) for coverage proof
+ * Note: Axios moved to news category (uses RSS)
+ */
+export const scheduledAnalysisIngestion = onSchedule(
+  { schedule: '0 7 * * *', timeZone: 'UTC', memory: '2GiB', timeoutSeconds: 540 },
+  async () => {
+    logger.info('[Scheduled:Analysis] Starting analysis sources ingestion...');
+    
+    // Think tanks + government intel (all list-based)
+    const analysisSources = [
+      'understandingwar.org',  // ISW
+      'criticalthreats.org',   // AEI Critical Threats
+      'csis.org',              // CSIS
+      'rusi.org',              // RUSI
+      'gov.uk'                 // UK MoD Defence Intelligence
+    ];
+    const results: { source: string; ingested: number; words: number; planned: number; foundTotal: number; coverage: string }[] = [];
+    
+    for (const source of analysisSources) {
+      try {
+        // Use LIST ingestion (enumerates index pages) not RSS
+        const run = await ingestFromList(source, 5);
+        results.push({ 
+          source, 
+          ingested: run.stats.articlesIngested, 
+          words: run.stats.totalWordsIngested,
+          planned: run.stats.articlesPlanned,
+          foundTotal: run.stats.articlesFoundTotal,
+          coverage: `${Math.round(run.stats.coverageRatio * 100)}%`
+        });
+        await sleep(3000);
+      } catch (error: any) {
+        logger.error(`[Scheduled:Analysis] ${source} failed:`, error.message);
+      }
+    }
+    
+    const total = results.reduce((sum, r) => sum + r.ingested, 0);
+    logger.info(`[Scheduled:Analysis] Complete: ${total} reports from ${analysisSources.length} sources`);
+    logger.info(`[Scheduled:Analysis] Coverage: ${JSON.stringify(results.map(r => ({ source: r.source, coverage: r.coverage })))}`);
+    
+    const db = getDb();
+    await db.ref(`ingestion_runs/scheduled/analysis/${new Date().toISOString().split('T')[0]}`).set({
+      completedAt: Date.now(),
+      category: 'analysis',
+      results
+    });
+    
+    // HEARTBEAT: For Pi auditing - includes coverage for analysis sources
+    const avgCoverage = results.length > 0 
+      ? results.reduce((sum, r) => sum + parseFloat(r.coverage), 0) / results.length 
+      : 0;
+    await db.ref('system/ingestion/lastRunByCategory/analysis').set({
+      timestamp: Date.now(),
+      articlesIngested: total,
+      averageCoverage: `${Math.round(avgCoverage)}%`,
+      status: total > 0 && avgCoverage >= 80 ? 'success' : avgCoverage < 80 ? 'low_coverage' : 'empty',
+      expectedIntervalHours: 24,
+      staleAfterMs: 28 * 60 * 60 * 1000,  // 28 hours
+      lastError: null
+    });
+  }
+);
+
+/**
+ * Telegram Channels - 7:30 AM UTC
+ */
+export const scheduledTelegramIngestion = onSchedule(
+  { schedule: '30 7 * * *', timeZone: 'UTC', memory: '1GiB', timeoutSeconds: 300 },
+  async () => {
+    logger.info('[Scheduled:Telegram] Starting Telegram ingestion...');
+    
+    try {
+      const run = await ingestFromTelegram();
+      
+      logger.info(`[Scheduled:Telegram] Complete: ${run.stats.articlesIngested} messages, ${run.stats.totalWordsIngested} words`);
+      
+      const db = getDb();
+      await db.ref(`ingestion_runs/scheduled/telegram/${new Date().toISOString().split('T')[0]}`).set({
+        completedAt: Date.now(),
+        category: 'telegram',
+        ingested: run.stats.articlesIngested,
+        words: run.stats.totalWordsIngested,
+        channels: Object.keys(TELEGRAM_CHANNELS).length
+      });
+      
+      // HEARTBEAT: For Pi auditing
+      await db.ref('system/ingestion/lastRunByCategory/telegram').set({
+        timestamp: Date.now(),
+        articlesIngested: run.stats.articlesIngested,
+        channelsChecked: Object.keys(TELEGRAM_CHANNELS).length,
+        status: run.stats.articlesIngested > 0 ? 'success' : 'empty',
+        expectedIntervalHours: 24,
+        staleAfterMs: 28 * 60 * 60 * 1000,  // 28 hours
+        lastError: null
+      });
+    } catch (error: any) {
+      logger.error('[Scheduled:Telegram] Failed:', error.message);
+      
+      // HEARTBEAT: Record failure
+      const db = getDb();
+      await db.ref('system/ingestion/lastRunByCategory/telegram').set({
+        timestamp: Date.now(),
+        articlesIngested: 0,
+        status: 'failed',
+        expectedIntervalHours: 24,
+        staleAfterMs: 28 * 60 * 60 * 1000,
+        lastError: error.message
+      });
+    }
+  }
+);
+
+// ============================================================
+// EXPORTS
+// ============================================================
+
+export {
+  extractArticle,
+  extractTelegramChannel,
+  storeArticle,
+  fetchRSSFeed,
+  detectRegions,
+  // Circuit breaker functions
+  getSourceHealth,
+  isSourcePaused,
+  recordSourceSuccess,
+  recordSourceFailure,
+  recordQuarantine,
+  // Constants for testing
+  CIRCUIT_BREAKER_CONFIG,
+  QUARANTINE_THRESHOLDS
+};
+// SOURCE_REGISTRY and TELEGRAM_CHANNELS are already exported at definition

@@ -83,6 +83,7 @@ Respond with ONLY a JSON object:
  * Call GPT-4o-mini
  */
 async function callGPT4Mini(prompt, apiKey) {
+    var _a, _b, _c;
     try {
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
             method: 'POST',
@@ -101,7 +102,7 @@ async function callGPT4Mini(prompt, apiKey) {
             throw new Error(`GPT API error: ${response.status}`);
         }
         const data = await response.json();
-        const content = data.choices?.[0]?.message?.content || '';
+        const content = ((_c = (_b = (_a = data.choices) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.message) === null || _c === void 0 ? void 0 : _c.content) || '';
         // Parse JSON from response
         const jsonMatch = content.match(/\{[\s\S]*\}/);
         if (!jsonMatch) {
@@ -124,6 +125,7 @@ async function callGPT4Mini(prompt, apiKey) {
  * Call DeepSeek V3
  */
 async function callDeepSeek(prompt, apiKey) {
+    var _a, _b, _c;
     try {
         const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
             method: 'POST',
@@ -142,7 +144,7 @@ async function callDeepSeek(prompt, apiKey) {
             throw new Error(`DeepSeek API error: ${response.status}`);
         }
         const data = await response.json();
-        const content = data.choices?.[0]?.message?.content || '';
+        const content = ((_c = (_b = (_a = data.choices) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.message) === null || _c === void 0 ? void 0 : _c.content) || '';
         const jsonMatch = content.match(/\{[\s\S]*\}/);
         if (!jsonMatch) {
             throw new Error('No JSON in response');
@@ -164,6 +166,7 @@ async function callDeepSeek(prompt, apiKey) {
  * Call Claude Haiku
  */
 async function callClaudeHaiku(prompt, apiKey) {
+    var _a, _b;
     try {
         const response = await fetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
@@ -182,7 +185,7 @@ async function callClaudeHaiku(prompt, apiKey) {
             throw new Error(`Claude API error: ${response.status}`);
         }
         const data = await response.json();
-        const content = data.content?.[0]?.text || '';
+        const content = ((_b = (_a = data.content) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.text) || '';
         const jsonMatch = content.match(/\{[\s\S]*\}/);
         if (!jsonMatch) {
             throw new Error('No JSON in response');
@@ -341,7 +344,7 @@ async function generateEnsembleForecastInternal(market, intel, weights, apiKeys)
         const history = historySnap.val();
         if (history) {
             const lastPrediction = Object.values(history)[0];
-            if (lastPrediction?.ensembleProbability !== undefined) {
+            if ((lastPrediction === null || lastPrediction === void 0 ? void 0 : lastPrediction.ensembleProbability) !== undefined) {
                 const previous = lastPrediction.ensembleProbability;
                 smoothedProbability = previous * SMOOTHING_FACTOR + ensembleProbability * (1 - SMOOTHING_FACTOR);
                 firebase_functions_1.logger.info(`Smoothing applied: ${(previous * 100).toFixed(1)}% → ${(ensembleProbability * 100).toFixed(1)}% → ${(smoothedProbability * 100).toFixed(1)}%`);
@@ -383,10 +386,11 @@ exports.getEnsembleForecast = (0, https_1.onRequest)({
     memory: '512MiB',
     secrets: [OPENAI_API_KEY, ANTHROPIC_KEY, DEEPSEEK_KEY]
 }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
-        const marketId = (req.query.marketId || req.body?.marketId);
+        const marketId = (req.query.marketId || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.marketId));
         if (!marketId) {
             res.status(400).json({ error: 'marketId required' });
             return;
@@ -398,7 +402,7 @@ exports.getEnsembleForecast = (0, https_1.onRequest)({
         for (const region of types_1.REGIONS) {
             const snap = await db.ref(`polymarketMarkets/${region}/${marketId}`).once('value');
             if (snap.exists()) {
-                market = { ...snap.val(), slug: marketId, region };
+                market = Object.assign(Object.assign({}, snap.val()), { slug: marketId, region });
                 marketRegion = region;
                 break;
             }
@@ -415,7 +419,7 @@ exports.getEnsembleForecast = (0, https_1.onRequest)({
             .once('value');
         const intel = [];
         intelSnap.forEach(child => {
-            intel.push({ id: child.key, ...child.val() });
+            intel.push(Object.assign({ id: child.key }, child.val()));
             return false;
         });
         // Get weights
@@ -466,16 +470,13 @@ exports.generateEnsemblesDaily = (0, scheduler_1.onSchedule)({
                 .once('value');
             const intel = [];
             intelSnap.forEach(child => {
-                intel.push({ id: child.key, ...child.val() });
+                intel.push(Object.assign({ id: child.key }, child.val()));
                 return false;
             });
             for (const [slug, marketData] of Object.entries(regionMarkets)) {
                 try {
-                    const market = {
-                        ...marketData,
-                        slug,
-                        region
-                    };
+                    const market = Object.assign(Object.assign({}, marketData), { slug,
+                        region });
                     if (market.resolved)
                         continue;
                     const forecast = await generateEnsembleForecastInternal(market, intel, weights, {

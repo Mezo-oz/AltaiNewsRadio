@@ -1,4 +1,4 @@
-import { TrendingUp, TrendingDown, DollarSign, Clock, BarChart3, CheckCircle2, ExternalLink, Database, Zap, ChevronLeft, ChevronRight, Target } from 'lucide-react';
+import { TrendingUp, DollarSign, Clock, BarChart3, CheckCircle2, ExternalLink, Database, Zap, ChevronLeft, ChevronRight, Target, AlertCircle, AlertTriangle, ArrowUp, ArrowDown, ArrowRight } from 'lucide-react';
 import { Market } from '../hooks/useMarkets';
 
 interface IntelligencePanelProps {
@@ -7,19 +7,19 @@ interface IntelligencePanelProps {
   onToggleCollapse?: () => void;
 }
 
-const factors = [
-  { name: 'Military operations', impact: -20, trend: 'down' as const },
-  { name: 'Diplomatic channels', impact: 5, trend: 'up' as const },
-  { name: 'Economic pressure', impact: -3, trend: 'down' as const },
-  { name: 'Public sentiment', impact: 2, trend: 'up' as const },
-];
+// 🔒 DIRECTION ICON MAP - Normalized semantics
+const directionIconMap: Record<string, { icon: React.ReactNode; color: string }> = {
+  increase: { icon: <ArrowUp className="w-3 h-3" />, color: 'text-green-400' },
+  decrease: { icon: <ArrowDown className="w-3 h-3" />, color: 'text-red-400' },
+  neutral: { icon: <ArrowRight className="w-3 h-3" />, color: 'text-gray-400' },
+};
 
-const dataSources = [
-  { name: 'NewAtlas', status: 'active', latency: '12ms' },
-  { name: 'Metaculus', status: 'active', latency: '8ms' },
-  { name: 'Manifold', status: 'active', latency: '15ms' },
-  { name: 'NewsNow', status: 'active', latency: '22ms' },
-];
+// 🔒 CONFIDENCE BADGE STYLES
+const confidenceBadgeStyles: Record<string, string> = {
+  high: 'bg-green-900/30 text-green-400 border-green-700/50',
+  medium: 'bg-yellow-900/30 text-yellow-400 border-yellow-700/50',
+  low: 'bg-red-900/30 text-red-400 border-red-700/50',
+};
 
 export function IntelligencePanel({ market, isCollapsed = false, onToggleCollapse }: IntelligencePanelProps) {
   if (isCollapsed) {
@@ -43,15 +43,84 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
     );
   }
 
-  const formatTime = (ts?: number): string => {
-    if (!ts) return 'N/A';
-    const diff = Date.now() - ts;
+  const formatTime = (ts?: number | string): string => {
+    if (!ts) return 'Recently';
+    
+    // Convert to number if string
+    const timestamp = typeof ts === 'string' ? Date.parse(ts) : ts;
+    
+    // Check if valid
+    if (isNaN(timestamp) || timestamp <= 0) return 'Recently';
+    
+    const diff = Date.now() - timestamp;
+    
+    // Handle future timestamps or very old ones
+    if (diff < 0 || diff > 365 * 24 * 60 * 60 * 1000) return 'Recently';
+    
     const mins = Math.floor(diff / 60000);
     if (mins < 1) return 'Just now';
     if (mins < 60) return `${mins}m ago`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    return `${Math.floor(hours / 24)}d ago`;
+    if (hours < 24) return `${hours}h ${mins % 60}m ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  };
+
+  // 🔒 Get unique narrative sources in meaningful order
+  const getNarrativeSources = (): string[] => {
+    if (!market?.sourcesUsed) return [];
+    return [...new Set(market.sourcesUsed)];
+  };
+
+  // 🔒 Parse enhanced drivers (handles both old string[] and new object[] format)
+  const getEnhancedDrivers = () => {
+    if (!market?.keyDrivers) return [];
+    
+    // Check if already enhanced format
+    if (market.keyDriversEnhanced && Array.isArray(market.keyDriversEnhanced)) {
+      return market.keyDriversEnhanced;
+    }
+    
+    // Fallback: Convert old string[] to enhanced format
+    return market.keyDrivers.map((driver: string | { driver: string; direction?: string; confidence?: string }) => {
+      if (typeof driver === 'string') {
+        // Try to detect direction from text
+        const lowerDriver = driver.toLowerCase();
+        let direction: 'increase' | 'decrease' | 'neutral' = 'neutral';
+        if (lowerDriver.includes('↑') || lowerDriver.includes('increase')) direction = 'increase';
+        if (lowerDriver.includes('↓') || lowerDriver.includes('decrease')) direction = 'decrease';
+        
+        return {
+          driver: driver.replace(/[↑↓→]/g, '').trim(),
+          direction,
+          confidence: 'medium' as const,
+        };
+      }
+      return {
+        driver: driver.driver,
+        direction: driver.direction || 'neutral',
+        confidence: driver.confidence || 'medium',
+      };
+    });
+  };
+
+  // 🔒 Parse enhanced risks (similar logic)
+  const getEnhancedRisks = () => {
+    if (!market?.keyRisks) return [];
+    
+    if (market.keyRisksEnhanced && Array.isArray(market.keyRisksEnhanced)) {
+      return market.keyRisksEnhanced;
+    }
+    
+    return market.keyRisks.map((risk: string | { risk: string; likelihood?: string }) => {
+      if (typeof risk === 'string') {
+        return {
+          risk,
+          likelihood: 'medium' as const,
+        };
+      }
+      return risk;
+    });
   };
 
   return (
@@ -97,7 +166,7 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Target className="w-4 h-4 text-blue-400" />
-                    <h3 className="text-xs uppercase tracking-wider text-blue-400">Altai Model Probability</h3>
+                    <h3 className="text-xs uppercase tracking-wider text-blue-400">Probability of YES</h3>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
@@ -105,12 +174,13 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
                   </div>
                 </div>
                 
-                <div className="flex items-center justify-center mb-4">
+                <div className="flex items-center justify-center mb-1">
                   <div className="flex items-baseline justify-center gap-1">
                     <span className="text-6xl tabular-nums text-white">{market.probability}</span>
                     <span className="text-2xl text-gray-400">%</span>
                   </div>
                 </div>
+                <p className="text-center text-xs text-gray-500 mb-4">Altai Model Estimate</p>
 
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-3">
@@ -123,21 +193,31 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
                     </div>
                   </div>
                   
+                  {/* 🔒 UPDATED: Confidence with DEGRADED badge */}
                   <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-3">
                     <div className="text-xs text-gray-600 mb-1 uppercase tracking-wider">Confidence</div>
-                    <div className="text-xl text-blue-400">MED+</div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl text-blue-400 uppercase">
+                        {market.confidence || 'MED'}
+                      </span>
+                      {market.confidenceDegraded && (
+                        <span className="px-1.5 py-0.5 text-[10px] bg-yellow-900/40 text-yellow-400 border border-yellow-700/50 rounded uppercase">
+                          Degraded
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* Edge indicator bar */}
+                {/* 🔒 RENAMED: "Model vs Market Gap" → "Assessment Divergence" */}
                 <div className={`${market.delta > 0 ? 'bg-green-950/20 border-green-700/40' : 'bg-red-950/20 border-red-700/40'} border rounded p-3`}>
                   <div className="flex items-center justify-between">
                     <span className={`text-xs uppercase tracking-wider flex items-center gap-2 ${market.delta > 0 ? 'text-green-400' : 'text-red-400'}`}>
                       <Zap className="w-4 h-4" />
-                      Detected Edge
+                      Assessment Divergence
                     </span>
                     <span className={`text-lg ${market.delta > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                      {market.delta > 0 ? '+' : ''}{market.delta}%
+                      {market.delta > 0 ? '+' : ''}{market.delta} pts
                     </span>
                   </div>
                 </div>
@@ -159,84 +239,237 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
             {/* Metrics Grid */}
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-3">
-                <div className="flex items-center gap-2 text-xs text-gray-600 mb-1 uppercase tracking-wider">
-                  <Clock className="w-4 h-4 text-blue-400" />
-                  Updated
+                <div className="flex items-center gap-2 mb-2">
+                  <Clock className="w-4 h-4 text-gray-600" />
+                  <span className="text-xs text-gray-600 uppercase tracking-wider">Last Updated</span>
                 </div>
                 <div className="text-base text-gray-300">{formatTime(market.lastUpdated)}</div>
               </div>
-
               <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-3">
-                <div className="flex items-center gap-2 text-xs text-gray-600 mb-1 uppercase tracking-wider">
-                  <DollarSign className="w-4 h-4 text-blue-400" />
-                  Volume
+                <div className="flex items-center gap-2 mb-2">
+                  <DollarSign className="w-4 h-4 text-gray-600" />
+                  <span className="text-xs text-gray-600 uppercase tracking-wider">Volume</span>
                 </div>
                 <div className="text-base text-gray-300">{market.volume}</div>
               </div>
             </div>
 
-            {/* Action Button */}
-            <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2">
-              <Zap className="w-4 h-4" />
-              Execute Trade: BUY {market.delta > 0 ? 'YES' : 'NO'}
-            </button>
+            {/* 🔒 SPLIT BLUF: Assessment BLUF (Analytic Only) */}
+            {market.bluf && (
+              <div className="bg-gradient-to-r from-blue-950/40 to-[#0a0e1a] border-l-4 border-blue-500 rounded p-4">
+                <h3 className="text-xs uppercase tracking-wider text-blue-400 mb-2 flex items-center gap-2">
+                  <Target className="w-4 h-4" />
+                  Assessment BLUF
+                </h3>
+                <p className="text-sm text-gray-200 leading-relaxed font-medium">
+                  {market.bluf}
+                </p>
+              </div>
+            )}
 
-            {/* Impact Factors */}
+            {/* 🔒 NEW: Confidence & Coverage (Meta / Diagnostics) */}
             <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
               <h3 className="text-xs uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-2">
                 <BarChart3 className="w-4 h-4" />
-                Impact Drivers
+                Confidence & Coverage
               </h3>
-              <div className="space-y-3">
-                {factors.map((factor, index) => (
-                  <div key={index} className="flex items-center justify-between text-sm">
-                    <span className="text-gray-400 flex-1">{factor.name}</span>
-                    <div className="flex items-center gap-2">
-                      {factor.trend === 'up' ? (
-                        <TrendingUp className="w-4 h-4 text-green-400" />
-                      ) : (
-                        <TrendingDown className="w-4 h-4 text-red-400" />
-                      )}
-                      <span className={`${factor.impact > 0 ? 'text-green-400' : 'text-red-400'} w-14 text-right`}>
-                        {factor.impact > 0 ? '+' : ''}{factor.impact}pts
+              
+              <div className="grid grid-cols-2 gap-3 mb-3">
+                <div className="bg-gray-800/30 rounded p-3">
+                  <div className="text-xs text-gray-600 mb-1 uppercase tracking-wider">Confidence Level</div>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-lg uppercase ${
+                      market.confidence === 'high' ? 'text-green-400' :
+                      market.confidence === 'low' ? 'text-red-400' : 'text-yellow-400'
+                    }`}>
+                      {market.confidence || 'MEDIUM'}
+                    </span>
+                    {market.confidenceDegraded && (
+                      <span className="px-1.5 py-0.5 text-[10px] bg-yellow-900/40 text-yellow-400 border border-yellow-700/50 rounded uppercase flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" />
+                        Degraded
                       </span>
-                    </div>
+                    )}
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Assessment */}
-            <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
-              <h3 className="text-xs uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-2">
-                <BarChart3 className="w-4 h-4" />
-                Assessment
-              </h3>
-              <p className="text-sm text-gray-400 leading-relaxed">
-                {market.assessment || `Military operations reduce the probability by 20pts due to Russia's continued advances. Historical resilience claims by Putin lead to a 5pts decrease. Trial probability is ${market.probability}%, indicating a ${Math.abs(market.delta)}pts ${market.delta > 0 ? 'increase' : 'decrease'} versus market consensus. Final assessment suggests ${market.delta > 0 ? 'YES' : 'NO'} position is undervalued.`}
-              </p>
-            </div>
-
-            {/* Data Sources */}
-            <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
-              <div className="flex items-center justify-between text-xs uppercase tracking-wider mb-3">
-                <span className="text-gray-600">Data Sources</span>
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <span className="text-green-400">All Active</span>
+                </div>
+                
+                <div className="bg-gray-800/30 rounded p-3">
+                  <div className="text-xs text-gray-600 mb-1 uppercase tracking-wider">Narrative Sources</div>
+                  <div className="text-lg text-blue-400">
+                    {getNarrativeSources().length}
+                  </div>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {dataSources.map((source) => (
-                  <div key={source.name} className="flex items-center justify-between bg-gray-800/30 rounded px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
-                      <span className="text-xs text-gray-400">{source.name}</span>
-                    </div>
-                    <span className="text-xs text-gray-600">{source.latency}</span>
-                  </div>
-                ))}
+
+              {/* Degradation Warning */}
+              {market.confidenceDegraded && market.degradationReason && (
+                <div className="flex items-start gap-2 p-3 bg-yellow-950/20 border border-yellow-700/30 rounded">
+                  <AlertTriangle className="w-4 h-4 text-yellow-400 mt-0.5 flex-shrink-0" />
+                  <p className="text-xs text-yellow-400/90 leading-relaxed">
+                    {market.degradationReason}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* 🔒 UPDATED: Key Drivers with Direction + Confidence Badges */}
+            <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
+              <h3 className="text-xs uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-green-400" />
+                Key Drivers
+              </h3>
+              
+              {getEnhancedDrivers().length > 0 ? (
+                <div className="space-y-2">
+                  {getEnhancedDrivers().map((driver, index) => {
+                    const directionInfo = directionIconMap[driver.direction || 'neutral'] || directionIconMap.neutral;
+                    const confidenceStyle = confidenceBadgeStyles[driver.confidence || 'medium'] || confidenceBadgeStyles.medium;
+                    
+                    return (
+                      <div 
+                        key={index} 
+                        className="flex items-start gap-3 p-3 bg-gray-800/30 border border-gray-700/30 rounded"
+                      >
+                        {/* Direction Arrow */}
+                        <span className={`mt-0.5 flex-shrink-0 ${directionInfo.color}`}>
+                          {directionInfo.icon}
+                        </span>
+                        
+                        {/* Driver Text */}
+                        <p className="flex-1 text-sm text-gray-300 leading-relaxed">
+                          {driver.driver}
+                        </p>
+                        
+                        {/* Confidence Badge */}
+                        <span className={`px-2 py-0.5 text-[10px] uppercase tracking-wider rounded border flex-shrink-0 ${confidenceStyle}`}>
+                          {driver.confidence}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 italic">Driver analysis pending</p>
+              )}
+            </div>
+
+            {/* 🔒 UPDATED: Key Risks with Likelihood Badges */}
+            <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
+              <h3 className="text-xs uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-red-400" />
+                Key Risks
+              </h3>
+              
+              {getEnhancedRisks().length > 0 ? (
+                <div className="space-y-2">
+                  {getEnhancedRisks().map((riskItem, index) => {
+                    const likelihoodStyle = confidenceBadgeStyles[riskItem.likelihood || 'medium'] || confidenceBadgeStyles.medium;
+                    
+                    return (
+                      <div 
+                        key={index} 
+                        className="flex items-start gap-3 p-3 bg-red-950/20 border border-red-900/30 rounded"
+                      >
+                        <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
+                        <p className="flex-1 text-sm text-gray-300 leading-relaxed">
+                          {riskItem.risk}
+                        </p>
+                        <span className={`px-2 py-0.5 text-[10px] uppercase tracking-wider rounded border flex-shrink-0 ${likelihoodStyle}`}>
+                          {riskItem.likelihood}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 italic">Risk analysis pending</p>
+              )}
+            </div>
+
+            {/* Full Assessment */}
+            <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
+              <h3 className="text-xs uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-2">
+                <BarChart3 className="w-4 h-4" />
+                Detailed Assessment
+              </h3>
+              <div className="text-sm text-gray-400 leading-relaxed space-y-3">
+                {market.assessment ? (
+                  market.assessment.split('\n\n').map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))
+                ) : (
+                  <p className="italic text-gray-500">
+                    Altai model estimates {market.probability}% probability of YES, while Polymarket consensus is {market.polyProb}%. 
+                    This {Math.abs(market.delta)}pt gap suggests the market {market.delta > 0 ? 'underestimates' : 'overestimates'} the YES outcome. 
+                    Full intelligence assessment pending.
+                  </p>
+                )}
               </div>
+            </div>
+
+            {/* Signposts - What Would Change The Assessment */}
+            {market.signposts && (market.signposts.increaseProbability?.length > 0 || market.signposts.decreaseProbability?.length > 0) && (
+              <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
+                <h3 className="text-xs uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-yellow-400" />
+                  What Would Change This Assessment
+                </h3>
+                
+                {market.signposts.increaseProbability?.length > 0 && (
+                  <div className="mb-3">
+                    <p className="text-xs text-green-400 uppercase tracking-wider mb-2">↑ Would Increase Probability</p>
+                    <ul className="space-y-1">
+                      {market.signposts.increaseProbability.map((signpost, index) => (
+                        <li key={index} className="text-sm text-gray-400 flex items-start gap-2">
+                          <span className="text-green-400">•</span>
+                          {signpost}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                
+                {market.signposts.decreaseProbability?.length > 0 && (
+                  <div>
+                    <p className="text-xs text-red-400 uppercase tracking-wider mb-2">↓ Would Decrease Probability</p>
+                    <ul className="space-y-1">
+                      {market.signposts.decreaseProbability.map((signpost, index) => (
+                        <li key={index} className="text-sm text-gray-400 flex items-start gap-2">
+                          <span className="text-red-400">•</span>
+                          {signpost}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 🔒 REPLACED: "Data Sources" → "Narrative Sources Used" */}
+            <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
+              <div className="flex items-center justify-between text-xs uppercase tracking-wider mb-3">
+                <span className="text-gray-600">Narrative Sources Used</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                  <span className="text-blue-400">{getNarrativeSources().length} Sources</span>
+                </div>
+              </div>
+              
+              {getNarrativeSources().length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {getNarrativeSources().map((source) => (
+                    <div 
+                      key={source} 
+                      className="flex items-center gap-2 bg-gray-800/30 rounded px-3 py-1.5"
+                    >
+                      <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                      <span className="text-xs text-gray-300">{source}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-gray-500 italic">Source attribution pending</p>
+              )}
             </div>
 
             {/* View on Polymarket */}

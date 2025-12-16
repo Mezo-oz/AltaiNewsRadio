@@ -1,271 +1,424 @@
 /**
- * MAIN INDEX.TS - Firebase Functions Entry Point
- * 
- * This file exports all cloud functions from the modular TypeScript structure.
- * All modules are organized by domain for better maintainability.
+ * Firebase Cloud Functions - Stripe Payment Integration + Unified Ingestion
+ * Updated for Firebase Functions v2
  */
 
-import { logger } from 'firebase-functions';
+import * as admin from 'firebase-admin';
+import { onCall, onRequest, HttpsError, CallableRequest } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
+import Stripe from 'stripe';
 
-// Log startup
-logger.info('AIE Functions loaded (TypeScript) - Full deployment');
+// Initialize Firebase Admin
+admin.initializeApp();
+const db = admin.database();
 
-// ============================================================
-// HEALTH MODULE
-// ============================================================
+// Define secrets
+const stripeSecretKey = defineSecret('STRIPE_SECRET_KEY');
+const stripeWebhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
+const stripePriceMonthly = defineSecret('STRIPE_PRICE_MONTHLY');
+const stripePriceAnnual = defineSecret('STRIPE_PRICE_ANNUAL');
+
+// ============================================
+// TYPES
+// ============================================
+interface CheckoutSessionData {
+  plan: 'monthly' | 'annual';
+  successUrl?: string;
+  cancelUrl?: string;
+}
+
+interface PortalSessionData {
+  returnUrl?: string;
+}
+
+interface AdminSubscriptionData {
+  uid: string;
+  status: string;
+  plan?: string;
+}
+
+// ============================================
+// HELPER: Get Stripe instance (lazy init)
+// ============================================
+function getStripe(): Stripe {
+  return new Stripe(process.env.STRIPE_SECRET_KEY || '', {
+    apiVersion: '2023-10-16',
+  });
+}
+
+// ============================================
+// CREATE CHECKOUT SESSION
+// ============================================
+export const createCheckoutSession = onCall(
+  { 
+    secrets: [stripeSecretKey, stripePriceMonthly, stripePriceAnnual],
+    cors: true 
+  },
+  async (request: CallableRequest<CheckoutSessionData>) => {
+    // Verify user is authenticated
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'Must be logged in to subscribe');
+    }
+
+    const { plan, successUrl, cancelUrl } = request.data;
+
+    if (!plan || !['monthly', 'annual'].includes(plan)) {
+      throw new HttpsError('invalid-argument', 'Invalid plan. Must be "monthly" or "annual"');
+    }
+
+    const priceId = plan === 'monthly' 
+      ? process.env.STRIPE_PRICE_MONTHLY 
+      : process.env.STRIPE_PRICE_ANNUAL;
+
+    if (!priceId) {
+      throw new HttpsError('internal', 'Price not configured');
+    }
+
+    const uid = request.auth.uid;
+    const email = request.auth.token.email;
+    const stripe = getStripe();
+
+    try {
+      // Check if user already has a Stripe customer ID
+      const userSnapshot = await db.ref(`users/${uid}/stripeCustomerId`).once('value');
+      let customerId = userSnapshot.val();
+
+      // Create Stripe customer if doesn't exist
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: email,
+          metadata: {
+            firebaseUID: uid,
+          },
+        });
+        customerId = customer.id;
+
+        // Save customer ID
+        await db.ref(`users/${uid}/stripeCustomerId`).set(customerId);
+      }
+
+      // Create checkout session
+      const session = await stripe.checkout.sessions.create({
+        customer: customerId,
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price: priceId,
+            quantity: 1,
+          },
+        ],
+        mode: 'subscription',
+        success_url: `${successUrl || 'https://anrtestmap.web.app'}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: cancelUrl || 'https://anrtestmap.web.app/pricing',
+        metadata: {
+          firebaseUID: uid,
+          plan: plan,
+        },
+        subscription_data: {
+          metadata: {
+            firebaseUID: uid,
+            plan: plan,
+          },
+        },
+      });
+
+      return { sessionId: session.id, url: session.url };
+    } catch (error: any) {
+      console.error('Error creating checkout session:', error);
+      throw new HttpsError('internal', error.message);
+    }
+  }
+);
+
+// ============================================
+// CREATE CUSTOMER PORTAL SESSION
+// ============================================
+export const createPortalSession = onCall(
+  { 
+    secrets: [stripeSecretKey],
+    cors: true 
+  },
+  async (request: CallableRequest<PortalSessionData>) => {
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'Must be logged in');
+    }
+
+    const uid = request.auth.uid;
+    const { returnUrl } = request.data;
+    const stripe = getStripe();
+
+    try {
+      const userSnapshot = await db.ref(`users/${uid}/stripeCustomerId`).once('value');
+      const customerId = userSnapshot.val();
+
+      if (!customerId) {
+        throw new HttpsError('failed-precondition', 'No subscription found');
+      }
+
+      const session = await stripe.billingPortal.sessions.create({
+        customer: customerId,
+        return_url: returnUrl || 'https://anrtestmap.web.app/account',
+      });
+
+      return { url: session.url };
+    } catch (error: any) {
+      console.error('Error creating portal session:', error);
+      throw new HttpsError('internal', error.message);
+    }
+  }
+);
+
+// ============================================
+// STRIPE WEBHOOK - Handles payment events
+// ============================================
+export const stripeWebhook = onRequest(
+  { 
+    secrets: [stripeSecretKey, stripeWebhookSecret],
+    cors: false // Webhooks don't need CORS
+  },
+  async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    if (!sig || !webhookSecret) {
+      console.error('Missing signature or webhook secret');
+      res.status(400).send('Missing signature');
+      return;
+    }
+
+    const stripe = getStripe();
+    let event: Stripe.Event;
+
+    try {
+      // Verify webhook signature - CRITICAL for security!
+      event = stripe.webhooks.constructEvent(req.rawBody, sig, webhookSecret);
+    } catch (err: any) {
+      console.error('Webhook signature verification failed:', err.message);
+      res.status(400).send(`Webhook Error: ${err.message}`);
+      return;
+    }
+
+    // Log event for debugging
+    await db.ref(`stripe_events/${event.id}`).set({
+      type: event.type,
+      created: event.created,
+      processedAt: Date.now(),
+    });
+
+    try {
+      switch (event.type) {
+        case 'checkout.session.completed': {
+          const session = event.data.object as Stripe.Checkout.Session;
+          await handleCheckoutComplete(session);
+          break;
+        }
+
+        case 'customer.subscription.created':
+        case 'customer.subscription.updated': {
+          const subscription = event.data.object as Stripe.Subscription;
+          await handleSubscriptionUpdate(subscription);
+          break;
+        }
+
+        case 'customer.subscription.deleted': {
+          const subscription = event.data.object as Stripe.Subscription;
+          await handleSubscriptionCanceled(subscription);
+          break;
+        }
+
+        case 'invoice.payment_failed': {
+          const invoice = event.data.object as Stripe.Invoice;
+          await handlePaymentFailed(invoice);
+          break;
+        }
+
+        default:
+          console.log(`Unhandled event type: ${event.type}`);
+      }
+
+      res.status(200).json({ received: true });
+    } catch (error) {
+      console.error('Error processing webhook:', error);
+      res.status(500).send('Webhook processing failed');
+    }
+  }
+);
+
+// ============================================
+// WEBHOOK HANDLERS
+// ============================================
+
+async function handleCheckoutComplete(session: Stripe.Checkout.Session) {
+  const uid = session.metadata?.firebaseUID;
+  const plan = session.metadata?.plan || 'monthly';
+
+  if (!uid) {
+    console.error('No firebaseUID in session metadata');
+    return;
+  }
+
+  console.log(`Checkout completed for user ${uid}, plan: ${plan}`);
+  // Subscription will be updated via subscription.created event
+}
+
+async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
+  const uid = subscription.metadata?.firebaseUID;
+
+  if (!uid) {
+    // Try to find user by customer ID
+    const customerId = subscription.customer as string;
+    const usersSnapshot = await db.ref('users').orderByChild('stripeCustomerId').equalTo(customerId).once('value');
+
+    if (!usersSnapshot.exists()) {
+      console.error('Could not find user for subscription:', subscription.id);
+      return;
+    }
+
+    const users = usersSnapshot.val();
+    const foundUid = Object.keys(users)[0];
+    await updateUserSubscription(foundUid, subscription);
+  } else {
+    await updateUserSubscription(uid, subscription);
+  }
+}
+
+async function updateUserSubscription(uid: string, subscription: Stripe.Subscription) {
+  const status = subscription.status;
+  const plan = subscription.metadata?.plan || 'monthly';
+  const currentPeriodEnd = subscription.current_period_end * 1000; // Convert to milliseconds
+
+  const subscriptionData = {
+    status: status === 'active' || status === 'trialing' ? 'active' : 'inactive',
+    plan: plan,
+    stripeSubscriptionId: subscription.id,
+    currentPeriodEnd: currentPeriodEnd,
+    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    updatedAt: Date.now(),
+  };
+
+  console.log(`Updating subscription for user ${uid}:`, subscriptionData);
+
+  await db.ref(`users/${uid}/subscription`).set(subscriptionData);
+}
+
+async function handleSubscriptionCanceled(subscription: Stripe.Subscription) {
+  const customerId = subscription.customer as string;
+
+  const usersSnapshot = await db.ref('users').orderByChild('stripeCustomerId').equalTo(customerId).once('value');
+
+  if (!usersSnapshot.exists()) {
+    console.error('Could not find user for canceled subscription');
+    return;
+  }
+
+  const users = usersSnapshot.val();
+  const uid = Object.keys(users)[0];
+
+  await db.ref(`users/${uid}/subscription`).update({
+    status: 'canceled',
+    canceledAt: Date.now(),
+    updatedAt: Date.now(),
+  });
+
+  console.log(`Subscription canceled for user ${uid}`);
+}
+
+async function handlePaymentFailed(invoice: Stripe.Invoice) {
+  const customerId = invoice.customer as string;
+
+  const usersSnapshot = await db.ref('users').orderByChild('stripeCustomerId').equalTo(customerId).once('value');
+
+  if (!usersSnapshot.exists()) {
+    console.error('Could not find user for failed payment');
+    return;
+  }
+
+  const users = usersSnapshot.val();
+  const uid = Object.keys(users)[0];
+
+  await db.ref(`users/${uid}/subscription`).update({
+    status: 'past_due',
+    lastPaymentError: invoice.last_finalization_error?.message || 'Payment failed',
+    updatedAt: Date.now(),
+  });
+
+  console.log(`Payment failed for user ${uid}`);
+}
+
+// ============================================
+// ADMIN: Manually grant/revoke subscription
+// ============================================
+export const adminSetSubscription = onCall(
+  { cors: true },
+  async (request: CallableRequest<AdminSubscriptionData>) => {
+    // Verify caller is admin
+    if (!request.auth?.token.admin) {
+      throw new HttpsError('permission-denied', 'Must be admin');
+    }
+
+    const { uid, status, plan } = request.data;
+
+    if (!uid || !status) {
+      throw new HttpsError('invalid-argument', 'Missing uid or status');
+    }
+
+    await db.ref(`users/${uid}/subscription`).set({
+      status: status,
+      plan: plan || 'manual',
+      grantedBy: request.auth.uid,
+      updatedAt: Date.now(),
+    });
+
+    return { success: true };
+  }
+);
+
+// ============================================
+// UNIFIED INGESTION SYSTEM (NEW)
+// Replaces: scheduled-ingestion, full-text-ingestion, isw-audit ingestion
+// ============================================
 export {
-  getSystemHealth,
-  getPipelineAudit,
-  recordHeartbeat
-} from './modules/health';
+  ingest,
+  testExtract,
+  ingestionStatus,
+  systemHealth,
+  scheduledWireIngestion,
+  scheduledNewsIngestion,
+  scheduledAnalysisIngestion,
+  scheduledTelegramIngestion,
+  scheduledHealthCheck
+} from './modules/unified-ingestion';
 
-// ============================================================
-// STRIPE MODULE - Payment processing
-// ============================================================
+// ============================================
+// ASSESSMENTS V3 (NEW)
+// Replaces: deepAssessmentV2 (which used 200-char snippets)
+// ============================================
 export {
-  createCheckoutSession,
-  stripeWebhook,
-  checkSubscription,
-  createPortalSession
-} from './modules/stripe';
+  getDeepAssessmentV3,
+  batchDeepAssessV3,
+  auditAssessment
+} from './modules/deep-assessment-v3';
 
-// ============================================================
-// ADMIN AUTH MODULE
-// ============================================================
+// ============================================
+// ISW AUDIT - Keep for historical verification
+// ============================================
 export {
-  authGate,
-  setAdmin,
-  bootstrapAdmin,
-  listAdmins
-} from './modules/admin-auth';
+  auditISW,
+  verifyISWQuality,
+  fullBackfillISW  // Keep for one-time backfills if needed
+} from './modules/isw-audit';
 
-// ============================================================
-// POLYMARKET MODULE - Market data
-// ============================================================
-export {
-  refreshPolymarketMarkets,
-  refreshPolymarketMarkets_manual,
-  listMarketsForRegion,
-  getMarketDetail,
-  getMarketsWithDivergence
-} from './modules/polymarket';
+export { 
+  iswBackfill, 
+  iswBackfillStatus 
+} from './modules/isw-backfill';
 
-// ============================================================
-// ENSEMBLE MODULE - Multi-model predictions
-// ============================================================
-export {
-  generateEnsemblesDaily,
-  getEnsembleForecast,
-  getEnsembleStats,
-  getEnsembleWeights,
-  setEnsembleWeights,
-  generateEnsemblesNow
-} from './modules/ensemble';
+export { 
+  sourceHealthStatus 
+} from './modules/unified-ingestion';
 
-// ============================================================
-// ASSESSMENTS MODULE - AI analysis
-// ============================================================
-export {
-  deepAssessMarket,
-  getDeepAssessment,
-  autoGenerateDeepAssessments,
-  runDeepAssessmentsNow,
-  testAssessment
-} from './modules/assessments';
-
-// ============================================================
-// DASHBOARD MODULE - Overview API
-// ============================================================
-export {
-  getDashboardOverview,
-  getIntelFeed,
-  getSourceRankings
-} from './modules/dashboard';
-
-// ============================================================
-// ALERTS MODULE - Notifications
-// ============================================================
-export {
-  checkAlertsHourly,
-  checkAlertsDaily,
-  getAlerts,
-  markAlertsRead,
-  dismissAlerts,
-  checkAlertsNow,
-  getAlertStats,
-  configureWebhook
-} from './modules/alerts';
-
-// ============================================================
-// CALIBRATION MODULE - Accuracy tracking
-// ============================================================
-export {
-  dailyCalibrationCheck,
-  getCalibrationReport,
-  getCalibrationByRegion,
-  getCalibrationDrift,
-  getReliabilityDiagram,
-  recordCalibrationPrediction,
-  backfillCalibration,
-  getCalibrationLoop,
-  getIndicatorPerformance,
-  getReliabilityStats         
-} from './modules/calibration';
-
-// ============================================================
-// VELOCITY MODULE - Rate of change
-// ============================================================
-export {
-  scanVelocityHourly,
-  scanIntelVelocityHourly,
-  getMarketVelocity,
-  getVelocityRankings,
-  getIntelVelocity,
-  getVelocityHistory,
-  getVelocitySummary,
-  detectAnomalies
-} from './modules/velocity';
-
-// ============================================================
-// SCRAPERS MODULE - Data ingestion
-// ============================================================
-export {
-  runDailyScraper,
-  runScrapersNow,
-  runISWScraperNow,
-  getScraperHealth,
-  getDataLineage,
-  getIngestionStatus,
-  intelHeartbeat,
-  checkIntelHealth,
-  backfillIntel,
-  emergencyBackfill
-} from './modules/scrapers';
-
-// ============================================================
-// RSS FEEDS MODULE - News ingestion
-// ============================================================
-export {
-  ingestRSSHourly,
-  ingestRSSFull,
-  ingestRSSNow,
-  getRSSStatus,
-  addRSSFeed,
-  updateRSSFeed,
-  testRSSFeed,
-  createEmergingRegion,
-  listEmergingRegions
-} from './modules/rss-feeds';
-
-// ============================================================
-// TELEGRAM API MODULE
-// ============================================================
-export {
-  ingestTelegramHourly,
-  ingestTelegramNow,
-  getTelegramMessages,
-  getTelegramChannelInfo,
-  searchTelegramChannel,
-  getTelegramStatus,
-  setupTelegramAuth,
-  seedTelegramChannels,
-  manageTelegramChannels,    
-  checkTelegramSession,
-  addTelegramChannel
-} from './modules/telegram-api';
-
-// ============================================================
-// RESOLUTIONS MODULE - Accuracy measurement
-// ============================================================
-export {
-  syncResolutionsHourly,
-  syncResolutionsNow,
-  resolvePredictions,
-  checkMarketResolutions,
-  checkResolutionsNow,
-  getAccuracyStats,
-  getResolutionSyncStatus
-} from './modules/resolutions';
-
-// ============================================================
-// TIMESTAMPS MODULE - OpenTimestamps blockchain proof
-// ============================================================
-export {
-  timestampAssessment,
-  verifyTimestamp,
-  getTimestamps,
-  upgradePendingTimestamps
-} from './modules/timestamps';
-
-// ============================================================
-// VALIDATION MODULE - AIE Test Suite
-// ============================================================
-export {
-  runValidationSuite,
-  weeklyValidation,
-  getValidationHistory,
-  quickHealthCheck,
-  initializeSystemPaths,
-  ping
-} from './modules/validation';
-
-// ============================================================
-// MILITARY BALANCE MODULE - IISS reference data
-// ============================================================
-export {
-  uploadMilitaryBalance,
-  setMilitaryData,
-  queryMilitaryBalanceEndpoint,
-  getMilitaryStatsEndpoint,
-  getForceRatioEndpoint,
-  synthesizeForceBalanceEndpoint,
-  getRegionalMatchupsEndpoint
-} from './modules/military-balance';
-
-// ============================================================
-// INGESTION MODULE - Source registry & intel classification
-// ============================================================
-export {
-  getSourceRegistry,
-  classifyAndStoreIntel,
-  classifyAndStoreBatch,
-  getIntel,
-  getUrgentIntelEndpoint,
-  getIntelSummary,
-  cleanupIntel,
-  calculateReliability
-} from './ingestion';
-
-// ============================================================
-// DEEP ASSESSMENT V2 - Gemini Pipeline
-// ============================================================
-export {
-  getDeepAssessmentV2,
-  batchDeepAssessV2
-} from './modules/deepAssessmentV2';
-
-// ============================================================
-// PATCH PIPELINE MODULE - World model updates
-// ============================================================
-export {
-  createPatchEndpoint,
-  getPendingPatchesEndpoint,
-  approvePatchEndpoint,
-  rejectPatchEndpoint,
-  rollbackPatchEndpoint,
-  getPatchHistoryEndpoint,
-  proposePatchesEndpoint,
-  worldModelEndpoint
-} from './modules/patch-pipeline';
-
-// ============================================================
-// MAP EDITOR MODULE - Telegram post parsing for markers
-// ============================================================
-export {
+export { 
+  parsePost, 
   parseTelegramPost,
-  parseTelegramPostsBatch,
-  uploadMarkerMedia
-} from './modules/map-editor';
-
-
-export { ingestTelegramNow as runTelegramScraper } from './modules/telegram-api';
+  telegramWebhook 
+} from './parse-post';

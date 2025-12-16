@@ -73,20 +73,20 @@ try {
     getRecentLongFormReports = longformModule.getRecentLongFormReports;
     LongFormReport = longformModule.LongFormReport;
 }
-catch { /* Module not available */ }
+catch ( /* Module not available */_a) { /* Module not available */ }
 try {
     const ragModule = require('./rag-system');
     queryRAG = ragModule.queryRAG;
     formatRAGResultsForPrompt = ragModule.formatRAGResultsForPrompt;
     RAGQueryResult = ragModule.RAGQueryResult;
 }
-catch { /* Module not available */ }
+catch ( /* Module not available */_b) { /* Module not available */ }
 try {
     const structuredModule = require('./structured-intel');
     loadStructuredIntelligence = structuredModule.loadStructuredIntelligence;
     StructuredIntelligence = structuredModule.StructuredIntelligence;
 }
-catch { /* Module not available */ }
+catch ( /* Module not available */_c) { /* Module not available */ }
 // OpenTimestamps calendar URLs
 const OTS_CALENDARS = [
     'https://a.pool.opentimestamps.org',
@@ -406,6 +406,7 @@ const REGION_MATCHUPS_MAP = {
 // INTERNAL: Fetch World Model data for a region
 // ============================================================
 async function fetchWorldModel(region) {
+    var _a, _b, _c;
     const { getFirestore } = await Promise.resolve().then(() => __importStar(require('firebase-admin/firestore')));
     const firestore = getFirestore();
     const result = {
@@ -430,11 +431,11 @@ async function fetchWorldModel(region) {
         // Build summary for prompt
         let summary = '';
         // Key actors
-        if (result.actors?.keyActors) {
+        if ((_a = result.actors) === null || _a === void 0 ? void 0 : _a.keyActors) {
             summary += '**KEY ACTORS:**\n';
             for (const [name, actor] of Object.entries(result.actors.keyActors).slice(0, 5)) {
                 const a = actor;
-                summary += `- ${name}: ${a.objectives?.slice(0, 2).join(', ') || 'objectives unknown'}\n`;
+                summary += `- ${name}: ${((_b = a.objectives) === null || _b === void 0 ? void 0 : _b.slice(0, 2).join(', ')) || 'objectives unknown'}\n`;
             }
             summary += '\n';
         }
@@ -456,7 +457,7 @@ async function fetchWorldModel(region) {
             summary += '\n';
         }
         // Active scenarios
-        if (result.scenarios?.scenarios) {
+        if ((_c = result.scenarios) === null || _c === void 0 ? void 0 : _c.scenarios) {
             summary += '**SCENARIO PROBABILITIES:**\n';
             const activeScenarios = Object.entries(result.scenarios.scenarios)
                 .filter(([_, s]) => s.probability > 5)
@@ -486,11 +487,7 @@ async function fetchIntelForAssessment(region, question, limit = 15) {
         .once('value');
     const allPackets = snap.val() || {};
     // Convert to array with IDs
-    let packets = Object.entries(allPackets).map(([id, packet]) => ({
-        id,
-        ...packet,
-        effectiveWeight: calculatePacketWeight(packet)
-    }));
+    let packets = Object.entries(allPackets).map(([id, packet]) => (Object.assign(Object.assign({ id }, packet), { effectiveWeight: calculatePacketWeight(packet) })));
     // Extract key entities from question (names, countries, specific terms)
     const keyEntities = extractKeyEntities(question);
     // Extract keywords from question for relevance matching
@@ -517,7 +514,7 @@ async function fetchIntelForAssessment(region, question, limit = 15) {
         }
         // Total relevance score
         const totalRelevance = relevance + entityMatches;
-        return { ...p, relevance: totalRelevance, entityMatches };
+        return Object.assign(Object.assign({}, p), { relevance: totalRelevance, entityMatches });
     });
     // FILTER OUT irrelevant packets (must have at least 1 entity match OR 2+ keyword matches)
     packets = packets.filter(p => p.entityMatches > 0 || p.relevance >= 2);
@@ -656,10 +653,11 @@ function formatLongFormIntelForPrompt(reports, question) {
  * Generate deep assessment internally - MATCHES ORIGINAL JS OUTPUT FORMAT
  */
 async function generateDeepAssessmentInternal(market, region, openai, intelPackets = null, ragKeys) {
+    var _a, _b, _c, _d, _e, _f, _g;
     const question = market.question || '';
-    const polyProb = Math.round((market.outcomes?.[0]?.price || market.probability || 0.5) * 100);
+    const polyProb = Math.round((((_b = (_a = market.outcomes) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.price) || market.probability || 0.5) * 100);
     const currentAssessment = market.assessment || {};
-    const aieProb = currentAssessment.probability ?? currentAssessment.assessedProbability ?? 50;
+    const aieProb = (_d = (_c = currentAssessment.probability) !== null && _c !== void 0 ? _c : currentAssessment.assessedProbability) !== null && _d !== void 0 ? _d : 50;
     // Fetch intel if not provided
     if (!intelPackets) {
         intelPackets = await fetchIntelForAssessment(region, question, 15);
@@ -684,7 +682,7 @@ async function generateDeepAssessmentInternal(market, region, openai, intelPacke
     }
     // Fetch historical intelligence via RAG (vector search)
     let ragSection = '';
-    if (ragKeys?.openaiKey && ragKeys?.pineconeKey) {
+    if ((ragKeys === null || ragKeys === void 0 ? void 0 : ragKeys.openaiKey) && (ragKeys === null || ragKeys === void 0 ? void 0 : ragKeys.pineconeKey)) {
         try {
             firebase_functions_1.logger.info(`Querying RAG for: "${question.substring(0, 50)}..."`);
             const ragResults = await queryRAG(question, region, 15, // Top 15 most relevant chunks from history
@@ -761,8 +759,9 @@ Caveats: ${forceBalance.caveats.slice(0, 2).join('; ')}`;
         const classifiedIntel = await (0, classifyIntel_1.getRecentIntel)(region, firestore, { limit: 5, minTier: 1 });
         if (classifiedIntel.length > 0) {
             classifiedIntelSection = classifiedIntel.map((ci, i) => {
+                var _a;
                 const urgencyTag = ci.urgency === 'high' || ci.urgency === 'critical' ? ' [HIGH URGENCY]' : '';
-                return `[C${i + 1}] ${ci.sourceName} (Tier ${ci.tier}, ${(ci.reliability * 100).toFixed(0)}% reliable)${urgencyTag}:\n${ci.summary || ci.text?.slice(0, 300)}`;
+                return `[C${i + 1}] ${ci.sourceName} (Tier ${ci.tier}, ${(ci.reliability * 100).toFixed(0)}% reliable)${urgencyTag}:\n${ci.summary || ((_a = ci.text) === null || _a === void 0 ? void 0 : _a.slice(0, 300))}`;
             }).join('\n\n');
             firebase_functions_1.logger.info(`Loaded ${classifiedIntel.length} classified intel packets for ${region}`);
         }
@@ -773,13 +772,13 @@ Caveats: ${forceBalance.caveats.slice(0, 2).join('; ')}`;
     // Combine all military/strategic context
     const hasMilitaryContext = militaryContext || forceBalanceContext || worldModelContext;
     // Build structured data sections
-    const structuredActors = structuredIntel?.formatted.actors || '';
-    const structuredIndicators = structuredIntel?.formatted.indicators || '';
-    const structuredTimeline = structuredIntel?.formatted.timeline || '';
-    const structuredScenarios = structuredIntel?.formatted.scenarios || '';
+    const structuredActors = (structuredIntel === null || structuredIntel === void 0 ? void 0 : structuredIntel.formatted.actors) || '';
+    const structuredIndicators = (structuredIntel === null || structuredIntel === void 0 ? void 0 : structuredIntel.formatted.indicators) || '';
+    const structuredTimeline = (structuredIntel === null || structuredIntel === void 0 ? void 0 : structuredIntel.formatted.timeline) || '';
+    const structuredScenarios = (structuredIntel === null || structuredIntel === void 0 ? void 0 : structuredIntel.formatted.scenarios) || '';
     const hasStructuredData = structuredActors || structuredIndicators || structuredTimeline || structuredScenarios;
     // Extract baseline probability from scenarios if available
-    const baselineProbability = structuredIntel?.scenarios?.weightedProbability?.result
+    const baselineProbability = ((_f = (_e = structuredIntel === null || structuredIntel === void 0 ? void 0 : structuredIntel.scenarios) === null || _e === void 0 ? void 0 : _e.weightedProbability) === null || _f === void 0 ? void 0 : _f.result)
         ? Math.round(structuredIntel.scenarios.weightedProbability.result * 100)
         : null;
     // PROMPT WITH CALIBRATION FRAMEWORK - Enforces math-first approach
@@ -935,7 +934,7 @@ Return JSON with this EXACT structure:
             max_tokens: 4000,
             response_format: { type: "json_object" }
         });
-        const raw = response.choices[0].message.content?.trim() || '{}';
+        const raw = ((_g = response.choices[0].message.content) === null || _g === void 0 ? void 0 : _g.trim()) || '{}';
         // Parse JSON
         const parsed = JSON.parse(raw);
         // Validate with Zod schema
@@ -983,10 +982,7 @@ Return JSON with this EXACT structure:
         const asciiCompact = generateCompactSummary(validated.probability, polyProb, validated.confidence, validated.stance);
         const asciiComparison = generateComparisonChart(validated.probability, polyProb);
         const asciiScenarios = validated.alternativeScenarios ? generateScenarioBars(validated.alternativeScenarios) : '';
-        return {
-            ...validated,
-            timestamp: Date.now(),
-            model: "gpt-4o",
+        return Object.assign(Object.assign({}, validated), { timestamp: Date.now(), model: "gpt-4o", 
             // ASCII Visualizations
             ascii: {
                 dashboard: asciiDashboard,
@@ -995,15 +991,9 @@ Return JSON with this EXACT structure:
                 scenarios: asciiScenarios,
                 sparkline: generateSparkline([...historicalProbs, validated.probability], 30),
                 trend: generateTrendIndicator(validated.probability, previousProb)
-            },
+            }, 
             // Track what contributed (these get removed before saving)
-            _contributingPackets: packetIds,
-            _contributingSources: sourceNames,
-            _avgSourceReliability: avgReliability,
-            _intelCount: intelPackets.length,
-            _polymarketProb: polyProb,
-            _previousProb: previousProb
-        };
+            _contributingPackets: packetIds, _contributingSources: sourceNames, _avgSourceReliability: avgReliability, _intelCount: intelPackets.length, _polymarketProb: polyProb, _previousProb: previousProb });
     }
     catch (error) {
         firebase_functions_1.logger.error("generateDeepAssessmentInternal failed:", error);
@@ -1111,7 +1101,7 @@ exports.getDeepAssessment = (0, https_1.onRequest)({
         }
         // Check for existing assessment
         const existingDeep = market.deepAssessment;
-        const isFresh = existingDeep?.timestamp &&
+        const isFresh = (existingDeep === null || existingDeep === void 0 ? void 0 : existingDeep.timestamp) &&
             (Date.now() - existingDeep.timestamp) < (24 * 60 * 60 * 1000);
         // If cached exists and is fresh, return it
         if (existingDeep && isFresh && forceRefresh !== 'true') {
@@ -1207,14 +1197,14 @@ exports.autoGenerateDeepAssessments = (0, scheduler_1.onSchedule)({
             const marketsSnap = await db.ref(`polymarketMarkets/${region}`).once('value');
             const marketsData = marketsSnap.val() || {};
             const markets = Object.entries(marketsData)
-                .map(([id, m]) => ({ id, ...m }))
+                .map(([id, m]) => (Object.assign({ id }, m)))
                 .filter(m => !m.resolution)
                 .sort((a, b) => (b.volume || 0) - (a.volume || 0))
                 .slice(0, MARKETS_PER_REGION);
             for (const market of markets) {
                 stats.total++;
                 const existingDeep = market.deepAssessment;
-                const isFresh = existingDeep?.timestamp &&
+                const isFresh = (existingDeep === null || existingDeep === void 0 ? void 0 : existingDeep.timestamp) &&
                     (Date.now() - existingDeep.timestamp) < STALE_THRESHOLD;
                 if (isFresh) {
                     stats.skipped++;
@@ -1314,13 +1304,13 @@ exports.runDeepAssessmentsNow = (0, https_1.onRequest)({
                 const marketsSnap = await db.ref(`polymarketMarkets/${region}`).once('value');
                 const marketsData = marketsSnap.val() || {};
                 const markets = Object.entries(marketsData)
-                    .map(([id, m]) => ({ id, ...m }))
+                    .map(([id, m]) => (Object.assign({ id }, m)))
                     .filter(m => !m.resolution)
                     .sort((a, b) => (b.volume || 0) - (a.volume || 0))
                     .slice(0, marketsPerRegion);
                 for (const market of markets) {
                     const existingDeep = market.deepAssessment;
-                    const isFresh = existingDeep?.timestamp &&
+                    const isFresh = (existingDeep === null || existingDeep === void 0 ? void 0 : existingDeep.timestamp) &&
                         (Date.now() - existingDeep.timestamp) < STALE_THRESHOLD;
                     if (isFresh && !forceAll) {
                         marketResults.push({
@@ -1422,6 +1412,7 @@ exports.testAssessment = (0, https_1.onRequest)({
     timeoutSeconds: 120,
     secrets: [OPENAI_API_KEY]
 }, async (req, res) => {
+    var _a;
     (0, utils_1.setCorsHeaders)(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -1433,7 +1424,7 @@ exports.testAssessment = (0, https_1.onRequest)({
         // Rate limit check
         const rateRef = db.ref('system/rateLimit/testAssessment');
         const rateSnap = await rateRef.once('value');
-        const lastRun = rateSnap.val()?.lastRun || 0;
+        const lastRun = ((_a = rateSnap.val()) === null || _a === void 0 ? void 0 : _a.lastRun) || 0;
         const cooldown = 5 * 60 * 1000; // 5 minutes
         if (Date.now() - lastRun < cooldown) {
             const waitTime = Math.ceil((cooldown - (Date.now() - lastRun)) / 1000);
@@ -1450,7 +1441,7 @@ exports.testAssessment = (0, https_1.onRequest)({
         const marketsSnap = await db.ref(`polymarketMarkets/${region}`).once('value');
         const marketsData = marketsSnap.val() || {};
         const markets = Object.entries(marketsData)
-            .map(([id, m]) => ({ id, ...m }))
+            .map(([id, m]) => (Object.assign({ id }, m)))
             .filter(m => !m.resolution && !m.deepAssessment)
             .sort((a, b) => (b.volume || 0) - (a.volume || 0));
         if (markets.length === 0) {
@@ -1539,7 +1530,7 @@ async function analyzeAssessmentDelta(region, marketId) {
                 newPackets = packets.filter(p => p.timestamp && p.timestamp > previousAssessment.timestamp).length;
             }
         }
-        catch {
+        catch (_a) {
             // Intel count is optional
         }
         // Generate change reason
@@ -1556,8 +1547,8 @@ async function analyzeAssessmentDelta(region, marketId) {
             else {
                 changeReason = `Probability ${dirWord} by ${absChange}pp based on reassessment of existing intelligence.`;
             }
-            if (current.confidence !== previousAssessment?.confidence) {
-                changeReason += ` Confidence changed from ${previousAssessment?.confidence || 'unknown'} to ${current.confidence}.`;
+            if (current.confidence !== (previousAssessment === null || previousAssessment === void 0 ? void 0 : previousAssessment.confidence)) {
+                changeReason += ` Confidence changed from ${(previousAssessment === null || previousAssessment === void 0 ? void 0 : previousAssessment.confidence) || 'unknown'} to ${current.confidence}.`;
             }
         }
         // Format time since last
@@ -1612,14 +1603,15 @@ exports.getAssessmentDelta = (0, https_1.onRequest)({
     cors: true,
     memory: '256MiB'
 }, async (req, res) => {
+    var _a, _b;
     (0, utils_1.setCorsHeaders)(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
         return;
     }
     try {
-        const region = (req.query.region || req.body?.region);
-        const marketId = (req.query.marketId || req.body?.marketId);
+        const region = (req.query.region || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.region));
+        const marketId = (req.query.marketId || ((_b = req.body) === null || _b === void 0 ? void 0 : _b.marketId));
         if (!region || !marketId) {
             res.status(400).json({ error: 'region and marketId required' });
             return;

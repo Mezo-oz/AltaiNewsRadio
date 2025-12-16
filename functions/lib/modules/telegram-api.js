@@ -158,38 +158,21 @@ async function ingestTelegramMessages(channel, messages) {
                     continue;
                 }
             }
-            catch {
+            catch (_a) {
                 // Continue on failure
             }
             // CROSS-REGION: Detect all relevant regions from message text
             const allRegions = detectCrossRegions(normalizedText, primaryRegion);
-            const packet = {
-                id: packetId,
-                title: normalizedTitle.substring(0, 100) + (normalizedTitle.length > 100 ? '...' : ''),
-                summary: normalizedText.substring(0, 500),
-                source: `Telegram: ${channel.name || channel.username}`,
-                sourceType: 'telegram',
-                url: `https://t.me/${channel.username}/${msg.id}`,
-                region: primaryRegion,
-                timestamp: msg.timestamp,
-                reliability: channel.reliability,
-                quality: quality,
-                normalized: true,
-                classification: {
+            const packet = Object.assign({ id: packetId, title: normalizedTitle.substring(0, 100) + (normalizedTitle.length > 100 ? '...' : ''), summary: normalizedText.substring(0, 500), source: `Telegram: ${channel.name || channel.username}`, sourceType: 'telegram', url: `https://t.me/${channel.username}/${msg.id}`, region: primaryRegion, timestamp: msg.timestamp, reliability: channel.reliability, quality: quality, normalized: true, classification: {
                     eventType: classification.eventType,
                     severity: classification.severity,
                     credibilityScore: classification.credibilityScore,
                     relevanceScore: classification.relevanceScore
-                },
-                ...(allRegions.length > 1 && { crossRegions: allRegions })
-            };
+                } }, (allRegions.length > 1 && { crossRegions: allRegions }));
             // CROSS-REGION: Store in all detected regions
             const startTime = Date.now();
             for (const region of allRegions) {
-                await db.ref(`osint_packets/${region}/packets/${packetId}`).set({
-                    ...packet,
-                    region: region
-                });
+                await db.ref(`osint_packets/${region}/packets/${packetId}`).set(Object.assign(Object.assign({}, packet), { region: region }));
             }
             // Log cross-region if multiple
             if (allRegions.length > 1) {
@@ -446,12 +429,13 @@ exports.getTelegramStatus = (0, https_1.onRequest)({ cors: true, memory: '512MiB
 // ACTIVE CHANNELS LIST - New endpoint for admin panel
 // ============================================================
 exports.manageTelegramChannels = (0, https_1.onRequest)({ cors: true, memory: '512MiB', timeoutSeconds: 30 }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
         const db = (0, utils_1.getDb)();
         // Read action from query params OR body (for POST requests)
-        const action = req.query.action || req.body?.action;
+        const action = req.query.action || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.action);
         const region = req.query.region;
         // Handle LIST action
         if (action === 'list' || !action) {

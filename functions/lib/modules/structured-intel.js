@@ -87,18 +87,19 @@ function loadScenarios(region) {
 // PROMPT FORMATTING
 // ============================================================
 function formatActorsForPrompt(actors) {
+    var _a, _b, _c, _d, _e;
     if (!actors)
         return 'No structured actor data available.';
     const lines = [];
     // Leaders
-    if (actors.leaders?.length) {
+    if ((_a = actors.leaders) === null || _a === void 0 ? void 0 : _a.length) {
         lines.push('LEADERS:');
         actors.leaders.forEach(a => {
             lines.push(`  • ${a.name} - ${a.role} (${a.faction || 'N/A'}, ${a.influence} influence)`);
         });
     }
     // Key Elites
-    if (actors.elites?.length) {
+    if ((_b = actors.elites) === null || _b === void 0 ? void 0 : _b.length) {
         lines.push('\nKEY ELITES:');
         actors.elites.slice(0, 10).forEach(a => {
             const status = a.status ? `, ${a.status}` : '';
@@ -106,7 +107,7 @@ function formatActorsForPrompt(actors) {
         });
     }
     // Factions
-    if (actors.factions?.length) {
+    if ((_c = actors.factions) === null || _c === void 0 ? void 0 : _c.length) {
         lines.push('\nFACTIONS:');
         actors.factions.forEach(f => {
             lines.push(`  • ${f.name} (${f.influence}): ${f.description}`);
@@ -114,14 +115,14 @@ function formatActorsForPrompt(actors) {
         });
     }
     // Institutions
-    if (actors.institutions?.length) {
+    if ((_d = actors.institutions) === null || _d === void 0 ? void 0 : _d.length) {
         lines.push('\nINSTITUTIONS:');
         actors.institutions.forEach(i => {
             lines.push(`  • ${i.name} (${i.fullName}) - Head: ${i.head}`);
         });
     }
     // External Actors (if relevant)
-    if (actors.externalActors?.length) {
+    if ((_e = actors.externalActors) === null || _e === void 0 ? void 0 : _e.length) {
         lines.push('\nEXTERNAL ACTORS:');
         actors.externalActors.slice(0, 5).forEach(a => {
             lines.push(`  • ${a.name} (${a.country}): ${a.relevance}`);
@@ -180,12 +181,13 @@ function formatIndicatorsForPrompt(indicators) {
     return lines.join('\n');
 }
 function formatTimelineForPrompt(timeline) {
+    var _a, _b;
     if (!timeline)
         return 'No structured timeline data available.';
     const lines = [];
     const impactIcon = (i) => i === 'critical' ? '🔴' : i === 'high' ? '🟠' : i === 'medium' ? '🟡' : '⚪';
     // Past events (most recent first, limit to 15)
-    if (timeline.events?.length) {
+    if ((_a = timeline.events) === null || _a === void 0 ? void 0 : _a.length) {
         lines.push('KEY EVENTS:');
         const sortedEvents = [...timeline.events]
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -199,7 +201,7 @@ function formatTimelineForPrompt(timeline) {
         });
     }
     // Upcoming events
-    if (timeline.upcomingEvents?.length) {
+    if ((_b = timeline.upcomingEvents) === null || _b === void 0 ? void 0 : _b.length) {
         lines.push('\nUPCOMING:');
         timeline.upcomingEvents.slice(0, 5).forEach(e => {
             lines.push(`  📅 ${e.date}: ${e.event}`);
@@ -211,6 +213,7 @@ function formatTimelineForPrompt(timeline) {
     return lines.join('\n');
 }
 function formatScenariosForPrompt(scenarios) {
+    var _a, _b, _c, _d, _e;
     if (!scenarios)
         return 'No structured scenario data available.';
     const lines = [];
@@ -218,7 +221,7 @@ function formatScenariosForPrompt(scenarios) {
     lines.push(`BASELINE PROBABILITY: ${Math.round(scenarios.baseCase.probability * 100)}%`);
     lines.push(`Description: ${scenarios.baseCase.description}`);
     // Bull case drivers
-    if (scenarios.bullCaseDrivers?.drivers?.length) {
+    if ((_b = (_a = scenarios.bullCaseDrivers) === null || _a === void 0 ? void 0 : _a.drivers) === null || _b === void 0 ? void 0 : _b.length) {
         lines.push('\nBULL CASE DRIVERS (would INCREASE probability):');
         scenarios.bullCaseDrivers.drivers.forEach(d => {
             lines.push(`  📈 ${d.name}`);
@@ -228,7 +231,7 @@ function formatScenariosForPrompt(scenarios) {
         lines.push(`  Combined bull case: ${Math.round(scenarios.bullCaseDrivers.combinedBullProbability * 100)}%`);
     }
     // Bear case drivers
-    if (scenarios.bearCaseDrivers?.drivers?.length) {
+    if ((_d = (_c = scenarios.bearCaseDrivers) === null || _c === void 0 ? void 0 : _c.drivers) === null || _d === void 0 ? void 0 : _d.length) {
         lines.push('\nBEAR CASE DRIVERS (would DECREASE probability):');
         scenarios.bearCaseDrivers.drivers.slice(0, 4).forEach(d => {
             lines.push(`  📉 ${d.name}`);
@@ -237,7 +240,7 @@ function formatScenariosForPrompt(scenarios) {
         lines.push(`  Combined bear case: ${Math.round(scenarios.bearCaseDrivers.combinedBearProbability * 100)}%`);
     }
     // Scenario matrix
-    if (scenarios.scenarioMatrix?.length) {
+    if ((_e = scenarios.scenarioMatrix) === null || _e === void 0 ? void 0 : _e.length) {
         lines.push('\nSCENARIO MATRIX:');
         scenarios.scenarioMatrix.forEach(s => {
             lines.push(`  • ${s.scenario} (${Math.round(s.probability * 100)}%): Removal P = ${Math.round(s.putinRemovalProb * 100)}%`);

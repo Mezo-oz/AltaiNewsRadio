@@ -15,6 +15,7 @@ const types_1 = require("../types");
 // RESOLUTION SYNC
 // ============================================================
 async function syncPolymarketResolutions() {
+    var _a;
     const db = (0, utils_1.getDb)();
     const axios = (0, utils_1.getAxios)();
     let resolved = 0;
@@ -46,15 +47,9 @@ async function syncPolymarketResolutions() {
                                 resolvedAt: Date.now()
                             });
                             // Store in resolved_markets
-                            await db.ref(`resolved_markets/${marketId}`).set({
-                                ...m,
-                                resolved: true,
-                                resolution,
-                                resolvedAt: Date.now(),
-                                region
-                            });
+                            await db.ref(`resolved_markets/${marketId}`).set(Object.assign(Object.assign({}, m), { resolved: true, resolution, resolvedAt: Date.now(), region }));
                             // Calculate accuracy if we had a prediction
-                            if (m.ensemble?.ensembleProbability !== undefined) {
+                            if (((_a = m.ensemble) === null || _a === void 0 ? void 0 : _a.ensembleProbability) !== undefined) {
                                 const aiePrediction = m.ensemble.ensembleProbability * 100;
                                 // Validate before storing
                                 if (typeof aiePrediction !== 'number' || isNaN(aiePrediction) || aiePrediction < 0 || aiePrediction > 100) {
@@ -159,14 +154,7 @@ exports.resolvePredictions = (0, https_1.onRequest)({ cors: true }, async (req, 
             resolvedBy: user.uid
         });
         // Store in resolved_markets
-        await db.ref(`resolved_markets/${marketId}`).set({
-            ...marketData,
-            resolved: true,
-            resolution,
-            resolvedAt: Date.now(),
-            resolvedBy: user.uid,
-            region: marketRegion
-        });
+        await db.ref(`resolved_markets/${marketId}`).set(Object.assign(Object.assign({}, marketData), { resolved: true, resolution, resolvedAt: Date.now(), resolvedBy: user.uid, region: marketRegion }));
         res.json({ ok: true, marketId, resolution });
     }
     catch (error) {
@@ -180,10 +168,7 @@ exports.checkMarketResolutions = (0, https_1.onRequest)({ cors: true }, async (r
         const db = (0, utils_1.getDb)();
         const resolvedSnap = await db.ref('resolved_markets').limitToLast(100).once('value');
         const resolved = resolvedSnap.val() || {};
-        const markets = Object.entries(resolved).map(([id, data]) => ({
-            id,
-            ...data
-        }));
+        const markets = Object.entries(resolved).map(([id, data]) => (Object.assign({ id }, data)));
         res.json({
             markets: markets.sort((a, b) => (b.resolvedAt || 0) - (a.resolvedAt || 0)),
             count: markets.length

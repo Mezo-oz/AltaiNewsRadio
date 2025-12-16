@@ -104,13 +104,16 @@ async function fetchNewsAPI(region, apiKey, hours = 24) {
             console.error('NewsAPI error:', data);
             return [];
         }
-        return data.articles.map((article) => ({
-            title: article.title,
-            description: article.description || '',
-            source: article.source?.name || 'Unknown',
-            url: article.url,
-            publishedAt: article.publishedAt,
-        }));
+        return data.articles.map((article) => {
+            var _a;
+            return ({
+                title: article.title,
+                description: article.description || '',
+                source: ((_a = article.source) === null || _a === void 0 ? void 0 : _a.name) || 'Unknown',
+                url: article.url,
+                publishedAt: article.publishedAt,
+            });
+        });
     }
     catch (error) {
         console.error('Error fetching from NewsAPI:', error);
@@ -166,13 +169,16 @@ async function fetchBingNews(region, apiKey, count = 30) {
         if (!data.value) {
             return [];
         }
-        return data.value.map((article) => ({
-            title: article.name,
-            description: article.description || '',
-            source: article.provider?.[0]?.name || 'Unknown',
-            url: article.url,
-            publishedAt: article.datePublished,
-        }));
+        return data.value.map((article) => {
+            var _a, _b;
+            return ({
+                title: article.name,
+                description: article.description || '',
+                source: ((_b = (_a = article.provider) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.name) || 'Unknown',
+                url: article.url,
+                publishedAt: article.datePublished,
+            });
+        });
     }
     catch (error) {
         console.error('Error fetching from Bing News:', error);

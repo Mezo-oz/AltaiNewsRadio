@@ -81,6 +81,7 @@ const CONFIG = {
  * Check if a market needs reassessment
  */
 async function checkMarketNeedsAssessment(db, region, marketId, market) {
+    var _a, _b;
     const now = Date.now();
     const assessment = market.deepAssessment;
     const volume = market.volume || 0;
@@ -93,16 +94,16 @@ async function checkMarketNeedsAssessment(db, region, marketId, market) {
         staleThresholdHours = CONFIG.STALE_MEDIUM_VOLUME;
     }
     // Calculate hours since last assessment
-    const lastAssessmentTime = assessment?.timestamp || 0;
+    const lastAssessmentTime = (assessment === null || assessment === void 0 ? void 0 : assessment.timestamp) || 0;
     const hoursSinceAssessment = (now - lastAssessmentTime) / (1000 * 60 * 60);
     // Get current Polymarket probability
-    const currentPmProb = market.outcomes?.[0]?.price
+    const currentPmProb = ((_b = (_a = market.outcomes) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.price)
         ? Math.round(market.outcomes[0].price * 100)
         : null;
     // Get last assessed PM probability
-    const lastPmProb = assessment?._polymarketProb;
+    const lastPmProb = assessment === null || assessment === void 0 ? void 0 : assessment._polymarketProb;
     // Get our probability
-    const ourProb = assessment?.probability;
+    const ourProb = assessment === null || assessment === void 0 ? void 0 : assessment.probability;
     // ============================================================
     // CHECK 1: No assessment exists
     // ============================================================
@@ -199,6 +200,7 @@ async function checkMarketNeedsAssessment(db, region, marketId, market) {
  * Trigger assessment for a single market (calls V2 endpoint internally)
  */
 async function triggerAssessment(db, region, marketId) {
+    var _a, _b;
     try {
         // Import the assessment logic directly to avoid HTTP overhead
         const { runReasoningLayer, runSynthesisLayer, runValidationLayer } = await Promise.resolve().then(() => __importStar(require('./gemini-client')));
@@ -209,7 +211,7 @@ async function triggerAssessment(db, region, marketId) {
             return { success: false, error: 'Market not found' };
         }
         const marketQuestion = market.question || market.title;
-        const polymarketProb = market.outcomes?.[0]?.price
+        const polymarketProb = ((_b = (_a = market.outcomes) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.price)
             ? Math.round(market.outcomes[0].price * 100)
             : 50;
         // Gather context
@@ -396,7 +398,7 @@ async function onHighSignificanceOsint(db, region, osintPacket) {
         .slice(0, 3); // Max 3 per OSINT trigger
     for (const [marketId, market] of highVolumeMarkets) {
         const assessment = market.deepAssessment;
-        const hoursSince = assessment?.timestamp
+        const hoursSince = (assessment === null || assessment === void 0 ? void 0 : assessment.timestamp)
             ? (Date.now() - assessment.timestamp) / (1000 * 60 * 60)
             : Infinity;
         // Only reassess if not assessed in last 4 hours
@@ -424,15 +426,16 @@ exports.smartTriggerNow = (0, https_1.onRequest)({
     timeoutSeconds: 540,
     secrets: [geminiApiKey]
 }, async (req, res) => {
+    var _a, _b, _c;
     (0, utils_1.setCorsHeaders)(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
         return;
     }
     const db = (0, utils_1.getDb)();
-    const region = req.body?.region || req.query.region;
-    const limit = parseInt(req.body?.limit || req.query.limit || '10');
-    const dryRun = req.body?.dryRun || req.query.dryRun === 'true';
+    const region = ((_a = req.body) === null || _a === void 0 ? void 0 : _a.region) || req.query.region;
+    const limit = parseInt(((_b = req.body) === null || _b === void 0 ? void 0 : _b.limit) || req.query.limit || '10');
+    const dryRun = ((_c = req.body) === null || _c === void 0 ? void 0 : _c.dryRun) || req.query.dryRun === 'true';
     try {
         const regions = region ? [region] : CONFIG.REGIONS;
         const assessmentQueue = [];

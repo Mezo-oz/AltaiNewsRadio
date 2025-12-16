@@ -88,10 +88,18 @@ function transformMarket(market: any, region: Region): Partial<PolymarketMarket>
     }
   }
 
+  // Try multiple fields for the question/title
+  const question = market.question || market.title || market.groupItemTitle || '';
+  
+  // Skip markets without a proper question
+  if (!question) {
+    logger.warn(`Market ${market.id || market.conditionId} has no question/title`);
+  }
+
   const result: Partial<PolymarketMarket> = {
     id: market.id || market.conditionId || '',
     slug: market.slug || market.id || '',
-    question: market.question || '',
+    question,
     description: market.description || '',
     probability,
     volume: parseFloat(market.volume) || 0,
@@ -141,7 +149,8 @@ export const refreshPolymarketMarkets = onSchedule(
         const transformed = transformMarket(market, region);
         const marketId = transformed.slug || transformed.id;
 
-        if (!marketId) {
+        // Skip markets without an ID or question
+        if (!marketId || !transformed.question) {
           skipped++;
           continue;
         }
@@ -200,7 +209,9 @@ export const refreshPolymarketMarkets_manual = onRequest(
 
         const transformed = transformMarket(market, region);
         const marketId = transformed.slug || transformed.id;
-        if (!marketId) continue;
+        
+        // Skip markets without an ID or question
+        if (!marketId || !transformed.question) continue;
 
         await db.ref(`polymarketMarkets/${region}/${marketId}`).update(transformed);
         updated++;

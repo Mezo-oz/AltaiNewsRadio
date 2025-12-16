@@ -114,7 +114,8 @@ function getStorage() {
  * @param res - Express response (typed as any to avoid conflicts)
  */
 function setCorsHeaders(req, res) {
-    const origin = req?.headers?.origin;
+    var _a;
+    const origin = (_a = req === null || req === void 0 ? void 0 : req.headers) === null || _a === void 0 ? void 0 : _a.origin;
     // Allow specific origins
     const allowedOrigins = [
         'https://altainewsrad.io',
@@ -171,6 +172,7 @@ async function verifyAuth(authHeader) {
  * Check if user is admin by UID or email
  */
 async function isAdmin(uidOrEmail) {
+    var _a;
     const db = getDb();
     // Check by UID
     const uidSnap = await db.ref(`admins/${uidOrEmail}`).once('value');
@@ -180,7 +182,7 @@ async function isAdmin(uidOrEmail) {
     const adminsSnap = await db.ref('admins').once('value');
     const admins = adminsSnap.val() || {};
     for (const [uid, data] of Object.entries(admins)) {
-        if (data.email?.toLowerCase() === uidOrEmail.toLowerCase()) {
+        if (((_a = data.email) === null || _a === void 0 ? void 0 : _a.toLowerCase()) === uidOrEmail.toLowerCase()) {
             return true;
         }
     }
@@ -191,7 +193,8 @@ async function isAdmin(uidOrEmail) {
  * @param req - Express request object (typed as any)
  */
 async function requireAdminUser(req) {
-    const authHeader = req?.headers?.authorization || '';
+    var _a;
+    const authHeader = ((_a = req === null || req === void 0 ? void 0 : req.headers) === null || _a === void 0 ? void 0 : _a.authorization) || '';
     const token = authHeader.startsWith('Bearer ')
         ? authHeader.slice(7).trim()
         : null;
@@ -388,7 +391,7 @@ async function recordIngestionSuccess(source, details = {}) {
     const today = new Date().toISOString().split('T')[0];
     await db.ref(`ingestionStatus/${source}`).update({
         lastSuccessAt: now,
-        lastSuccessDetails: { ...details, timestamp: now }
+        lastSuccessDetails: Object.assign(Object.assign({}, details), { timestamp: now })
     });
     await db.ref(`ingestionStatus/${source}/dailyCounts/${today}`)
         .transaction((current) => (current || 0) + (details.packetCount || 1));
@@ -423,7 +426,7 @@ function safeJsonParse(str, fallback) {
     try {
         return JSON.parse(str);
     }
-    catch {
+    catch (_a) {
         return fallback;
     }
 }
@@ -531,10 +534,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        const response = await fetch(url, {
-            ...options,
-            signal: controller.signal
-        });
+        const response = await fetch(url, Object.assign(Object.assign({}, options), { signal: controller.signal }));
         return response;
     }
     finally {

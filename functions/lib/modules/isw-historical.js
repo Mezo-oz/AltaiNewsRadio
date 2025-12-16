@@ -67,12 +67,13 @@ const REPORT_TYPES = {
     }
 };
 function constructCriticalThreatsUrl(date, reportType = 'ukraine') {
+    var _a;
     const months = ['january', 'february', 'march', 'april', 'may', 'june',
         'july', 'august', 'september', 'october', 'november', 'december'];
     const month = months[date.getMonth()];
     const day = date.getDate();
     const year = date.getFullYear();
-    const slug = REPORT_TYPES[reportType]?.slug || 'russian-offensive-campaign-assessment';
+    const slug = ((_a = REPORT_TYPES[reportType]) === null || _a === void 0 ? void 0 : _a.slug) || 'russian-offensive-campaign-assessment';
     return `https://www.criticalthreats.org/analysis/${slug}-${month}-${day}-${year}`;
 }
 // Region detection from title
@@ -390,6 +391,7 @@ exports.scrapeISWFromListing = (0, https_1.onRequest)({
     memory: '2GiB',
     secrets: [OPENAI_API_KEY, PINECONE_API_KEY]
 }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {
@@ -400,7 +402,7 @@ exports.scrapeISWFromListing = (0, https_1.onRequest)({
         // Get cached URLs
         const cacheKey = `isw_urls_${reportType}`;
         const cacheDoc = await db.collection('isw_url_cache').doc(cacheKey).get();
-        if (!cacheDoc.exists || !cacheDoc.data()?.urls) {
+        if (!cacheDoc.exists || !((_a = cacheDoc.data()) === null || _a === void 0 ? void 0 : _a.urls)) {
             res.status(400).json({
                 error: 'No cached URLs found. Run getISWArchiveUrls first.',
                 hint: `Call getISWArchiveUrls?reportType=${reportType}&forceRefresh=true`
@@ -728,9 +730,10 @@ exports.getScrapeProgress = (0, https_1.onRequest)(async (req, res) => {
         const cacheDocs = await db.collection('isw_url_cache').get();
         const caches = {};
         cacheDocs.forEach(doc => {
+            var _a;
             const data = doc.data();
             caches[doc.id] = {
-                urlCount: data.urls?.length || 0,
+                urlCount: ((_a = data.urls) === null || _a === void 0 ? void 0 : _a.length) || 0,
                 cachedAt: data.cachedAt ? new Date(data.cachedAt).toISOString() : null
             };
         });

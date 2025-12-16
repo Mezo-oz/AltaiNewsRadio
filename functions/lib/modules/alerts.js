@@ -38,6 +38,7 @@ async function createAlert(data) {
 // ALERT CHECKS
 // ============================================================
 async function checkDivergenceAlerts() {
+    var _a;
     const db = (0, utils_1.getDb)();
     let alertsCreated = 0;
     for (const region of types_1.REGIONS) {
@@ -55,7 +56,7 @@ async function checkDivergenceAlerts() {
                     await createAlert({
                         type: 'divergence',
                         severity: divergence > 0.25 ? 'high' : 'medium',
-                        title: `High divergence: ${m.question?.substring(0, 50)}...`,
+                        title: `High divergence: ${(_a = m.question) === null || _a === void 0 ? void 0 : _a.substring(0, 50)}...`,
                         message: `AIE predicts ${(m.ensemble.ensembleProbability * 100).toFixed(0)}% vs Polymarket ${(m.probability * 100).toFixed(0)}% (${(divergence * 100).toFixed(0)}% gap)`,
                         marketId,
                         region: region,
@@ -198,6 +199,7 @@ exports.getAlerts = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
     }
 });
 exports.markAlertsRead = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     const user = await (0, utils_1.requireAdminUser)(req);
@@ -207,7 +209,7 @@ exports.markAlertsRead = (0, https_1.onRequest)({ cors: true }, async (req, res)
     }
     try {
         const db = (0, utils_1.getDb)();
-        const alertIds = req.body?.alertIds || [];
+        const alertIds = ((_a = req.body) === null || _a === void 0 ? void 0 : _a.alertIds) || [];
         if (!Array.isArray(alertIds)) {
             res.status(400).json({ error: 'alertIds must be an array' });
             return;
@@ -224,6 +226,7 @@ exports.markAlertsRead = (0, https_1.onRequest)({ cors: true }, async (req, res)
     }
 });
 exports.dismissAlerts = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     const user = await (0, utils_1.requireAdminUser)(req);
@@ -233,7 +236,7 @@ exports.dismissAlerts = (0, https_1.onRequest)({ cors: true }, async (req, res) 
     }
     try {
         const db = (0, utils_1.getDb)();
-        const alertIds = req.body?.alertIds || [];
+        const alertIds = ((_a = req.body) === null || _a === void 0 ? void 0 : _a.alertIds) || [];
         if (!Array.isArray(alertIds)) {
             res.status(400).json({ error: 'alertIds must be an array' });
             return;

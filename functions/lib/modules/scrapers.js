@@ -322,6 +322,7 @@ exports.runScrapersNow = (0, https_1.onRequest)({
     timeoutSeconds: 540,
     secrets: [OPENAI_API_KEY]
 }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     const user = await (0, utils_1.requireAdminUser)(req);
@@ -329,7 +330,7 @@ exports.runScrapersNow = (0, https_1.onRequest)({
         res.status(401).json({ error: 'Unauthorized' });
         return;
     }
-    const region = (req.query.region || req.body?.region || 'ukraine');
+    const region = (req.query.region || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.region) || 'ukraine');
     firebase_functions_1.logger.info(`Manual scraper triggered for ${region}`);
     try {
         const iswReports = await scrapeISW(region, 10);
@@ -355,6 +356,7 @@ exports.runISWScraperNow = (0, https_1.onRequest)({
     memory: '512MiB',
     timeoutSeconds: 300
 }, async (req, res) => {
+    var _a;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     const user = await (0, utils_1.requireAdminUser)(req);
@@ -362,7 +364,7 @@ exports.runISWScraperNow = (0, https_1.onRequest)({
         res.status(401).json({ error: 'Unauthorized' });
         return;
     }
-    const region = (req.query.region || req.body?.region || 'ukraine');
+    const region = (req.query.region || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.region) || 'ukraine');
     try {
         const reports = await scrapeISW(region, 15);
         const { ingested, errors } = await ingestReports(reports);
@@ -432,9 +434,10 @@ exports.getDataLineage = (0, https_1.onRequest)({ cors: true }, async (req, res)
             .once('value');
         const linkedIntel = [];
         intelSnap.forEach(child => {
+            var _a;
             const intel = child.val();
-            if (intel.linkedMarkets?.includes(marketId)) {
-                linkedIntel.push({ id: child.key, ...intel });
+            if ((_a = intel.linkedMarkets) === null || _a === void 0 ? void 0 : _a.includes(marketId)) {
+                linkedIntel.push(Object.assign({ id: child.key }, intel));
             }
             return false;
         });
