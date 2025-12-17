@@ -54,6 +54,7 @@ const firebase_functions_1 = require("firebase-functions");
 const crypto = __importStar(require("crypto"));
 const utils_1 = require("../utils");
 const assessment_data_1 = require("./assessment-data");
+const anchorAssessment_1 = require("./anchorAssessment");
 const geminiApiKey = (0, params_1.defineSecret)('GEMINI_API_KEY');
 // ============================================================
 // ASSESSMENT PROOF - Cryptographic Hash Computation
@@ -251,7 +252,7 @@ exports.getDeepAssessmentV3 = (0, https_1.onRequest)({
     timeoutSeconds: 180,
     secrets: [geminiApiKey]
 }, async (req, res) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     (0, utils_1.setCorsHeaders)(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -395,6 +396,29 @@ exports.getDeepAssessmentV3 = (0, https_1.onRequest)({
             articlesUsed: intelligence.articlesIncluded.length,
             totalWords: context.totalWords
         });
+        // 8. Anchor assessment with OpenTimestamps (fire-and-forget)
+        const assessmentId = `${region}_${marketId}`;
+        (0, anchorAssessment_1.anchorAssessmentInternal)(assessmentId, {
+            region,
+            marketId,
+            probability: finalAssessment.probability,
+            bluf: finalAssessment.bluf,
+            keyDrivers: ((_m = finalAssessment.keyDrivers) === null || _m === void 0 ? void 0 : _m.map((d) => d.driver)) || [],
+            keyRisks: ((_o = finalAssessment.keyRisks) === null || _o === void 0 ? void 0 : _o.map((r) => r.risk)) || [],
+            sourcesUsed: ((_p = finalAssessment._audit) === null || _p === void 0 ? void 0 : _p.articlesUsed) || [],
+            modelVersion: finalAssessment._version || 'v3',
+            createdAt: finalAssessment.timestamp
+        }).then(result => {
+            var _a;
+            if (result.ok) {
+                firebase_functions_1.logger.info(`[V3] Anchored ${assessmentId}: ${(_a = result.contentHash) === null || _a === void 0 ? void 0 : _a.substring(0, 16)}...`);
+            }
+            else {
+                firebase_functions_1.logger.warn(`[V3] Anchor failed for ${assessmentId}: ${result.error}`);
+            }
+        }).catch(err => {
+            firebase_functions_1.logger.warn(`[V3] Anchor error for ${assessmentId}: ${err.message}`);
+        });
         firebase_functions_1.logger.info(`[V3] Saved: ${finalAssessment.probability}% (Δ${finalAssessment._delta}), based on ${context.totalWords} words from ${context.totalArticles} articles`);
         res.json({
             success: true,
@@ -425,7 +449,7 @@ exports.batchDeepAssessV3 = (0, https_1.onRequest)({
     timeoutSeconds: 540,
     secrets: [geminiApiKey]
 }, async (req, res) => {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     (0, utils_1.setCorsHeaders)(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -497,6 +521,21 @@ exports.batchDeepAssessV3 = (0, https_1.onRequest)({
                     }
                 };
                 await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(finalAssessment);
+                // Anchor assessment with OpenTimestamps (fire-and-forget)
+                const assessmentId = `${region}_${marketId}`;
+                (0, anchorAssessment_1.anchorAssessmentInternal)(assessmentId, {
+                    region,
+                    marketId,
+                    probability: finalAssessment.probability,
+                    bluf: finalAssessment.bluf,
+                    keyDrivers: ((_f = finalAssessment.keyDrivers) === null || _f === void 0 ? void 0 : _f.map((d) => d.driver)) || [],
+                    keyRisks: ((_g = finalAssessment.keyRisks) === null || _g === void 0 ? void 0 : _g.map((r) => r.risk)) || [],
+                    sourcesUsed: ((_h = finalAssessment._audit) === null || _h === void 0 ? void 0 : _h.articlesUsed) || [],
+                    modelVersion: finalAssessment._version || 'v3',
+                    createdAt: finalAssessment.timestamp
+                }).catch(err => {
+                    firebase_functions_1.logger.warn(`[V3 Batch] Anchor error for ${assessmentId}: ${err.message}`);
+                });
                 results.push({
                     marketId,
                     status: 'success',
