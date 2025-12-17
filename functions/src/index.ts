@@ -422,3 +422,13 @@ export {
   parseTelegramPost,
   telegramWebhook 
 } from './parse-post';
+
+export { 
+  anchorAssessment 
+} from './modules/anchorAssessment';
+
+export { 
+  verifyAssessmentProofs, 
+  verifyProofsManual, 
+  getProofStatus 
+} from './modules/verifyAssessmentProof';

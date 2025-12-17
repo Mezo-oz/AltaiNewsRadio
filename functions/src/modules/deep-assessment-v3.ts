@@ -21,6 +21,7 @@ import {
   formatContextForBLUF,
   FormattedIntelligence
 } from './assessment-data';
+import { anchorAssessmentInternal } from './anchorAssessment';
 
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 
@@ -516,6 +517,28 @@ export const getDeepAssessmentV3 = onRequest({
       totalWords: context.totalWords
     });
 
+    // 8. Anchor assessment with OpenTimestamps (fire-and-forget)
+    const assessmentId = `${region}_${marketId}`;
+    anchorAssessmentInternal(assessmentId, {
+      region,
+      marketId,
+      probability: finalAssessment.probability,
+      bluf: finalAssessment.bluf,
+      keyDrivers: finalAssessment.keyDrivers?.map((d: any) => d.driver) || [],
+      keyRisks: finalAssessment.keyRisks?.map((r: any) => r.risk) || [],
+      sourcesUsed: finalAssessment._audit?.articlesUsed || [],
+      modelVersion: finalAssessment._version || 'v3',
+      createdAt: finalAssessment.timestamp
+    }).then(result => {
+      if (result.ok) {
+        logger.info(`[V3] Anchored ${assessmentId}: ${result.contentHash?.substring(0, 16)}...`);
+      } else {
+        logger.warn(`[V3] Anchor failed for ${assessmentId}: ${result.error}`);
+      }
+    }).catch(err => {
+      logger.warn(`[V3] Anchor error for ${assessmentId}: ${err.message}`);
+    });
+
     logger.info(`[V3] Saved: ${finalAssessment.probability}% (Δ${finalAssessment._delta}), based on ${context.totalWords} words from ${context.totalArticles} articles`);
 
     res.json({ 
@@ -637,6 +660,22 @@ export const batchDeepAssessV3 = onRequest({
         };
 
         await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(finalAssessment);
+
+        // Anchor assessment with OpenTimestamps (fire-and-forget)
+        const assessmentId = `${region}_${marketId}`;
+        anchorAssessmentInternal(assessmentId, {
+          region,
+          marketId,
+          probability: finalAssessment.probability,
+          bluf: finalAssessment.bluf,
+          keyDrivers: finalAssessment.keyDrivers?.map((d: any) => d.driver) || [],
+          keyRisks: finalAssessment.keyRisks?.map((r: any) => r.risk) || [],
+          sourcesUsed: finalAssessment._audit?.articlesUsed || [],
+          modelVersion: finalAssessment._version || 'v3',
+          createdAt: finalAssessment.timestamp
+        }).catch(err => {
+          logger.warn(`[V3 Batch] Anchor error for ${assessmentId}: ${err.message}`);
+        });
 
         results.push({
           marketId,

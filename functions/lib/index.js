@@ -40,7 +40,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.sourceHealthStatus = exports.iswBackfillStatus = exports.iswBackfill = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.scheduledAnalysisIngestion = exports.scheduledNewsIngestion = exports.scheduledWireIngestion = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
+exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.sourceHealthStatus = exports.iswBackfillStatus = exports.iswBackfill = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.scheduledAnalysisIngestion = exports.scheduledNewsIngestion = exports.scheduledWireIngestion = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
@@ -367,4 +367,10 @@ var parse_post_1 = require("./parse-post");
 Object.defineProperty(exports, "parsePost", { enumerable: true, get: function () { return parse_post_1.parsePost; } });
 Object.defineProperty(exports, "parseTelegramPost", { enumerable: true, get: function () { return parse_post_1.parseTelegramPost; } });
 Object.defineProperty(exports, "telegramWebhook", { enumerable: true, get: function () { return parse_post_1.telegramWebhook; } });
+var anchorAssessment_1 = require("./modules/anchorAssessment");
+Object.defineProperty(exports, "anchorAssessment", { enumerable: true, get: function () { return anchorAssessment_1.anchorAssessment; } });
+var verifyAssessmentProof_1 = require("./modules/verifyAssessmentProof");
+Object.defineProperty(exports, "verifyAssessmentProofs", { enumerable: true, get: function () { return verifyAssessmentProof_1.verifyAssessmentProofs; } });
+Object.defineProperty(exports, "verifyProofsManual", { enumerable: true, get: function () { return verifyAssessmentProof_1.verifyProofsManual; } });
+Object.defineProperty(exports, "getProofStatus", { enumerable: true, get: function () { return verifyAssessmentProof_1.getProofStatus; } });
 //# sourceMappingURL=index.js.map
