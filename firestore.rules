@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================================================
+    // HELPER FUNCTIONS
+    // ============================================================
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+    
+    function isPremium() {
+      return isSignedIn() && 
+        (request.auth.token.admin == true || 
+         request.auth.token.premium == true);
+    }
+    
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    
+    // Prevent users from modifying protected fields
+    function userAllowedFieldsOnly() {
+      return request.resource.data.diff(resource.data).changedKeys()
+        .hasOnly(['newsletter']);
+    }
+    
+    // ============================================================
+    // USER PROFILES
+    // ============================================================
+    
+    match /users/{uid} {
+      // Users can read their own profile, admins can read all
+      allow read: if isSelf(uid) || isAdmin();
+      
+      // Users can create their own doc (on signup)
+      allow create: if isSelf(uid);
+      
+      // Users can update ONLY allowed preference fields
+      allow update: if isSelf(uid) && userAllowedFieldsOnly();
+      
+      // Admins can update anything
+      allow update: if isAdmin();
+      
+      // No deletes from client
+      allow delete: if false;
+    }
+    
+    // ============================================================
+    // MAP FEATURES (public read, admin write)
+    // ============================================================
+    
+    match /map_features/{featureId} {
+      // Anyone can read map summaries (for marker rendering)
+      allow read: if true;
+      
+      // Only admins can write (via Cloud Functions)
+      allow write: if isAdmin();
+    }
+    
+    // ============================================================
+    // FEATURE DETAILS (authenticated read, admin write)
+    // ============================================================
+    
+    match /feature_details/{featureId} {
+      // Authenticated users can read details
+      // Future: gate by premium
+      allow read: if isSignedIn();
+      
+      // Only admins can write
+      allow write: if isAdmin();
+    }
+    
+    // ============================================================
+    // AUDIT LOGS (admin only)
+    // ============================================================
+    
+    match /audit_logs/{logId} {
+      // Only admins can read audit logs
+      allow read: if isAdmin();
+      
+      // Only Cloud Functions write (via Admin SDK)
+      allow write: if isAdmin();
+    }
+    
+    // ============================================================
+    // RATE LIMITS (Cloud Functions only)
+    // ============================================================
+    
+    match /rate_limits/{key} {
+      allow read, write: if false;
+    }
+    
+    // ============================================================
+    // MONITORING (Cloud Functions only)
+    // ============================================================
+    
+    match /monitoring_daily/{date} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    
+    // ============================================================
+    // NEWSLETTER
+    // ============================================================
+    
+    match /newsletter_editions/{editionId} {
+      allow read: if isPremium();
+      allow write: if isAdmin();
+    }
+    
+    match /newsletter_subscribers/{visitorId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+    
+    match /newsletter_logs/{logId} {
+      // Only admins can read delivery logs
+      allow read: if isAdmin();
+      // Only Cloud Functions write
+      allow write: if false;
+    }
+    
+    // ============================================================
+    // ASSESSMENTS
+    // ============================================================
+    
+    match /assessments/{assessmentId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    
+    // ============================================================
+    // DEFAULT DENY
+    // ============================================================
+    
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

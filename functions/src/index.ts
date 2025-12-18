@@ -382,9 +382,6 @@ export {
   testExtract,
   ingestionStatus,
   systemHealth,
-  scheduledWireIngestion,
-  scheduledNewsIngestion,
-  scheduledAnalysisIngestion,
   scheduledTelegramIngestion,
   scheduledHealthCheck
 } from './modules/unified-ingestion';
@@ -432,3 +429,19 @@ export {
   verifyProofsManual, 
   getProofStatus 
 } from './modules/verifyAssessmentProof';
+
+export {
+  createFeature,
+  updateFeature,
+  deleteFeature,
+  getFeatureDetails,
+  getAuditLogs
+} from './editor-endpoints';
+
+export {
+  weeklyNewsletter
+} from './newsletter/weeklyNewsletter'
+
+export { unsubscribe
+
+} from './newsletter/unsubscribe'

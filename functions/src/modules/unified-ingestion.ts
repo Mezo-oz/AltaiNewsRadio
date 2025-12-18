@@ -20,6 +20,33 @@ import * as crypto from 'crypto';
 import { getDb, getAxios, getCheerio, handleCors, sleep } from '../utils';
 
 // ============================================================
+// TELEGRAM-FIRST IMPORTS (Unicode-aware content validation)
+// ============================================================
+import { 
+  TELEGRAM_SOURCES,
+  getTelegramSourceConfig,
+  shouldBypassQuarantine as shouldBypassQuarantineTelegram,
+  getSourceWeight,
+  getSourceTier,
+  getBiasLabel,
+  getAllChannelNames,
+  checkCrossBiasCorroboration,
+  type SourceTier,
+  type SourceBias,
+  type TelegramSourceConfig
+} from './telegram-sources';
+
+import {
+  shouldQuarantineContent,
+  detectScript,
+  calculateLetterRatio,
+  normalizeTelegramSource,
+  countWords,
+  getValidationSummary,
+  type ScriptType
+} from './content-validation';
+
+// ============================================================
 // GUARDRAILS & THRESHOLDS
 // ============================================================
 
@@ -28,17 +55,32 @@ const MIN_WORD_COUNT = 100;       // Reject articles below this
 const MIN_CONTENT_RATIO = 0.7;    // Letters vs total chars (catches boilerplate)
 
 /**
- * Check content cleanliness - catches selector failures that produce long junk
+ * Check content cleanliness - Unicode-aware version
+ * Uses \p{L} for any Unicode letter (Latin, Cyrillic, Arabic, etc.)
  */
-function checkContentCleanliness(text: string): { clean: boolean; ratio: number; issues: string[] } {
+function checkContentCleanliness(text: string, source?: string): { clean: boolean; ratio: number; issues: string[]; script?: ScriptType } {
   const issues: string[] = [];
   
-  // Check letter-to-char ratio (catches navigation, cookie banners)
-  const letters = (text.match(/[a-zA-Z]/g) || []).length;
-  const ratio = letters / text.length;
+  // Detect script type for appropriate thresholds
+  const script = detectScript(text);
   
-  if (ratio < MIN_CONTENT_RATIO) {
-    issues.push(`Low letter ratio: ${(ratio * 100).toFixed(1)}%`);
+  // Use Unicode-aware letter ratio
+  const ratio = calculateLetterRatio(text);
+  
+  // Script-specific thresholds
+  const SCRIPT_THRESHOLDS: Record<ScriptType, number> = {
+    latin: 0.55,
+    cyrillic: 0.15,  // Cyrillic-heavy content has different ratio
+    arabic: 0.10,
+    cjk: 0.05,
+    mixed: 0.20,
+    other: 0.10
+  };
+  
+  const threshold = SCRIPT_THRESHOLDS[script] || 0.55;
+  
+  if (ratio < threshold) {
+    issues.push(`Low letter ratio for ${script}: ${(ratio * 100).toFixed(1)}% < ${(threshold * 100)}%`);
   }
   
   // Check for repeated lines (navigation, footers)
@@ -62,7 +104,8 @@ function checkContentCleanliness(text: string): { clean: boolean; ratio: number;
   return {
     clean: issues.length === 0,
     ratio,
-    issues
+    issues,
+    script
   };
 }
 
@@ -239,6 +282,14 @@ export interface Article {
     url?: string;           // Direct URL to media (if extractable)
     thumbnailUrl?: string;  // Video thumbnail
     duration?: string;      // Video duration
+  };
+  
+  // 📊 SOURCE METADATA - For Telegram tier/bias tracking
+  _sourceMetadata?: {
+    tier: SourceTier;
+    bias: SourceBias;
+    weight: number;
+    bypassQuarantine: boolean;
   };
   
   // Classification
@@ -478,13 +529,14 @@ export const SOURCE_REGISTRY: Record<string, SourceConfig> = {
     delayMs: 2000
   },
   
+  // 🚫 DISABLED: Guardian blocks aggressively, ToS restrictive
   'theguardian.com': {
     name: 'The Guardian',
     domain: 'theguardian.com',
     reliability: 0.85,
     reliabilityTier: 'tier2',
     sourceType: 'news',
-    assessmentRole: 'primary_reporting',  // News source
+    assessmentRole: 'experimental',  // 🚫 DISABLED - blocks scrapers, ToS issues
     rssUrl: 'https://www.theguardian.com/world/rss',
     selectors: {
       title: ['h1[class*="headline"]', 'article h1', 'h1'],
@@ -518,13 +570,14 @@ export const SOURCE_REGISTRY: Record<string, SourceConfig> = {
 
   // === NEW TIER 1: Analysis & Think Tanks ===
   
+  // 🚫 DISABLED: Axios blocks aggressively (403 errors in logs)
   'axios.com': {
     name: 'Axios',
     domain: 'axios.com',
     reliability: 0.88,
     reliabilityTier: 'tier1',
     sourceType: 'analysis',
-    assessmentRole: 'primary_analysis',  // Think tank analysis
+    assessmentRole: 'experimental',  // 🚫 DISABLED - blocks all requests
     // List page blocked - use RSS feed instead
     rssUrl: 'https://api.axios.com/feed/',
     selectors: {
@@ -762,22 +815,48 @@ export const SOURCE_REGISTRY: Record<string, SourceConfig> = {
 };
 
 // ============================================================
-// TELEGRAM CHANNELS
+// TELEGRAM CHANNELS - Built from TELEGRAM_SOURCES (45 channels)
 // ============================================================
 
-export const TELEGRAM_CHANNELS: Record<string, { name: string; region: string; reliability: number }> = {
-  'rybar': { name: 'Рыбарь', region: 'ukraine', reliability: 0.70 },
-  'DeepStateUA': { name: 'DeepState', region: 'ukraine', reliability: 0.78 },
-  'wartranslated': { name: 'War Translated', region: 'ukraine', reliability: 0.80 },
-  'meduzalive': { name: 'Meduza Live', region: 'ukraine', reliability: 0.85 },
-  'bbcrussian': { name: 'BBC Russian', region: 'ukraine', reliability: 0.88 },
-  'Middle_East_Spectator': { name: 'Middle East Spectator', region: 'israel', reliability: 0.72 },
-  'israelradar': { name: 'Israel Radar', region: 'israel', reliability: 0.75 },
-  'bbcpersian': { name: 'BBC Persian', region: 'iran', reliability: 0.85 },
+// Build TELEGRAM_CHANNELS from the new TELEGRAM_SOURCES registry
+// This maintains backward compatibility with existing code
+export const TELEGRAM_CHANNELS: Record<string, { name: string; region: string; reliability: number; tier?: SourceTier; bias?: SourceBias }> = {};
+
+// Region mapping for channels (default regions)
+const CHANNEL_REGIONS: Record<string, string> = {
+  // Ukraine/Russia focused
+  'astrapress': 'russia', 'kommersant': 'russia', 'interfaxonline': 'russia',
+  'meduzalive': 'ukraine', 'rbc_news': 'russia', 'DeepStateUA': 'ukraine',
+  'CITeam': 'ukraine', 'ButusovPlus': 'ukraine', 'GeneralStaffZSU': 'ukraine',
+  'svobodnieslova': 'russia', 'istories_media': 'russia', 'theinsider': 'russia',
+  'mediazzzona': 'russia', 'novaya_europe': 'russia', 'novaya_pishet': 'russia',
+  'moscowtimes_ru': 'russia', 'bbcrussian': 'ukraine', 'dwglavnoe': 'ukraine',
+  'BILD_Russian': 'ukraine', 'radiosvoboda': 'ukraine', 'tvrain': 'russia',
+  'mozhemobyasnit': 'russia', 'rybar': 'ukraine', 'dva_majors': 'ukraine',
+  'bbbreaking': 'global', 'ru2ch': 'russia', 'ivan_utenkov13': 'ukraine',
+  'milinfolive': 'ukraine', 'readovkanews': 'russia', 'voin_dv': 'ukraine',
+  'mash': 'russia', 'motopatriot78': 'ukraine', 'oko_goro': 'ukraine',
+  'exilenova_plus': 'russia', 'supernova_plus': 'russia', 'Ateobreaking': 'global',
+  'bazabazon': 'russia', 'sotaproject': 'russia', 'ostorozhno_moskva': 'russia',
+  'kontext_channel': 'russia', 'wargonzo': 'ukraine', 'voenacher': 'ukraine',
+  'tass_agency': 'russia', 'mod_russia': 'russia',
+  // Middle East / Iran
+  'IranintlTV': 'iran', 'Middle_East_Spectator': 'israel',
 };
 
+// Initialize TELEGRAM_CHANNELS from TELEGRAM_SOURCES
+for (const [channelName, config] of Object.entries(TELEGRAM_SOURCES)) {
+  TELEGRAM_CHANNELS[channelName] = {
+    name: config.description?.split(' - ')[0] || channelName,
+    region: CHANNEL_REGIONS[channelName] || 'global',
+    reliability: config.weight,  // Use weight as reliability proxy
+    tier: config.tier,
+    bias: config.bias
+  };
+}
+
 // ============================================================
-// REGION DETECTION
+// REGION DETECTION (moved before MTProto for dependency order)
 // ============================================================
 
 const REGION_KEYWORDS: Record<string, string[]> = {
@@ -807,6 +886,206 @@ function detectRegions(text: string): string[] {
   }
   
   return detected.length > 0 ? detected : ['global'];
+}
+
+// ============================================================
+// MTPROTO FALLBACK SYSTEM
+// ============================================================
+
+/**
+ * Request MTProto fallback for a channel
+ * Rate limited: 1 request per channel per hour
+ * 
+ * MTProto is a FALLBACK ONLY - never primary ingestion.
+ * Triggered when web scraping fails for Tier 1-2 channels.
+ */
+async function requestMtprotoFallback(channel: string, tier: number, reason: string): Promise<void> {
+  const db = getDb();
+  const now = Date.now();
+  const key = `${now}`;
+
+  // Rate limit: 1 request per channel per hour
+  const last = await db.ref(`system/mtproto/lastRequestByChannel/${channel}`).once('value');
+  if (last.exists() && now - last.val() < 60 * 60 * 1000) {
+    logger.debug(`[MTProto] Rate limited for ${channel}`);
+    return;
+  }
+
+  await db.ref(`fallback_requests/telegram/${channel}/${key}`).set({
+    channel,
+    tier,
+    reason,
+    requestedAt: now,
+    status: 'pending',
+    limit: 50,
+    windowMinutes: 240
+  });
+
+  await db.ref(`system/mtproto/lastRequestByChannel/${channel}`).set(now);
+  logger.info(`[MTProto] Fallback requested for ${channel}: ${reason}`);
+}
+
+/**
+ * Expire stale MTProto requests that Pi never processed
+ * Prevents zombie "pending" state if Pi is down
+ */
+async function expireStaleRequests(): Promise<number> {
+  const db = getDb();
+  const now = Date.now();
+  const EXPIRE_AFTER_MS = 30 * 60 * 1000;  // 30 minutes
+  
+  let expired = 0;
+  
+  const requestsSnap = await db.ref('fallback_requests/telegram').once('value');
+  const requests = requestsSnap.val() || {};
+  
+  for (const [channel, channelRequests] of Object.entries<any>(requests)) {
+    for (const [reqId, req] of Object.entries<any>(channelRequests || {})) {
+      if (req.status !== 'pending') continue;
+      
+      const age = now - req.requestedAt;
+      if (age > EXPIRE_AFTER_MS) {
+        await db.ref(`fallback_requests/telegram/${channel}/${reqId}/status`).set('expired');
+        await db.ref(`fallback_requests/telegram/${channel}/${reqId}/expiredAt`).set(now);
+        logger.warn(`[MTProto] Expired stale request for ${channel}/${reqId} (age: ${Math.round(age / 60000)}min)`);
+        expired++;
+      }
+    }
+  }
+  
+  if (expired > 0) {
+    logger.info(`[MTProto] Expired ${expired} stale requests`);
+  }
+  
+  return expired;
+}
+
+/**
+ * Record MTProto usage for proof-of-non-use auditing
+ * Increments daily counter at /system/mtproto/usage/{YYYY-MM-DD}
+ */
+async function recordMtprotoUsage(ingested: number): Promise<void> {
+  if (ingested === 0) return;  // Don't write zeros
+  
+  const db = getDb();
+  const date = new Date().toISOString().split('T')[0];  // YYYY-MM-DD
+  
+  const usageRef = db.ref(`system/mtproto/usage/${date}`);
+  await usageRef.transaction((current: number | null) => {
+    return (current || 0) + ingested;
+  });
+  
+  logger.info(`[MTProto] Recorded usage: +${ingested} for ${date}`);
+}
+
+/**
+ * Ingest MTProto snapshots into /articles
+ * 
+ * Converts snapshots written by Pi into Article objects
+ * using the same storeArticle() pipeline.
+ * 
+ * MTProto content is clearly labeled with:
+ * - source: "Telegram (MTProto): {channel}"
+ * - audit.extractionMethod: "mtproto"
+ */
+async function ingestMtprotoSnapshots(): Promise<{ ingested: number; errors: number; expired: number }> {
+  const db = getDb();
+  const snap = await db.ref('mtproto_snapshots/telegram').once('value');
+  const data = snap.val() || {};
+  
+  let ingested = 0;
+  let errors = 0;
+  
+  // First, expire any stale requests
+  const expired = await expireStaleRequests();
+
+  for (const [channel, requests] of Object.entries<any>(data)) {
+    for (const [reqId, snapshot] of Object.entries<any>(requests)) {
+      // Skip already ingested or failed
+      if (snapshot.ingestedAt || snapshot.status !== 'ok') continue;
+
+      const channelConfig = TELEGRAM_CHANNELS[channel];
+      
+      for (const msg of snapshot.messages || []) {
+        // Skip very short messages
+        if (!msg.text || msg.text.trim().length < 20) continue;
+
+        try {
+          const contentHash = crypto.createHash('sha256').update(msg.text).digest('hex').slice(0, 16);
+          
+          const article: Article = {
+            id: `mtproto-${channel}-${msg.id}`,
+            url: `https://t.me/${channel}/${msg.id}`,
+            canonicalUrl: `https://t.me/${channel}/${msg.id}`,
+
+            source: `Telegram (MTProto): ${channelConfig?.name || channel}`,  // Clear labeling
+            sourceDomain: `t.me/${channel}`,
+            sourceType: 'telegram',
+
+            reliability: channelConfig?.reliability || 0.8,
+            reliabilityTier: snapshot.tier === 1 ? 'tier1' : 'tier2',
+            assessmentRole: snapshot.tier === 1 ? 'primary_reporting' : 'confirmation_only',
+
+            title: msg.text.slice(0, 120),
+            fullText: msg.text,
+            rawHtml: '',
+            wordCount: msg.text.split(/\s+/).length,
+
+            media: msg.hasMedia ? { type: 'photo' } : undefined,
+            
+            _sourceMetadata: channelConfig ? {
+              tier: snapshot.tier,
+              bias: channelConfig.bias || 'unknown',
+              weight: channelConfig.reliability || 0.8,
+              bypassQuarantine: true
+            } : undefined,
+
+            regions: detectRegions(msg.text),
+            extractionStatus: 'ok',
+            language: 'ru',
+            
+            publishedAt: msg.date,
+            fetchedAt: Date.now(),
+
+            audit: {
+              extractionMethod: 'mtproto',  // Clear labeling
+              selectorsUsed: [],
+              contentHash,
+              fetchDurationMs: 0,
+              fingerprint: crypto.createHash('sha256').update(msg.text.slice(0, 400)).digest('hex')
+            }
+          };
+
+          // Log cleanliness issues (no quarantine for MTProto, just visibility)
+          const cleanliness = checkContentCleanliness(article.fullText, article.source);
+          if (!cleanliness.clean) {
+            logger.warn(`[MTProto] Cleanliness issues for ${channel}/${msg.id}:`, {
+              ratio: cleanliness.ratio,
+              script: cleanliness.script,
+              issues: cleanliness.issues
+            });
+          }
+
+          await storeArticle(article);
+          ingested++;
+          
+        } catch (error: any) {
+          logger.error(`[MTProto] Error ingesting ${channel}/${msg.id}: ${error.message}`);
+          errors++;
+        }
+      }
+
+      // Mark snapshot as ingested
+      await db.ref(`mtproto_snapshots/telegram/${channel}/${reqId}/ingestedAt`).set(Date.now());
+    }
+  }
+
+  logger.info(`[MTProto] Ingestion complete: ${ingested} articles, ${errors} errors, ${expired} expired requests`);
+  
+  // Record usage for proof-of-non-use auditing
+  await recordMtprotoUsage(ingested);
+  
+  return { ingested, errors, expired };
 }
 
 // ============================================================
@@ -1030,10 +1309,14 @@ async function extractArticle(url: string, config: SourceConfig): Promise<Articl
 
 /**
  * Extract Telegram message - FULL MESSAGE WITH MEDIA SUPPORT
+ * NOW USES: New TELEGRAM_SOURCES with tier, bias, and weight info
  */
 async function extractTelegramChannel(username: string): Promise<Article[]> {
   const axios = getAxios();
   const channelConfig = TELEGRAM_CHANNELS[username];
+  
+  // Also get extended config from TELEGRAM_SOURCES
+  const sourceConfig = getTelegramSourceConfig(username);
   
   if (!channelConfig) {
     logger.warn(`[Telegram] Unknown channel: ${username}`);
@@ -1116,6 +1399,14 @@ async function extractTelegramChannel(username: string): Promise<Article[]> {
         regions.unshift(channelConfig.region);
       }
       
+      // Determine reliability tier based on source config
+      const tier = sourceConfig?.tier || (channelConfig.reliability >= 0.85 ? 1 : channelConfig.reliability >= 0.75 ? 2 : 3);
+      const reliabilityTier = tier === 1 ? 'tier1' : tier === 2 ? 'tier2' : 'tier3';
+      
+      // Determine assessment role based on tier
+      // Tier 1: can be primary_reporting, Tier 2-3: confirmation_only
+      const assessmentRole = tier === 1 ? 'primary_reporting' : 'confirmation_only';
+      
       articles.push({
         id: `telegram-${username}-${messageId}`,
         url: `https://t.me/${username}/${messageId}`,
@@ -1125,8 +1416,8 @@ async function extractTelegramChannel(username: string): Promise<Article[]> {
         sourceDomain: `t.me/${username}`,
         sourceType: 'telegram',
         reliability: channelConfig.reliability,
-        reliabilityTier: channelConfig.reliability >= 0.85 ? 'tier1' : channelConfig.reliability >= 0.75 ? 'tier2' : 'tier3',
-        assessmentRole: 'confirmation_only',  // 🔒 Telegram = confirmation only, NOT narrative
+        reliabilityTier,
+        assessmentRole,  // 🔒 Tier-based role assignment
         
         title,
         fullText: fullText || `[${media?.type || 'media'}]`,  // Never empty
@@ -1143,6 +1434,14 @@ async function extractTelegramChannel(username: string): Promise<Article[]> {
         publishedAt,
         fetchedAt: Date.now(),
         
+        // 📊 NEW: Source metadata for bias/corroboration tracking
+        _sourceMetadata: sourceConfig ? {
+          tier: sourceConfig.tier,
+          bias: sourceConfig.bias,
+          weight: sourceConfig.weight,
+          bypassQuarantine: sourceConfig.bypassQuarantine
+        } : undefined,
+        
         audit: {
           extractionMethod: 'telegram-web',
           selectorsUsed: media ? ['tgme_widget_message_text', `tgme_widget_message_${media.type}`] : ['tgme_widget_message_text'],
@@ -1154,9 +1453,22 @@ async function extractTelegramChannel(username: string): Promise<Article[]> {
     }
     
     logger.info(`[Telegram] Extracted ${articles.length} messages from ${username} (${articles.filter(a => a.media).length} with media)`);
+    
+    // Trigger MTProto fallback if web scrape returned 0 messages (Tier 1-2 only)
+    if (articles.length === 0 && sourceConfig?.tier && sourceConfig.tier <= 2) {
+      await requestMtprotoFallback(username, sourceConfig.tier, 'web_scrape_empty');
+    }
+    
     return articles;
   } catch (error: any) {
     logger.error(`[Telegram] Failed to fetch ${username}: ${error.message}`);
+    
+    // Trigger MTProto fallback on error (Tier 1-2 only)
+    const sourceConfig = getTelegramSourceConfig(username);
+    if (sourceConfig?.tier && sourceConfig.tier <= 2) {
+      await requestMtprotoFallback(username, sourceConfig.tier, 'web_scrape_error');
+    }
+    
     return [];
   }
 }
@@ -1243,47 +1555,47 @@ async function checkDuplicate(article: Article): Promise<{ isDuplicate: boolean;
 
 /**
  * Store article with full deduplication, cleanliness validation, and quarantine
+ * NOW USES: Unicode-aware content validation + Telegram source bypass
  */
 async function storeArticle(article: Article): Promise<{ stored: boolean; reason?: string; quarantined?: boolean }> {
   const db = getDb();
   
-  // GUARDRAIL 1: Check content cleanliness with quarantine thresholds
-  const cleanliness = checkContentCleanliness(article.fullText);
+  // ============================================================
+  // GUARDRAIL 1: Unicode-aware content validation with Telegram bypass
+  // ============================================================
   
-  // Check if article should be quarantined (bad extraction that shouldn't be in evidence packs)
-  const quarantineReasons: string[] = [];
+  // Use new shouldQuarantineContent from content-validation.ts
+  const { quarantine, reason: quarantineReason, summary } = shouldQuarantineContent(
+    article.fullText,
+    article.source,
+    { 
+      hasMedia: !!article.media, 
+      isTelegram: article.sourceType === 'telegram' 
+    }
+  );
   
-  if (cleanliness.ratio < QUARANTINE_THRESHOLDS.minLetterRatio) {
-    quarantineReasons.push(`Letter ratio too low: ${(cleanliness.ratio * 100).toFixed(1)}% < ${QUARANTINE_THRESHOLDS.minLetterRatio * 100}%`);
-  }
+  // Also run legacy cleanliness check for backward compatibility
+  const cleanliness = checkContentCleanliness(article.fullText, article.source);
   
-  // Check for high boilerplate
-  const lowerText = article.fullText.toLowerCase();
-  const boilerplate = ['cookie', 'privacy policy', 'subscribe to', 'sign up for', 'advertisement', 'sponsored content', 'read more', 'related articles'];
-  const boilerplateCount = boilerplate.filter(b => lowerText.includes(b)).length;
-  if (boilerplateCount > QUARANTINE_THRESHOLDS.maxBoilerplateCount) {
-    quarantineReasons.push(`High boilerplate: ${boilerplateCount} markers`);
-  }
-  
-  // Check for repetition
-  const lines = article.fullText.split('\n').filter(l => l.trim().length > 20);
-  const uniqueLines = new Set(lines);
-  if (lines.length > 5 && uniqueLines.size / lines.length < QUARANTINE_THRESHOLDS.minUniqueLineRatio) {
-    quarantineReasons.push(`High repetition: ${uniqueLines.size}/${lines.length} unique lines`);
-  }
-  
-  // QUARANTINE: Bad extraction - still store for audit but mark as quarantined
-  if (quarantineReasons.length > 0) {
+  // QUARANTINE DECISION
+  if (quarantine) {
     article.extractionStatus = 'quarantined';
-    article.quarantineReason = quarantineReasons.join('; ');
-    await recordQuarantine(article.sourceDomain, article.quarantineReason);
-    logger.warn(`[Store] QUARANTINED ${article.url}: ${article.quarantineReason}`);
-  } else if (!cleanliness.clean) {
+    article.quarantineReason = quarantineReason;
+    await recordQuarantine(article.sourceDomain, quarantineReason!);
+    logger.warn(`[Store] QUARANTINED ${article.url}: ${quarantineReason}`, {
+      script: summary?.script,
+      letterRatio: summary?.letterRatio,
+      threshold: summary?.threshold,
+      bypassQuarantine: summary?.bypassQuarantine,
+      sourceConfig: summary?.sourceConfig ? {
+        tier: summary.sourceConfig.tier,
+        bias: summary.sourceConfig.bias
+      } : null
+    });
+  } else if (!cleanliness.clean && article.extractionStatus === 'ok') {
     // Not bad enough to quarantine, but flag as partial
     logger.warn(`[Store] Content cleanliness issues for ${article.url}: ${cleanliness.issues.join(', ')}`);
-    if (article.extractionStatus === 'ok') {
-      article.extractionStatus = 'partial';
-    }
+    article.extractionStatus = 'partial';
   }
   
   // GUARDRAIL 2: Multi-level duplicate check
@@ -1298,11 +1610,13 @@ async function storeArticle(article: Article): Promise<{ stored: boolean; reason
     ...article,
     // Compress rawHtml for storage
     rawHtml: article.rawHtml.length > 100000 ? article.rawHtml.substring(0, 100000) + '...[truncated for storage]' : article.rawHtml,
-    // Add cleanliness metadata
+    // Add cleanliness metadata (enhanced with script detection)
     _cleanliness: {
       ratio: cleanliness.ratio,
+      script: cleanliness.script,
       issues: cleanliness.issues,
-      quarantineReasons: quarantineReasons.length > 0 ? quarantineReasons : undefined
+      quarantineReasons: quarantine ? [quarantineReason] : undefined,
+      validationSummary: summary
     }
   });
   
@@ -2234,8 +2548,8 @@ export const scheduledNewsIngestion = onSchedule(
   async () => {
     logger.info('[Scheduled:News] Starting news sources ingestion...');
     
-    // RSS-based sources (includes Axios and Kyiv Independent)
-    const rssSources = ['bbc.com', 'theguardian.com', 'aljazeera.com', 'france24.com', 'dw.com', 'axios.com', 'kyivindependent.com'];
+    // RSS-based sources (Guardian & Axios DISABLED - they block aggressively)
+    const rssSources = ['bbc.com', 'aljazeera.com', 'france24.com', 'dw.com', 'kyivindependent.com'];
     // List-based sources
     const listSources = ['npr.org', 'pbs.org', 'politico.eu', 'japantimes.co.jp', 'kyivpost.com'];
     
@@ -2354,7 +2668,7 @@ export const scheduledAnalysisIngestion = onSchedule(
  * Telegram Channels - 7:30 AM UTC
  */
 export const scheduledTelegramIngestion = onSchedule(
-  { schedule: '30 7 * * *', timeZone: 'UTC', memory: '1GiB', timeoutSeconds: 300 },
+  { schedule: '*/15 * * * *', timeZone: 'UTC', memory: '1GiB', timeoutSeconds: 300 },  // Every 15 minutes
   async () => {
     logger.info('[Scheduled:Telegram] Starting Telegram ingestion...');
     
@@ -2378,8 +2692,8 @@ export const scheduledTelegramIngestion = onSchedule(
         articlesIngested: run.stats.articlesIngested,
         channelsChecked: Object.keys(TELEGRAM_CHANNELS).length,
         status: run.stats.articlesIngested > 0 ? 'success' : 'empty',
-        expectedIntervalHours: 24,
-        staleAfterMs: 28 * 60 * 60 * 1000,  // 28 hours
+        expectedIntervalHours: 0.25,  // Every 15 minutes = 0.25 hours
+        staleAfterMs: 30 * 60 * 1000,  // 30 minutes
         lastError: null
       });
     } catch (error: any) {
@@ -2391,8 +2705,56 @@ export const scheduledTelegramIngestion = onSchedule(
         timestamp: Date.now(),
         articlesIngested: 0,
         status: 'failed',
-        expectedIntervalHours: 24,
-        staleAfterMs: 28 * 60 * 60 * 1000,
+        expectedIntervalHours: 0.25,
+        staleAfterMs: 30 * 60 * 1000,
+        lastError: error.message
+      });
+    }
+  }
+);
+
+// ============================================================
+// MTPROTO SCHEDULED INGESTION
+// ============================================================
+
+/**
+ * Scheduled MTProto snapshot ingestion
+ * 
+ * Runs every 10 minutes to:
+ * 1. Expire stale requests (>30 min pending)
+ * 2. Ingest completed snapshots from Pi
+ * 
+ * MTProto is FALLBACK ONLY - Pi fetches when web scrape fails.
+ */
+export const scheduledMtprotoIngestion = onSchedule(
+  { schedule: '*/10 * * * *', timeZone: 'UTC', memory: '512MiB', timeoutSeconds: 120 },
+  async () => {
+    logger.info('[Scheduled:MTProto] Starting snapshot ingestion...');
+    
+    try {
+      const { ingested, errors, expired } = await ingestMtprotoSnapshots();
+      
+      logger.info(`[Scheduled:MTProto] Complete: ${ingested} articles, ${expired} expired requests`);
+      
+      const db = getDb();
+      await db.ref('system/ingestion/lastRunByCategory/telegram_fallback').set({
+        timestamp: Date.now(),
+        articlesIngested: ingested,
+        errors,
+        expiredRequests: expired,
+        status: errors === 0 ? 'success' : 'partial',
+        expectedIntervalHours: 0.17,
+        staleAfterMs: 20 * 60 * 1000
+      });
+      
+    } catch (error: any) {
+      logger.error('[Scheduled:MTProto] Failed:', error.message);
+      
+      const db = getDb();
+      await db.ref('system/ingestion/lastRunByCategory/telegram_fallback').set({
+        timestamp: Date.now(),
+        articlesIngested: 0,
+        status: 'failed',
         lastError: error.message
       });
     }
@@ -2409,6 +2771,7 @@ export {
   storeArticle,
   fetchRSSFeed,
   detectRegions,
+  ingestMtprotoSnapshots,
   // Circuit breaker functions
   getSourceHealth,
   isSourcePaused,

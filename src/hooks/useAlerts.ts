@@ -56,10 +56,20 @@ export function useAlerts(markets: Market[] = []) {
   }, []);
 
   // Generate alerts from markets with significant model vs market gap
-  // Filter out markets without proper questions
+  // Filter out markets without proper questions (e.g., "Market 516719" placeholders)
   const edgeAlerts = useMemo((): Alert[] => {
     return markets
-      .filter(m => Math.abs(m.delta) >= 5 && m.question && m.question !== 'Unknown')
+      .filter(m => {
+        // Must have significant delta
+        if (Math.abs(m.delta) < 5) return false;
+        // Must have a question
+        if (!m.question) return false;
+        // Filter out placeholder titles
+        if (m.question === 'Unknown') return false;
+        if (/^Market \d+$/.test(m.question)) return false;
+        if (/^Market [a-f0-9-]+$/i.test(m.question)) return false;
+        return true;
+      })
       .map(m => {
         const gapDirection = m.delta > 0 ? 'underestimates' : 'overestimates';
         const absDelta = Math.abs(m.delta);

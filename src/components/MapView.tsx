@@ -120,6 +120,13 @@ export function MapView({ region, onRegionChange, features, featureCount }: MapV
         const coords = (feature.geometry as any).coordinates.slice();
         const props = feature.properties || {};
 
+        // DEBUG: Log what's in the clicked feature
+        console.log('[MapView] Clicked feature props:', props);
+        console.log('[MapView] videoUrl:', props.videoUrl);
+        console.log('[MapView] iconUrl:', props.iconUrl);
+        console.log('[MapView] description:', props.description);
+        console.log('[MapView] sourceUrl:', props.sourceUrl);
+
         // Build media HTML - handle external videos differently
         let mediaHtml = '';
         if (props.videoUrl && props.videoExternal === 'true') {
@@ -131,7 +138,7 @@ export function MapView({ region, onRegionChange, features, featureCount }: MapV
               <div style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;">
                 <div style="color:rgba(255,255,255,0.9);font-size:13px;">Media is too big</div>
                 <div style="background:transparent;border:2px solid rgba(255,255,255,0.8);color:#fff;padding:8px 20px;border-radius:18px;font-size:12px;font-weight:600;">VIEW IN TELEGRAM</div>
-                <div style="font-size:10px;color:rgba(255,255,255,0.5);margin-top:2px;">Telegram • Video • Large file</div>
+                <div style="font-size:10px;color:rgba(255,255,255,0.5);margin-top:2px;">Telegram - Video - Large file</div>
               </div>
             </div>`;
         } else if (props.videoUrl && props.videoExternal !== 'true') {
@@ -198,6 +205,8 @@ export function MapView({ region, onRegionChange, features, featureCount }: MapV
     if (!source) return;
 
     console.log('[MapView] Updating markers with', features.length, 'features');
+    // DEBUG: Log first few features to see what data is coming in
+    console.log('[MapView] First 3 features:', features.slice(0, 3));
 
     const geojson: GeoJSON.FeatureCollection = {
       type: 'FeatureCollection',
@@ -211,8 +220,8 @@ export function MapView({ region, onRegionChange, features, featureCount }: MapV
           color: EVENT_TYPES[f.type]?.color || '#3b82f6',
           iconUrl: f.iconUrl || '',
           videoUrl: f.videoUrl || '',
-          videoExternal: f.videoExternal ? 'true' : 'false',  // 🎬 External video flag
-          sourceUrl: f.sourceUrl || ''  // 🔗 Pass source URL for clickable title
+          videoExternal: f.videoExternal ? 'true' : 'false',
+          sourceUrl: f.sourceUrl || ''
         }
       }))
     };
@@ -243,8 +252,8 @@ export function MapView({ region, onRegionChange, features, featureCount }: MapV
       {/* Map container */}
       <div ref={containerRef} className="absolute inset-0" />
 
-      {/* Region Filter Buttons */}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20">
+      {/* Region Filter Buttons - hidden on mobile */}
+      <div className="hidden md:block absolute top-4 left-1/2 -translate-x-1/2 z-20">
         <div className="flex items-center gap-1.5 bg-[#0f1420]/95 backdrop-blur-sm border border-gray-800/50 rounded p-1.5">
           <span className="text-xs text-gray-500 uppercase tracking-wider px-2">Region:</span>
           {REGIONS.map((r) => (

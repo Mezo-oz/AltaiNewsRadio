@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "anrtestmap"
-  }
+  },
+  "targets": {
+    "anrtestmap": {
+      "hosting": {
+        "editor": [
+          "anrtestmap-editor"
+        ],
+        "public": [
+          "anrtestmap"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
