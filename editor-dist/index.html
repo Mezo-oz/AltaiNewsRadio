@@ -2080,20 +2080,31 @@ document.getElementById('loginBtn').onclick = async () => {
 document.getElementById('logoutBtn').onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, async user => {
-  if (user) {
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('mainApp').style.display = 'block';
-    
-    // Preload icons first, then init map
-    showToast('Loading icons...', 'info');
-    await preloadIcons();
-    
-    initMap();
-    user.getIdToken().then(token => sessionStorage.setItem('authToken', token));
-  } else {
+  if (!user) {
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('mainApp').style.display = 'none';
+    return;
   }
+
+  // Check for admin claim
+  const token = await user.getIdTokenResult();
+  if (!token.claims.admin) {
+    console.warn('[Editor] Access denied - not an admin');
+    await signOut(auth);
+    alert('Access denied. Admin privileges required.');
+    window.location.href = 'https://altainewsrad.io';
+    return;
+  }
+
+  // Admin access granted
+  console.log('[Editor] Admin access granted:', user.uid);
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  
+  showToast('Loading icons...', 'info');
+  await preloadIcons();
+  initMap();
+  user.getIdToken().then(token => sessionStorage.setItem('authToken', token));
 });
 
 // ═══════════════════════════════════════════════════════════════

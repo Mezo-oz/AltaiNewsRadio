@@ -472,26 +472,11 @@ body {
 }
 
 .form-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: block;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
   margin-bottom: 6px;
-}
-
-/* 🔗 Title source link */
-.title-source-link {
-  font-size: 14px;
-  text-decoration: none;
-  opacity: 0.6;
-  transition: all 0.2s;
-}
-
-.title-source-link:hover {
-  opacity: 1;
-  transform: scale(1.1);
 }
 
 .form-input {
@@ -677,140 +662,6 @@ textarea.form-input {
 .media-preview img {
   width: 100%;
   border-radius: var(--radius);
-}
-
-/* 🎬 Play button overlay for external videos */
-.video-play-overlay {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 64px;
-  height: 64px;
-  background: rgba(0, 0, 0, 0.7);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 2px solid rgba(255, 255, 255, 0.8);
-}
-
-.video-play-overlay:hover {
-  background: rgba(0, 0, 0, 0.9);
-  transform: translate(-50%, -50%) scale(1.1);
-  border-color: var(--accent);
-}
-
-.video-play-overlay::after {
-  content: '';
-  width: 0;
-  height: 0;
-  border-style: solid;
-  border-width: 12px 0 12px 20px;
-  border-color: transparent transparent transparent #fff;
-  margin-left: 4px;
-}
-
-.video-external-badge {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  background: rgba(0, 0, 0, 0.7);
-  color: #fff;
-  font-size: 11px;
-  padding: 4px 8px;
-  border-radius: 4px;
-}
-
-/* 🔒 Locked video style */
-.video-play-overlay.locked {
-  border-color: var(--yellow);
-}
-
-.video-play-overlay.locked::after {
-  border-color: transparent transparent transparent var(--yellow);
-}
-
-/* 🎬 External video overlay (Media is too big) */
-.video-external-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  cursor: pointer;
-  border-radius: var(--radius);
-}
-
-.video-external-overlay .external-message {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 14px;
-  font-weight: 400;
-}
-
-.video-external-overlay .external-button {
-  background: transparent;
-  border: 2px solid rgba(255, 255, 255, 0.8);
-  color: #fff;
-  padding: 10px 24px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.video-external-overlay .external-button:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-/* 🔒 Locked video overlay (requires forward) */
-.video-locked-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  cursor: pointer;
-  border-radius: var(--radius);
-}
-
-.video-locked-overlay .locked-message {
-  color: var(--yellow);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.video-locked-overlay .locked-button {
-  background: transparent;
-  border: 2px solid var(--yellow);
-  color: var(--yellow);
-  padding: 10px 20px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.video-locked-overlay .locked-button:hover {
-  background: rgba(234, 179, 8, 0.15);
 }
 
 .media-remove {
@@ -1804,10 +1655,7 @@ textarea.form-input {
       </div>
 
       <div class="form-group">
-        <label class="form-label">
-          Title *
-          <a href="#" id="titleSourceLink" class="title-source-link" target="_blank" title="Open source" style="display: none;">🔗</a>
-        </label>
+        <label class="form-label">Title *</label>
         <input type="text" class="form-input" id="markerTitle" placeholder="Event title...">
       </div>
 
@@ -1892,15 +1740,6 @@ textarea.form-input {
         <input type="file" id="fileInput" accept="image/*,video/mp4" style="display: none;">
         <div class="media-preview" id="mediaPreview" style="display: none;">
           <img id="previewImg" src="">
-          <div class="video-play-overlay" id="videoPlayOverlay" style="display: none;" title="Click to play video"></div>
-          <div class="video-external-overlay" id="videoExternalOverlay" style="display: none;">
-            <div class="external-message">Media is too big</div>
-            <button class="external-button">VIEW IN TELEGRAM</button>
-          </div>
-          <div class="video-locked-overlay" id="videoLockedOverlay" style="display: none;">
-            <div class="locked-message">🔒 Video locked</div>
-            <button class="locked-button">FORWARD TO BOT TO UNLOCK</button>
-          </div>
           <button class="media-remove" id="removeMedia">×</button>
         </div>
       </div>
@@ -2688,53 +2527,6 @@ function initEditorUI() {
     previewImg.src = '';
     mediaPreview.style.display = 'none';
     mediaUpload.style.display = 'block';
-    // Hide video overlays
-    document.getElementById('videoPlayOverlay').style.display = 'none';
-    document.getElementById('videoPlayOverlay').classList.remove('locked');
-    document.getElementById('videoExternalOverlay').style.display = 'none';
-    document.getElementById('videoLockedOverlay').style.display = 'none';
-    // Clear video from editor state
-    if (currentFeatureData?.properties) {
-      currentFeatureData.properties.video = null;
-      currentFeatureData.properties.videoExternal = false;
-      currentFeatureData.properties.videoLocked = false;
-    }
-  });
-
-  // 🎬 Click handler for external video overlay
-  document.getElementById('videoExternalOverlay').addEventListener('click', () => {
-    const videoUrl = currentFeatureData?.properties?.video;
-    if (videoUrl) {
-      window.open(videoUrl, '_blank');
-    }
-  });
-
-  // 🔒 Click handler for locked video overlay
-  document.getElementById('videoLockedOverlay').addEventListener('click', () => {
-    const sourceUrl = document.getElementById('sourceUrl').value;
-    showToast('Forward this post to @AltaiMediaBot to unlock video', 'info');
-    if (sourceUrl) {
-      window.open(sourceUrl, '_blank');
-    }
-  });
-
-  // 🔒 Click handler for locked video play button (legacy)
-  document.getElementById('videoPlayOverlay').addEventListener('click', () => {
-    const videoLocked = currentFeatureData?.properties?.videoLocked;
-    const videoUrl = currentFeatureData?.properties?.video;
-    
-    if (videoLocked) {
-      // Show instructions for manual forward
-      const sourceUrl = document.getElementById('sourceUrl').value;
-      showToast('Forward this post to @AltaiMediaBot to unlock video', 'info');
-      // Open the Telegram post so user can forward it
-      if (sourceUrl) {
-        window.open(sourceUrl, '_blank');
-      }
-    } else if (videoUrl) {
-      // Open full Telegram page
-      window.open(videoUrl, '_blank');
-    }
   });
 
   // Media Browser handlers
@@ -2760,18 +2552,6 @@ function initEditorUI() {
 
   // AI suggestions from description
   document.getElementById('markerDesc').addEventListener('input', debounce(suggestFromDescription, 500));
-
-  // 🔗 Update title source link when sourceUrl changes
-  document.getElementById('sourceUrl').addEventListener('input', () => {
-    const sourceLink = document.getElementById('titleSourceLink');
-    const sourceUrl = document.getElementById('sourceUrl').value.trim();
-    if (sourceUrl) {
-      sourceLink.href = sourceUrl;
-      sourceLink.style.display = 'inline';
-    } else {
-      sourceLink.style.display = 'none';
-    }
-  });
 
   // Save marker
   document.getElementById('saveMarker').addEventListener('click', saveMarker);
@@ -2979,16 +2759,6 @@ function openEditor(feature = null) {
   document.getElementById('sourceUrl').value = feature?.properties?.sourceUrl || '';
   document.getElementById('customTags').value = '';
   document.getElementById('aiSuggestions').style.display = 'none';
-  
-  // 🔗 Show/hide source link next to title
-  const sourceLink = document.getElementById('titleSourceLink');
-  const sourceUrl = feature?.properties?.sourceUrl;
-  if (sourceUrl) {
-    sourceLink.href = sourceUrl;
-    sourceLink.style.display = 'inline';
-  } else {
-    sourceLink.style.display = 'none';
-  }
 
   // Reset media
   document.getElementById('fileInput').value = '';
@@ -2999,29 +2769,10 @@ function openEditor(feature = null) {
   // Clear any browser-selected media
   delete previewImg.dataset.existingUrl;
   
-  // Reset video overlays
-  document.getElementById('videoPlayOverlay').style.display = 'none';
-  document.getElementById('videoPlayOverlay').classList.remove('locked');
-  document.getElementById('videoExternalOverlay').style.display = 'none';
-  document.getElementById('videoLockedOverlay').style.display = 'none';
-  
   if (feature?.properties?.image) {
     previewImg.src = feature.properties.image;
     mediaPreview.style.display = 'block';
     mediaUpload.style.display = 'none';
-    
-    // 🎬 Show external overlay for existing external videos
-    if (feature.properties.videoExternal && feature.properties.video) {
-      importedVideoUrl = feature.properties.video;
-      importedVideoExternal = true;
-      document.getElementById('videoExternalOverlay').style.display = 'flex';
-    }
-    
-    // 🔒 Show locked overlay for existing locked videos
-    if (feature.properties.videoLocked) {
-      importedRequiresForward = true;
-      document.getElementById('videoLockedOverlay').style.display = 'flex';
-    }
   } else {
     previewImg.src = '';
     mediaPreview.style.display = 'none';
@@ -3074,10 +2825,8 @@ function closeEditor() {
   document.getElementById('rightPanel').classList.remove('active');
   tempLngLat = null;
   editingKey = null;
-  // ✅ Safe to reset here - closeEditor only called AFTER successful save
   currentFeatureData = null;
   linkedOsint = [];
-  suggestedTgLocation = null;
 }
 
 async function saveMarker() {
@@ -3140,18 +2889,6 @@ async function saveMarker() {
   const key = editingKey || title.toLowerCase().replace(/\s+/g, '_').replace(/[^\w-]/g, '').substring(0, 80);
   const existingCreatedAt = currentFeatureData?.properties?.createdAt || null;
 
-  // 🔍 Debug: verify video data before save
-  console.log('[SAVE] video:', currentFeatureData?.properties?.video);
-  console.log('[SAVE] videoExternal:', currentFeatureData?.properties?.videoExternal);
-
-  // 🛡️ Guard invariant: catch video data loss before it happens
-  if (
-    currentFeatureData?.properties?.videoExternal !== undefined &&
-    !currentFeatureData?.properties?.video
-  ) {
-    console.warn('[INVARIANT] Video flag set but video URL missing - possible state bug');
-  }
-
   const feature = {
     lat: tempLngLat.lat,
     lng: tempLngLat.lng,
@@ -3162,9 +2899,6 @@ async function saveMarker() {
       title,
       description: document.getElementById('markerDesc').value.trim(),
       image: mediaUrl,
-      video: currentFeatureData?.properties?.video || null,  // 🎬 Read from editor state
-      videoExternal: currentFeatureData?.properties?.videoExternal || false,  // 🎬 External flag
-      videoLocked: currentFeatureData?.properties?.videoLocked || false,  // 🔒 Needs forward
       createdAt: existingCreatedAt || Date.now(),
       style: { iconUrl: iconName },
       tags,
@@ -3645,9 +3379,6 @@ function selectMedia() {
 const TG_PARSE_ENDPOINT = 'https://parsepost-etjmdexmpq-uc.a.run.app';
 
 let suggestedTgLocation = null;
-let importedVideoUrl = null;  // 🎬 Store video URL from Telegram import
-let importedVideoExternal = false;  // 🎬 True if video is external (>20MB, embed from TG)
-let importedRequiresForward = false;  // 🔒 True if video needs manual forward to bot
 
 document.getElementById('tgParseBtn').addEventListener('click', parseTelegramLink);
 document.getElementById('tgUrlInput').addEventListener('keypress', (e) => {
@@ -3682,11 +3413,6 @@ async function parseTelegramLink() {
   const locationSuggestion = document.getElementById('tgLocationSuggestion');
   
   const url = input.value.trim();
-  
-  // Reset imported video
-  importedVideoUrl = null;
-  importedVideoExternal = false;
-  importedRequiresForward = false;
   
   if (!url) {
     status.className = 'tg-status error';
@@ -3729,11 +3455,6 @@ async function parseTelegramLink() {
     document.getElementById('markerDesc').value = post.description || post.text || '';
     document.getElementById('sourceUrl').value = post.url || url;
     
-    // 🔗 Update title source link
-    const sourceLink = document.getElementById('titleSourceLink');
-    sourceLink.href = post.url || url;
-    sourceLink.style.display = 'inline';
-    
     // Handle thumbnail/media
     if (post.thumbnailUrl) {
       const previewImg = document.getElementById('previewImg');
@@ -3774,31 +3495,6 @@ async function parseTelegramLink() {
       img.src = post.thumbnailUrl;
     }
     
-    // 🎬 Store video URL if this is a video post - on editor state, not global
-    if (post.videoUrl && post.mediaType === 'video') {
-      currentFeatureData = currentFeatureData || { properties: {} };
-      currentFeatureData.properties = currentFeatureData.properties || {};
-      currentFeatureData.properties.video = post.videoUrl;
-      currentFeatureData.properties.videoExternal = post.videoExternal || false;
-      console.log('[TG Import] Video stored on feature:', post.videoUrl, 'external:', post.videoExternal);
-      
-      // Show overlay for external videos (Media is too big)
-      if (post.videoExternal) {
-        document.getElementById('videoExternalOverlay').style.display = 'flex';
-      }
-    }
-    
-    // 🔒 Handle video that requires manual forward
-    if (post.requiresForward && post.mediaType === 'video') {
-      currentFeatureData = currentFeatureData || { properties: {} };
-      currentFeatureData.properties = currentFeatureData.properties || {};
-      currentFeatureData.properties.videoLocked = true;
-      console.log('[TG Import] Video requires forward to bot');
-      
-      // Show locked video overlay
-      document.getElementById('videoLockedOverlay').style.display = 'flex';
-    }
-    
     // Handle location suggestion
     if (post.location && post.location.lat && post.location.lng) {
       suggestedTgLocation = post.location;
@@ -3807,17 +3503,9 @@ async function parseTelegramLink() {
       locationSuggestion.classList.add('active');
     }
     
-    // Success - show what was imported
-    let mediaInfo = '';
-    if (post.requiresForward) {
-      mediaInfo = ' 🔒 Video (forward to bot to unlock)';
-    } else if (post.mediaType === 'video') {
-      mediaInfo = post.videoExternal ? ' 🎬 Large video (view in Telegram)' : ' 🎬 Video';
-    } else if (post.thumbnailUrl) {
-      mediaInfo = ' 🖼️';
-    }
+    // Success
     status.className = 'tg-status success';
-    status.innerHTML = `✅ Imported from @${post.channel}${mediaInfo}`;
+    status.innerHTML = `✅ Imported from @${post.channel}`;
     input.value = ''; // Clear input for next use
     
     showToast('Telegram post imported!', 'success');

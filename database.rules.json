@@ -1,132 +1,108 @@
 {
   "rules": {
-    ".read": false,
-    ".write": false,
+    "articles": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "articles_by_region": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "assessments": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "polymarketMarkets": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "assessment_proofs": {
+      ".read": true,
+      ".write": "auth != null"
+    },
 
-    "users": {
-      "$uid": {
-        // Users can read their own data
-        ".read": "auth != null && auth.uid == $uid",
-        
-        // Users can only write to specific safe fields (NOT subscription!)
-        "profile": {
-          ".write": "auth != null && auth.uid == $uid",
-          ".validate": "newData.hasChildren(['displayName']) && newData.child('displayName').isString() && newData.child('displayName').val().length <= 100"
-        },
-        
-        "settings": {
-          ".write": "auth != null && auth.uid == $uid",
-          ".validate": "newData.isString() || newData.hasChildren()"
-        },
-        
-        // SUBSCRIPTION - ONLY ADMIN/SERVER CAN WRITE
-        "subscription": {
-          ".write": "auth != null && auth.token.admin === true",
-          ".validate": "newData.hasChildren(['status', 'plan'])"
-        },
-        
-        // Stripe customer ID - ONLY ADMIN/SERVER CAN WRITE
-        "stripeCustomerId": {
-          ".write": "auth != null && auth.token.admin === true"
-        },
-        
-        // Email - readable but not writable (comes from Firebase Auth)
-        "email": {
-          ".write": false
+    "fallback_requests": {
+      "telegram": {
+        ".read": true,
+        ".write": "auth != null",
+        "$channel": {
+          "$requestId": {
+            ".read": true,
+            "status": {
+              ".write": true
+            },
+            "expiredAt": {
+              ".write": true
+            }
+          }
         }
       }
     },
-
-    "features": {
-      ".read": true,
-      ".write": "auth != null && (auth.token.admin === true || auth.token.editor === true)",
-
-      "$id": {
-        ".validate": "newData.hasChildren(['lat','lng','properties','createdBy','updatedAt'])",
-
-        "lat": {
-          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
-        },
-        "lng": {
-          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
-        },
-        "createdBy": {
-          ".validate": "newData.isString() && newData.val() === auth.uid"
-        },
-        "updatedAt": {
-          ".validate": "newData.isNumber()"
-        },
-
-        "properties": {
-          ".validate": "newData.hasChildren(['title'])",
-
-          "title": {
-            ".validate": "newData.isString() && newData.val().length <= 140"
-          },
-          "style": {
-            ".validate": "newData.isString() || newData.val() == null || newData.hasChildren(['iconUrl'])"
-          },
-          "iconUrl": {
-            ".validate": "newData.isString() || newData.val() == null"
-          },
-          "image": {
-            ".validate": "newData.isString() || newData.val() == null"
-          },
-          "video": {
-            ".validate": "newData.isString() || newData.val() == null"
+    
+    "mtproto_snapshots": {
+      "telegram": {
+        ".read": "auth != null",
+        ".write": true,
+        "$channel": {
+          "$requestId": {
+            ".write": true,
+            "ingestedAt": {
+              ".write": "auth != null"
+            }
           }
         }
       }
     },
 
-    "regions": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+    "system": {
+      "ingestion": {
+        ".read": true,
+        ".write": "auth != null"
+      },
+      
+      "mtproto": {
+        ".read": true,
+        ".write": "auth != null",
+        "enabled": {
+          ".read": true,
+          ".write": "auth != null"
+        },
+        "lastHeartbeat": {
+          ".write": true
+        },
+        "usage": {
+          ".read": true,
+          ".write": "auth != null"
+        },
+        "lastRequestByChannel": {
+          ".write": "auth != null"
+        }
+      },
+      
+      "auditor": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      },
+
+      "lastPolymarketRefresh": {
+        ".read": true,
+        ".write": "auth != null"
+      },
+
+      "proofVerification": {
+        ".read": true,
+        ".write": "auth != null"
+      }
     },
 
-    "forecasts_global": {
-      ".read": true,
-      ".write": false
-    },
-
-    "markets": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
-    },
-    
-    "forecasts": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "polymarketMarkets": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "indicators": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "marketIndicators": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "admins": {
+    "audit_summaries": {
       ".read": "auth != null",
-      ".write": false
+      ".write": true
     },
 
-    "stripe_events": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "config": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true"
+    "quarantine": {
+      ".read": "auth != null",
+      ".write": "auth != null"
     }
   }
 }

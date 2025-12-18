@@ -1,5 +1,6 @@
 import { TrendingUp, DollarSign, Clock, BarChart3, CheckCircle2, ExternalLink, Database, Zap, ChevronLeft, ChevronRight, Target, AlertCircle, AlertTriangle, ArrowUp, ArrowDown, ArrowRight } from 'lucide-react';
 import { Market } from '../hooks/useMarkets';
+import { VerificationBadge } from './VerificationBadge';
 
 interface IntelligencePanelProps {
   market: Market | null;
@@ -257,10 +258,13 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
             {/* 🔒 SPLIT BLUF: Assessment BLUF (Analytic Only) */}
             {market.bluf && (
               <div className="bg-gradient-to-r from-blue-950/40 to-[#0a0e1a] border-l-4 border-blue-500 rounded p-4">
-                <h3 className="text-xs uppercase tracking-wider text-blue-400 mb-2 flex items-center gap-2">
-                  <Target className="w-4 h-4" />
-                  Assessment BLUF
-                </h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs uppercase tracking-wider text-blue-400 flex items-center gap-2">
+                    <Target className="w-4 h-4" />
+                    Assessment BLUF
+                  </h3>
+                  <VerificationBadge assessmentId={`${market.region}_${market.id}`} />
+                </div>
                 <p className="text-sm text-gray-200 leading-relaxed font-medium">
                   {market.bluf}
                 </p>
