@@ -1,0 +1,36 @@
+name: ISW Daily Ingestion
+
+on:
+  schedule:
+    - cron: "0 10 * * *"   # daily at 10:00 UTC
+  workflow_dispatch:       # allows manual run
+
+jobs:
+  isw:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install -r isw/requirements.txt
+
+      - name: Scrape ISW (latest pages)
+        run: |
+          cd isw
+          python isw_scrape_daily.py
+
+      - name: Ingest into Firebase RTDB
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
+        run: |
+          cd isw
+          python ingest_isw_daily.py
