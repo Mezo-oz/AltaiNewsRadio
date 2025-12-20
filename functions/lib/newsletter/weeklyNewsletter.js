@@ -14,13 +14,51 @@
  *
  * NO LLM - deterministic content aggregation only
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.weeklyNewsletter = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
+const admin = __importStar(require("firebase-admin"));
 const firestore_1 = require("firebase-admin/firestore");
+const params_1 = require("firebase-functions/params");
 const date_1 = require("../utils/date");
 const email_1 = require("../utils/email");
-const db = (0, firestore_1.getFirestore)();
+// Use the anrai Firestore database (not default)
+function getFirestoreDb() {
+    return (0, firestore_1.getFirestore)(admin.app(), 'anrai');
+}
 // Hard cap to prevent timeout on large user bases
 const MAX_USERS_PER_RUN = 500;
 // ============================================================
@@ -30,13 +68,14 @@ exports.weeklyNewsletter = (0, scheduler_1.onSchedule)({
     schedule: 'every monday 09:00',
     timeZone: 'UTC',
     memory: '512MiB',
-    timeoutSeconds: 540 // 9 minutes max
+    timeoutSeconds: 540, // 9 minutes max
+    secrets: [(0, params_1.defineSecret)('SENDGRID_API_KEY')]
 }, async () => {
     var _a, _b, _c;
     const week = (0, date_1.getISOWeek)();
     console.log('[Newsletter] Running weekly newsletter for', week);
     // Fetch eligible users
-    const usersSnap = await db
+    const usersSnap = await getFirestoreDb()
         .collection('users')
         .where('newsletter.enabled', '==', true)
         .where('newsletter.frequency', '==', 'weekly')
@@ -66,7 +105,7 @@ exports.weeklyNewsletter = (0, scheduler_1.onSchedule)({
             continue;
         }
         // Prevent duplicate sends
-        const alreadySent = await db
+        const alreadySent = await getFirestoreDb()
             .collection('newsletter_logs')
             .where('uid', '==', uid)
             .where('week', '==', week)
@@ -107,7 +146,7 @@ exports.weeklyNewsletter = (0, scheduler_1.onSchedule)({
                 html: renderNewsletterHTML(content, user.unsubscribeToken || uid)
             });
             // Log success
-            await db.collection('newsletter_logs').add({
+            await getFirestoreDb().collection('newsletter_logs').add({
                 uid,
                 email: user.email,
                 week,
@@ -125,7 +164,7 @@ exports.weeklyNewsletter = (0, scheduler_1.onSchedule)({
         catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);
             console.error('[Newsletter] Failed for', uid, errorMessage);
-            await db.collection('newsletter_logs').add({
+            await getFirestoreDb().collection('newsletter_logs').add({
                 uid,
                 email: user.email,
                 week,
@@ -145,7 +184,7 @@ async function buildNewsletterContent(params) {
     if (params.includeMapEvents && params.regions.length > 0) {
         // Firestore 'in' queries support max 30 values
         const regionsToQuery = params.regions.slice(0, 30);
-        const snap = await db
+        const snap = await getFirestoreDb()
             .collection('map_features')
             .where('region', 'in', regionsToQuery)
             .where('lastUpdated', '>=', since)
@@ -163,7 +202,7 @@ async function buildNewsletterContent(params) {
     // Assessments (premium only)
     if (params.includeAssessments && params.regions.length > 0) {
         const regionsToQuery = params.regions.slice(0, 30);
-        const snap = await db
+        const snap = await getFirestoreDb()
             .collection('assessments')
             .where('region', 'in', regionsToQuery)
             .where('updatedAt', '>=', since)

@@ -9,7 +9,10 @@ import { defineSecret } from 'firebase-functions/params';
 import Stripe from 'stripe';
 
 // Initialize Firebase Admin
-admin.initializeApp();
+admin.initializeApp({
+  projectId: process.env.GCLOUD_PROJECT,
+  databaseURL: 'https://anrtestmap-default-rtdb.firebaseio.com'
+});
 const db = admin.database();
 
 // Define secrets
@@ -443,5 +446,19 @@ export {
 } from './newsletter/weeklyNewsletter'
 
 export { unsubscribe
-
 } from './newsletter/unsubscribe'
+
+export {backfillUsersToFirestore
+
+} from './backfill-users'
+
+export { onUserCreated, onUserDeleted } from './auth-triggers';
+
+export {
+  telegramPrimaryIngest,
+  telegramPrimaryManual,
+  telegramPrimaryHealth,
+  telegramPrimaryPackets,
+} from './modules/telegram-primary';
+
+export { parseTelegramProxy } from './modules/parse-telegram-proxy';

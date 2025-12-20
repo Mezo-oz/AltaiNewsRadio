@@ -40,13 +40,16 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.sourceHealthStatus = exports.iswBackfillStatus = exports.iswBackfill = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
+exports.parseTelegramProxy = exports.telegramPrimaryPackets = exports.telegramPrimaryHealth = exports.telegramPrimaryManual = exports.telegramPrimaryIngest = exports.onUserDeleted = exports.onUserCreated = exports.backfillUsersToFirestore = exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.sourceHealthStatus = exports.iswBackfillStatus = exports.iswBackfill = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
 const stripe_1 = __importDefault(require("stripe"));
 // Initialize Firebase Admin
-admin.initializeApp();
+admin.initializeApp({
+    projectId: process.env.GCLOUD_PROJECT,
+    databaseURL: 'https://anrtestmap-default-rtdb.firebaseio.com'
+});
 const db = admin.database();
 // Define secrets
 const stripeSecretKey = (0, params_1.defineSecret)('STRIPE_SECRET_KEY');
@@ -380,4 +383,16 @@ var weeklyNewsletter_1 = require("./newsletter/weeklyNewsletter");
 Object.defineProperty(exports, "weeklyNewsletter", { enumerable: true, get: function () { return weeklyNewsletter_1.weeklyNewsletter; } });
 var unsubscribe_1 = require("./newsletter/unsubscribe");
 Object.defineProperty(exports, "unsubscribe", { enumerable: true, get: function () { return unsubscribe_1.unsubscribe; } });
+var backfill_users_1 = require("./backfill-users");
+Object.defineProperty(exports, "backfillUsersToFirestore", { enumerable: true, get: function () { return backfill_users_1.backfillUsersToFirestore; } });
+var auth_triggers_1 = require("./auth-triggers");
+Object.defineProperty(exports, "onUserCreated", { enumerable: true, get: function () { return auth_triggers_1.onUserCreated; } });
+Object.defineProperty(exports, "onUserDeleted", { enumerable: true, get: function () { return auth_triggers_1.onUserDeleted; } });
+var telegram_primary_1 = require("./modules/telegram-primary");
+Object.defineProperty(exports, "telegramPrimaryIngest", { enumerable: true, get: function () { return telegram_primary_1.telegramPrimaryIngest; } });
+Object.defineProperty(exports, "telegramPrimaryManual", { enumerable: true, get: function () { return telegram_primary_1.telegramPrimaryManual; } });
+Object.defineProperty(exports, "telegramPrimaryHealth", { enumerable: true, get: function () { return telegram_primary_1.telegramPrimaryHealth; } });
+Object.defineProperty(exports, "telegramPrimaryPackets", { enumerable: true, get: function () { return telegram_primary_1.telegramPrimaryPackets; } });
+var parse_telegram_proxy_1 = require("./modules/parse-telegram-proxy");
+Object.defineProperty(exports, "parseTelegramProxy", { enumerable: true, get: function () { return parse_telegram_proxy_1.parseTelegramProxy; } });
 //# sourceMappingURL=index.js.map

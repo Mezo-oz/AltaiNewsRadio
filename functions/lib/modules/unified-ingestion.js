@@ -58,6 +58,7 @@ exports.storeArticle = storeArticle;
 exports.fetchRSSFeed = fetchRSSFeed;
 exports.detectRegions = detectRegions;
 exports.ingestMtprotoSnapshots = ingestMtprotoSnapshots;
+exports.requestMtprotoIngestion = requestMtprotoIngestion;
 exports.getSourceHealth = getSourceHealth;
 exports.isSourcePaused = isSourcePaused;
 exports.recordSourceSuccess = recordSourceSuccess;
@@ -73,6 +74,7 @@ const utils_1 = require("../utils");
 // ============================================================
 const telegram_sources_1 = require("./telegram-sources");
 const content_validation_1 = require("./content-validation");
+const curated_parser_1 = require("./curated-parser");
 // ============================================================
 // GUARDRAILS & THRESHOLDS
 // ============================================================
@@ -651,6 +653,8 @@ const CHANNEL_REGIONS = {
     'tass_agency': 'russia', 'mod_russia': 'russia',
     // Middle East / Iran
     'IranintlTV': 'iran', 'Middle_East_Spectator': 'israel',
+    // Curated news wire
+    'altainewsradio': 'global',
 };
 // Initialize TELEGRAM_CHANNELS from TELEGRAM_SOURCES
 for (const [channelName, config] of Object.entries(telegram_sources_1.TELEGRAM_SOURCES)) {
@@ -694,23 +698,23 @@ function detectRegions(text) {
 // MTPROTO FALLBACK SYSTEM
 // ============================================================
 /**
- * Request MTProto fallback for a channel
- * Rate limited: 1 request per channel per hour
+ * Request MTProto ingestion for a channel
  *
- * MTProto is a FALLBACK ONLY - never primary ingestion.
- * Triggered when web scraping fails for Tier 1-2 channels.
+ * This is now the PRIMARY ingestion path, not a fallback.
+ * Called by scheduler for ALL channels.
+ * Rate limited: 1 request per channel per 30 minutes
  */
-async function requestMtprotoFallback(channel, tier, reason) {
+async function requestMtprotoIngestion(channel, tier, reason) {
     const db = (0, utils_1.getDb)();
     const now = Date.now();
     const key = `${now}`;
-    // Rate limit: 1 request per channel per hour
+    // Rate limit: 1 request per channel per 30 minutes
     const last = await db.ref(`system/mtproto/lastRequestByChannel/${channel}`).once('value');
-    if (last.exists() && now - last.val() < 60 * 60 * 1000) {
+    if (last.exists() && now - last.val() < 30 * 60 * 1000) {
         firebase_functions_1.logger.debug(`[MTProto] Rate limited for ${channel}`);
         return;
     }
-    await db.ref(`fallback_requests/telegram/${channel}/${key}`).set({
+    await db.ref(`mtproto_requests/telegram/${channel}/${key}`).set({
         channel,
         tier,
         reason,
@@ -720,7 +724,7 @@ async function requestMtprotoFallback(channel, tier, reason) {
         windowMinutes: 240
     });
     await db.ref(`system/mtproto/lastRequestByChannel/${channel}`).set(now);
-    firebase_functions_1.logger.info(`[MTProto] Fallback requested for ${channel}: ${reason}`);
+    firebase_functions_1.logger.info(`[MTProto] Request enqueued for ${channel}: ${reason}`);
 }
 /**
  * Expire stale MTProto requests that Pi never processed
@@ -731,7 +735,7 @@ async function expireStaleRequests() {
     const now = Date.now();
     const EXPIRE_AFTER_MS = 30 * 60 * 1000; // 30 minutes
     let expired = 0;
-    const requestsSnap = await db.ref('fallback_requests/telegram').once('value');
+    const requestsSnap = await db.ref('mtproto_requests/telegram').once('value');
     const requests = requestsSnap.val() || {};
     for (const [channel, channelRequests] of Object.entries(requests)) {
         for (const [reqId, req] of Object.entries(channelRequests || {})) {
@@ -739,8 +743,8 @@ async function expireStaleRequests() {
                 continue;
             const age = now - req.requestedAt;
             if (age > EXPIRE_AFTER_MS) {
-                await db.ref(`fallback_requests/telegram/${channel}/${reqId}/status`).set('expired');
-                await db.ref(`fallback_requests/telegram/${channel}/${reqId}/expiredAt`).set(now);
+                await db.ref(`mtproto_requests/telegram/${channel}/${reqId}/status`).set('expired');
+                await db.ref(`mtproto_requests/telegram/${channel}/${reqId}/expiredAt`).set(now);
                 firebase_functions_1.logger.warn(`[MTProto] Expired stale request for ${channel}/${reqId} (age: ${Math.round(age / 60000)}min)`);
                 expired++;
             }
@@ -753,18 +757,23 @@ async function expireStaleRequests() {
 }
 /**
  * Record MTProto usage for proof-of-non-use auditing
- * Increments daily counter at /system/mtproto/usage/{YYYY-MM-DD}
+ * Tracks daily totals at /system/mtproto/usage/{YYYY-MM-DD}
  */
-async function recordMtprotoUsage(ingested) {
-    if (ingested === 0)
+async function recordMtprotoUsage(ingested, curated = 0) {
+    if (ingested === 0 && curated === 0)
         return; // Don't write zeros
     const db = (0, utils_1.getDb)();
     const date = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-    const usageRef = db.ref(`system/mtproto/usage/${date}`);
-    await usageRef.transaction((current) => {
-        return (current || 0) + ingested;
+    await db.ref(`system/mtproto/usage/${date}`).transaction((current) => {
+        const existing = current || { totalArticles: 0, totalCurated: 0, runs: 0 };
+        return {
+            totalArticles: existing.totalArticles + ingested,
+            totalCurated: existing.totalCurated + curated,
+            runs: existing.runs + 1,
+            lastRunAt: Date.now()
+        };
     });
-    firebase_functions_1.logger.info(`[MTProto] Recorded usage: +${ingested} for ${date}`);
+    firebase_functions_1.logger.info(`[MTProto] Recorded usage: +${ingested} articles (+${curated} curated) for ${date}`);
 }
 /**
  * Ingest MTProto snapshots into /articles
@@ -772,9 +781,11 @@ async function recordMtprotoUsage(ingested) {
  * Converts snapshots written by Pi into Article objects
  * using the same storeArticle() pipeline.
  *
- * MTProto content is clearly labeled with:
- * - source: "Telegram (MTProto): {channel}"
- * - audit.extractionMethod: "mtproto"
+ * MTProto is the CANONICAL ingestion path. Content is labeled with:
+ * - source: "Telegram: {channel}" or "{origin} (via {channel})" for curated
+ * - audit.extractionMethod: "mtproto" or "mtproto-curated"
+ *
+ * Includes curated message parsing for altainewsradio.
  */
 async function ingestMtprotoSnapshots() {
     const db = (0, utils_1.getDb)();
@@ -782,6 +793,7 @@ async function ingestMtprotoSnapshots() {
     const data = snap.val() || {};
     let ingested = 0;
     let errors = 0;
+    let curated = 0;
     // First, expire any stale requests
     const expired = await expireStaleRequests();
     for (const [channel, requests] of Object.entries(data)) {
@@ -790,44 +802,103 @@ async function ingestMtprotoSnapshots() {
             if (snapshot.ingestedAt || snapshot.status !== 'ok')
                 continue;
             const channelConfig = exports.TELEGRAM_CHANNELS[channel];
+            const sourceConfig = (0, telegram_sources_1.getTelegramSourceConfig)(channel);
             for (const msg of snapshot.messages || []) {
-                // Skip very short messages
-                if (!msg.text || msg.text.trim().length < 20)
-                    continue;
+                // Skip very short messages (unless they have media)
+                if (!msg.text || msg.text.trim().length < 20) {
+                    if (!msg.hasMedia)
+                        continue;
+                }
                 try {
-                    const contentHash = crypto.createHash('sha256').update(msg.text).digest('hex').slice(0, 16);
+                    const messageText = msg.text || '';
+                    // =====================================================
+                    // 📰 CURATED MESSAGE DETECTION (for altainewsradio)
+                    // =====================================================
+                    let curatedMetadata;
+                    let processedText = messageText;
+                    let curatedHeadline = '';
+                    if ((0, curated_parser_1.isCuratedMessage)(messageText)) {
+                        const parsed = (0, curated_parser_1.parseCuratedMessage)(messageText, channel, (channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.reliability) || 0.85);
+                        if (parsed.metadata) {
+                            curatedMetadata = parsed.metadata;
+                            processedText = parsed.cleanContent;
+                            curatedHeadline = parsed.headline;
+                            curated++;
+                            firebase_functions_1.logger.info(`[MTProto] Curated message in ${channel}/${msg.id}: ` +
+                                `origin=${curatedMetadata.originSource}, ` +
+                                `region=${curatedMetadata.originRegion}, ` +
+                                `reliability=${curatedMetadata.combinedReliability.toFixed(2)}`);
+                        }
+                    }
+                    // =====================================================
+                    const contentHash = crypto.createHash('sha256').update(processedText).digest('hex').slice(0, 16);
+                    // Effective values (curated overrides channel defaults)
+                    const effectiveReliability = curatedMetadata
+                        ? curatedMetadata.combinedReliability
+                        : ((channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.reliability) || 0.8);
+                    const effectiveTier = curatedMetadata
+                        ? (curatedMetadata.originSourceReliability >= 0.90 ? 1 : 2)
+                        : ((sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) || (snapshot.tier || 2));
+                    let effectiveRegions = curatedMetadata
+                        ? [curatedMetadata.originRegion]
+                        : detectRegions(processedText);
+                    // Add detected regions from text as secondary
+                    if (curatedMetadata) {
+                        const textRegions = detectRegions(processedText).filter(r => r !== (curatedMetadata === null || curatedMetadata === void 0 ? void 0 : curatedMetadata.originRegion));
+                        effectiveRegions = [...effectiveRegions, ...textRegions];
+                    }
+                    if (effectiveRegions.length === 0) {
+                        effectiveRegions = [(channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.region) || 'global'];
+                    }
+                    const effectiveTitle = curatedHeadline || processedText.slice(0, 120);
                     const article = {
                         id: `mtproto-${channel}-${msg.id}`,
                         url: `https://t.me/${channel}/${msg.id}`,
-                        canonicalUrl: `https://t.me/${channel}/${msg.id}`,
-                        source: `Telegram (MTProto): ${(channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.name) || channel}`, // Clear labeling
-                        sourceDomain: `t.me/${channel}`,
+                        canonicalUrl: curatedMetadata
+                            ? `https://t.me/${channel}/${msg.id}#via-${curatedMetadata.originSource.toLowerCase().replace(/\s+/g, '-')}`
+                            : `https://t.me/${channel}/${msg.id}`,
+                        // Source attribution - show origin for curated
+                        source: curatedMetadata
+                            ? `${curatedMetadata.originSource} (via ${(channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.name) || channel})`
+                            : `Telegram: ${(channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.name) || channel}`,
+                        sourceDomain: curatedMetadata
+                            ? `curated:${curatedMetadata.originSource.toLowerCase().replace(/\s+/g, '-')}`
+                            : `t.me/${channel}`,
                         sourceType: 'telegram',
-                        reliability: (channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.reliability) || 0.8,
-                        reliabilityTier: snapshot.tier === 1 ? 'tier1' : 'tier2',
-                        assessmentRole: snapshot.tier === 1 ? 'primary_reporting' : 'confirmation_only',
-                        title: msg.text.slice(0, 120),
-                        fullText: msg.text,
-                        rawHtml: '',
-                        wordCount: msg.text.split(/\s+/).length,
+                        reliability: effectiveReliability,
+                        reliabilityTier: effectiveTier === 1 ? 'tier1' : effectiveTier === 2 ? 'tier2' : 'tier3',
+                        assessmentRole: curatedMetadata
+                            ? (curatedMetadata.originSourceReliability >= 0.90 ? 'primary_reporting' : 'confirmation_only')
+                            : (effectiveTier === 1 ? 'primary_reporting' : 'confirmation_only'),
+                        title: effectiveTitle,
+                        fullText: processedText,
+                        rawHtml: '', // MTProto doesn't have HTML
+                        wordCount: processedText.split(/\s+/).filter(w => w.length > 0).length,
                         media: msg.hasMedia ? { type: 'photo' } : undefined,
-                        _sourceMetadata: channelConfig ? {
-                            tier: snapshot.tier,
+                        // 📰 CURATED METADATA
+                        _curatedMetadata: curatedMetadata,
+                        _sourceMetadata: sourceConfig ? {
+                            tier: sourceConfig.tier,
+                            bias: sourceConfig.bias,
+                            weight: sourceConfig.weight,
+                            bypassQuarantine: sourceConfig.bypassQuarantine || curatedMetadata !== undefined
+                        } : channelConfig ? {
+                            tier: effectiveTier,
                             bias: channelConfig.bias || 'unknown',
                             weight: channelConfig.reliability || 0.8,
-                            bypassQuarantine: true
+                            bypassQuarantine: curatedMetadata !== undefined
                         } : undefined,
-                        regions: detectRegions(msg.text),
+                        regions: effectiveRegions,
                         extractionStatus: 'ok',
-                        language: 'ru',
+                        language: curatedMetadata ? 'en' : 'ru',
                         publishedAt: msg.date,
                         fetchedAt: Date.now(),
                         audit: {
-                            extractionMethod: 'mtproto', // Clear labeling
-                            selectorsUsed: [],
+                            extractionMethod: curatedMetadata ? 'mtproto-curated' : 'mtproto',
+                            selectorsUsed: [], // MTProto doesn't use selectors
                             contentHash,
                             fetchDurationMs: 0,
-                            fingerprint: crypto.createHash('sha256').update(msg.text.slice(0, 400)).digest('hex')
+                            fingerprint: crypto.createHash('sha256').update(effectiveTitle + processedText.slice(0, 400)).digest('hex').slice(0, 16)
                         }
                     };
                     // Log cleanliness issues (no quarantine for MTProto, just visibility)
@@ -849,12 +920,13 @@ async function ingestMtprotoSnapshots() {
             }
             // Mark snapshot as ingested
             await db.ref(`mtproto_snapshots/telegram/${channel}/${reqId}/ingestedAt`).set(Date.now());
+            await db.ref(`mtproto_snapshots/telegram/${channel}/${reqId}/ingestedCount`).set(ingested);
         }
     }
-    firebase_functions_1.logger.info(`[MTProto] Ingestion complete: ${ingested} articles, ${errors} errors, ${expired} expired requests`);
+    firebase_functions_1.logger.info(`[MTProto] Ingestion complete: ${ingested} articles (${curated} curated), ${errors} errors, ${expired} expired requests`);
     // Record usage for proof-of-non-use auditing
-    await recordMtprotoUsage(ingested);
-    return { ingested, errors, expired };
+    await recordMtprotoUsage(ingested, curated);
+    return { ingested, errors, expired, curated };
 }
 // ============================================================
 // CONTENT EXTRACTION
@@ -1082,6 +1154,25 @@ async function extractTelegramChannel(username) {
             if (textMatch) {
                 fullText = textMatch[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
             }
+            // =====================================================
+            // 📰 CURATED MESSAGE DETECTION & PARSING
+            // =====================================================
+            let curatedMetadata;
+            let processedText = fullText;
+            let curatedHeadline = '';
+            if ((0, curated_parser_1.isCuratedMessage)(fullText)) {
+                const parsed = (0, curated_parser_1.parseCuratedMessage)(fullText, username, channelConfig.reliability);
+                if (parsed.metadata) {
+                    curatedMetadata = parsed.metadata;
+                    processedText = parsed.cleanContent;
+                    curatedHeadline = parsed.headline;
+                    firebase_functions_1.logger.info(`[Telegram] Curated message detected in ${username}/${messageId}: ` +
+                        `origin=${curatedMetadata.originSource}, ` +
+                        `region=${curatedMetadata.originRegion}, ` +
+                        `reliability=${curatedMetadata.combinedReliability.toFixed(2)}`);
+                }
+            }
+            // =====================================================
             // 🎬 DETECT VIDEO
             let media;
             // Check for video
@@ -1109,46 +1200,71 @@ async function extractTelegramChannel(username) {
                 }
             }
             // Skip if no text AND no media
-            if (fullText.length < 10 && !media)
+            if (processedText.length < 10 && !media)
                 continue;
-            // For video-only posts, use a descriptive title
-            const title = fullText.length > 10
-                ? fullText.substring(0, 100) + (fullText.length > 100 ? '...' : '')
+            // =====================================================
+            // BUILD ARTICLE WITH CURATED OVERRIDES
+            // =====================================================
+            // Use curated headline if available
+            const effectiveTitle = curatedHeadline || (processedText.length > 10
+                ? processedText.substring(0, 100) + (processedText.length > 100 ? '...' : '')
                 : (media === null || media === void 0 ? void 0 : media.type) === 'video'
                     ? `[Video${media.duration ? ` ${media.duration}` : ''}] from ${channelConfig.name}`
-                    : `[Media] from ${channelConfig.name}`;
-            const contentHash = generateContentHash(fullText || `media-${messageId}`);
-            const regions = detectRegions(fullText);
-            if (regions.length === 0 || regions[0] === 'global') {
-                regions.unshift(channelConfig.region);
+                    : `[Media] from ${channelConfig.name}`);
+            // Use combined reliability for curated content
+            const effectiveReliability = curatedMetadata
+                ? curatedMetadata.combinedReliability
+                : channelConfig.reliability;
+            // Override region if curated
+            let effectiveRegions = curatedMetadata
+                ? [curatedMetadata.originRegion]
+                : detectRegions(processedText);
+            // Add detected regions from text as secondary
+            if (curatedMetadata) {
+                const textRegions = detectRegions(processedText).filter(r => r !== (curatedMetadata === null || curatedMetadata === void 0 ? void 0 : curatedMetadata.originRegion));
+                effectiveRegions = [...effectiveRegions, ...textRegions];
             }
-            // Determine reliability tier based on source config
-            const tier = (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) || (channelConfig.reliability >= 0.85 ? 1 : channelConfig.reliability >= 0.75 ? 2 : 3);
+            if (effectiveRegions.length === 0 || effectiveRegions[0] === 'global') {
+                effectiveRegions.unshift(channelConfig.region);
+            }
+            // Determine reliability tier
+            const tier = (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) || (effectiveReliability >= 0.85 ? 1 : effectiveReliability >= 0.75 ? 2 : 3);
             const reliabilityTier = tier === 1 ? 'tier1' : tier === 2 ? 'tier2' : 'tier3';
-            // Determine assessment role based on tier
-            // Tier 1: can be primary_reporting, Tier 2-3: confirmation_only
-            const assessmentRole = tier === 1 ? 'primary_reporting' : 'confirmation_only';
+            // Assessment role - curated tier-1 sources can be primary
+            const assessmentRole = curatedMetadata
+                ? (curatedMetadata.originSourceReliability >= 0.90 ? 'primary_reporting' : 'confirmation_only')
+                : (tier === 1 ? 'primary_reporting' : 'confirmation_only');
+            const contentHash = generateContentHash(processedText || `media-${messageId}`);
             articles.push({
                 id: `telegram-${username}-${messageId}`,
                 url: `https://t.me/${username}/${messageId}`,
-                canonicalUrl: `https://t.me/${username}/${messageId}`,
-                source: `Telegram: ${channelConfig.name}`,
-                sourceDomain: `t.me/${username}`,
+                canonicalUrl: curatedMetadata
+                    ? `https://t.me/${username}/${messageId}#via-${curatedMetadata.originSource.toLowerCase().replace(/\s+/g, '-')}`
+                    : `https://t.me/${username}/${messageId}`,
+                // Source attribution - show origin for curated
+                source: curatedMetadata
+                    ? `${curatedMetadata.originSource} (via ${channelConfig.name})`
+                    : `Telegram: ${channelConfig.name}`,
+                sourceDomain: curatedMetadata
+                    ? `curated:${curatedMetadata.originSource.toLowerCase().replace(/\s+/g, '-')}`
+                    : `t.me/${username}`,
                 sourceType: 'telegram',
-                reliability: channelConfig.reliability,
+                reliability: effectiveReliability,
                 reliabilityTier,
-                assessmentRole, // 🔒 Tier-based role assignment
-                title,
-                fullText: fullText || `[${(media === null || media === void 0 ? void 0 : media.type) || 'media'}]`, // Never empty
+                assessmentRole,
+                title: effectiveTitle,
+                fullText: processedText || `[${(media === null || media === void 0 ? void 0 : media.type) || 'media'}]`,
                 rawHtml: msgHtml,
-                wordCount: fullText.split(/\s+/).filter(w => w.length > 0).length,
+                wordCount: processedText.split(/\s+/).filter(w => w.length > 0).length,
                 // 🎬 MEDIA - Store video/photo info
                 media,
-                regions,
+                regions: effectiveRegions,
                 extractionStatus: 'ok',
-                language: 'ru', // Most Telegram channels are Russian
+                language: curatedMetadata ? 'en' : 'ru', // Curated content is typically English
                 publishedAt,
                 fetchedAt: Date.now(),
+                // 📰 CURATED METADATA
+                _curatedMetadata: curatedMetadata,
                 // 📊 NEW: Source metadata for bias/corroboration tracking
                 _sourceMetadata: sourceConfig ? {
                     tier: sourceConfig.tier,
@@ -1157,28 +1273,24 @@ async function extractTelegramChannel(username) {
                     bypassQuarantine: sourceConfig.bypassQuarantine
                 } : undefined,
                 audit: {
-                    extractionMethod: 'telegram-web',
+                    extractionMethod: curatedMetadata ? 'telegram-curated' : 'telegram-web',
                     selectorsUsed: media ? ['tgme_widget_message_text', `tgme_widget_message_${media.type}`] : ['tgme_widget_message_text'],
                     contentHash,
                     fetchDurationMs: 0,
-                    fingerprint: contentHash
+                    fingerprint: generateContentHash(effectiveTitle + (processedText || '').substring(0, 400))
                 }
             });
         }
-        firebase_functions_1.logger.info(`[Telegram] Extracted ${articles.length} messages from ${username} (${articles.filter(a => a.media).length} with media)`);
-        // Trigger MTProto fallback if web scrape returned 0 messages (Tier 1-2 only)
-        if (articles.length === 0 && (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) && sourceConfig.tier <= 2) {
-            await requestMtprotoFallback(username, sourceConfig.tier, 'web_scrape_empty');
-        }
+        firebase_functions_1.logger.info(`[Telegram] Extracted ${articles.length} messages from ${username} (${articles.filter(a => a.media).length} with media, ${articles.filter(a => a._curatedMetadata).length} curated)`);
+        // NOTE: Web scraping is now SECONDARY only.
+        // MTProto is the primary ingestion path (handled by scheduledTelegramIngestion).
+        // No fallback triggers needed here.
         return articles;
     }
     catch (error) {
         firebase_functions_1.logger.error(`[Telegram] Failed to fetch ${username}: ${error.message}`);
-        // Trigger MTProto fallback on error (Tier 1-2 only)
-        const sourceConfig = (0, telegram_sources_1.getTelegramSourceConfig)(username);
-        if ((sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) && sourceConfig.tier <= 2) {
-            await requestMtprotoFallback(username, sourceConfig.tier, 'web_scrape_error');
-        }
+        // NOTE: Web scraping is now SECONDARY only.
+        // MTProto is the primary ingestion path.
         return [];
     }
 }
@@ -1613,8 +1725,22 @@ async function ingestFromList(sourceDomain, limit = 10) {
     firebase_functions_1.logger.info(`[Ingest] Completed ${config.name}: ${run.stats.articlesIngested}/${run.stats.articlesPlanned} planned (${run.stats.articlesFoundTotal} total on index), ${Math.round(run.stats.coverageRatio * 100)}% coverage, ${run.stats.totalWordsIngested} words`);
     return run;
 }
+// ============================================================
+// ⚠️ DEBUG / SECONDARY ONLY
+// Production Telegram ingestion is MTProto-primary.
+// This function uses web scraping and should NOT be used by schedulers.
+// Retained for: manual testing, preview, fallback debugging.
+// ============================================================
 /**
- * Ingest from Telegram channels
+ * Ingest from Telegram channels (WEB SCRAPING - SECONDARY)
+ *
+ * ⚠️ NOT FOR PRODUCTION USE
+ * Production uses MTProto via scheduledTelegramIngestion + scheduledMtprotoIngestion
+ *
+ * This function is retained for:
+ * - Manual testing
+ * - Preview/thumbnail extraction
+ * - Debugging
  */
 async function ingestFromTelegram(channels) {
     const channelList = channels || Object.keys(exports.TELEGRAM_CHANNELS);
@@ -2192,40 +2318,58 @@ exports.scheduledAnalysisIngestion = (0, scheduler_1.onSchedule)({ schedule: '0 
     });
 });
 /**
- * Telegram Channels - 7:30 AM UTC
+ * Telegram Channels - MTProto PRIMARY
+ *
+ * This scheduler enqueues MTProto requests for ALL registered channels.
+ * MTProto is the PRIMARY ingestion path.
+ * Web scraping is NOT used as the primary path.
  */
-exports.scheduledTelegramIngestion = (0, scheduler_1.onSchedule)({ schedule: '*/15 * * * *', timeZone: 'UTC', memory: '1GiB', timeoutSeconds: 300 }, // Every 15 minutes
-async () => {
-    firebase_functions_1.logger.info('[Scheduled:Telegram] Starting Telegram ingestion...');
+exports.scheduledTelegramIngestion = (0, scheduler_1.onSchedule)({ schedule: '*/15 * * * *', timeZone: 'UTC', memory: '512MiB', timeoutSeconds: 120 }, async () => {
+    firebase_functions_1.logger.info('[Scheduled:Telegram] Enqueuing MTProto requests for all channels (PRIMARY path)...');
+    const db = (0, utils_1.getDb)();
+    const channelList = Object.keys(exports.TELEGRAM_CHANNELS);
+    let enqueued = 0;
+    let skipped = 0;
     try {
-        const run = await ingestFromTelegram();
-        firebase_functions_1.logger.info(`[Scheduled:Telegram] Complete: ${run.stats.articlesIngested} messages, ${run.stats.totalWordsIngested} words`);
-        const db = (0, utils_1.getDb)();
+        for (const channel of channelList) {
+            const sourceConfig = (0, telegram_sources_1.getTelegramSourceConfig)(channel);
+            const tier = (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) || 2;
+            try {
+                await requestMtprotoIngestion(channel, tier, 'scheduled_primary');
+                enqueued++;
+            }
+            catch (error) {
+                firebase_functions_1.logger.warn(`[Scheduled:Telegram] Failed to enqueue ${channel}: ${error.message}`);
+                skipped++;
+            }
+        }
+        firebase_functions_1.logger.info(`[Scheduled:Telegram] Enqueued ${enqueued} channels, skipped ${skipped} (rate limited)`);
         await db.ref(`ingestion_runs/scheduled/telegram/${new Date().toISOString().split('T')[0]}`).set({
             completedAt: Date.now(),
             category: 'telegram',
-            ingested: run.stats.articlesIngested,
-            words: run.stats.totalWordsIngested,
-            channels: Object.keys(exports.TELEGRAM_CHANNELS).length
+            method: 'mtproto_primary',
+            channelsEnqueued: enqueued,
+            channelsSkipped: skipped,
+            totalChannels: channelList.length
         });
-        // HEARTBEAT: For Pi auditing
+        // HEARTBEAT
         await db.ref('system/ingestion/lastRunByCategory/telegram').set({
             timestamp: Date.now(),
-            articlesIngested: run.stats.articlesIngested,
-            channelsChecked: Object.keys(exports.TELEGRAM_CHANNELS).length,
-            status: run.stats.articlesIngested > 0 ? 'success' : 'empty',
-            expectedIntervalHours: 0.25, // Every 15 minutes = 0.25 hours
-            staleAfterMs: 30 * 60 * 1000, // 30 minutes
+            channelsEnqueued: enqueued,
+            channelsSkipped: skipped,
+            totalChannels: channelList.length,
+            method: 'mtproto_primary',
+            status: enqueued > 0 ? 'success' : 'rate_limited',
+            expectedIntervalHours: 0.25,
+            staleAfterMs: 30 * 60 * 1000,
             lastError: null
         });
     }
     catch (error) {
         firebase_functions_1.logger.error('[Scheduled:Telegram] Failed:', error.message);
-        // HEARTBEAT: Record failure
-        const db = (0, utils_1.getDb)();
         await db.ref('system/ingestion/lastRunByCategory/telegram').set({
             timestamp: Date.now(),
-            articlesIngested: 0,
+            channelsEnqueued: 0,
             status: 'failed',
             expectedIntervalHours: 0.25,
             staleAfterMs: 30 * 60 * 1000,
@@ -2234,28 +2378,31 @@ async () => {
     }
 });
 // ============================================================
-// MTPROTO SCHEDULED INGESTION
+// MTPROTO SCHEDULED INGESTION (CANONICAL EXECUTOR)
 // ============================================================
 /**
- * Scheduled MTProto snapshot ingestion
+ * Scheduled MTProto snapshot processing - CANONICAL INGESTION
  *
+ * This is the PRIMARY ingestion executor for Telegram.
  * Runs every 10 minutes to:
  * 1. Expire stale requests (>30 min pending)
  * 2. Ingest completed snapshots from Pi
  *
- * MTProto is FALLBACK ONLY - Pi fetches when web scrape fails.
+ * MTProto is PRIMARY - Pi fetches based on scheduled requests.
  */
-exports.scheduledMtprotoIngestion = (0, scheduler_1.onSchedule)({ schedule: '*/10 * * * *', timeZone: 'UTC', memory: '512MiB', timeoutSeconds: 120 }, async () => {
-    firebase_functions_1.logger.info('[Scheduled:MTProto] Starting snapshot ingestion...');
+exports.scheduledMtprotoIngestion = (0, scheduler_1.onSchedule)({ schedule: '*/10 * * * *', timeZone: 'UTC', memory: '1GiB', timeoutSeconds: 180 }, async () => {
+    firebase_functions_1.logger.info('[Scheduled:MTProto] Processing snapshots (PRIMARY ingestion path)...');
     try {
-        const { ingested, errors, expired } = await ingestMtprotoSnapshots();
-        firebase_functions_1.logger.info(`[Scheduled:MTProto] Complete: ${ingested} articles, ${expired} expired requests`);
+        const { ingested, errors, expired, curated } = await ingestMtprotoSnapshots();
+        firebase_functions_1.logger.info(`[Scheduled:MTProto] Complete: ${ingested} articles (${curated} curated), ${expired} expired requests`);
         const db = (0, utils_1.getDb)();
-        await db.ref('system/ingestion/lastRunByCategory/telegram_fallback').set({
+        await db.ref('system/ingestion/lastRunByCategory/telegram_mtproto').set({
             timestamp: Date.now(),
             articlesIngested: ingested,
+            curatedIngested: curated,
             errors,
             expiredRequests: expired,
+            method: 'mtproto_primary',
             status: errors === 0 ? 'success' : 'partial',
             expectedIntervalHours: 0.17,
             staleAfterMs: 20 * 60 * 1000
@@ -2264,7 +2411,7 @@ exports.scheduledMtprotoIngestion = (0, scheduler_1.onSchedule)({ schedule: '*/1
     catch (error) {
         firebase_functions_1.logger.error('[Scheduled:MTProto] Failed:', error.message);
         const db = (0, utils_1.getDb)();
-        await db.ref('system/ingestion/lastRunByCategory/telegram_fallback').set({
+        await db.ref('system/ingestion/lastRunByCategory/telegram_mtproto').set({
             timestamp: Date.now(),
             articlesIngested: 0,
             status: 'failed',

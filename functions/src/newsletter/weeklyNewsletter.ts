@@ -15,11 +15,16 @@
  */
 
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import * as admin from 'firebase-admin';
+import { getFirestore as getFs, Timestamp } from 'firebase-admin/firestore';
+import { defineSecret } from 'firebase-functions/params';
 import { getISOWeek, daysAgo } from '../utils/date';
 import { sendNewsletterEmail } from '../utils/email';
 
-const db = getFirestore();
+// Use the anrai Firestore database (not default)
+function getFirestoreDb() {
+  return getFs(admin.app(), 'anrai');
+}
 
 // Hard cap to prevent timeout on large user bases
 const MAX_USERS_PER_RUN = 500;
@@ -33,14 +38,15 @@ export const weeklyNewsletter = onSchedule(
     schedule: 'every monday 09:00',
     timeZone: 'UTC',
     memory: '512MiB',
-    timeoutSeconds: 540 // 9 minutes max
+    timeoutSeconds: 540, // 9 minutes max
+    secrets: [defineSecret('SENDGRID_API_KEY')]
   },
   async () => {
     const week = getISOWeek();
     console.log('[Newsletter] Running weekly newsletter for', week);
 
     // Fetch eligible users
-    const usersSnap = await db
+    const usersSnap = await getFirestoreDb()
       .collection('users')
       .where('newsletter.enabled', '==', true)
       .where('newsletter.frequency', '==', 'weekly')
@@ -78,7 +84,7 @@ export const weeklyNewsletter = onSchedule(
       }
 
       // Prevent duplicate sends
-      const alreadySent = await db
+      const alreadySent = await getFirestoreDb()
         .collection('newsletter_logs')
         .where('uid', '==', uid)
         .where('week', '==', week)
@@ -126,7 +132,7 @@ export const weeklyNewsletter = onSchedule(
         });
 
         // Log success
-        await db.collection('newsletter_logs').add({
+        await getFirestoreDb().collection('newsletter_logs').add({
           uid,
           email: user.email,
           week,
@@ -147,7 +153,7 @@ export const weeklyNewsletter = onSchedule(
         const errorMessage = error instanceof Error ? error.message : String(error);
         console.error('[Newsletter] Failed for', uid, errorMessage);
 
-        await db.collection('newsletter_logs').add({
+        await getFirestoreDb().collection('newsletter_logs').add({
           uid,
           email: user.email,
           week,
@@ -186,7 +192,7 @@ async function buildNewsletterContent(params: {
     // Firestore 'in' queries support max 30 values
     const regionsToQuery = params.regions.slice(0, 30);
     
-    const snap = await db
+    const snap = await getFirestoreDb()
       .collection('map_features')
       .where('region', 'in', regionsToQuery)
       .where('lastUpdated', '>=', since)
@@ -208,7 +214,7 @@ async function buildNewsletterContent(params: {
   if (params.includeAssessments && params.regions.length > 0) {
     const regionsToQuery = params.regions.slice(0, 30);
     
-    const snap = await db
+    const snap = await getFirestoreDb()
       .collection('assessments')
       .where('region', 'in', regionsToQuery)
       .where('updatedAt', '>=', since)
