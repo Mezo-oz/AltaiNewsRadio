@@ -10,6 +10,39 @@
  * - feature_details/{id} → gated details (text, media, sources)
  * - audit_logs/{autoId} → append-only mutation log
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __rest = (this && this.__rest) || function (s, e) {
     var t = {};
     for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
@@ -24,9 +57,13 @@ var __rest = (this && this.__rest) || function (s, e) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = void 0;
 const zod_1 = require("zod");
+const admin = __importStar(require("firebase-admin"));
 const firestore_1 = require("firebase-admin/firestore");
 const with_security_1 = require("./middleware/with-security");
-const firestore = (0, firestore_1.getFirestore)();
+// Use the anrai Firestore database (not default)
+function getFirestoreDb() {
+    return (0, firestore_1.getFirestore)(admin.app(), 'anrai');
+}
 // ============================================================
 // SCHEMAS
 // ============================================================
@@ -92,7 +129,7 @@ const DeleteFeatureBodySchema = zod_1.z.object({
 }).strict();
 async function writeAuditLog(entry) {
     try {
-        await firestore.collection('audit_logs').add(Object.assign(Object.assign({}, entry), { createdAt: firestore_1.FieldValue.serverTimestamp() }));
+        await getFirestoreDb().collection('audit_logs').add(Object.assign(Object.assign({}, entry), { createdAt: firestore_1.FieldValue.serverTimestamp() }));
     }
     catch (error) {
         // Log but don't fail the operation
@@ -145,7 +182,7 @@ exports.createFeature = (0, with_security_1.adminEndpoint)({
     const featureId = generateFeatureId(body.region, body.title);
     const now = firestore_1.Timestamp.now();
     // Check for ID collision (rare but possible)
-    const existing = await firestore.doc(`map_features/${featureId}`).get();
+    const existing = await getFirestoreDb().doc(`map_features/${featureId}`).get();
     if (existing.exists) {
         res.status(409).json({ error: 'ID_CONFLICT', message: 'Feature ID collision, please retry' });
         return;
@@ -169,9 +206,9 @@ exports.createFeature = (0, with_security_1.adminEndpoint)({
         createdBy: auth.uid
     };
     // Write both documents atomically
-    const batch = firestore.batch();
-    batch.set(firestore.doc(`map_features/${featureId}`), mapFeature);
-    batch.set(firestore.doc(`feature_details/${featureId}`), featureDetails);
+    const batch = getFirestoreDb().batch();
+    batch.set(getFirestoreDb().doc(`map_features/${featureId}`), mapFeature);
+    batch.set(getFirestoreDb().doc(`feature_details/${featureId}`), featureDetails);
     await batch.commit();
     // Write audit log
     await writeAuditLog({
@@ -204,8 +241,8 @@ exports.updateFeature = (0, with_security_1.adminEndpoint)({
 }, async ({ auth, body, res }) => {
     const { featureId } = body, updates = __rest(body, ["featureId"]);
     // Fetch current state for diff
-    const mapFeatureRef = firestore.doc(`map_features/${featureId}`);
-    const detailsRef = firestore.doc(`feature_details/${featureId}`);
+    const mapFeatureRef = getFirestoreDb().doc(`map_features/${featureId}`);
+    const detailsRef = getFirestoreDb().doc(`feature_details/${featureId}`);
     const [mapSnap, detailsSnap] = await Promise.all([
         mapFeatureRef.get(),
         detailsRef.get()
@@ -254,7 +291,7 @@ exports.updateFeature = (0, with_security_1.adminEndpoint)({
     if (updates.tags !== undefined)
         detailUpdates.tags = updates.tags;
     // Write updates
-    const batch = firestore.batch();
+    const batch = getFirestoreDb().batch();
     if (Object.keys(mapUpdates).length > 1) { // More than just lastUpdated
         batch.update(mapFeatureRef, mapUpdates);
     }
@@ -299,8 +336,8 @@ exports.deleteFeature = (0, with_security_1.adminEndpoint)({
     body: DeleteFeatureBodySchema
 }, async ({ auth, body, res }) => {
     const { featureId, reason } = body;
-    const mapFeatureRef = firestore.doc(`map_features/${featureId}`);
-    const detailsRef = firestore.doc(`feature_details/${featureId}`);
+    const mapFeatureRef = getFirestoreDb().doc(`map_features/${featureId}`);
+    const detailsRef = getFirestoreDb().doc(`feature_details/${featureId}`);
     // Check existence
     const mapSnap = await mapFeatureRef.get();
     if (!mapSnap.exists) {
@@ -309,7 +346,7 @@ exports.deleteFeature = (0, with_security_1.adminEndpoint)({
     }
     const oldData = mapSnap.data();
     // Delete both documents
-    const batch = firestore.batch();
+    const batch = getFirestoreDb().batch();
     batch.delete(mapFeatureRef);
     batch.delete(detailsRef);
     await batch.commit();
@@ -347,8 +384,8 @@ exports.getFeatureDetails = (0, with_security_1.adminEndpoint)({
 }, async ({ query, res }) => {
     const { featureId } = query;
     const [mapSnap, detailsSnap] = await Promise.all([
-        firestore.doc(`map_features/${featureId}`).get(),
-        firestore.doc(`feature_details/${featureId}`).get()
+        getFirestoreDb().doc(`map_features/${featureId}`).get(),
+        getFirestoreDb().doc(`feature_details/${featureId}`).get()
     ]);
     if (!mapSnap.exists) {
         res.status(404).json({ error: 'NOT_FOUND', message: 'Feature not found' });
@@ -369,7 +406,7 @@ exports.getAuditLogs = (0, with_security_1.adminEndpoint)({
         limit: zod_1.z.coerce.number().min(1).max(100).default(50)
     }).strict()
 }, async ({ query, res }) => {
-    let logsQuery = firestore
+    let logsQuery = getFirestoreDb()
         .collection('audit_logs')
         .orderBy('eventTimeMs', 'desc')
         .limit(query.limit);

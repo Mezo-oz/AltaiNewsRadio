@@ -1,15 +1,15 @@
 /**
  * Email utilities for newsletter delivery
  * 
- * Currently a stub - replace with SendGrid/Resend when ready.
+ * Uses SendGrid for production email sending.
  * 
- * To integrate SendGrid:
+ * Setup:
  * 1. npm install @sendgrid/mail
- * 2. Set SENDGRID_API_KEY in environment
- * 3. Uncomment the SendGrid implementation below
+ * 2. firebase functions:secrets:set SENDGRID_API_KEY
+ * 3. Verify sender domain in SendGrid
  */
 
-// import sgMail from '@sendgrid/mail';
+import sgMail from '@sendgrid/mail';
 
 export interface EmailParams {
   to: string;
@@ -18,57 +18,57 @@ export interface EmailParams {
   from?: string;
 }
 
+// Default sender - verified domain
+const DEFAULT_FROM = 'Altai News Radio <newsletter@altainewsrad.io>';
+
 /**
- * Send newsletter email
- * 
- * STUB IMPLEMENTATION - logs only, does not send
+ * Send newsletter email via SendGrid
  */
 export async function sendNewsletterEmail(params: EmailParams): Promise<void> {
-  const { to, subject, html } = params;
+  const { to, subject, html, from } = params;
   
-  // STUB - replace with real implementation
-  console.log('[Email] Would send newsletter to:', to);
-  console.log('[Email] Subject:', subject);
-  console.log('[Email] HTML length:', html.length, 'chars');
+  // Read from secrets (set via: firebase functions:secrets:set SENDGRID_API_KEY)
+  const apiKey = process.env.SENDGRID_API_KEY;
   
-  // Simulate network delay
-  await new Promise(resolve => setTimeout(resolve, 100));
+  if (!apiKey) {
+    // Fallback to stub mode if no API key
+    console.log('[Email] STUB MODE - No SENDGRID_API_KEY set');
+    console.log('[Email] Would send to:', to);
+    console.log('[Email] Subject:', subject);
+    console.log('[Email] HTML length:', html.length, 'chars');
+    return;
+  }
   
-  // Uncomment when ready to send real emails:
-  // await sendWithSendGrid(params);
+  sgMail.setApiKey(apiKey);
+  
+  try {
+    const response = await sgMail.send({
+      to,
+      from: from || DEFAULT_FROM,
+      replyTo: 'noreply@altainewsrad.io',
+      subject,
+      text: 'View this newsletter at https://altainewsrad.io',
+      html,
+      headers: {
+        'List-Unsubscribe': '<https://altainewsrad.io/unsubscribe>'
+      }
+    });
+    
+    console.log('[Email] Sent successfully to:', to, 'Status:', response[0].statusCode);
+  } catch (error: unknown) {
+    const err = error as { response?: { body?: unknown } };
+    console.error('[Email] SendGrid error:', err.response?.body || error);
+    throw new Error(`Failed to send email to ${to}`);
+  }
 }
 
 /**
- * SendGrid implementation (uncomment when ready)
+ * Send transactional email (password reset, verification, etc.)
+ * Future use - same SendGrid integration
  */
-// async function sendWithSendGrid(params: EmailParams): Promise<void> {
-//   const apiKey = process.env.SENDGRID_API_KEY;
-//   if (!apiKey) {
-//     throw new Error('SENDGRID_API_KEY not configured');
-//   }
-//   
-//   sgMail.setApiKey(apiKey);
-//   
-//   await sgMail.send({
-//     to: params.to,
-//     from: params.from || 'newsletter@altainewsrad.io',
-//     subject: params.subject,
-//     html: params.html
-//   });
-// }
-
-/**
- * Resend implementation (alternative)
- */
-// import { Resend } from 'resend';
-// 
-// async function sendWithResend(params: EmailParams): Promise<void> {
-//   const resend = new Resend(process.env.RESEND_API_KEY);
-//   
-//   await resend.emails.send({
-//     from: params.from || 'newsletter@altainewsrad.io',
-//     to: params.to,
-//     subject: params.subject,
-//     html: params.html
-//   });
-// }
+export async function sendTransactionalEmail(params: EmailParams): Promise<void> {
+  return sendNewsletterEmail({
+    ...params,
+    from: params.from || 'noreply@altainewsrad.io'
+  });
+}

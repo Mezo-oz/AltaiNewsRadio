@@ -11,10 +11,14 @@
  */
 
 import { z } from 'zod';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import * as admin from 'firebase-admin';
+import { getFirestore as getFs, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminEndpoint } from './middleware/with-security';
 
-const firestore = getFirestore();
+// Use the anrai Firestore database (not default)
+function getFirestoreDb() {
+  return getFs(admin.app(), 'anrai');
+}
 
 // ============================================================
 // SCHEMAS
@@ -109,7 +113,7 @@ interface AuditEntry {
 
 async function writeAuditLog(entry: AuditEntry): Promise<void> {
   try {
-    await firestore.collection('audit_logs').add({
+    await getFirestoreDb().collection('audit_logs').add({
       ...entry,
       createdAt: FieldValue.serverTimestamp()
     });
@@ -177,7 +181,7 @@ export const createFeature = adminEndpoint({
   const now = Timestamp.now();
   
   // Check for ID collision (rare but possible)
-  const existing = await firestore.doc(`map_features/${featureId}`).get();
+  const existing = await getFirestoreDb().doc(`map_features/${featureId}`).get();
   if (existing.exists) {
     res.status(409).json({ error: 'ID_CONFLICT', message: 'Feature ID collision, please retry' });
     return;
@@ -217,9 +221,9 @@ export const createFeature = adminEndpoint({
   };
   
   // Write both documents atomically
-  const batch = firestore.batch();
-  batch.set(firestore.doc(`map_features/${featureId}`), mapFeature);
-  batch.set(firestore.doc(`feature_details/${featureId}`), featureDetails);
+  const batch = getFirestoreDb().batch();
+  batch.set(getFirestoreDb().doc(`map_features/${featureId}`), mapFeature);
+  batch.set(getFirestoreDb().doc(`feature_details/${featureId}`), featureDetails);
   
   await batch.commit();
   
@@ -257,8 +261,8 @@ export const updateFeature = adminEndpoint({
   const { featureId, ...updates } = body;
   
   // Fetch current state for diff
-  const mapFeatureRef = firestore.doc(`map_features/${featureId}`);
-  const detailsRef = firestore.doc(`feature_details/${featureId}`);
+  const mapFeatureRef = getFirestoreDb().doc(`map_features/${featureId}`);
+  const detailsRef = getFirestoreDb().doc(`feature_details/${featureId}`);
   
   const [mapSnap, detailsSnap] = await Promise.all([
     mapFeatureRef.get(),
@@ -305,7 +309,7 @@ export const updateFeature = adminEndpoint({
   if (updates.tags !== undefined) detailUpdates.tags = updates.tags;
   
   // Write updates
-  const batch = firestore.batch();
+  const batch = getFirestoreDb().batch();
   
   if (Object.keys(mapUpdates).length > 1) { // More than just lastUpdated
     batch.update(mapFeatureRef, mapUpdates);
@@ -362,8 +366,8 @@ export const deleteFeature = adminEndpoint({
 }, async ({ auth, body, res }) => {
   const { featureId, reason } = body;
   
-  const mapFeatureRef = firestore.doc(`map_features/${featureId}`);
-  const detailsRef = firestore.doc(`feature_details/${featureId}`);
+  const mapFeatureRef = getFirestoreDb().doc(`map_features/${featureId}`);
+  const detailsRef = getFirestoreDb().doc(`feature_details/${featureId}`);
   
   // Check existence
   const mapSnap = await mapFeatureRef.get();
@@ -375,7 +379,7 @@ export const deleteFeature = adminEndpoint({
   const oldData = mapSnap.data();
   
   // Delete both documents
-  const batch = firestore.batch();
+  const batch = getFirestoreDb().batch();
   batch.delete(mapFeatureRef);
   batch.delete(detailsRef);
   
@@ -418,8 +422,8 @@ export const getFeatureDetails = adminEndpoint({
   const { featureId } = query;
   
   const [mapSnap, detailsSnap] = await Promise.all([
-    firestore.doc(`map_features/${featureId}`).get(),
-    firestore.doc(`feature_details/${featureId}`).get()
+    getFirestoreDb().doc(`map_features/${featureId}`).get(),
+    getFirestoreDb().doc(`feature_details/${featureId}`).get()
   ]);
   
   if (!mapSnap.exists) {
@@ -446,7 +450,7 @@ export const getAuditLogs = adminEndpoint({
     limit: z.coerce.number().min(1).max(100).default(50)
   }).strict()
 }, async ({ query, res }) => {
-  let logsQuery = firestore
+  let logsQuery = getFirestoreDb()
     .collection('audit_logs')
     .orderBy('eventTimeMs', 'desc')
     .limit(query.limit);

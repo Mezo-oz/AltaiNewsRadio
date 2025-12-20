@@ -11,9 +11,13 @@
  */
 
 import { onRequest } from 'firebase-functions/v2/https';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import * as admin from 'firebase-admin';
+import { getFirestore as getFs, Timestamp } from 'firebase-admin/firestore';
 
-const db = getFirestore();
+// Use the anrai Firestore database (not default)
+function getFirestoreDb() {
+  return getFs(admin.app(), 'anrai');
+}
 
 export const unsubscribe = onRequest(
   {
@@ -33,7 +37,7 @@ export const unsubscribe = onRequest(
     }
 
     // Find user by unsubscribeToken
-    const snap = await db
+    const snap = await getFirestoreDb()
       .collection('users')
       .where('unsubscribeToken', '==', token)
       .limit(1)

@@ -41,6 +41,14 @@ exports.TELEGRAM_SOURCES = {
     // Independent, investigative, OSINT, or institutional
     // Weight: 1.2-1.3
     // ==========================================
+    'altainewsradio': {
+        tier: 1,
+        bias: 'independent',
+        languages: ['en'],
+        weight: 0.85,
+        bypassQuarantine: true,
+        description: 'Altai News Wire - Human-curated news articles from major wire services'
+    },
     'astrapress': {
         tier: 1,
         bias: 'independent',

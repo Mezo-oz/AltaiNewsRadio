@@ -54,6 +54,15 @@ export const TELEGRAM_SOURCES: Record<string, TelegramSourceConfig> = {
   // Weight: 1.2-1.3
   // ==========================================
   
+  'altainewsradio': {
+    tier: 1,
+    bias: 'independent',
+    languages: ['en'],
+    weight: 1.2,
+    bypassQuarantine: true,
+    description: 'Altai News Wire - Human-curated news articles from major wire services'
+  },
+
   'astrapress': {
     tier: 1,
     bias: 'independent',

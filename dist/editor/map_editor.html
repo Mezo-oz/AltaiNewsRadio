@@ -3376,7 +3376,8 @@ function selectMedia() {
 // TELEGRAM AUTO-FILL
 // ═══════════════════════════════════════════════════════════════
 
-const TG_PARSE_ENDPOINT = 'https://parsepost-etjmdexmpq-uc.a.run.app';
+// Telegram parsing goes through Firebase Functions proxy (no direct Cloud Run calls)
+const TG_PARSE_ENDPOINT = `${API_BASE}/parseTelegramProxy`;
 
 let suggestedTgLocation = null;
 
