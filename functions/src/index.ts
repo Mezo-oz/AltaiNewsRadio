@@ -463,7 +463,10 @@ export {
 
 export { parseTelegramProxy } from './modules/parse-telegram-proxy';
 
+
 export * from "./api/registries/regions";
 export * from "./api/registries/topics";
 export * from "./api/registries/indicators";
 export * from "./api/registries/sources";
+
+export { getApiMeta } from "./api/handlers/meta";
