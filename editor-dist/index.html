@@ -1744,6 +1744,19 @@ textarea.form-input {
         </div>
       </div>
 
+      <div id="videoStatusBadge" style="
+        display:none;
+        margin-top:8px;
+        padding:6px 10px;
+        font-size:12px;
+        border-radius:6px;
+        background:#0f172a;
+        border:1px solid #22c55e;
+        color:#22c55e;
+      ">
+        🎬 Video detected — will appear on main map
+      </div>
+
       <!-- Action Buttons -->
       <div class="panel-actions">
         <button class="btn btn-secondary" id="cancelMarker">Cancel</button>
@@ -2028,6 +2041,8 @@ let selectedOsintItems = [];
 let linkedOsint = [];
 let polygonMode = false;
 let polygonPoints = [];
+// Holds Telegram parse result (null unless imported)
+let parsedPost = null;
 
 // Filter state
 let filters = {
@@ -2080,31 +2095,20 @@ document.getElementById('loginBtn').onclick = async () => {
 document.getElementById('logoutBtn').onclick = () => signOut(auth);
 
 onAuthStateChanged(auth, async user => {
-  if (!user) {
+  if (user) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    
+    // Preload icons first, then init map
+    showToast('Loading icons...', 'info');
+    await preloadIcons();
+    
+    initMap();
+    user.getIdToken().then(token => sessionStorage.setItem('authToken', token));
+  } else {
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('mainApp').style.display = 'none';
-    return;
   }
-
-  // Check for admin claim
-  const token = await user.getIdTokenResult();
-  if (!token.claims.admin) {
-    console.warn('[Editor] Access denied - not an admin');
-    await signOut(auth);
-    alert('Access denied. Admin privileges required.');
-    window.location.href = 'https://altainewsrad.io';
-    return;
-  }
-
-  // Admin access granted
-  console.log('[Editor] Admin access granted:', user.uid);
-  document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('mainApp').style.display = 'block';
-  
-  showToast('Loading icons...', 'info');
-  await preloadIcons();
-  initMap();
-  user.getIdToken().then(token => sessionStorage.setItem('authToken', token));
 });
 
 // ═══════════════════════════════════════════════════════════════
@@ -2841,6 +2845,9 @@ function closeEditor() {
 }
 
 async function saveMarker() {
+  // --------------------------------------------------
+  // BASIC VALIDATION
+  // --------------------------------------------------
   const title = document.getElementById('markerTitle').value.trim();
   if (!title) {
     showToast('Please enter a title', 'error');
@@ -2858,7 +2865,9 @@ async function saveMarker() {
     return;
   }
 
-  // Build tags
+  // --------------------------------------------------
+  // TAGS
+  // --------------------------------------------------
   const tags = [eventType];
   tags.push(`severity:${document.getElementById('severitySelect').value}`);
   tags.push(`verified:${document.getElementById('verificationSelect').value}`);
@@ -2871,33 +2880,98 @@ async function saveMarker() {
     });
   }
 
-  // Get selected icon
+  // --------------------------------------------------
+  // ICON
+  // --------------------------------------------------
   const selectedIcon = document.querySelector('.icon-option.selected');
   const iconName = selectedIcon?.dataset.icon || 'explosion';
 
-  // Handle media upload or selection
-  let mediaUrl = currentFeatureData?.properties?.image || '';
+  // --------------------------------------------------
+  // MEDIA — SINGLE SOURCE OF TRUTH
+  // --------------------------------------------------
+  let imageUrl = currentFeatureData?.properties?.image || null;
+  let videoUrl = currentFeatureData?.properties?.video || null;
+  let videoExternal = currentFeatureData?.properties?.videoExternal || false;
+
   const fileInput = document.getElementById('fileInput');
   const previewImg = document.getElementById('previewImg');
-  
-  // Check if media was selected from browser
-  if (previewImg.dataset.existingUrl) {
-    mediaUrl = previewImg.dataset.existingUrl;
-  } else if (fileInput.files[0]) {
+
+  // 1) Existing browser-selected media
+  if (previewImg?.dataset?.existingUrl) {
+    imageUrl = previewImg.dataset.existingUrl;
+  }
+
+  // 2) Newly uploaded media
+  else if (fileInput?.files?.[0]) {
     try {
       const file = fileInput.files[0];
       const path = `media/${auth.currentUser?.uid || 'anon'}/${Date.now()}_${file.name}`;
       const fileRef = sRef(storage, path);
       await uploadBytes(fileRef, file);
-      mediaUrl = await getDownloadURL(fileRef);
+      imageUrl = await getDownloadURL(fileRef);
     } catch (e) {
       showToast('Failed to upload media: ' + e.message, 'error');
       return;
     }
   }
 
-  // Build feature object
-  const key = editingKey || title.toLowerCase().replace(/\s+/g, '_').replace(/[^\w-]/g, '').substring(0, 80);
+  // --------------------------------------------------
+  // TELEGRAM PARSED POST (OVERRIDES EVERYTHING ABOVE)
+  // --------------------------------------------------
+  if (typeof parsedPost !== 'undefined' && parsedPost) {
+    console.assert(
+      typeof parsedPost === 'object',
+      '❌ parsedPost invalid',
+      parsedPost
+    );
+
+    // Telegram thumbnail always wins for image
+    if (parsedPost.thumbnailUrl) {
+      imageUrl = parsedPost.thumbnailUrl;
+    }
+
+    // Telegram video always wins for video
+    if (parsedPost.videoUrl) {
+      videoUrl = parsedPost.videoUrl;
+      videoExternal = !!parsedPost.videoExternal;
+    }
+  }
+
+  // --------------------------------------------------
+  // DEBUG VISIBILITY
+  // --------------------------------------------------
+  console.info('🧾 Media persistence check', {
+    imageUrl,
+    videoUrl,
+    videoExternal,
+  });
+
+  // --------------------------------------------------
+  // VIDEO ATTACHED BADGE (EDITOR CONFIRMATION)
+  // --------------------------------------------------
+  const videoBadge = document.getElementById('videoBadge');
+  if (videoBadge) {
+    if (videoUrl) {
+      videoBadge.style.display = 'block';
+      videoBadge.textContent = videoExternal
+        ? '🎬 Video attached (opens in Telegram)'
+        : '🎬 Video attached (plays inline)';
+    } else {
+      videoBadge.style.display = 'none';
+    }
+  }
+
+  // --------------------------------------------------
+  // BUILD FEATURE
+  // --------------------------------------------------
+  const key =
+    editingKey ||
+    title
+      .toLowerCase()
+      .replace(/\s+/g, '_')
+      .replace(/[^\w-]/g, '')
+      .substring(0, 80);
+
   const existingCreatedAt = currentFeatureData?.properties?.createdAt || null;
 
   const feature = {
@@ -2909,19 +2983,41 @@ async function saveMarker() {
     properties: {
       title,
       description: document.getElementById('markerDesc').value.trim(),
-      image: mediaUrl,
+
+      // ✅ CANONICAL MEDIA FIELDS
+      image: imageUrl,
+      video: videoUrl,
+      videoExternal,
+
       createdAt: existingCreatedAt || Date.now(),
       style: { iconUrl: iconName },
       tags,
       sourceUrl: document.getElementById('sourceUrl').value.trim(),
-      linkedOsint: linkedOsint
+      linkedOsint
     }
   };
 
+  // --------------------------------------------------
+  // FINAL SANITY CHECKS
+  // --------------------------------------------------
+  console.assert(
+    !feature.properties.video || typeof feature.properties.video === 'string',
+    '❌ video not persisted correctly',
+    feature.properties
+  );
+
+  console.assert(
+    !feature.properties.videoExternal || feature.properties.video,
+    '❌ videoExternal set but no video URL',
+    feature.properties
+  );
+
+  // --------------------------------------------------
+  // SAVE
+  // --------------------------------------------------
   try {
     await update(ref(db, `features/${key}`), feature);
-    
-    // Create indicator for high-severity events
+
     if (['high', 'critical'].includes(document.getElementById('severitySelect').value)) {
       await createIndicatorFromMarker(feature, key);
     }
@@ -3387,7 +3483,8 @@ function selectMedia() {
 // TELEGRAM AUTO-FILL
 // ═══════════════════════════════════════════════════════════════
 
-const TG_PARSE_ENDPOINT = 'https://parsepost-etjmdexmpq-uc.a.run.app';
+// Telegram parsing goes through Firebase Functions proxy (no direct Cloud Run calls)
+const TG_PARSE_ENDPOINT = `${API_BASE}/parseTelegramProxy`;
 
 let suggestedTgLocation = null;
 
@@ -3520,7 +3617,25 @@ async function parseTelegramLink() {
     input.value = ''; // Clear input for next use
     
     showToast('Telegram post imported!', 'success');
-    
+    parsedPost = data.post;
+
+    console.info('📦 Telegram parsedPost stored', parsedPost);
+    // --------------------------------------------------
+    // VIDEO STATUS BADGE (EDITOR CONFIRMATION)
+    // --------------------------------------------------
+    const videoBadge = document.getElementById('videoStatusBadge');
+
+    if (videoBadge) {
+      if (parsedPost.videoUrl) {
+        videoBadge.style.display = 'block';
+        videoBadge.textContent = parsedPost.videoExternal
+          ? '🎬 Video detected — opens in Telegram'
+          : '🎬 Video detected — plays inline on main map';
+      } else {
+        videoBadge.style.display = 'none';
+      }
+    }
+
   } catch (error) {
     console.error('TG parse error:', error);
     status.className = 'tg-status error';

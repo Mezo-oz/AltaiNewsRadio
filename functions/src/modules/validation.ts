@@ -39,6 +39,15 @@ interface ValidationReport {
   recommendations: string[];
 }
 
+interface ReliabilitySource {
+  tier?: number;
+  bias?: string;
+  weight?: number;
+  reliability?: number;
+  history?: Record<string, any>;
+}
+
+
 // ============================================================
 // TEST 1: OSINT INGESTION TEST
 // ============================================================
@@ -422,87 +431,112 @@ async function testBrierScoreCalculation(): Promise<TestResult> {
 async function testReliabilityTracking(): Promise<TestResult> {
   const start = Date.now();
   const db = getDb();
-  
+
   try {
-    // Check source reliability from rssFeeds
-    const sourcesSnap = await db.ref('rssFeeds').once('value');
-    const sources = sourcesSnap.val() || {};
-    
     const errors: string[] = [];
     let validCount = 0;
     let totalCount = 0;
-    
-    // Handle both array and object structures
-    const sourceList = Array.isArray(sources) ? sources : Object.values(sources);
-    
-    for (const source of sourceList) {
-      if (!source) continue;
+
+    // Load sources safely
+    const sourcesSnap = await db.ref('sources').once('value');
+    const rawSources: unknown = sourcesSnap.val();
+
+    if (!rawSources || typeof rawSources !== 'object') {
+      return {
+        name: 'Reliability Tracking',
+        status: 'warn',
+        message: 'No sources object found',
+        durationMs: Date.now() - start,
+      };
+    }
+
+    const sourceEntries = Object.entries(
+      rawSources as Record<string, unknown>
+    );
+
+    for (const [sourceId, source] of sourceEntries) {
+      if (!source || typeof source !== 'object') continue;
       totalCount++;
-      
-      const sourceName = source.name || source.url || source.id || 'unknown';
-      
-      if (typeof source.reliability !== 'number') {
-        // Check if reliability might be stored differently
-        if (source.reliability === undefined) {
-          // Source just doesn't have reliability yet - not critical
+
+      const src = source as Record<string, unknown>;
+
+      // If reliability exists but is not a number → warn
+      if ('reliability' in src && src.reliability !== undefined) {
+        if (typeof src.reliability !== 'number') {
+          errors.push(
+            `Source "${sourceId}" has malformed reliability value`
+          );
           continue;
         }
-        errors.push(`Source "${sourceName}" has invalid reliability type`);
-      } else if (source.reliability < 0 || source.reliability > 1) {
-        errors.push(`Source "${sourceName}" reliability out of range: ${source.reliability}`);
-      } else {
-        validCount++;
+
+        // ✅ NOW TypeScript knows this is a number
+        const reliability = src.reliability;
+
+        if (reliability < 0 || reliability > 1) {
+          errors.push(
+            `Source "${sourceId}" reliability out of range: ${reliability}`
+          );
+        } else {
+          validCount++;
+        }
       }
+      // reliability missing → allowed (learning not started)
     }
-    
-    // Check calibration reports exist
-    const calibrationSnap = await db.ref('calibration/reports').once('value');
+
+    // Calibration check
+    const calibrationSnap = await db
+      .ref('calibration/reports')
+      .once('value');
     const hasCalibration = calibrationSnap.exists();
-    
-    // Only fail if there are actual errors, not just missing reliability
+
     if (errors.length > 0) {
       return {
         name: 'Reliability Tracking',
         status: 'warn',
-        message: `${errors.length} reliability issues`,
-        details: { errors: errors.slice(0, 5), hasCalibration, totalSources: totalCount },
-        durationMs: Date.now() - start
+        message: `${errors.length} reliability issues detected`,
+        details: {
+          sampleErrors: errors.slice(0, 5),
+          totalSources: totalCount,
+          hasCalibration,
+        },
+        durationMs: Date.now() - start,
       };
     }
-    
-    // Warn if no reliability data at all
+
     if (validCount === 0 && totalCount > 0) {
       return {
         name: 'Reliability Tracking',
         status: 'warn',
         message: `${totalCount} sources found but none have reliability scores yet`,
-        details: { hasCalibration, totalSources: totalCount },
-        durationMs: Date.now() - start
+        details: { hasCalibration },
+        durationMs: Date.now() - start,
       };
     }
-    
+
     return {
       name: 'Reliability Tracking',
       status: 'pass',
       message: `${validCount}/${totalCount} sources have valid reliability`,
-      details: { 
+      details: {
         validCount,
-        totalSources: totalCount, 
+        totalSources: totalCount,
         hasCalibration,
-        calibrationRegions: hasCalibration ? Object.keys((await db.ref('calibration/reports').once('value')).val() || {}) : []
+        calibrationRegions: hasCalibration
+          ? Object.keys(calibrationSnap.val() || {})
+          : [],
       },
-      durationMs: Date.now() - start
+      durationMs: Date.now() - start,
     };
-    
   } catch (error: any) {
     return {
       name: 'Reliability Tracking',
       status: 'fail',
-      message: error.message,
-      durationMs: Date.now() - start
+      message: error.message || 'Unknown error',
+      durationMs: Date.now() - start,
     };
   }
 }
+
 
 // ============================================================
 // TEST 7: DATABASE CONNECTIVITY

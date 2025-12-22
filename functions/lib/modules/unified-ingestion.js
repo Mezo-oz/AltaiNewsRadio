@@ -48,14 +48,12 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 var _a;
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.QUARANTINE_THRESHOLDS = exports.CIRCUIT_BREAKER_CONFIG = exports.scheduledMtprotoIngestion = exports.scheduledTelegramIngestion = exports.scheduledAnalysisIngestion = exports.scheduledNewsIngestion = exports.scheduledWireIngestion = exports.scheduledHealthCheck = exports.sourceHealthStatus = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.TELEGRAM_CHANNELS = exports.SOURCE_REGISTRY = void 0;
-exports.ingestFromRSS = ingestFromRSS;
+exports.QUARANTINE_THRESHOLDS = exports.CIRCUIT_BREAKER_CONFIG = exports.scheduledMtprotoIngestion = exports.scheduledTelegramIngestion = exports.scheduledAnalysisIngestion = exports.scheduledWireIngestion = exports.scheduledHealthCheck = exports.sourceHealthStatus = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.TELEGRAM_CHANNELS = exports.SOURCE_REGISTRY = void 0;
 exports.ingestFromList = ingestFromList;
 exports.ingestFromTelegram = ingestFromTelegram;
 exports.extractArticle = extractArticle;
 exports.extractTelegramChannel = extractTelegramChannel;
 exports.storeArticle = storeArticle;
-exports.fetchRSSFeed = fetchRSSFeed;
 exports.detectRegions = detectRegions;
 exports.ingestMtprotoSnapshots = ingestMtprotoSnapshots;
 exports.requestMtprotoIngestion = requestMtprotoIngestion;
@@ -69,6 +67,7 @@ const scheduler_1 = require("firebase-functions/v2/scheduler");
 const firebase_functions_1 = require("firebase-functions");
 const crypto = __importStar(require("crypto"));
 const utils_1 = require("../utils");
+const usefulness_1 = require("./ingestion/usefulness");
 // ============================================================
 // TELEGRAM-FIRST IMPORTS (Unicode-aware content validation)
 // ============================================================
@@ -1294,36 +1293,6 @@ async function extractTelegramChannel(username) {
         return [];
     }
 }
-async function fetchRSSFeed(rssUrl) {
-    var _a, _b, _c;
-    const axios = (0, utils_1.getAxios)();
-    const items = [];
-    try {
-        const response = await axios.get(rssUrl, {
-            timeout: 15000,
-            headers: {
-                'Accept': 'application/rss+xml, application/xml, text/xml',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept-Language': 'en-US,en;q=0.5'
-            }
-        });
-        const xml = response.data;
-        // Parse RSS items
-        const itemMatches = xml.match(/<item[^>]*>[\s\S]*?<\/item>/gi) || [];
-        for (const itemXml of itemMatches.slice(0, 30)) {
-            const title = ((_a = (itemXml.match(/<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i) || [])[1]) === null || _a === void 0 ? void 0 : _a.trim()) || '';
-            const link = ((_b = (itemXml.match(/<link[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/i) || [])[1]) === null || _b === void 0 ? void 0 : _b.trim()) || '';
-            const pubDate = ((_c = (itemXml.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i) || [])[1]) === null || _c === void 0 ? void 0 : _c.trim()) || '';
-            if (title && link) {
-                items.push({ title, link, pubDate });
-            }
-        }
-    }
-    catch (error) {
-        firebase_functions_1.logger.error(`[RSS] Failed to fetch ${rssUrl}: ${error.message}`);
-    }
-    return items;
-}
 // ============================================================
 // STORAGE - GUARDRAIL: Multi-level deduplication
 // ============================================================
@@ -1353,23 +1322,45 @@ async function checkDuplicate(article) {
     }
     return { isDuplicate: false };
 }
+// Normalize semantic tier labels to numeric tiers for usefulness layer
+function normalizeTier(tier) {
+    switch (tier) {
+        case 'tier1': return 1;
+        case 'tier2': return 2;
+        case 'tier3': return 3;
+        default: return undefined;
+    }
+}
+// Normalize ingestion assessmentRole to usefulness-layer role
+function normalizeAssessmentRole(role) {
+    switch (role) {
+        case 'primary_analysis':
+        case 'primary_reporting':
+            return 'primary';
+        case 'confirmation_only':
+            return 'supporting';
+        case 'market_context':
+            return 'context';
+        case 'experimental':
+        default:
+            return 'unknown';
+    }
+}
 /**
  * Store article with full deduplication, cleanliness validation, and quarantine
  * NOW USES: Unicode-aware content validation + Telegram source bypass
  */
 async function storeArticle(article) {
+    var _a;
     const db = (0, utils_1.getDb)();
     // ============================================================
-    // GUARDRAIL 1: Unicode-aware content validation with Telegram bypass
+    // GUARDRAIL 1: Content validation (Unicode-aware + Telegram bypass)
     // ============================================================
-    // Use new shouldQuarantineContent from content-validation.ts
     const { quarantine, reason: quarantineReason, summary } = (0, content_validation_1.shouldQuarantineContent)(article.fullText, article.source, {
         hasMedia: !!article.media,
-        isTelegram: article.sourceType === 'telegram'
+        isTelegram: article.sourceType === 'telegram',
     });
-    // Also run legacy cleanliness check for backward compatibility
     const cleanliness = checkContentCleanliness(article.fullText, article.source);
-    // QUARANTINE DECISION
     if (quarantine) {
         article.extractionStatus = 'quarantined';
         article.quarantineReason = quarantineReason;
@@ -1379,67 +1370,94 @@ async function storeArticle(article) {
             letterRatio: summary === null || summary === void 0 ? void 0 : summary.letterRatio,
             threshold: summary === null || summary === void 0 ? void 0 : summary.threshold,
             bypassQuarantine: summary === null || summary === void 0 ? void 0 : summary.bypassQuarantine,
-            sourceConfig: (summary === null || summary === void 0 ? void 0 : summary.sourceConfig) ? {
-                tier: summary.sourceConfig.tier,
-                bias: summary.sourceConfig.bias
-            } : null
+            sourceConfig: (summary === null || summary === void 0 ? void 0 : summary.sourceConfig)
+                ? {
+                    tier: summary.sourceConfig.tier,
+                    bias: summary.sourceConfig.bias,
+                }
+                : null,
         });
     }
     else if (!cleanliness.clean && article.extractionStatus === 'ok') {
-        // Not bad enough to quarantine, but flag as partial
-        firebase_functions_1.logger.warn(`[Store] Content cleanliness issues for ${article.url}: ${cleanliness.issues.join(', ')}`);
         article.extractionStatus = 'partial';
+        firebase_functions_1.logger.warn(`[Store] Content cleanliness issues for ${article.url}: ${cleanliness.issues.join(', ')}`);
     }
-    // GUARDRAIL 2: Multi-level duplicate check
+    // ============================================================
+    // GUARDRAIL 2: Duplicate detection
+    // ============================================================
     const dupCheck = await checkDuplicate(article);
     if (dupCheck.isDuplicate) {
         firebase_functions_1.logger.debug(`[Store] Duplicate skipped (${dupCheck.reason}): ${article.url}`);
         return { stored: false, reason: `duplicate_${dupCheck.reason}` };
     }
-    // Store article (including quarantined ones for audit trail)
-    await db.ref(`articles/${article.id}`).set(Object.assign(Object.assign({}, article), { 
-        // Compress rawHtml for storage
-        rawHtml: article.rawHtml.length > 100000 ? article.rawHtml.substring(0, 100000) + '...[truncated for storage]' : article.rawHtml, 
-        // Add cleanliness metadata (enhanced with script detection)
-        _cleanliness: {
+    // ============================================================
+    // USEFULNESS — CANONICAL ENFORCEMENT POINT (OPTION A)
+    // ============================================================
+    const usefulnessContext = {
+        text: `${article.title}\n\n${article.fullText}`,
+        source: article.source,
+        region: (_a = article.regions) === null || _a === void 0 ? void 0 : _a[0],
+        language: article.language,
+        sourceTier: normalizeTier(article.reliabilityTier),
+        assessmentRole: normalizeAssessmentRole(article.assessmentRole),
+    };
+    const { packet, // ← article WITH usefulness attached
+    allowEmbedding, allowAssessment, } = (0, usefulness_1.applyUsefulness)(article, usefulnessContext);
+    // ============================================================
+    // STORAGE — SINGLE SOURCE OF TRUTH
+    // ============================================================
+    await db.ref(`articles/${packet.id}`).set(Object.assign(Object.assign({}, packet), { rawHtml: packet.rawHtml.length > 100000
+            ? packet.rawHtml.substring(0, 100000) + '...[truncated]'
+            : packet.rawHtml, _cleanliness: {
             ratio: cleanliness.ratio,
             script: cleanliness.script,
             issues: cleanliness.issues,
             quarantineReasons: quarantine ? [quarantineReason] : undefined,
-            validationSummary: summary
+            validationSummary: summary,
         } }));
-    // Store all dedup keys
+    // ============================================================
+    // DEDUP REGISTRY
+    // ============================================================
     const dedupData = {
-        articleId: article.id,
-        url: article.url,
-        storedAt: Date.now()
+        articleId: packet.id,
+        url: packet.url,
+        storedAt: Date.now(),
     };
-    // URL key
-    const urlKey = article.canonicalUrl.replace(/[.#$\/\[\]]/g, '_');
+    const urlKey = packet.canonicalUrl.replace(/[.#$\/\[\]]/g, '_');
     await db.ref(`dedup/urls/${urlKey}`).set(dedupData);
-    // Content hash
-    await db.ref(`content_hashes/${article.audit.contentHash}`).set(dedupData);
-    // Fingerprint
-    if (article.audit.fingerprint) {
-        await db.ref(`dedup/fingerprints/${article.audit.fingerprint}`).set(dedupData);
+    await db.ref(`content_hashes/${packet.audit.contentHash}`).set(dedupData);
+    if (packet.audit.fingerprint) {
+        await db
+            .ref(`dedup/fingerprints/${packet.audit.fingerprint}`)
+            .set(dedupData);
     }
-    // Index by region for fast queries (include quarantined for tracking, but they'll be filtered in assessment)
-    for (const region of article.regions) {
-        await db.ref(`articles_by_region/${region}/${article.id}`).set({
-            title: article.title,
-            source: article.source,
-            sourceType: article.sourceType,
-            reliability: article.reliability,
-            reliabilityTier: article.reliabilityTier,
-            wordCount: article.wordCount,
-            extractionStatus: article.extractionStatus,
-            publishedAt: article.publishedAt,
-            fetchedAt: article.fetchedAt
+    // ============================================================
+    // REGION INDEX (used by API + assessments)
+    // ============================================================
+    for (const region of packet.regions) {
+        await db.ref(`articles_by_region/${region}/${packet.id}`).set({
+            title: packet.title,
+            source: packet.source,
+            sourceType: packet.sourceType,
+            reliability: packet.reliability,
+            reliabilityTier: packet.reliabilityTier,
+            wordCount: packet.wordCount,
+            extractionStatus: packet.extractionStatus,
+            publishedAt: packet.publishedAt,
+            fetchedAt: packet.fetchedAt,
+            usefulness: {
+                effectiveWeight: packet.usefulness.effectiveWeight,
+                isRelevant: packet.usefulness.isRelevant,
+                signalType: packet.usefulness.signalType,
+            },
         });
     }
-    const statusEmoji = article.extractionStatus === 'quarantined' ? '⚠️' : '✓';
-    firebase_functions_1.logger.info(`[Store] ${statusEmoji} Saved: ${article.source} - "${article.title.substring(0, 50)}..." (${article.wordCount} words, ${article.extractionStatus})`);
-    return { stored: true, quarantined: article.extractionStatus === 'quarantined' };
+    const statusEmoji = packet.extractionStatus === 'quarantined' ? '⚠️' : '✓';
+    firebase_functions_1.logger.info(`[Store] ${statusEmoji} Saved: ${packet.source} - "${packet.title.substring(0, 50)}..." (${packet.wordCount} words, ${packet.extractionStatus})`);
+    return {
+        stored: true,
+        quarantined: packet.extractionStatus === 'quarantined',
+    };
 }
 async function logIngestionRun(run) {
     const db = (0, utils_1.getDb)();
@@ -1449,129 +1467,6 @@ async function logIngestionRun(run) {
 // ============================================================
 // MAIN INGESTION FUNCTIONS
 // ============================================================
-/**
- * Ingest from RSS-based source (Reuters, AP, BBC, etc)
- * Includes circuit breaker protection
- */
-async function ingestFromRSS(sourceDomain, limit = 15) {
-    const config = exports.SOURCE_REGISTRY[sourceDomain];
-    if (!config || !config.rssUrl) {
-        throw new Error(`No RSS config for ${sourceDomain}`);
-    }
-    // CIRCUIT BREAKER: Check if source is paused
-    const pauseCheck = await isSourcePaused(sourceDomain);
-    if (pauseCheck.paused) {
-        firebase_functions_1.logger.warn(`[Ingest] SKIPPED ${config.name}: ${pauseCheck.reason}`);
-        return {
-            id: `${sourceDomain.replace(/\./g, '-')}-${Date.now()}-paused`,
-            startedAt: Date.now(),
-            completedAt: Date.now(),
-            source: config.name,
-            category: config.sourceType === 'wire' ? 'wire' : config.sourceType === 'analysis' ? 'analysis' : 'news',
-            trigger: 'manual',
-            stats: {
-                articlesFoundTotal: 0,
-                articlesPlanned: 0,
-                articlesIngested: 0,
-                articlesDuplicate: 0,
-                articlesFailedExtraction: 0,
-                totalWordsIngested: 0,
-                coverageRatio: 0
-            },
-            articles: [],
-            errors: [`Source paused until ${new Date(pauseCheck.resumesAt).toISOString()}: ${pauseCheck.reason}`]
-        };
-    }
-    // Determine category from sourceType
-    const category = config.sourceType === 'wire' ? 'wire' :
-        config.sourceType === 'analysis' ? 'analysis' : 'news';
-    // Enforce max articles per source
-    const effectiveLimit = Math.min(limit, CIRCUIT_BREAKER_CONFIG.maxArticlesPerSourcePerRun);
-    const sanitizedDomain = sourceDomain.replace(/\./g, '-');
-    const runId = `${sanitizedDomain}-${Date.now()}`;
-    const run = {
-        id: runId,
-        startedAt: Date.now(),
-        source: config.name,
-        category,
-        trigger: 'manual',
-        stats: {
-            articlesFoundTotal: 0,
-            articlesPlanned: 0,
-            articlesIngested: 0,
-            articlesDuplicate: 0,
-            articlesFailedExtraction: 0,
-            totalWordsIngested: 0,
-            coverageRatio: 0
-        },
-        byRegion: {},
-        articles: [],
-        errors: []
-    };
-    firebase_functions_1.logger.info(`[Ingest] Starting RSS ingestion: ${config.name}`);
-    let overallSuccess = false;
-    try {
-        const rssItems = await fetchRSSFeed(config.rssUrl);
-        run.stats.articlesFoundTotal = rssItems.length;
-        run.stats.articlesPlanned = Math.min(rssItems.length, effectiveLimit);
-        // RSS feed fetched successfully
-        overallSuccess = rssItems.length > 0;
-        let processed = 0;
-        for (const item of rssItems) {
-            if (processed >= effectiveLimit)
-                break;
-            try {
-                const article = await extractArticle(item.link, config);
-                if (!article) {
-                    run.stats.articlesFailedExtraction++;
-                    run.articles.push({ url: item.link, status: 'failed', error: 'Extraction failed' });
-                    continue;
-                }
-                const storeResult = await storeArticle(article);
-                if (storeResult.stored) {
-                    run.stats.articlesIngested++;
-                    run.stats.totalWordsIngested += article.wordCount;
-                    run.articles.push({ url: item.link, status: 'ingested', wordCount: article.wordCount });
-                    // Track by region
-                    for (const region of article.regions) {
-                        run.byRegion[region] = (run.byRegion[region] || 0) + 1;
-                    }
-                }
-                else {
-                    run.stats.articlesDuplicate++;
-                    run.articles.push({ url: item.link, status: 'duplicate', skipReason: storeResult.reason });
-                }
-                processed++;
-                await (0, utils_1.sleep)(config.delayMs);
-            }
-            catch (error) {
-                run.errors.push(`${item.link}: ${error.message}`);
-                run.articles.push({ url: item.link, status: 'failed', error: error.message });
-            }
-        }
-    }
-    catch (error) {
-        run.errors.push(`RSS fetch failed: ${error.message}`);
-        overallSuccess = false;
-    }
-    // CIRCUIT BREAKER: Record success or failure
-    if (overallSuccess && run.stats.articlesIngested > 0) {
-        await recordSourceSuccess(sourceDomain);
-    }
-    else if (run.stats.articlesFoundTotal === 0) {
-        // No items found = potential source issue
-        await recordSourceFailure(sourceDomain, run.errors.join('; ') || 'No articles found');
-    }
-    // Calculate coverage ratio based on PLANNED, not total
-    // (We don't want to fail because RSS has 100 items but we only intended to process 10)
-    run.stats.coverageRatio = run.stats.articlesPlanned > 0
-        ? run.stats.articlesIngested / run.stats.articlesPlanned
-        : 0;
-    run.completedAt = Date.now();
-    await logIngestionRun(run);
-    firebase_functions_1.logger.info(`[Ingest] Completed ${config.name}: ${run.stats.articlesIngested}/${run.stats.articlesPlanned} planned (${run.stats.articlesFoundTotal} total on feed), ${Math.round(run.stats.coverageRatio * 100)}% coverage, ${run.stats.totalWordsIngested} words`);
-    return run;
-}
 /**
  * Ingest from list-based source (ISW, Critical Threats)
  * Includes circuit breaker protection
@@ -1808,7 +1703,7 @@ async function ingestFromTelegram(channels) {
  * Manual trigger for any source
  */
 exports.ingest = (0, https_1.onRequest)({ cors: true, memory: '1GiB', timeoutSeconds: 540 }, async (req, res) => {
-    var _a, _b, _c;
+    var _a, _b;
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     const source = req.query.source || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.source);
@@ -1829,10 +1724,7 @@ exports.ingest = (0, https_1.onRequest)({ cors: true, memory: '1GiB', timeoutSec
         if (source === 'telegram' || exports.TELEGRAM_CHANNELS[source]) {
             run = await ingestFromTelegram(source === 'telegram' ? undefined : [source]);
         }
-        else if ((_b = exports.SOURCE_REGISTRY[source]) === null || _b === void 0 ? void 0 : _b.rssUrl) {
-            run = await ingestFromRSS(source, limit);
-        }
-        else if ((_c = exports.SOURCE_REGISTRY[source]) === null || _c === void 0 ? void 0 : _c.listUrl) {
+        else if ((_b = exports.SOURCE_REGISTRY[source]) === null || _b === void 0 ? void 0 : _b.listUrl) {
             run = await ingestFromList(source, limit);
         }
         else {
@@ -2206,57 +2098,6 @@ exports.scheduledWireIngestion = (0, scheduler_1.onSchedule)({ schedule: '0 6 * 
         status: total > 0 ? 'success' : 'empty',
         expectedIntervalHours: 24,
         staleAfterMs: 28 * 60 * 60 * 1000, // 28 hours (24h + 4h buffer)
-        lastError: null
-    });
-});
-/**
- * News Sources - 6:30 AM UTC
- * Mix of RSS and list-based sources
- */
-exports.scheduledNewsIngestion = (0, scheduler_1.onSchedule)({ schedule: '30 6 * * *', timeZone: 'UTC', memory: '2GiB', timeoutSeconds: 540 }, async () => {
-    firebase_functions_1.logger.info('[Scheduled:News] Starting news sources ingestion...');
-    // RSS-based sources (Guardian & Axios DISABLED - they block aggressively)
-    const rssSources = ['bbc.com', 'aljazeera.com', 'france24.com', 'dw.com', 'kyivindependent.com'];
-    // List-based sources
-    const listSources = ['npr.org', 'pbs.org', 'politico.eu', 'japantimes.co.jp', 'kyivpost.com'];
-    const results = [];
-    // Process RSS sources
-    for (const source of rssSources) {
-        try {
-            const run = await ingestFromRSS(source, 6);
-            results.push({ source, ingested: run.stats.articlesIngested, words: run.stats.totalWordsIngested });
-            await (0, utils_1.sleep)(2000);
-        }
-        catch (error) {
-            firebase_functions_1.logger.error(`[Scheduled:News] ${source} failed:`, error.message);
-        }
-    }
-    // Process list-based sources
-    for (const source of listSources) {
-        try {
-            const run = await ingestFromList(source, 6);
-            results.push({ source, ingested: run.stats.articlesIngested, words: run.stats.totalWordsIngested });
-            await (0, utils_1.sleep)(2000);
-        }
-        catch (error) {
-            firebase_functions_1.logger.error(`[Scheduled:News] ${source} failed:`, error.message);
-        }
-    }
-    const total = results.reduce((sum, r) => sum + r.ingested, 0);
-    firebase_functions_1.logger.info(`[Scheduled:News] Complete: ${total} articles from ${rssSources.length + listSources.length} sources`);
-    const db = (0, utils_1.getDb)();
-    await db.ref(`ingestion_runs/scheduled/news/${new Date().toISOString().split('T')[0]}`).set({
-        completedAt: Date.now(),
-        category: 'news',
-        results
-    });
-    // HEARTBEAT: For Pi auditing
-    await db.ref('system/ingestion/lastRunByCategory/news').set({
-        timestamp: Date.now(),
-        articlesIngested: total,
-        status: total > 0 ? 'success' : 'empty',
-        expectedIntervalHours: 24,
-        staleAfterMs: 28 * 60 * 60 * 1000, // 28 hours
         lastError: null
     });
 });

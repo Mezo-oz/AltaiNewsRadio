@@ -1,65 +1,31 @@
 "use strict";
-/**
- * Core Type Definitions for AIE Intelligence System
+/* ============================================================
+ * TYPES BARREL
+ * ============================================================
  *
- * This file defines all the data structures used across the platform.
- * Import these types in any module to ensure type safety.
+ * - domain.ts    → internal system truth
+ * - canonical.ts → public API contracts
+ * - legacy.ts    → deprecated / migration only
  */
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.DEFAULT_ENSEMBLE_WEIGHTS = exports.COUNTRY_REGION_MAP = exports.EMERGING_CONFLICT_KEYWORDS = exports.REGIONS = void 0;
-exports.isFirebaseTimestamp = isFirebaseTimestamp;
-exports.toMillis = toMillis;
-exports.REGIONS = [
-    'ukraine', 'israel', 'iran', 'gaza', 'china',
-    'syria', 'yemen', 'korea', 'venezuela', 'middle_east',
-    'india_pakistan', 'thailand_cambodia', 'south_korea', 'global', 'emerging'
-];
-// Keywords that indicate breaking/emerging conflicts
-exports.EMERGING_CONFLICT_KEYWORDS = [
-    'coup', 'military takeover', 'martial law', 'state of emergency',
-    'civil war', 'armed conflict', 'insurgency', 'rebellion',
-    'invasion', 'border clash', 'military intervention',
-    'ethnic violence', 'genocide', 'massacre', 'ethnic cleansing',
-    'terrorist attack', 'bombing', 'mass shooting'
-];
-// Country/region mapping for auto-detection
-exports.COUNTRY_REGION_MAP = {
-    // Africa
-    'benin': 'benin', 'niger': 'niger', 'mali': 'mali', 'burkina faso': 'burkina_faso',
-    'sudan': 'sudan', 'ethiopia': 'ethiopia', 'somalia': 'somalia', 'libya': 'libya',
-    'chad': 'chad', 'nigeria': 'nigeria', 'drc': 'drc', 'congo': 'drc',
-    'cameroon': 'cameroon', 'central african republic': 'car', 'mozambique': 'mozambique',
-    // Asia
-    'myanmar': 'myanmar', 'burma': 'myanmar', 'bangladesh': 'bangladesh',
-    'afghanistan': 'afghanistan', 'pakistan': 'pakistan', 'kashmir': 'india_pakistan',
-    'philippines': 'philippines', 'indonesia': 'indonesia', 'thailand': 'thailand',
-    // Americas
-    'mexico': 'mexico', 'colombia': 'colombia', 'haiti': 'haiti', 'ecuador': 'ecuador',
-    'peru': 'peru', 'brazil': 'brazil', 'nicaragua': 'nicaragua', 'guatemala': 'guatemala',
-    // Europe
-    'georgia': 'georgia', 'armenia': 'armenia', 'azerbaijan': 'azerbaijan',
-    'moldova': 'moldova', 'transnistria': 'moldova', 'serbia': 'balkans', 'kosovo': 'balkans',
-    'bosnia': 'balkans', 'belarus': 'belarus'
-};
-exports.DEFAULT_ENSEMBLE_WEIGHTS = {
-    llm_gpt4mini: 0.20,
-    llm_deepseek: 0.15,
-    llm_haiku: 0.15,
-    bayesian_base: 0.15,
-    market_momentum: 0.10,
-    osint_signals: 0.15,
-    crowd_wisdom: 0.10
-};
-function isFirebaseTimestamp(value) {
-    return (typeof value === 'object' &&
-        value !== null &&
-        'seconds' in value &&
-        'nanoseconds' in value);
-}
-function toMillis(timestamp) {
-    if (isFirebaseTimestamp(timestamp)) {
-        return timestamp.seconds * 1000 + timestamp.nanoseconds / 1000000;
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
     }
-    return timestamp;
-}
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+// Internal domain types (default imports inside system)
+__exportStar(require("./domain"), exports);
+// Public API contracts (explicit import in API layer)
+__exportStar(require("./canonical"), exports);
+// Legacy / deprecated (DO NOT USE for new code)
+__exportStar(require("./legacy"), exports);
 //# sourceMappingURL=index.js.map

@@ -38,7 +38,7 @@ exports.getSystemLedger = (0, https_1.onRequest)({
     try {
         // Get latest receipts for each component
         const components = [
-            'scrapers', 'rss-feeds', 'telegram-api', 'assessments',
+            'scrapers', 'telegram-api', 'assessments',
             'deepAssessmentV2', 'resolutions', 'calibration', 'polymarket',
             'smartTrigger', 'system'
         ];
@@ -199,7 +199,7 @@ exports.getRecentReceipts = (0, https_1.onRequest)({
         else {
             // All components - get latest from each
             const components = [
-                'scrapers', 'rss-feeds', 'telegram-api', 'deepAssessmentV2',
+                'scrapers', 'telegram-api', 'deepAssessmentV2',
                 'polymarket', 'smartTrigger', 'system'
             ];
             const all = [];

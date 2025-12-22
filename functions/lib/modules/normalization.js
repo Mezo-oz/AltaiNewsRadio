@@ -234,26 +234,6 @@ function cleanTelegramArtifacts(text) {
         .replace(/(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\s*\|\s*/g, ' ');
 }
 /**
- * Remove common RSS feed artifacts
- */
-function cleanRssArtifacts(text) {
-    if (!text)
-        return '';
-    return text
-        // Remove "Read more at source" type suffixes
-        .replace(/\s*\[?\s*read more\s*\]?\s*$/i, '')
-        .replace(/\s*\[?\s*continue reading\s*\]?\s*$/i, '')
-        .replace(/\s*\[?\s*full story\s*\]?\s*$/i, '')
-        // Remove source attribution at end
-        .replace(/\s*-\s*(Reuters|AP|AFP|BBC|CNN|Al Jazeera|The Guardian)\s*$/i, '')
-        // Remove "Published: date" patterns
-        .replace(/\s*Published:?\s*\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\s*/gi, ' ')
-        // Remove word counts
-        .replace(/\(\d+ words?\)/gi, '')
-        // Remove reading time estimates
-        .replace(/\d+ min(ute)?s? read/gi, '');
-}
-/**
  * Truncate text to max length, preserving sentence boundaries
  */
 function truncateToLength(text, maxLength) {
@@ -302,7 +282,6 @@ function normalizeSummary(text) {
     result = stripHtml(result);
     result = removeNoisePrefixes(result);
     result = cleanEmojis(result);
-    result = cleanRssArtifacts(result);
     result = removeBoilerplate(result);
     result = normalizeWhitespace(result);
     result = standardizePunctuation(result);
@@ -320,7 +299,6 @@ function normalizeContent(text) {
     result = stripHtml(result);
     result = removeNoisePrefixes(result);
     result = cleanEmojis(result);
-    result = cleanRssArtifacts(result);
     result = removeBoilerplate(result);
     result = normalizeWhitespace(result);
     result = standardizePunctuation(result);

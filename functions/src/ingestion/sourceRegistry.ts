@@ -17,7 +17,7 @@ import * as registryJson from '../data/_meta/sourceRegistry.json';
 // ============================================================================
 
 export type SourceTier = 1 | 2 | 3 | 4;
-export type SourceType = 'html' | 'rss' | 'pdf' | 'api';
+export type SourceType = 'telegram' | 'isw' | 'manual' | 'api';
 export type ScrapeFrequency = 'hourly' | 'daily' | 'weekly' | 'monthly';
 
 export interface SourceConfig {
@@ -27,7 +27,6 @@ export interface SourceConfig {
   type: SourceType;
   baseUrl?: string;
   paths?: string[];
-  rssUrl?: string;
   apiEndpoint?: string;
   scrapeFrequency: ScrapeFrequency;
   enabled: boolean;

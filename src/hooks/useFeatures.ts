@@ -66,10 +66,25 @@ export function useFeatures() {
         if (typeof lng !== 'number' || typeof lat !== 'number') continue;
         
         // Get icon URL from properties.image (your Firebase structure)
-        const iconUrl = f.properties?.image || f.properties?.style?.iconUrl || '';
-        const videoUrl = f.properties?.video || '';
-        const videoExternal = f.properties?.videoExternal || false;  // 🎬 External video flag
-        const sourceUrl = f.properties?.sourceUrl || '';  // 🔗 Extract source URL
+        // Media fields (Telegram / OSINT aware)
+        const iconUrl =
+          f.properties?.thumbnailUrl ||
+          f.properties?.image ||
+          f.properties?.style?.iconUrl ||
+          '';
+
+        const videoUrl =
+          f.properties?.videoUrl ||
+          f.properties?.video ||
+          '';
+
+        const videoExternal = Boolean(
+          f.properties?.videoExternal ||
+          f.properties?.externalVideo ||
+          false
+        );
+
+        const sourceUrl = f.properties?.sourceUrl || '';
         const type = getEventType(iconUrl);
         
         parsed.push({

@@ -17,7 +17,6 @@ import { getDb } from '../utils';
 
 export type ReceiptType = 
   | 'SCRAPER_RUN'
-  | 'RSS_INGESTION'
   | 'TELEGRAM_INGESTION'
   | 'LLM_ASSESSMENT'
   | 'DEEP_ASSESSMENT_V2'
@@ -29,7 +28,6 @@ export type ReceiptType =
 
 export type Component = 
   | 'scrapers'
-  | 'rss-feeds'
   | 'telegram-api'
   | 'assessments'
   | 'deepAssessmentV2'
@@ -419,7 +417,6 @@ export interface CadenceExpectation {
 
 export const EXPECTED_CADENCES: CadenceExpectation[] = [
   { component: 'scrapers', receiptType: 'SCRAPER_RUN', expectedIntervalMs: 24 * 60 * 60 * 1000, graceMs: 2 * 60 * 60 * 1000 },
-  { component: 'rss-feeds', receiptType: 'RSS_INGESTION', expectedIntervalMs: 60 * 60 * 1000, graceMs: 15 * 60 * 1000 },
   { component: 'telegram-api', receiptType: 'TELEGRAM_INGESTION', expectedIntervalMs: 60 * 60 * 1000, graceMs: 15 * 60 * 1000 },
   { component: 'polymarket', receiptType: 'POLYMARKET_REFRESH', expectedIntervalMs: 60 * 60 * 1000, graceMs: 15 * 60 * 1000 },
   { component: 'system', receiptType: 'SYSTEM_HEARTBEAT', expectedIntervalMs: 15 * 60 * 1000, graceMs: 5 * 60 * 1000 },

@@ -21,7 +21,6 @@ const utils_1 = require("../utils");
 const discordWebhook = (0, params_1.defineSecret)('DISCORD_WEBHOOK_URL');
 const EXPECTATIONS = [
     { component: 'scrapers', frequencyMins: 24 * 60, graceMins: 2 * 60, description: 'ISW/OSINT daily scraper' },
-    { component: 'rss-feeds', frequencyMins: 60, graceMins: 15, description: 'RSS feed ingestion' },
     { component: 'telegram-api', frequencyMins: 60, graceMins: 15, description: 'Telegram channel ingestion' },
     { component: 'polymarket', frequencyMins: 60, graceMins: 15, description: 'Polymarket data refresh' },
     { component: 'deepAssessmentV2', frequencyMins: 24 * 60, graceMins: 3 * 60, description: 'Deep assessment pipeline' },

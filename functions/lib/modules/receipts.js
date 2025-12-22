@@ -268,7 +268,6 @@ async function verifyReceiptChain(component, limit = 100) {
 }
 exports.EXPECTED_CADENCES = [
     { component: 'scrapers', receiptType: 'SCRAPER_RUN', expectedIntervalMs: 24 * 60 * 60 * 1000, graceMs: 2 * 60 * 60 * 1000 },
-    { component: 'rss-feeds', receiptType: 'RSS_INGESTION', expectedIntervalMs: 60 * 60 * 1000, graceMs: 15 * 60 * 1000 },
     { component: 'telegram-api', receiptType: 'TELEGRAM_INGESTION', expectedIntervalMs: 60 * 60 * 1000, graceMs: 15 * 60 * 1000 },
     { component: 'polymarket', receiptType: 'POLYMARKET_REFRESH', expectedIntervalMs: 60 * 60 * 1000, graceMs: 15 * 60 * 1000 },
     { component: 'system', receiptType: 'SYSTEM_HEARTBEAT', expectedIntervalMs: 15 * 60 * 1000, graceMs: 5 * 60 * 1000 },
