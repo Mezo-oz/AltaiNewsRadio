@@ -462,3 +462,5 @@ export {
 } from './modules/telegram-primary';
 
 export { parseTelegramProxy } from './modules/parse-telegram-proxy';
+
+export { getApiMeta } from "./api/handlers/meta";
