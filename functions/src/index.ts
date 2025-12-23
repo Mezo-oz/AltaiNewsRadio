@@ -408,10 +408,10 @@ export {
   fullBackfillISW  // Keep for one-time backfills if needed
 } from './modules/isw-audit';
 
-export { 
-  iswBackfill, 
-  iswBackfillStatus 
-} from './modules/isw-backfill';
+//export { 
+ // iswBackfill, 
+  //iswBackfillStatus 
+//} from './modules/isw-backfill';
 
 export { 
   sourceHealthStatus 
@@ -470,3 +470,5 @@ export * from "./api/registries/indicators";
 export * from "./api/registries/sources";
 
 export { getApiMeta } from "./api/handlers/meta";
+export { getBridgeStatus } from "./api/handlers/bridgeStatus";
+export { evaluateBridgeManual } from "./api/handlers/evaluateBridgeManual";

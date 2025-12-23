@@ -1,9 +1,5 @@
 import { Assessment } from "../contract/types";
 
-/**
- * Map internal deepAssessment object to external API v1 Assessment shape.
- * This function MUST remain backward compatible once v1 is frozen.
- */
 export function mapAssessment(
   internal: any,
   region: string,
@@ -19,8 +15,11 @@ export function mapAssessment(
   const noProb =
     yesProb !== null ? Math.max(0, Math.min(1, 1 - yesProb)) : null;
 
+  const nowIso = new Date().toISOString();
+
   return {
     id: `asmt_${region}_${marketId}`,
+
     marketId,
     regionId: region,
 
@@ -33,59 +32,40 @@ export function mapAssessment(
 
     probability: {
       yes: yesProb ?? 0,
-      no: noProb ?? 0
+      no: noProb ?? 0,
+      model: internal?.modelName ?? "unknown",
+      calibrationBand: internal?.calibrationBand,
     },
 
-    marketReference: {
-      impliedYes:
-        typeof internal?.marketReference?.impliedYes === "number"
-          ? internal.marketReference.impliedYes
-          : typeof internal?.impliedProbability === "number"
-          ? internal.impliedProbability
-          : null,
+    marketReference:
+      internal?.marketReference ||
+      typeof internal?.impliedProbability === "number" ||
+      typeof internal?.probabilityDelta === "number"
+        ? {
+            impliedYes:
+              typeof internal?.marketReference?.impliedYes === "number"
+                ? internal.marketReference.impliedYes
+                : typeof internal?.impliedProbability === "number"
+                ? internal.impliedProbability
+                : 0,
 
-      deltaYes:
-        typeof internal?.marketReference?.deltaYes === "number"
-          ? internal.marketReference.deltaYes
-          : typeof internal?.probabilityDelta === "number"
-          ? internal.probabilityDelta
-          : null
-    },
-
-    bluf:
-      typeof internal?.bluf === "string"
-        ? internal.bluf
-        : typeof internal?.summary === "string"
-        ? internal.summary
-        : "",
-
-    rationale:
-      Array.isArray(internal?.rationale)
-        ? internal.rationale.join("\n")
-        : typeof internal?.rationale === "string"
-        ? internal.rationale
-        : "",
-
-    indicators:
-      Array.isArray(internal?.indicators)
-        ? internal.indicators.map((ind: any) => ({
-            id: String(ind.id ?? ind.indicatorId ?? "unknown"),
-            direction: ind.direction ?? "neutral",
-            weight: typeof ind.weight === "number" ? ind.weight : 0
-          }))
-        : [],
-
-    provenance: {
-      model: internal?.modelName ?? "deep-assessment-v3",
-      generatedAt: internal?.generatedAt
-        ? new Date(internal.generatedAt).toISOString()
-        : new Date().toISOString()
-    },
+            deltaYes:
+              typeof internal?.marketReference?.deltaYes === "number"
+                ? internal.marketReference.deltaYes
+                : typeof internal?.probabilityDelta === "number"
+                ? internal.probabilityDelta
+                : 0,
+          }
+        : undefined,
 
     createdAt: internal?.generatedAt
       ? new Date(internal.generatedAt).toISOString()
-      : new Date().toISOString(),
+      : nowIso,
 
-    schemaVersion: "1.0.0"
+    updatedAt: internal?.updatedAt
+      ? new Date(internal.updatedAt).toISOString()
+      : nowIso,
+
+    schemaVersion: 1,
   };
 }

@@ -405,6 +405,61 @@ async function markMessageIngested(packetId: string): Promise<void> {
 // STORAGE
 // ============================================================
 
+function writeCanonicalTelegramPacket(db: any, packet: OSINTPacket): Promise<void> {
+  // Convert timestamp → ISO + date folder
+  const isoTimestamp = new Date(packet.timestamp).toISOString();
+  const date = isoTimestamp.slice(0, 10);
+
+  // TEMPORARY REGION RESOLUTION (see note below)
+  // For relay packets, region comes from provenance metadata later
+  // For now, default to ukraine+russia fan-out if unknown
+  const regions = packet.provenance
+    ? [packet.provenance.originalChannel] // placeholder, see note
+    : [];
+
+  // 🚨 IMPORTANT:
+  // For now, we will WRITE TO BOTH ukraine and russia
+  // This matches how ISW fan-out worked and unblocks gates
+  const targetRegions = ['ukraine', 'russia'];
+
+  const canonicalPacket = {
+    id: packet.id,
+    region: null, // filled per region
+    date,
+    timestamp: isoTimestamp,
+    source: {
+      type: 'telegram',
+      id: packet.provenance?.originalChannel || packet.channel,
+      name: packet.provenance?.originalChannel || packet.channel
+    },
+    content: {
+      title: packet.provenance
+        ? `Telegram: ${packet.provenance.originalChannel}`
+        : `Telegram: ${packet.channel}`,
+      text: packet.text
+    },
+    _migration: {
+      legacyPath: 'telegram-primary',
+      legacyKey: packet.id,
+      migratedAt: new Date().toISOString(),
+      scriptVersion: 'telegram-primary-v2'
+    }
+  };
+
+  const writes: Promise<void>[] = [];
+
+  for (const region of targetRegions) {
+    writes.push(
+      db.ref(`intelligence/${region}/${date}/${packet.id}`).set({
+        ...canonicalPacket,
+        region
+      })
+    );
+  }
+
+  return Promise.all(writes).then(() => undefined);
+}
+
 async function storePacket(packet: OSINTPacket): Promise<void> {
   const db = getDb();
   
@@ -413,8 +468,12 @@ async function storePacket(packet: OSINTPacket): Promise<void> {
   // We prefer structural gating in createOSINTPacket, but this is a safety net
   const sanitizedPacket = JSON.parse(JSON.stringify(packet));
   
-  // Store packet
+  // Legacy write (keep for now)
   await db.ref(`${CONFIG.PACKETS_PATH}/${packet.id}`).set(sanitizedPacket);
+
+  // ✅ Canonical write (NEW)
+  await writeCanonicalTelegramPacket(db, packet);
+
   
   // Index by scraped channel (our owned channel)
   await db.ref(`osint_packets_by_channel/${packet.channel}/${packet.id}`).set({
@@ -484,10 +543,17 @@ async function ingestChannel(channel: string): Promise<{
       
       // Check duplicate using packet ID (handles provenance correctly)
       const isDupe = await isMessageDuplicate(packet.id);
+
       if (isDupe) {
         skipped++;
-        continue;
+      } else {
+        await markMessageIngested(packet.id);
       }
+
+      // ALWAYS write canonical (once per packetId)
+      await storePacket(packet);
+      created++;
+
       
       // Store
       await storePacket(packet);

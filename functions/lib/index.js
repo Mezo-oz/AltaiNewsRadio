@@ -36,11 +36,14 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.parseTelegramProxy = exports.telegramPrimaryPackets = exports.telegramPrimaryHealth = exports.telegramPrimaryManual = exports.telegramPrimaryIngest = exports.onUserDeleted = exports.onUserCreated = exports.backfillUsersToFirestore = exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.sourceHealthStatus = exports.iswBackfillStatus = exports.iswBackfill = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
+exports.evaluateBridgeManual = exports.getBridgeStatus = exports.getApiMeta = exports.parseTelegramProxy = exports.telegramPrimaryPackets = exports.telegramPrimaryHealth = exports.telegramPrimaryManual = exports.telegramPrimaryIngest = exports.onUserDeleted = exports.onUserCreated = exports.backfillUsersToFirestore = exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.sourceHealthStatus = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
@@ -358,9 +361,10 @@ var isw_audit_1 = require("./modules/isw-audit");
 Object.defineProperty(exports, "auditISW", { enumerable: true, get: function () { return isw_audit_1.auditISW; } });
 Object.defineProperty(exports, "verifyISWQuality", { enumerable: true, get: function () { return isw_audit_1.verifyISWQuality; } });
 Object.defineProperty(exports, "fullBackfillISW", { enumerable: true, get: function () { return isw_audit_1.fullBackfillISW; } }); // Keep for one-time backfills if needed
-var isw_backfill_1 = require("./modules/isw-backfill");
-Object.defineProperty(exports, "iswBackfill", { enumerable: true, get: function () { return isw_backfill_1.iswBackfill; } });
-Object.defineProperty(exports, "iswBackfillStatus", { enumerable: true, get: function () { return isw_backfill_1.iswBackfillStatus; } });
+//export { 
+// iswBackfill, 
+//iswBackfillStatus 
+//} from './modules/isw-backfill';
 var unified_ingestion_2 = require("./modules/unified-ingestion");
 Object.defineProperty(exports, "sourceHealthStatus", { enumerable: true, get: function () { return unified_ingestion_2.sourceHealthStatus; } });
 var parse_post_1 = require("./parse-post");
@@ -395,4 +399,14 @@ Object.defineProperty(exports, "telegramPrimaryHealth", { enumerable: true, get:
 Object.defineProperty(exports, "telegramPrimaryPackets", { enumerable: true, get: function () { return telegram_primary_1.telegramPrimaryPackets; } });
 var parse_telegram_proxy_1 = require("./modules/parse-telegram-proxy");
 Object.defineProperty(exports, "parseTelegramProxy", { enumerable: true, get: function () { return parse_telegram_proxy_1.parseTelegramProxy; } });
+__exportStar(require("./api/registries/regions"), exports);
+__exportStar(require("./api/registries/topics"), exports);
+__exportStar(require("./api/registries/indicators"), exports);
+__exportStar(require("./api/registries/sources"), exports);
+var meta_1 = require("./api/handlers/meta");
+Object.defineProperty(exports, "getApiMeta", { enumerable: true, get: function () { return meta_1.getApiMeta; } });
+var bridgeStatus_1 = require("./api/handlers/bridgeStatus");
+Object.defineProperty(exports, "getBridgeStatus", { enumerable: true, get: function () { return bridgeStatus_1.getBridgeStatus; } });
+var evaluateBridgeManual_1 = require("./api/handlers/evaluateBridgeManual");
+Object.defineProperty(exports, "evaluateBridgeManual", { enumerable: true, get: function () { return evaluateBridgeManual_1.evaluateBridgeManual; } });
 //# sourceMappingURL=index.js.map
