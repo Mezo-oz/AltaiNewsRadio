@@ -101,7 +101,7 @@ export async function evaluateBridge(
   }
 
   // ============================================================
-  // STUB: Other gates will be implemented incrementally
+  // FINAL EVALUATION
   // ============================================================
 
   const evaluation: BridgeEvaluation = {

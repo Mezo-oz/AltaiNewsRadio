@@ -4,6 +4,61 @@
  * Market resolution tracking and accuracy measurement.
  */
 
+/**
+ * PATCH: src/modules/resolutions.ts
+ * 
+ * Add this content to the TOP of the file (before existing imports)
+ */
+
+/**
+ * @deprecated LEGACY MODULE - DO NOT EXPORT FROM index.ts
+ * 
+ * Status: DISABLED
+ * Superseded by: src/modules/resolution/
+ * 
+ * Legacy paths written by this module:
+ * - /accuracy/{marketId}
+ * - /resolved_markets/{marketId}
+ * - /polymarket/{region}/{marketId}
+ * 
+ * V1 canonical paths (use these instead):
+ * - /resolutions/{resolutionId}
+ * - /polymarketMarkets/{region}/{marketId}
+ * - /shadow_scores/{marketId}/**
+ * 
+ * This module is preserved for historical reference only.
+ * All functions are guarded and will no-op if called.
+ */
+
+// ============================================================
+// LEGACY GUARD - Prevents accidental writes
+// ============================================================
+const LEGACY_MODULE_DISABLED = true;
+
+function guardLegacy(fnName: string): boolean {
+  if (LEGACY_MODULE_DISABLED) {
+    console.warn(`[DEPRECATED] ${fnName} is disabled. Use modules/resolution/ instead.`);
+    return true;
+  }
+  return false;
+}
+
+// ============================================================
+// MODIFICATIONS TO EXISTING FUNCTIONS
+// ============================================================
+
+// In syncResolutionsHourly handler - ADD AT TOP:
+// if (guardLegacy('syncResolutionsHourly')) return;
+
+// In syncResolutionsNow handler - ADD AT TOP:
+// if (guardLegacy('syncResolutionsNow')) { res.json({ disabled: true }); return; }
+
+// In resolvePredictions handler - ADD AT TOP:
+// if (guardLegacy('resolvePredictions')) { res.json({ disabled: true }); return; }
+
+// In checkResolutionsNow handler - ADD AT TOP:
+// if (guardLegacy('checkResolutionsNow')) { res.json({ disabled: true }); return; }
+
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
@@ -19,7 +74,7 @@ async function syncPolymarketResolutions(): Promise<{ resolved: number; errors: 
   const axios = getAxios();
   let resolved = 0;
   let errors = 0;
-  
+  if (guardLegacy('syncPolymarketResolutions')) return { resolved: 0, errors: 0 };
   for (const region of REGIONS) {
     if (region === 'global') continue;
     

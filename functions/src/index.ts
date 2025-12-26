@@ -385,9 +385,10 @@ export {
   testExtract,
   ingestionStatus,
   systemHealth,
+  sourceHealthStatus,
   scheduledTelegramIngestion,
   scheduledHealthCheck
-} from './modules/unified-ingestion';
+} from './modules/unified-ingestion/index';
 
 // ============================================
 // ASSESSMENTS V3 (NEW)
@@ -407,15 +408,6 @@ export {
   verifyISWQuality,
   fullBackfillISW  // Keep for one-time backfills if needed
 } from './modules/isw-audit';
-
-//export { 
- // iswBackfill, 
-  //iswBackfillStatus 
-//} from './modules/isw-backfill';
-
-export { 
-  sourceHealthStatus 
-} from './modules/unified-ingestion';
 
 export { 
   parsePost, 
@@ -472,3 +464,87 @@ export * from "./api/registries/sources";
 export { getApiMeta } from "./api/handlers/meta";
 export { getBridgeStatus } from "./api/handlers/bridgeStatus";
 export { evaluateBridgeManual } from "./api/handlers/evaluateBridgeManual";
+
+// ============================================================
+// ADD TO src/index.ts
+// ============================================================
+
+// Add these exports at the bottom of index.ts:
+
+// ============================================================
+// RESOLUTION MODULE (V1.1)
+// Replaces: modules/resolutions.ts (keep old module for transition)
+// ============================================================
+export {
+  scheduledResolutionPoll,
+  pollResolutionsManual,
+  resolveMarketManual
+} from './modules/resolution';
+
+// ============================================================
+// SHADOW SCORING MODULE (V1.1)
+// New: read-only performance metrics
+// ============================================================
+export {
+  scheduledShadowScoring,
+  runShadowScoringManual,
+  getShadowScoringStatus
+} from './modules/shadowScores';
+
+// Controller (V1.1)
+export { getSystemReadiness } from "./controllers/readinessController";
+
+// Invariant Monitoring (V1.1)
+export { scheduledInvariantMonitor } from "./controllers/invariantMonitor";
+
+// Region Readiness (V1.1)
+export { getRegionReadiness } from "./controllers/regionReadinessController";
+
+// API Keys Admin
+export { createApiKey, revokeApiKey } from "./api/keys/adminApiKeys";
+
+
+/**
+ * PATCH: src/index.ts
+ * 
+ * Add this content to the BOTTOM of the file (after all existing exports)
+ */
+
+// ============================================================
+// ⚠️  LEGACY MODULES - DO NOT EXPORT ⚠️
+// ============================================================
+//
+// The following modules exist in the codebase but are INTENTIONALLY
+// not exported from this file. They are NOT deployed to Firebase.
+//
+// | Module                  | Superseded By                    |
+// |-------------------------|----------------------------------|
+// | modules/resolutions.ts  | modules/resolution/              |
+// | modules/ensemble.ts     | V1 does not use ensemble         |
+// | modules/calibration.ts  | modules/shadowScores/            |
+// | modules/alerts.ts       | Uses legacy /polymarket/ path    |
+// | modules/velocity.ts     | Uses legacy /polymarket/ path    |
+//
+// These modules are preserved for historical reference only.
+//
+// DO NOT ADD EXPORTS FOR THESE MODULES.
+// DO NOT DELETE THESE MODULES (data archaeology).
+//
+// Legacy paths that should NOT receive new writes:
+// - /accuracy/{marketId}
+// - /resolved_markets/{marketId}
+// - /polymarket/{region}/{marketId}
+// - /ensemble/predictions/{marketId}
+// - /calibration/predictions/{marketId}
+// - /predictionSnapshots (unused)
+// - /predictions (unused)
+// - /prediction_logs (unused)
+//
+// V1 canonical paths (USE THESE):
+// - /polymarketMarkets/{region}/{marketId}
+// - /probability_snapshots/{marketId}/**
+// - /resolutions/{resolutionId}
+// - /shadow_scores/{marketId}/**
+// - /run_contexts/{runContextId}
+//
+// ============================================================

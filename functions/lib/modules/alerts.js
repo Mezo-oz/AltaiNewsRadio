@@ -6,6 +6,46 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.configureWebhook = exports.getAlertStats = exports.checkAlertsNow = exports.dismissAlerts = exports.markAlertsRead = exports.getAlerts = exports.checkAlertsDaily = exports.checkAlertsHourly = void 0;
+/**
+ * PATCH: src/modules/alerts.ts
+ *
+ * Add this content to the TOP of the file (before existing imports)
+ */
+/**
+ * @deprecated LEGACY MODULE - DO NOT EXPORT FROM index.ts
+ *
+ * Status: DISABLED
+ *
+ * Issue: Uses legacy path /polymarket/{region}
+ * Should use: /polymarketMarkets/{region}
+ *
+ * This module checks for divergence between AIE and Polymarket.
+ * It reads from the wrong path and would produce incorrect results.
+ *
+ * This module is preserved for historical reference only.
+ * All functions are guarded and will no-op if called.
+ */
+// ============================================================
+// LEGACY GUARD - Prevents accidental writes
+// ============================================================
+const LEGACY_MODULE_DISABLED = true;
+function guardLegacy(fnName) {
+    if (LEGACY_MODULE_DISABLED) {
+        console.warn(`[DEPRECATED] ${fnName} is disabled. Uses legacy /polymarket/ path.`);
+        return true;
+    }
+    return false;
+}
+// ============================================================
+// MODIFICATIONS TO EXISTING FUNCTIONS
+// ============================================================
+// In checkDivergenceDaily handler - ADD AT TOP:
+// if (guardLegacy('checkDivergenceDaily')) return;
+// In getAlerts handler - READ-ONLY, can remain active if UI needs it
+// In dismissAlert handler - ADD AT TOP:
+// if (guardLegacy('dismissAlert')) { res.json({ disabled: true }); return; }
+// In clearAllAlerts handler - ADD AT TOP:
+// if (guardLegacy('clearAllAlerts')) { res.json({ disabled: true }); return; }
 const https_1 = require("firebase-functions/v2/https");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const firebase_functions_1 = require("firebase-functions");

@@ -43,7 +43,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.evaluateBridgeManual = exports.getBridgeStatus = exports.getApiMeta = exports.parseTelegramProxy = exports.telegramPrimaryPackets = exports.telegramPrimaryHealth = exports.telegramPrimaryManual = exports.telegramPrimaryIngest = exports.onUserDeleted = exports.onUserCreated = exports.backfillUsersToFirestore = exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.sourceHealthStatus = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
+exports.scheduledInvariantMonitor = exports.getSystemReadiness = exports.getShadowScoringStatus = exports.runShadowScoringManual = exports.scheduledShadowScoring = exports.resolveMarketManual = exports.pollResolutionsManual = exports.scheduledResolutionPoll = exports.evaluateBridgeManual = exports.getBridgeStatus = exports.getApiMeta = exports.parseTelegramProxy = exports.telegramPrimaryPackets = exports.telegramPrimaryHealth = exports.telegramPrimaryManual = exports.telegramPrimaryIngest = exports.onUserDeleted = exports.onUserCreated = exports.backfillUsersToFirestore = exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.sourceHealthStatus = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
+exports.revokeApiKey = exports.createApiKey = exports.getRegionReadiness = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
@@ -339,13 +340,14 @@ exports.adminSetSubscription = (0, https_1.onCall)({ cors: true }, async (reques
 // UNIFIED INGESTION SYSTEM (NEW)
 // Replaces: scheduled-ingestion, full-text-ingestion, isw-audit ingestion
 // ============================================
-var unified_ingestion_1 = require("./modules/unified-ingestion");
-Object.defineProperty(exports, "ingest", { enumerable: true, get: function () { return unified_ingestion_1.ingest; } });
-Object.defineProperty(exports, "testExtract", { enumerable: true, get: function () { return unified_ingestion_1.testExtract; } });
-Object.defineProperty(exports, "ingestionStatus", { enumerable: true, get: function () { return unified_ingestion_1.ingestionStatus; } });
-Object.defineProperty(exports, "systemHealth", { enumerable: true, get: function () { return unified_ingestion_1.systemHealth; } });
-Object.defineProperty(exports, "scheduledTelegramIngestion", { enumerable: true, get: function () { return unified_ingestion_1.scheduledTelegramIngestion; } });
-Object.defineProperty(exports, "scheduledHealthCheck", { enumerable: true, get: function () { return unified_ingestion_1.scheduledHealthCheck; } });
+var index_1 = require("./modules/unified-ingestion/index");
+Object.defineProperty(exports, "ingest", { enumerable: true, get: function () { return index_1.ingest; } });
+Object.defineProperty(exports, "testExtract", { enumerable: true, get: function () { return index_1.testExtract; } });
+Object.defineProperty(exports, "ingestionStatus", { enumerable: true, get: function () { return index_1.ingestionStatus; } });
+Object.defineProperty(exports, "systemHealth", { enumerable: true, get: function () { return index_1.systemHealth; } });
+Object.defineProperty(exports, "sourceHealthStatus", { enumerable: true, get: function () { return index_1.sourceHealthStatus; } });
+Object.defineProperty(exports, "scheduledTelegramIngestion", { enumerable: true, get: function () { return index_1.scheduledTelegramIngestion; } });
+Object.defineProperty(exports, "scheduledHealthCheck", { enumerable: true, get: function () { return index_1.scheduledHealthCheck; } });
 // ============================================
 // ASSESSMENTS V3 (NEW)
 // Replaces: deepAssessmentV2 (which used 200-char snippets)
@@ -361,12 +363,6 @@ var isw_audit_1 = require("./modules/isw-audit");
 Object.defineProperty(exports, "auditISW", { enumerable: true, get: function () { return isw_audit_1.auditISW; } });
 Object.defineProperty(exports, "verifyISWQuality", { enumerable: true, get: function () { return isw_audit_1.verifyISWQuality; } });
 Object.defineProperty(exports, "fullBackfillISW", { enumerable: true, get: function () { return isw_audit_1.fullBackfillISW; } }); // Keep for one-time backfills if needed
-//export { 
-// iswBackfill, 
-//iswBackfillStatus 
-//} from './modules/isw-backfill';
-var unified_ingestion_2 = require("./modules/unified-ingestion");
-Object.defineProperty(exports, "sourceHealthStatus", { enumerable: true, get: function () { return unified_ingestion_2.sourceHealthStatus; } });
 var parse_post_1 = require("./parse-post");
 Object.defineProperty(exports, "parsePost", { enumerable: true, get: function () { return parse_post_1.parsePost; } });
 Object.defineProperty(exports, "parseTelegramPost", { enumerable: true, get: function () { return parse_post_1.parseTelegramPost; } });
@@ -409,4 +405,80 @@ var bridgeStatus_1 = require("./api/handlers/bridgeStatus");
 Object.defineProperty(exports, "getBridgeStatus", { enumerable: true, get: function () { return bridgeStatus_1.getBridgeStatus; } });
 var evaluateBridgeManual_1 = require("./api/handlers/evaluateBridgeManual");
 Object.defineProperty(exports, "evaluateBridgeManual", { enumerable: true, get: function () { return evaluateBridgeManual_1.evaluateBridgeManual; } });
+// ============================================================
+// ADD TO src/index.ts
+// ============================================================
+// Add these exports at the bottom of index.ts:
+// ============================================================
+// RESOLUTION MODULE (V1.1)
+// Replaces: modules/resolutions.ts (keep old module for transition)
+// ============================================================
+var resolution_1 = require("./modules/resolution");
+Object.defineProperty(exports, "scheduledResolutionPoll", { enumerable: true, get: function () { return resolution_1.scheduledResolutionPoll; } });
+Object.defineProperty(exports, "pollResolutionsManual", { enumerable: true, get: function () { return resolution_1.pollResolutionsManual; } });
+Object.defineProperty(exports, "resolveMarketManual", { enumerable: true, get: function () { return resolution_1.resolveMarketManual; } });
+// ============================================================
+// SHADOW SCORING MODULE (V1.1)
+// New: read-only performance metrics
+// ============================================================
+var shadowScores_1 = require("./modules/shadowScores");
+Object.defineProperty(exports, "scheduledShadowScoring", { enumerable: true, get: function () { return shadowScores_1.scheduledShadowScoring; } });
+Object.defineProperty(exports, "runShadowScoringManual", { enumerable: true, get: function () { return shadowScores_1.runShadowScoringManual; } });
+Object.defineProperty(exports, "getShadowScoringStatus", { enumerable: true, get: function () { return shadowScores_1.getShadowScoringStatus; } });
+// Controller (V1.1)
+var readinessController_1 = require("./controllers/readinessController");
+Object.defineProperty(exports, "getSystemReadiness", { enumerable: true, get: function () { return readinessController_1.getSystemReadiness; } });
+// Invariant Monitoring (V1.1)
+var invariantMonitor_1 = require("./controllers/invariantMonitor");
+Object.defineProperty(exports, "scheduledInvariantMonitor", { enumerable: true, get: function () { return invariantMonitor_1.scheduledInvariantMonitor; } });
+// Region Readiness (V1.1)
+var regionReadinessController_1 = require("./controllers/regionReadinessController");
+Object.defineProperty(exports, "getRegionReadiness", { enumerable: true, get: function () { return regionReadinessController_1.getRegionReadiness; } });
+// API Keys Admin
+var adminApiKeys_1 = require("./api/keys/adminApiKeys");
+Object.defineProperty(exports, "createApiKey", { enumerable: true, get: function () { return adminApiKeys_1.createApiKey; } });
+Object.defineProperty(exports, "revokeApiKey", { enumerable: true, get: function () { return adminApiKeys_1.revokeApiKey; } });
+/**
+ * PATCH: src/index.ts
+ *
+ * Add this content to the BOTTOM of the file (after all existing exports)
+ */
+// ============================================================
+// ⚠️  LEGACY MODULES - DO NOT EXPORT ⚠️
+// ============================================================
+//
+// The following modules exist in the codebase but are INTENTIONALLY
+// not exported from this file. They are NOT deployed to Firebase.
+//
+// | Module                  | Superseded By                    |
+// |-------------------------|----------------------------------|
+// | modules/resolutions.ts  | modules/resolution/              |
+// | modules/ensemble.ts     | V1 does not use ensemble         |
+// | modules/calibration.ts  | modules/shadowScores/            |
+// | modules/alerts.ts       | Uses legacy /polymarket/ path    |
+// | modules/velocity.ts     | Uses legacy /polymarket/ path    |
+//
+// These modules are preserved for historical reference only.
+//
+// DO NOT ADD EXPORTS FOR THESE MODULES.
+// DO NOT DELETE THESE MODULES (data archaeology).
+//
+// Legacy paths that should NOT receive new writes:
+// - /accuracy/{marketId}
+// - /resolved_markets/{marketId}
+// - /polymarket/{region}/{marketId}
+// - /ensemble/predictions/{marketId}
+// - /calibration/predictions/{marketId}
+// - /predictionSnapshots (unused)
+// - /predictions (unused)
+// - /prediction_logs (unused)
+//
+// V1 canonical paths (USE THESE):
+// - /polymarketMarkets/{region}/{marketId}
+// - /probability_snapshots/{marketId}/**
+// - /resolutions/{resolutionId}
+// - /shadow_scores/{marketId}/**
+// - /run_contexts/{runContextId}
+//
+// ============================================================
 //# sourceMappingURL=index.js.map

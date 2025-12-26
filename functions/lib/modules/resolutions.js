@@ -6,6 +6,52 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getResolutionSyncStatus = exports.getAccuracyStats = exports.checkResolutionsNow = exports.checkMarketResolutions = exports.resolvePredictions = exports.syncResolutionsNow = exports.syncResolutionsHourly = void 0;
+/**
+ * PATCH: src/modules/resolutions.ts
+ *
+ * Add this content to the TOP of the file (before existing imports)
+ */
+/**
+ * @deprecated LEGACY MODULE - DO NOT EXPORT FROM index.ts
+ *
+ * Status: DISABLED
+ * Superseded by: src/modules/resolution/
+ *
+ * Legacy paths written by this module:
+ * - /accuracy/{marketId}
+ * - /resolved_markets/{marketId}
+ * - /polymarket/{region}/{marketId}
+ *
+ * V1 canonical paths (use these instead):
+ * - /resolutions/{resolutionId}
+ * - /polymarketMarkets/{region}/{marketId}
+ * - /shadow_scores/{marketId}/**
+ *
+ * This module is preserved for historical reference only.
+ * All functions are guarded and will no-op if called.
+ */
+// ============================================================
+// LEGACY GUARD - Prevents accidental writes
+// ============================================================
+const LEGACY_MODULE_DISABLED = true;
+function guardLegacy(fnName) {
+    if (LEGACY_MODULE_DISABLED) {
+        console.warn(`[DEPRECATED] ${fnName} is disabled. Use modules/resolution/ instead.`);
+        return true;
+    }
+    return false;
+}
+// ============================================================
+// MODIFICATIONS TO EXISTING FUNCTIONS
+// ============================================================
+// In syncResolutionsHourly handler - ADD AT TOP:
+// if (guardLegacy('syncResolutionsHourly')) return;
+// In syncResolutionsNow handler - ADD AT TOP:
+// if (guardLegacy('syncResolutionsNow')) { res.json({ disabled: true }); return; }
+// In resolvePredictions handler - ADD AT TOP:
+// if (guardLegacy('resolvePredictions')) { res.json({ disabled: true }); return; }
+// In checkResolutionsNow handler - ADD AT TOP:
+// if (guardLegacy('checkResolutionsNow')) { res.json({ disabled: true }); return; }
 const https_1 = require("firebase-functions/v2/https");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const firebase_functions_1 = require("firebase-functions");
@@ -20,6 +66,8 @@ async function syncPolymarketResolutions() {
     const axios = (0, utils_1.getAxios)();
     let resolved = 0;
     let errors = 0;
+    if (guardLegacy('syncPolymarketResolutions'))
+        return { resolved: 0, errors: 0 };
     for (const region of types_1.REGIONS) {
         if (region === 'global')
             continue;

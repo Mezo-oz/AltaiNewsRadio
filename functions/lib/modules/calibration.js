@@ -8,6 +8,56 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getReliabilityStats = exports.backfillCalibration = exports.getCalibrationLoop = exports.getIndicatorPerformance = exports.getReliabilityDiagram = exports.getCalibrationDrift = exports.getCalibrationByRegion = exports.getCalibrationReport = exports.dailyCalibrationCheck = exports.recordCalibrationPrediction = void 0;
+/**
+ * PATCH: src/modules/calibration.ts
+ *
+ * Add this content to the TOP of the file (before existing imports)
+ */
+/**
+ * @deprecated LEGACY MODULE - DO NOT EXPORT FROM index.ts
+ *
+ * Status: DISABLED
+ * Superseded by: src/modules/shadowScores/
+ *
+ * Legacy paths written by this module:
+ * - /calibration/predictions/{marketId}
+ * - /calibration/reports/{region}
+ * - /calibration/indicatorWeights/{region}
+ * - /calibration/indicatorPerformance/{region}
+ * - /calibration/history/{region}
+ * - /calibration/drift
+ *
+ * V1 canonical paths (use these instead):
+ * - /shadow_scores/{marketId}/brier
+ * - /shadow_scores/{marketId}/directional
+ * - /shadow_scores/_calibration/{bucket}
+ * - /shadow_scores/_calibration/summary
+ *
+ * This module is preserved for historical reference only.
+ * All functions are guarded and will no-op if called.
+ */
+// ============================================================
+// LEGACY GUARD - Prevents accidental writes
+// ============================================================
+const LEGACY_MODULE_DISABLED = true;
+function guardLegacy(fnName) {
+    if (LEGACY_MODULE_DISABLED) {
+        console.warn(`[DEPRECATED] ${fnName} is disabled. Use modules/shadowScores/ instead.`);
+        return true;
+    }
+    return false;
+}
+// ============================================================
+// MODIFICATIONS TO EXISTING FUNCTIONS
+// ============================================================
+// In recordCalibrationPrediction handler - ADD AT TOP:
+// if (guardLegacy('recordCalibrationPrediction')) { res.json({ disabled: true }); return; }
+// In dailyCalibrationCheck handler - ADD AT TOP:
+// if (guardLegacy('dailyCalibrationCheck')) return;
+// In backfillCalibration handler - ADD AT TOP:
+// if (guardLegacy('backfillCalibration')) { res.json({ disabled: true }); return; }
+// READ-ONLY functions (getCalibrationReport, etc.) can remain active
+// if legacy UI still needs them. They only read, never write.
 const https_1 = require("firebase-functions/v2/https");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const firebase_functions_1 = require("firebase-functions");

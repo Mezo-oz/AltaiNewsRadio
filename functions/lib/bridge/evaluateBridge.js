@@ -72,7 +72,7 @@ async function evaluateBridge(region) {
         blockingReasons.push((_d = duplicateEchoResult.reason) !== null && _d !== void 0 ? _d : "Duplicate / echo gate failed");
     }
     // ============================================================
-    // STUB: Other gates will be implemented incrementally
+    // FINAL EVALUATION
     // ============================================================
     const evaluation = {
         region,

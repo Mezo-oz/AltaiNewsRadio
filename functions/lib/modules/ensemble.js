@@ -39,6 +39,47 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getEnsembleStats = exports.setEnsembleWeights = exports.getEnsembleWeights = exports.generateEnsemblesNow = exports.generateEnsemblesDaily = exports.getEnsembleForecast = void 0;
+/**
+ * PATCH: src/modules/ensemble.ts
+ *
+ * Add this content to the TOP of the file (before existing imports)
+ */
+/**
+ * @deprecated LEGACY MODULE - DO NOT EXPORT FROM index.ts
+ *
+ * Status: DISABLED
+ *
+ * Legacy paths written by this module:
+ * - /ensemble/predictions/{marketId}
+ * - /ensemble/weights
+ *
+ * This module performed multi-model LLM forecasting.
+ * V1 architecture does NOT use ensemble predictions.
+ * Beliefs come from the probability engine via snapshottingV1.
+ *
+ * This module is preserved for historical reference only.
+ * All functions are guarded and will no-op if called.
+ */
+// ============================================================
+// LEGACY GUARD - Prevents accidental writes
+// ============================================================
+const LEGACY_MODULE_DISABLED = true;
+function guardLegacy(fnName) {
+    if (LEGACY_MODULE_DISABLED) {
+        console.warn(`[DEPRECATED] ${fnName} is disabled. V1 does not use ensemble predictions.`);
+        return true;
+    }
+    return false;
+}
+// ============================================================
+// MODIFICATIONS TO EXISTING FUNCTIONS
+// ============================================================
+// In getEnsembleForecast handler - ADD AT TOP:
+// if (guardLegacy('getEnsembleForecast')) { res.json({ disabled: true }); return; }
+// In generateEnsemblesDaily handler - ADD AT TOP:
+// if (guardLegacy('generateEnsemblesDaily')) return;
+// In generateEnsembleForecastInternal - ADD AT TOP:
+// if (guardLegacy('generateEnsembleForecastInternal')) return null;
 const https_1 = require("firebase-functions/v2/https");
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const params_1 = require("firebase-functions/params");

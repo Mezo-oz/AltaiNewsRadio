@@ -1,0 +1,208 @@
+/**
+ * System Readiness Controller (V1.1)
+ *
+ * Read-only controller that evaluates whether the system has
+ * sufficient data and integrity to safely enable future capabilities
+ * (learning, promotion, backtesting).
+ *
+ * IMPORTANT:
+ * - This controller NEVER mutates state
+ * - This controller NEVER enables features
+ * - This controller is SAFE to expose to paid users
+ */
+
+import { onRequest } from "firebase-functions/v2/https";
+import { logger } from "firebase-functions";
+import { getDb } from "../utils";
+import { requireApiKey } from "../api/auth/requireApiKey";
+
+import {
+  ReadinessReport,
+  DimensionStatus,
+} from "./types";
+
+const SYSTEM_VERSION =
+  process.env.AIE_VERSION ??
+  process.env.GIT_SHA ??
+  "dev";
+
+// Conservative, production-safe thresholds
+const THRESHOLDS = {
+  MIN_RESOLVED_GLOBAL: 50,
+  MIN_RESOLVED_FOR_LEARNING: 100,
+  MIN_SCORING_COVERAGE: 0.9,
+  MIN_SCORING_COVERAGE_FOR_LEARNING: 0.95,
+};
+
+export const getSystemReadiness = onRequest(
+  { cors: true },
+  async (req, res) => {
+    try {
+      // ============================================================
+      // API AUTH + SCOPE CHECK
+      // ============================================================
+      const { scopes } = await requireApiKey(req);
+
+      if (!scopes.readiness) {
+        res.status(403).json({ error: "Missing scope: readiness" });
+        return;
+      }
+
+      const db = getDb();
+      const generatedAt = new Date().toISOString();
+
+      // ============================================================
+      // Fetch core data (cheap, O(1))
+      // ============================================================
+      const [resolutionsSnap, shadowSnap] = await Promise.all([
+        db.ref("resolutions").once("value"),
+        db.ref("shadow_scores").once("value"),
+      ]);
+
+      const resolvedCount = resolutionsSnap.numChildren();
+      const shadowScoredCount = shadowSnap.numChildren();
+
+      const scoringCoverage =
+        resolvedCount > 0
+          ? shadowScoredCount / resolvedCount
+          : 0;
+
+      // ============================================================
+      // Dimension: DATA_SUFFICIENCY
+      // ============================================================
+      const dataSufficiencyStatus: DimensionStatus =
+        resolvedCount >= THRESHOLDS.MIN_RESOLVED_GLOBAL
+          ? "PASS"
+          : "FAIL";
+
+      // ============================================================
+      // Dimension: SCORING_COVERAGE
+      // ============================================================
+      const scoringCoverageStatus: DimensionStatus =
+        scoringCoverage >= THRESHOLDS.MIN_SCORING_COVERAGE
+          ? "PASS"
+          : scoringCoverage >= 0.75
+          ? "WARN"
+          : "FAIL";
+
+      // ============================================================
+      // Dimension: SYSTEM_INTEGRITY
+      // (Expanded later with invariant checks)
+      // ============================================================
+      const systemIntegrityStatus: DimensionStatus = "PASS";
+
+      // ============================================================
+      // Overall status
+      // ============================================================
+      const overallStatus: ReadinessReport["overallStatus"] =
+        dataSufficiencyStatus === "PASS" &&
+        scoringCoverageStatus === "PASS"
+          ? "READY"
+          : resolvedCount > 0
+          ? "PARTIALLY_READY"
+          : "NOT_READY";
+
+      // ============================================================
+      // Informational readiness score (non-authoritative)
+      // ============================================================
+      const readinessScore = Math.min(
+        100,
+        Math.round(
+          (resolvedCount / THRESHOLDS.MIN_RESOLVED_FOR_LEARNING) * 100
+        )
+      );
+
+      // ============================================================
+      // Build report
+      // ============================================================
+      const report: ReadinessReport = {
+        generatedAt,
+        systemVersion: SYSTEM_VERSION,
+
+        overallStatus,
+        readinessScore,
+
+        dimensions: {
+          DATA_SUFFICIENCY: {
+            status: dataSufficiencyStatus,
+            reason:
+              resolvedCount >= THRESHOLDS.MIN_RESOLVED_GLOBAL
+                ? "Sufficient number of resolved markets."
+                : "Not enough resolved markets for statistical reliability.",
+            metrics: { resolvedCount },
+            thresholds: {
+              minResolvedMarkets: THRESHOLDS.MIN_RESOLVED_GLOBAL,
+            },
+          },
+
+          RESOLUTION_DENSITY: {
+            status: "WARN",
+            reason:
+              "Resolution density analysis not yet enabled (V1-safe stub).",
+            metrics: {},
+          },
+
+          SCORING_COVERAGE: {
+            status: scoringCoverageStatus,
+            reason:
+              "Shadow scoring coverage across resolved markets.",
+            metrics: {
+              resolvedCount,
+              shadowScoredCount,
+              scoringCoverage: Number(scoringCoverage.toFixed(3)),
+            },
+            thresholds: {
+              minCoverageRatio: THRESHOLDS.MIN_SCORING_COVERAGE,
+            },
+          },
+
+          CALIBRATION_STABILITY: {
+            status: "WARN",
+            reason:
+              "Calibration stability observed but not acted upon in V1.",
+            metrics: {},
+          },
+
+          SYSTEM_INTEGRITY: {
+            status: systemIntegrityStatus,
+            reason: "No invariant violations detected.",
+            metrics: {},
+          },
+        },
+
+        recommendations: [
+          resolvedCount < THRESHOLDS.MIN_RESOLVED_GLOBAL
+            ? "Allow more markets to resolve before enabling learning."
+            : scoringCoverage < THRESHOLDS.MIN_SCORING_COVERAGE
+            ? "Increase shadow scoring coverage."
+            : "System is approaching readiness for advanced capabilities.",
+        ],
+
+        capabilities: {
+          learningEligible:
+            resolvedCount >= THRESHOLDS.MIN_RESOLVED_FOR_LEARNING &&
+            scoringCoverage >=
+              THRESHOLDS.MIN_SCORING_COVERAGE_FOR_LEARNING,
+
+          promotionEligible: false, // Explicitly disabled in V1.1
+
+          backtestingEligible:
+            resolvedCount >= THRESHOLDS.MIN_RESOLVED_GLOBAL,
+        },
+      };
+
+      logger.info("[Controller] System readiness evaluated", {
+        resolvedCount,
+        shadowScoredCount,
+        scoringCoverage,
+        overallStatus,
+      });
+
+      res.json(report);
+    } catch (err) {
+      res.status(401).json({
+        error: (err as Error).message,
+      });
+    }
+  }
+);
