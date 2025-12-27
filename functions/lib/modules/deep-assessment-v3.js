@@ -55,7 +55,9 @@ const crypto = __importStar(require("crypto"));
 const utils_1 = require("../utils");
 const assessment_data_1 = require("./assessment-data");
 const anchorAssessment_1 = require("./anchorAssessment");
+const requireApiKey_1 = require("../api/auth/requireApiKey");
 const geminiApiKey = (0, params_1.defineSecret)('GEMINI_API_KEY');
+const API_KEYS_FIRESTORE_DB_ID = (0, params_1.defineSecret)("API_KEYS_FIRESTORE_DB_ID");
 // ============================================================
 // ASSESSMENT PROOF - Cryptographic Hash Computation
 // ============================================================
@@ -250,7 +252,7 @@ exports.getDeepAssessmentV3 = (0, https_1.onRequest)({
     cors: true,
     memory: '1GiB',
     timeoutSeconds: 180,
-    secrets: [geminiApiKey]
+    secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID],
 }, async (req, res) => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     (0, utils_1.setCorsHeaders)(req, res);
@@ -259,6 +261,12 @@ exports.getDeepAssessmentV3 = (0, https_1.onRequest)({
         return;
     }
     const db = (0, utils_1.getDb)();
+    // 🔐 API KEY AUTH + SCOPE CHECK (P0 FIX)
+    const { scopes } = await (0, requireApiKey_1.requireApiKey)(req);
+    if (!scopes.assessments) {
+        res.status(403).json({ error: "Missing scope: assessments" });
+        return;
+    }
     try {
         const region = ((_a = req.body) === null || _a === void 0 ? void 0 : _a.region) || req.query.region;
         const marketId = ((_b = req.body) === null || _b === void 0 ? void 0 : _b.marketId) || req.query.marketId;
@@ -447,7 +455,7 @@ exports.batchDeepAssessV3 = (0, https_1.onRequest)({
     cors: true,
     memory: '2GiB',
     timeoutSeconds: 540,
-    secrets: [geminiApiKey]
+    secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID]
 }, async (req, res) => {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     (0, utils_1.setCorsHeaders)(req, res);
@@ -456,6 +464,12 @@ exports.batchDeepAssessV3 = (0, https_1.onRequest)({
         return;
     }
     const db = (0, utils_1.getDb)();
+    // 🔐 API KEY AUTH + SCOPE CHECK (P0 FIX)
+    const { scopes } = await (0, requireApiKey_1.requireApiKey)(req);
+    if (!scopes.assessments) {
+        res.status(403).json({ error: "Missing scope: assessments" });
+        return;
+    }
     try {
         const region = ((_a = req.body) === null || _a === void 0 ? void 0 : _a.region) || req.query.region;
         const limitParam = ((_b = req.body) === null || _b === void 0 ? void 0 : _b.limit) || req.query.limit;

@@ -9,11 +9,11 @@ const keyUtils_1 = require("./keyUtils");
 // -----------------------------------------------------------------------------
 // Secrets
 // -----------------------------------------------------------------------------
+const API_ADMIN_KEY = (0, params_1.defineSecret)("API_ADMIN_KEY");
 const API_KEYS_FIRESTORE_DB_ID = (0, params_1.defineSecret)("API_KEYS_FIRESTORE_DB_ID");
 // -----------------------------------------------------------------------------
-// Admin auth (operator only)
+// CORS
 // -----------------------------------------------------------------------------
-const ADMIN_KEY = process.env.API_ADMIN_KEY || "local-dev";
 function handleCors(res, method) {
     res.set("Access-Control-Allow-Origin", "*");
     res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -24,11 +24,15 @@ function handleCors(res, method) {
     }
     return false;
 }
+// -----------------------------------------------------------------------------
+// Admin auth
+// -----------------------------------------------------------------------------
 function requireAdmin(req) {
     var _a;
     const providedKey = req.headers["x-admin-key"] ||
         ((_a = req.headers["authorization"]) === null || _a === void 0 ? void 0 : _a.replace("Bearer ", ""));
-    if (String(providedKey) !== ADMIN_KEY) {
+    const adminKey = API_ADMIN_KEY.value();
+    if (!adminKey || String(providedKey) !== adminKey) {
         throw new Error("Unauthorized (admin key required)");
     }
 }
@@ -37,7 +41,7 @@ function requireAdmin(req) {
 // -----------------------------------------------------------------------------
 exports.createApiKey = (0, https_1.onRequest)({
     cors: true,
-    secrets: [API_KEYS_FIRESTORE_DB_ID],
+    secrets: [API_ADMIN_KEY, API_KEYS_FIRESTORE_DB_ID],
 }, async (req, res) => {
     if (handleCors(res, req.method))
         return;
@@ -80,7 +84,7 @@ exports.createApiKey = (0, https_1.onRequest)({
 // -----------------------------------------------------------------------------
 exports.revokeApiKey = (0, https_1.onRequest)({
     cors: true,
-    secrets: [API_KEYS_FIRESTORE_DB_ID],
+    secrets: [API_ADMIN_KEY, API_KEYS_FIRESTORE_DB_ID],
 }, async (req, res) => {
     if (handleCors(res, req.method))
         return;

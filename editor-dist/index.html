@@ -2838,6 +2838,8 @@ function closeEditor() {
   editingKey = null;
   currentFeatureData = null;
   linkedOsint = [];
+  importedVideoUrl = null;      // 🎬 Reset video state
+  importedVideoExternal = false;
 }
 
 async function saveMarker() {
@@ -2910,6 +2912,8 @@ async function saveMarker() {
       title,
       description: document.getElementById('markerDesc').value.trim(),
       image: mediaUrl,
+      video: importedVideoUrl || currentFeatureData?.properties?.video || '',
+      videoExternal: importedVideoExternal || currentFeatureData?.properties?.videoExternal || false,
       createdAt: existingCreatedAt || Date.now(),
       style: { iconUrl: iconName },
       tags,
@@ -3387,9 +3391,13 @@ function selectMedia() {
 // TELEGRAM AUTO-FILL
 // ═══════════════════════════════════════════════════════════════
 
-const TG_PARSE_ENDPOINT = 'https://parsepost-etjmdexmpq-uc.a.run.app';
+// ✅ NEW — Existing Firebase HTTPS Function
+const TG_PARSE_ENDPOINT = 'https://us-central1-anrtestmap.cloudfunctions.net/parseTelegramProxy';
+
 
 let suggestedTgLocation = null;
+let importedVideoUrl = null;      // 🎬 Video URL from Telegram import
+let importedVideoExternal = false; // 🎬 True if video is >20MB (external)
 
 document.getElementById('tgParseBtn').addEventListener('click', parseTelegramLink);
 document.getElementById('tgUrlInput').addEventListener('keypress', (e) => {
@@ -3504,6 +3512,16 @@ async function parseTelegramLink() {
         }, 1500);
       };
       img.src = post.thumbnailUrl;
+    }
+    
+    // 🎬 Handle video URL from parser
+    if (post.videoUrl) {
+      importedVideoUrl = post.videoUrl;
+      importedVideoExternal = post.videoExternal || false;
+      console.log('[TG Import] Video:', importedVideoUrl, 'External:', importedVideoExternal);
+    } else {
+      importedVideoUrl = null;
+      importedVideoExternal = false;
     }
     
     // Handle location suggestion

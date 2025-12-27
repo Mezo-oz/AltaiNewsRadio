@@ -16,8 +16,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getSystemReadiness = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const firebase_functions_1 = require("firebase-functions");
+const params_1 = require("firebase-functions/params");
 const utils_1 = require("../utils");
 const requireApiKey_1 = require("../api/auth/requireApiKey");
+// -----------------------------------------------------------------------------
+// Secrets
+// -----------------------------------------------------------------------------
+const API_KEYS_FIRESTORE_DB_ID = (0, params_1.defineSecret)("API_KEYS_FIRESTORE_DB_ID");
 const SYSTEM_VERSION = (_b = (_a = process.env.AIE_VERSION) !== null && _a !== void 0 ? _a : process.env.GIT_SHA) !== null && _b !== void 0 ? _b : "dev";
 // Conservative, production-safe thresholds
 const THRESHOLDS = {
@@ -26,7 +31,10 @@ const THRESHOLDS = {
     MIN_SCORING_COVERAGE: 0.9,
     MIN_SCORING_COVERAGE_FOR_LEARNING: 0.95,
 };
-exports.getSystemReadiness = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.getSystemReadiness = (0, https_1.onRequest)({
+    cors: true,
+    secrets: [API_KEYS_FIRESTORE_DB_ID],
+}, async (req, res) => {
     try {
         // ============================================================
         // API AUTH + SCOPE CHECK

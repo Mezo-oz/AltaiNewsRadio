@@ -9,13 +9,12 @@ import { ApiKeyDoc } from "./types";
 // -----------------------------------------------------------------------------
 // Secrets
 // -----------------------------------------------------------------------------
+const API_ADMIN_KEY = defineSecret("API_ADMIN_KEY");
 const API_KEYS_FIRESTORE_DB_ID = defineSecret("API_KEYS_FIRESTORE_DB_ID");
 
 // -----------------------------------------------------------------------------
-// Admin auth (operator only)
+// CORS
 // -----------------------------------------------------------------------------
-const ADMIN_KEY = process.env.API_ADMIN_KEY || "local-dev";
-
 function handleCors(res: any, method?: string): boolean {
   res.set("Access-Control-Allow-Origin", "*");
   res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -28,12 +27,17 @@ function handleCors(res: any, method?: string): boolean {
   return false;
 }
 
+// -----------------------------------------------------------------------------
+// Admin auth
+// -----------------------------------------------------------------------------
 function requireAdmin(req: any): void {
   const providedKey =
     req.headers["x-admin-key"] ||
     req.headers["authorization"]?.replace("Bearer ", "");
 
-  if (String(providedKey) !== ADMIN_KEY) {
+  const adminKey = API_ADMIN_KEY.value();
+
+  if (!adminKey || String(providedKey) !== adminKey) {
     throw new Error("Unauthorized (admin key required)");
   }
 }
@@ -44,11 +48,11 @@ function requireAdmin(req: any): void {
 export const createApiKey = onRequest(
   {
     cors: true,
-    secrets: [API_KEYS_FIRESTORE_DB_ID],
+    secrets: [API_ADMIN_KEY, API_KEYS_FIRESTORE_DB_ID],
   },
   async (req, res) => {
     if (handleCors(res, req.method)) return;
-
+    
     try {
       requireAdmin(req);
 
@@ -59,7 +63,6 @@ export const createApiKey = onRequest(
       }
 
       const db = getApiKeysDb();
-
       const { rawKey, keyHash } = generateApiKey(
         env === "test" ? "aie_test" : "aie_live"
       );
@@ -109,7 +112,7 @@ export const createApiKey = onRequest(
 export const revokeApiKey = onRequest(
   {
     cors: true,
-    secrets: [API_KEYS_FIRESTORE_DB_ID],
+    secrets: [API_ADMIN_KEY, API_KEYS_FIRESTORE_DB_ID],
   },
   async (req, res) => {
     if (handleCors(res, req.method)) return;

@@ -23,7 +23,11 @@ import {
 } from './assessment-data';
 import { anchorAssessmentInternal } from './anchorAssessment';
 
+import { requireApiKey } from "../api/auth/requireApiKey";
+
+
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
+const API_KEYS_FIRESTORE_DB_ID = defineSecret("API_KEYS_FIRESTORE_DB_ID");
 
 // ============================================================
 // TYPES
@@ -331,16 +335,25 @@ Respond in JSON format:
 // MAIN ENDPOINT
 // ============================================================
 
-export const getDeepAssessmentV3 = onRequest({
-  cors: true,
-  memory: '1GiB',
-  timeoutSeconds: 180,
-  secrets: [geminiApiKey]
-}, async (req, res) => {
+export const getDeepAssessmentV3 = onRequest(
+  {
+    cors: true,
+    memory: '1GiB',
+    timeoutSeconds: 180,
+    secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID],
+  },
+  async (req, res) => {
   setCorsHeaders(req, res);
   if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
 
   const db = getDb();
+  // 🔐 API KEY AUTH + SCOPE CHECK (P0 FIX)
+  const { scopes } = await requireApiKey(req);
+
+  if (!scopes.assessments) {
+    res.status(403).json({ error: "Missing scope: assessments" });
+    return;
+  }
 
   try {
     const region = req.body?.region || req.query.region;
@@ -570,12 +583,20 @@ export const batchDeepAssessV3 = onRequest({
   cors: true,
   memory: '2GiB',
   timeoutSeconds: 540,
-  secrets: [geminiApiKey]
+  secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID]
 }, async (req, res) => {
   setCorsHeaders(req, res);
   if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
 
   const db = getDb();
+
+  // 🔐 API KEY AUTH + SCOPE CHECK (P0 FIX)
+const { scopes } = await requireApiKey(req);
+
+if (!scopes.assessments) {
+  res.status(403).json({ error: "Missing scope: assessments" });
+  return;
+}
 
   try {
     const region = req.body?.region || req.query.region;

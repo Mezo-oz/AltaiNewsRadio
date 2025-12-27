@@ -13,6 +13,8 @@
 
 import { onRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
+import { defineSecret } from "firebase-functions/params";
+
 import { getDb } from "../utils";
 import { requireApiKey } from "../api/auth/requireApiKey";
 
@@ -20,6 +22,11 @@ import {
   ReadinessReport,
   DimensionStatus,
 } from "./types";
+
+// -----------------------------------------------------------------------------
+// Secrets
+// -----------------------------------------------------------------------------
+const API_KEYS_FIRESTORE_DB_ID = defineSecret("API_KEYS_FIRESTORE_DB_ID");
 
 const SYSTEM_VERSION =
   process.env.AIE_VERSION ??
@@ -35,7 +42,10 @@ const THRESHOLDS = {
 };
 
 export const getSystemReadiness = onRequest(
-  { cors: true },
+  {
+    cors: true,
+    secrets: [API_KEYS_FIRESTORE_DB_ID],
+  },
   async (req, res) => {
     try {
       // ============================================================

@@ -503,6 +503,7 @@ export { getRegionReadiness } from "./controllers/regionReadinessController";
 // API Keys Admin
 export { createApiKey, revokeApiKey } from "./api/keys/adminApiKeys";
 
+export { getPromotionEligibility } from "./controllers/promotion/promotionController";
 
 /**
  * PATCH: src/index.ts

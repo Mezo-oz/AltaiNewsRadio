@@ -44,7 +44,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.scheduledInvariantMonitor = exports.getSystemReadiness = exports.getShadowScoringStatus = exports.runShadowScoringManual = exports.scheduledShadowScoring = exports.resolveMarketManual = exports.pollResolutionsManual = exports.scheduledResolutionPoll = exports.evaluateBridgeManual = exports.getBridgeStatus = exports.getApiMeta = exports.parseTelegramProxy = exports.telegramPrimaryPackets = exports.telegramPrimaryHealth = exports.telegramPrimaryManual = exports.telegramPrimaryIngest = exports.onUserDeleted = exports.onUserCreated = exports.backfillUsersToFirestore = exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.sourceHealthStatus = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
-exports.revokeApiKey = exports.createApiKey = exports.getRegionReadiness = void 0;
+exports.getPromotionEligibility = exports.revokeApiKey = exports.createApiKey = exports.getRegionReadiness = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
@@ -438,6 +438,8 @@ Object.defineProperty(exports, "getRegionReadiness", { enumerable: true, get: fu
 var adminApiKeys_1 = require("./api/keys/adminApiKeys");
 Object.defineProperty(exports, "createApiKey", { enumerable: true, get: function () { return adminApiKeys_1.createApiKey; } });
 Object.defineProperty(exports, "revokeApiKey", { enumerable: true, get: function () { return adminApiKeys_1.revokeApiKey; } });
+var promotionController_1 = require("./controllers/promotion/promotionController");
+Object.defineProperty(exports, "getPromotionEligibility", { enumerable: true, get: function () { return promotionController_1.getPromotionEligibility; } });
 /**
  * PATCH: src/index.ts
  *

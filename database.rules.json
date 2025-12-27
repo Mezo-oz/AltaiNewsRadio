@@ -1,5 +1,10 @@
 {
   "rules": {
+    "features": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
     "articles": {
       ".read": "auth != null",
       ".write": "auth != null"
