@@ -1,36 +1,93 @@
-name: ISW Daily Ingestion
+name: ISW Daily Pipeline
 
 on:
   schedule:
-    - cron: "0 10 * * *"   # daily at 10:00 UTC
-  workflow_dispatch:       # allows manual run
+    # Run at 7:30 AM UTC daily
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (skip ingestion)'
+        required: false
+        default: 'false'
 
 jobs:
-  isw:
+  scrape-and-ingest:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
+    
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Python
+      
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-
+          python-version: '3.11'
+      
       - name: Install dependencies
         run: |
-          pip install -r isw/requirements.txt
-
-      - name: Scrape ISW (latest pages)
+          pip install requests beautifulsoup4 firebase-admin
+      
+      # ─────────────────────────────────────────────
+      # STEP 1: Scrape ISW (always writes attestation)
+      # ─────────────────────────────────────────────
+      - name: Scrape ISW
+        id: scrape
+        env:
+          FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
+          FIREBASE_ACCESS_TOKEN: ${{ secrets.FIREBASE_ACCESS_TOKEN }}
         run: |
-          cd isw
-          python isw_scrape_daily.py
-
-      - name: Ingest into Firebase RTDB
+          python isw/isw_scrape_daily.py
+        continue-on-error: true  # Continue even if scrape partially fails
+      
+      # ─────────────────────────────────────────────
+      # STEP 2: Ingest to Firebase (if not dry run)
+      # ─────────────────────────────────────────────
+      - name: Ingest to Firebase
+        if: github.event.inputs.dry_run != 'true'
+        id: ingest
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
         run: |
-          cd isw
-          python ingest_isw_daily.py
+          python isw/ingest_isw_daily.py
+        continue-on-error: true  # Continue to summary even if ingest fails
+      
+      # ─────────────────────────────────────────────
+      # Summary (always runs)
+      # ─────────────────────────────────────────────
+      - name: Pipeline Summary
+        if: always()
+        run: |
+          echo "## ISW Pipeline Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Step | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Scrape | ${{ steps.scrape.outcome }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Ingest | ${{ steps.ingest.outcome || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Check Firebase for attestation: \`/system/attestations/isw/$(date -u +%Y-%m-%d)\`" >> $GITHUB_STEP_SUMMARY
+          
+          # Show scraped file stats if exists
+          if [ -f "isw_daily.json" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "### Scrape Output" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            echo "File: isw_daily.json" >> $GITHUB_STEP_SUMMARY
+            echo "Size: $(wc -c < isw_daily.json) bytes" >> $GITHUB_STEP_SUMMARY
+            echo "Reports: $(cat isw_daily.json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          fi
+      
+      # ─────────────────────────────────────────────
+      # Final status (fail job only if BOTH scrape and ingest failed)
+      # ─────────────────────────────────────────────
+      - name: Check pipeline status
+        if: always()
+        run: |
+          if [ "${{ steps.scrape.outcome }}" == "failure" ] && [ "${{ steps.ingest.outcome }}" == "failure" ]; then
+            echo "Both scrape and ingest failed - pipeline failed"
+            exit 1
+          fi
+          echo "Pipeline completed (at least partial success)"

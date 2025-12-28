@@ -43,8 +43,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.scheduledInvariantMonitor = exports.getSystemReadiness = exports.getShadowScoringStatus = exports.runShadowScoringManual = exports.scheduledShadowScoring = exports.resolveMarketManual = exports.pollResolutionsManual = exports.scheduledResolutionPoll = exports.evaluateBridgeManual = exports.getBridgeStatus = exports.getApiMeta = exports.parseTelegramProxy = exports.telegramPrimaryPackets = exports.telegramPrimaryHealth = exports.telegramPrimaryManual = exports.telegramPrimaryIngest = exports.onUserDeleted = exports.onUserCreated = exports.backfillUsersToFirestore = exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledTelegramIngestion = exports.sourceHealthStatus = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
-exports.getPromotionEligibility = exports.revokeApiKey = exports.createApiKey = exports.getRegionReadiness = void 0;
+exports.scheduledShadowScoring = exports.resolveMarketManual = exports.pollResolutionsManual = exports.scheduledResolutionPoll = exports.evaluateBridgeManual = exports.getBridgeStatus = exports.getApiMeta = exports.parseTelegramProxy = exports.telegramPrimaryPackets = exports.telegramPrimaryHealth = exports.telegramPrimaryManual = exports.telegramPrimaryIngest = exports.onUserDeleted = exports.onUserCreated = exports.backfillUsersToFirestore = exports.unsubscribe = exports.weeklyNewsletter = exports.getAuditLogs = exports.getFeatureDetails = exports.deleteFeature = exports.updateFeature = exports.createFeature = exports.getProofStatus = exports.verifyProofsManual = exports.verifyAssessmentProofs = exports.anchorAssessment = exports.telegramWebhook = exports.parseTelegramPost = exports.parsePost = exports.fullBackfillISW = exports.verifyISWQuality = exports.auditISW = exports.auditAssessment = exports.batchDeepAssessV3 = exports.getDeepAssessmentV3 = exports.scheduledHealthCheck = exports.scheduledMtprotoIngestion = exports.scheduledTelegramIngestion = exports.scheduledAnalysisIngestion = exports.scheduledNewsIngestion = exports.scheduledWireIngestion = exports.sourceHealthStatus = exports.systemHealth = exports.ingestionStatus = exports.testExtract = exports.ingest = exports.adminSetSubscription = exports.stripeWebhook = exports.createPortalSession = exports.createCheckoutSession = void 0;
+exports.scheduledTelegramAttestation = exports.getPromotionEligibility = exports.revokeApiKey = exports.createApiKey = exports.getRegionReadiness = exports.scheduledInvariantMonitor = exports.getSystemReadiness = exports.getShadowScoringStatus = exports.runShadowScoringManual = void 0;
 const admin = __importStar(require("firebase-admin"));
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
@@ -64,9 +64,7 @@ const stripePriceAnnual = (0, params_1.defineSecret)('STRIPE_PRICE_ANNUAL');
 // HELPER: Get Stripe instance (lazy init)
 // ============================================
 function getStripe() {
-    return new stripe_1.default(process.env.STRIPE_SECRET_KEY || '', {
-        apiVersion: '2023-10-16',
-    });
+    return new stripe_1.default(process.env.STRIPE_SECRET_KEY || '');
 }
 // ============================================
 // CREATE CHECKOUT SESSION
@@ -267,10 +265,10 @@ async function handleSubscriptionUpdate(subscription) {
     }
 }
 async function updateUserSubscription(uid, subscription) {
-    var _a;
+    var _a, _b, _c;
     const status = subscription.status;
     const plan = ((_a = subscription.metadata) === null || _a === void 0 ? void 0 : _a.plan) || 'monthly';
-    const currentPeriodEnd = subscription.current_period_end * 1000; // Convert to milliseconds
+    const currentPeriodEnd = ((_c = (_b = subscription.items.data[0]) === null || _b === void 0 ? void 0 : _b.current_period_end) !== null && _c !== void 0 ? _c : 0) * 1000; // Convert to milliseconds
     const subscriptionData = {
         status: status === 'active' || status === 'trialing' ? 'active' : 'inactive',
         plan: plan,
@@ -341,12 +339,18 @@ exports.adminSetSubscription = (0, https_1.onCall)({ cors: true }, async (reques
 // Replaces: scheduled-ingestion, full-text-ingestion, isw-audit ingestion
 // ============================================
 var index_1 = require("./modules/unified-ingestion/index");
+// HTTP endpoints
 Object.defineProperty(exports, "ingest", { enumerable: true, get: function () { return index_1.ingest; } });
 Object.defineProperty(exports, "testExtract", { enumerable: true, get: function () { return index_1.testExtract; } });
 Object.defineProperty(exports, "ingestionStatus", { enumerable: true, get: function () { return index_1.ingestionStatus; } });
 Object.defineProperty(exports, "systemHealth", { enumerable: true, get: function () { return index_1.systemHealth; } });
 Object.defineProperty(exports, "sourceHealthStatus", { enumerable: true, get: function () { return index_1.sourceHealthStatus; } });
+// Schedulers (ALL MUST BE EXPORTED TO DEPLOY)
+Object.defineProperty(exports, "scheduledWireIngestion", { enumerable: true, get: function () { return index_1.scheduledWireIngestion; } });
+Object.defineProperty(exports, "scheduledNewsIngestion", { enumerable: true, get: function () { return index_1.scheduledNewsIngestion; } });
+Object.defineProperty(exports, "scheduledAnalysisIngestion", { enumerable: true, get: function () { return index_1.scheduledAnalysisIngestion; } });
 Object.defineProperty(exports, "scheduledTelegramIngestion", { enumerable: true, get: function () { return index_1.scheduledTelegramIngestion; } });
+Object.defineProperty(exports, "scheduledMtprotoIngestion", { enumerable: true, get: function () { return index_1.scheduledMtprotoIngestion; } });
 Object.defineProperty(exports, "scheduledHealthCheck", { enumerable: true, get: function () { return index_1.scheduledHealthCheck; } });
 // ============================================
 // ASSESSMENTS V3 (NEW)
@@ -440,6 +444,8 @@ Object.defineProperty(exports, "createApiKey", { enumerable: true, get: function
 Object.defineProperty(exports, "revokeApiKey", { enumerable: true, get: function () { return adminApiKeys_1.revokeApiKey; } });
 var promotionController_1 = require("./controllers/promotion/promotionController");
 Object.defineProperty(exports, "getPromotionEligibility", { enumerable: true, get: function () { return promotionController_1.getPromotionEligibility; } });
+var scheduledTelegramAttestation_1 = require("./modules/attestation/scheduledTelegramAttestation");
+Object.defineProperty(exports, "scheduledTelegramAttestation", { enumerable: true, get: function () { return scheduledTelegramAttestation_1.scheduledTelegramAttestation; } });
 /**
  * PATCH: src/index.ts
  *

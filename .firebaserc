@@ -5,11 +5,11 @@
   "targets": {
     "anrtestmap": {
       "hosting": {
-        "editor": [
-          "anrtestmap-editor"
-        ],
-        "public": [
+        "main": [
           "anrtestmap"
+        ],
+        "docs": [
+          "anrtestmap-docs"
         ]
       }
     }

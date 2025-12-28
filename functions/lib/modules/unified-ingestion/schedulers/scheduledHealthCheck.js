@@ -4,6 +4,9 @@ exports.scheduledHealthCheck = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const context_1 = require("../context");
 const logging_1 = require("../shared/logging");
+// NOTE:
+// Telegram ingestion is handled via telegram-primary (MTProto relay).
+// Unified Telegram ingestion is intentionally disabled.
 /**
  * Scheduled health check - runs after all ingestion completes (8 AM UTC)
  */

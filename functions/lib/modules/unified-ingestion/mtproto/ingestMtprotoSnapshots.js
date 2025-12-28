@@ -166,7 +166,7 @@ async function ingestMtprotoSnapshots() {
                         title: effectiveTitle,
                         fullText: processedText,
                         rawHtml: '', // MTProto doesn't have HTML
-                        wordCount: processedText.split(/\s+/).filter(w => w.length > 0).length,
+                        wordCount: processedText.split(/\s+/).filter((w) => w.length > 0).length,
                         media: msg.hasMedia ? { type: 'photo' } : undefined,
                         _sourceMetadata: sourceConfig ? {
                             tier: sourceConfig.tier === 'tier1' ? 1 :

@@ -1,0 +1,1 @@
+{"version":3,"file":"regions.d.ts","sourceRoot":"","sources":["../../../src/api/registries/regions.ts"],"names":[],"mappings":"AAAA,MAAM,WAAW,MAAM;IACrB,EAAE,EAAE,MAAM,CAAC;IACX,IAAI,EAAE,MAAM,CAAC;IACb,aAAa,EAAE,MAAM,CAAC;IACtB,QAAQ,CAAC,EAAE,OAAO,CAAC;CACpB;AAED,eAAO,MAAM,OAAO,EAAE,MAAM,EAc3B,CAAC"}

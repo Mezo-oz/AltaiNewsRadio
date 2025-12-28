@@ -1,113 +1,179 @@
 {
   "rules": {
+    ".read": false,
+    ".write": false,
+
+    // ─────────────────────────────────────────────────────────────
+    // FEATURE FLAGS
+    // ─────────────────────────────────────────────────────────────
     "features": {
       ".read": true,
       ".write": "auth != null && auth.token.admin === true"
     },
 
-    "articles": {
-      ".read": "auth != null",
-      ".write": "auth != null"
-    },
-    "articles_by_region": {
-      ".read": "auth != null",
-      ".write": "auth != null"
-    },
-    "assessments": {
-      ".read": "auth != null",
-      ".write": "auth != null"
-    },
-    "polymarketMarkets": {
-      ".read": true,
-      ".write": "auth != null"
-    },
-    "assessment_proofs": {
-      ".read": true,
-      ".write": "auth != null"
+    // ─────────────────────────────────────────────────────────────
+    // USERS (TD1 FIX)
+    // ─────────────────────────────────────────────────────────────
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
     },
 
+    // ─────────────────────────────────────────────────────────────
+    // STRIPE CUSTOMER LOOKUP (SERVER ONLY)
+    // ─────────────────────────────────────────────────────────────
+    "stripeCustomers": {
+      "$customerId": {
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "auth != null && auth.token.admin === true"
+      }
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    // CANONICAL CONTENT (TD2 / H1 FIX)
+    // ─────────────────────────────────────────────────────────────
+    "articles": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "articles_by_region": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "assessments": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "assessment_proofs": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    // POLYMARKET CACHE
+    // ─────────────────────────────────────────────────────────────
+    "polymarketMarkets": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    // FALLBACK REQUESTS (CONTROLLED)
+    // ─────────────────────────────────────────────────────────────
     "fallback_requests": {
       "telegram": {
         ".read": true,
-        ".write": "auth != null",
+        ".write": "auth != null && auth.token.admin === true",
         "$channel": {
           "$requestId": {
             ".read": true,
             "status": {
-              ".write": true
+              ".write": "auth != null && auth.token.admin === true"
             },
             "expiredAt": {
-              ".write": true
-            }
-          }
-        }
-      }
-    },
-    
-    "mtproto_snapshots": {
-      "telegram": {
-        ".read": "auth != null",
-        ".write": true,
-        "$channel": {
-          "$requestId": {
-            ".write": true,
-            "ingestedAt": {
-              ".write": "auth != null"
+              ".write": "auth != null && auth.token.admin === true"
             }
           }
         }
       }
     },
 
+    // ─────────────────────────────────────────────────────────────
+    // MTProto SNAPSHOTS (H2 FIX)
+    // ─────────────────────────────────────────────────────────────
+    "mtproto_snapshots": {
+      "telegram": {
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "newData.child('_secret').val() === root.child('system/mtproto/secret').val()",
+        "_secret": {
+          ".validate": false
+        },
+        "$channel": {
+          "$requestId": {
+            ".write": "newData.child('_secret').val() === root.child('system/mtproto/secret').val()",
+            "ingestedAt": {
+              ".write": "auth != null && auth.token.admin === true"
+            }
+          }
+        }
+      }
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    // SYSTEM (LOCKED DOWN)
+    // ─────────────────────────────────────────────────────────────
     "system": {
+      ".read": false,
+      ".write": false,
+
       "ingestion": {
-        ".read": true,
-        ".write": "auth != null"
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "auth != null && auth.token.admin === true"
       },
-      
+
       "mtproto": {
-        ".read": true,
-        ".write": "auth != null",
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "auth != null && auth.token.admin === true",
+
+        "secret": {
+          ".read": false,
+          ".write": "auth != null && auth.token.admin === true"
+        },
+
         "enabled": {
           ".read": true,
-          ".write": "auth != null"
+          ".write": "auth != null && auth.token.admin === true"
         },
+
         "lastHeartbeat": {
-          ".write": true
+          ".write": "auth != null && auth.token.admin === true"
         },
+
         "usage": {
-          ".read": true,
-          ".write": "auth != null"
+          ".read": "auth != null && auth.token.admin === true",
+          ".write": "auth != null && auth.token.admin === true"
         },
+
         "lastRequestByChannel": {
-          ".write": "auth != null"
+          ".write": "auth != null && auth.token.admin === true"
         }
       },
-      
+
       "auditor": {
-        ".read": "auth != null",
-        ".write": "auth != null"
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "auth != null && auth.token.admin === true"
       },
 
       "lastPolymarketRefresh": {
         ".read": true,
-        ".write": "auth != null"
+        ".write": "auth != null && auth.token.admin === true"
       },
 
       "proofVerification": {
         ".read": true,
-        ".write": "auth != null"
+        ".write": "auth != null && auth.token.admin === true"
       }
     },
 
+    // ─────────────────────────────────────────────────────────────
+    // AUDIT SUMMARIES (M1 FIX)
+    // ─────────────────────────────────────────────────────────────
     "audit_summaries": {
-      ".read": "auth != null",
-      ".write": true
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
     },
 
+    // ─────────────────────────────────────────────────────────────
+    // QUARANTINE (ADMIN ONLY)
+    // ─────────────────────────────────────────────────────────────
     "quarantine": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
     }
   }
 }

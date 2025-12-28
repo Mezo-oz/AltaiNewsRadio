@@ -4,6 +4,9 @@ exports.scheduledMtprotoIngestion = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const context_1 = require("../context");
 const mtproto_1 = require("../mtproto");
+// NOTE:
+// Telegram ingestion is handled via telegram-primary (MTProto relay).
+// Unified Telegram ingestion is intentionally disabled.
 /**
  * Scheduled MTProto snapshot processing - CANONICAL INGESTION
  *

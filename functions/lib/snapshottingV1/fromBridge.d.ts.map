@@ -1,0 +1,1 @@
+{"version":3,"file":"fromBridge.d.ts","sourceRoot":"","sources":["../../src/snapshottingV1/fromBridge.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,gBAAgB,EAAE,MAAM,wBAAwB,CAAC;AAC1D,OAAO,EAAE,aAAa,EAAE,MAAM,SAAS,CAAC;AAExC,wBAAgB,qBAAqB,CACnC,UAAU,EAAE,gBAAgB,GAC3B,aAAa,CAyBf"}

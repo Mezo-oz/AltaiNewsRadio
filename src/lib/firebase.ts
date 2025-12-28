@@ -3,7 +3,7 @@ import { getDatabase, ref, onValue, get } from 'firebase/database';
 import { getAuth } from 'firebase/auth';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyABC_rkF2d3MdH_PT_jMQ-tuuKJinUKOvk",
+  apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ", 
   authDomain: "anrtestmap.firebaseapp.com",
   databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
   projectId: "anrtestmap",

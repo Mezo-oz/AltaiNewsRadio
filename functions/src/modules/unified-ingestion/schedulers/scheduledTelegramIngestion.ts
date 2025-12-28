@@ -1,16 +1,14 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger, getDb } from "../context";
 
-import {
-  ingestFromRSS,
-  ingestFromList,
-  ingestFromTelegram
-} from "../runners";
-
-import { TELEGRAM_CHANNELS } from "../sources/telegramRegistry";
-
-import { getTelegramSourceConfig } from "../sources/telegramRegistry";
 import { requestMtprotoIngestion } from "../mtproto";
+
+// ✅ PRIMARY Telegram source of truth
+import { TELEGRAM_SOURCES } from "../../telegram-sources";
+
+// NOTE:
+// Telegram ingestion is handled via telegram-primary (MTProto relay).
+// Unified Telegram ingestion is intentionally disabled.
 
 /**
  * Convert tier string to number
@@ -24,27 +22,27 @@ function tierToNumber(tier: string | number | undefined): number {
 }
 
 /**
- * Telegram Channels - MTProto PRIMARY
- * 
- * This scheduler enqueues MTProto requests for ALL registered channels.
- * MTProto is the PRIMARY ingestion path.
- * Web scraping is NOT used as the primary path.
+ * Telegram Channels — MTProto PRIMARY
+ *
+ * Enqueues MTProto requests for ALL registered Telegram channels.
+ * This is the ONLY active Telegram ingestion scheduler.
  */
 export const scheduledTelegramIngestion = onSchedule(
   { schedule: '*/15 * * * *', timeZone: 'UTC', memory: '512MiB', timeoutSeconds: 120 },
   async () => {
-    logger.info('[Scheduled:Telegram] Enqueuing MTProto requests for all channels (PRIMARY path)...');
-    
+    logger.info('[Scheduled:Telegram] Enqueuing MTProto requests (PRIMARY path)…');
+
     const db = getDb();
-    const channelList = Object.keys(TELEGRAM_CHANNELS);
+    const channelList = Object.keys(TELEGRAM_SOURCES);
+
     let enqueued = 0;
     let skipped = 0;
-    
+
     try {
       for (const channel of channelList) {
-        const sourceConfig = getTelegramSourceConfig(channel);
+        const sourceConfig = TELEGRAM_SOURCES[channel];
         const tier = tierToNumber(sourceConfig?.tier);
-        
+
         try {
           await requestMtprotoIngestion(channel, tier, 'scheduled_primary');
           enqueued++;
@@ -53,9 +51,9 @@ export const scheduledTelegramIngestion = onSchedule(
           skipped++;
         }
       }
-      
-      logger.info(`[Scheduled:Telegram] Enqueued ${enqueued} channels, skipped ${skipped} (rate limited)`);
-      
+
+      logger.info(`[Scheduled:Telegram] Enqueued ${enqueued}/${channelList.length} channels`);
+
       await db.ref(`ingestion_runs/scheduled/telegram/${new Date().toISOString().split('T')[0]}`).set({
         completedAt: Date.now(),
         category: 'telegram',
@@ -64,7 +62,7 @@ export const scheduledTelegramIngestion = onSchedule(
         channelsSkipped: skipped,
         totalChannels: channelList.length
       });
-      
+
       // HEARTBEAT
       await db.ref('system/ingestion/lastRunByCategory/telegram').set({
         timestamp: Date.now(),
@@ -77,10 +75,10 @@ export const scheduledTelegramIngestion = onSchedule(
         staleAfterMs: 30 * 60 * 1000,
         lastError: null
       });
-      
+
     } catch (error: any) {
-      logger.error('[Scheduled:Telegram] Failed:', error.message);
-      
+      logger.error('[Scheduled:Telegram] Fatal failure:', error.message);
+
       await db.ref('system/ingestion/lastRunByCategory/telegram').set({
         timestamp: Date.now(),
         channelsEnqueued: 0,

@@ -3,16 +3,6 @@ import { X, CheckCircle2, Zap, TrendingUp, BarChart3, Shield, Crown, Loader2, Ma
 import { useAuth } from '../hooks/useAuth';
 import { usePayments } from '../hooks/usePayments';
 
-// Sanitize input to prevent database injection
-const sanitizeInput = (input: string): string => {
-  // Remove characters that could cause issues with Firebase paths: . $ # [ ] /
-  // Also strip any HTML tags for XSS prevention
-  return input
-    .replace(/[.$#\[\]\/\\]/g, '')
-    .replace(/<[^>]*>/g, '')
-    .trim();
-};
-
 // Check for dangerous patterns
 const containsDangerousChars = (input: string): boolean => {
   return /[.$#\[\]\/\\<>]/.test(input);
@@ -71,8 +61,8 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
           throw new Error('Password must be at least 8 characters');
         }
         // Sanitize and submit
-        const sanitizedUsername = sanitizeInput(displayName);
-        await signUp(email, password, sanitizedUsername);
+        
+        await signUp(email, password);
         onClose();
       } else if (mode === 'reset') {
         await resetPassword(email);

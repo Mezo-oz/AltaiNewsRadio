@@ -124,7 +124,7 @@ exports.stripeWebhook = (0, https_1.onRequest)({
     secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET],
     memory: "256MiB",
 }, async (req, res) => {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const stripeClient = require('stripe')(STRIPE_SECRET_KEY.value());
     const sig = req.headers['stripe-signature'];
     let event;
@@ -145,20 +145,39 @@ exports.stripeWebhook = (0, https_1.onRequest)({
             const customerId = session.customer;
             const firebaseUserId = (_a = session.metadata) === null || _a === void 0 ? void 0 : _a.firebaseUserId;
             const customerEmail = ((_b = session.customer_details) === null || _b === void 0 ? void 0 : _b.email) || session.customer_email;
+            const subscription = await stripeClient.subscriptions.retrieve(session.subscription);
+            const price = subscription.items.data[0].price;
+            const tier = (_c = price.metadata) === null || _c === void 0 ? void 0 : _c.tier;
+            const monthlyQuota = ((_d = price.metadata) === null || _d === void 0 ? void 0 : _d.monthly_quota)
+                ? Number(price.metadata.monthly_quota)
+                : null;
             firebase_functions_1.logger.info(`✅ Checkout completed for customer ${customerId}, user ${firebaseUserId}`);
-            // Save subscription to Firebase - CORRECT FIELD NAMES
             if (firebaseUserId && firebaseUserId !== 'anonymous') {
-                await db.ref(`users/${firebaseUserId}/subscription`).set({
-                    status: 'active',
-                    stripeCustomerId: customerId,
-                    subscriptionId: session.subscription,
-                    plan: 'premium', // NOT tier
-                    email: customerEmail,
-                    startedAt: Date.now(),
-                });
+                if (tier === null || tier === void 0 ? void 0 : tier.startsWith('api_')) {
+                    // API SUBSCRIPTION
+                    await db.ref(`users/${firebaseUserId}/subscriptions/api`).set({
+                        tier,
+                        status: 'active',
+                        monthlyQuota,
+                        stripeCustomerId: customerId,
+                        subscriptionId: session.subscription,
+                        startedAt: Date.now(),
+                    });
+                }
+                else {
+                    // UI SUBSCRIPTION (existing behavior)
+                    await db.ref(`users/${firebaseUserId}/subscription`).set({
+                        status: 'active',
+                        stripeCustomerId: customerId,
+                        subscriptionId: session.subscription,
+                        plan: 'premium',
+                        email: customerEmail,
+                        startedAt: Date.now(),
+                    });
+                }
                 firebase_functions_1.logger.info(`✅ Subscription saved for user ${firebaseUserId}`);
             }
-            // Also save by customer ID for webhook lookups
+            // Always store customer lookup
             await db.ref(`stripeCustomers/${customerId}`).set({
                 firebaseUserId: firebaseUserId || null,
                 email: customerEmail,
@@ -176,10 +195,14 @@ exports.stripeWebhook = (0, https_1.onRequest)({
             const customerSnap = await db.ref(`stripeCustomers/${customerId}`).once('value');
             const customerData = customerSnap.val();
             if (customerData === null || customerData === void 0 ? void 0 : customerData.firebaseUserId) {
-                await db.ref(`users/${customerData.firebaseUserId}/subscription/status`).set(status);
+                const uid = customerData.firebaseUserId;
+                const updates = {};
+                updates[`users/${uid}/subscription/status`] = status;
+                updates[`users/${uid}/subscriptions/api/status`] = status;
+                await db.ref().update(updates);
                 // Invalidate subscription cache
-                await (0, utils_1.cacheInvalidate)(`subscription:${customerData.firebaseUserId}`);
-                firebase_functions_1.logger.info(`Updated status for user ${customerData.firebaseUserId}`);
+                await (0, utils_1.cacheInvalidate)(`subscription:${uid}`);
+                firebase_functions_1.logger.info(`Updated status for user ${uid}`);
             }
             break;
         }

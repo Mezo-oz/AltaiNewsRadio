@@ -8,7 +8,7 @@ import {
   sendPasswordResetEmail,
   User
 } from 'firebase/auth';
-import { ref, onValue, set } from 'firebase/database';
+import { ref, onValue } from 'firebase/database';
 import { db } from '../lib/firebase';
 
 export interface UserProfile {
@@ -75,9 +75,6 @@ export function useAuth() {
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
       
-      // Update lastLogin timestamp
-      await set(ref(db, `users/${result.user.uid}/lastLogin`), Date.now());
-      
       return result.user;
     } catch (err: any) {
       setError(err.message);
@@ -85,34 +82,17 @@ export function useAuth() {
     }
   };
 
-  const signUp = async (email: string, password: string, displayName?: string) => {
-    setError(null);
-    try {
-      const result = await createUserWithEmailAndPassword(auth, email, password);
-      const now = Date.now();
-      
-      // Create full user structure
-      await set(ref(db, `users/${result.user.uid}`), {
-        email: email,
-        createdAt: now,
-        lastLogin: now,
-        profile: {
-          displayName: displayName || email.split('@')[0],
-          createdAt: now,
-        },
-        subscription: {
-          status: 'free',
-          plan: 'free',
-          createdAt: now,
-        },
-      });
-
-      return result.user;
-    } catch (err: any) {
-      setError(err.message);
-      throw err;
-    }
-  };
+  const signUp = async (email: string, password: string) => {
+  setError(null);
+  try {
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    // provisioning handled by auth trigger
+    return result.user;
+  } catch (err: any) {
+    setError(err.message);
+    throw err;
+  }
+};
 
   const signOut = async () => {
     try {
@@ -127,17 +107,6 @@ export function useAuth() {
     setError(null);
     try {
       await sendPasswordResetEmail(auth, email);
-    } catch (err: any) {
-      setError(err.message);
-      throw err;
-    }
-  };
-
-  const updateProfile = async (displayName: string) => {
-    if (!user) throw new Error('Not authenticated');
-    
-    try {
-      await set(ref(db, `users/${user.uid}/profile/displayName`), displayName);
     } catch (err: any) {
       setError(err.message);
       throw err;
@@ -165,7 +134,6 @@ export function useAuth() {
     signUp,
     signOut,
     resetPassword,
-    updateProfile,
     isSubscribed,
     isPro,
     isFree,

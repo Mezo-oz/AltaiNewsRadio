@@ -5,6 +5,20 @@ const context_1 = require("../context");
 const dedup_1 = require("./dedup");
 const contentCleanliness_1 = require("../extraction/contentCleanliness");
 const sourceHealth_1 = require("../circuitBreaker/sourceHealth");
+async function incrementTelegramIngestionStats(article) {
+    var _a, _b;
+    // Only count Telegram
+    if (article.sourceType !== 'telegram')
+        return;
+    const db = (0, context_1.getDb)();
+    const regionCount = (_b = (_a = article.regions) === null || _a === void 0 ? void 0 : _a.length) !== null && _b !== void 0 ? _b : 0;
+    await db.ref('system/ingestion/stats/telegram').transaction(stats => ({
+        articlesIngested: ((stats === null || stats === void 0 ? void 0 : stats.articlesIngested) || 0) + 1,
+        // Count “channels seen” approximately by sourceDomain
+        channelsSeen: Math.max((stats === null || stats === void 0 ? void 0 : stats.channelsSeen) || 0, 1),
+        lastUpdated: Date.now()
+    }));
+}
 /**
  * Store article with full deduplication, cleanliness validation, and quarantine
  * NOW USES: Unicode-aware content validation + Telegram source bypass
@@ -94,6 +108,7 @@ async function storeArticle(article) {
     }
     const statusEmoji = article.extractionStatus === 'quarantined' ? '⚠️' : '✓';
     context_1.logger.info(`[Store] ${statusEmoji} Saved: ${article.source} - "${article.title.substring(0, 50)}..." (${article.wordCount} words, ${article.extractionStatus})`);
+    await incrementTelegramIngestionStats(article);
     return { stored: true, quarantined: article.extractionStatus === 'quarantined' };
 }
 //# sourceMappingURL=storeArticle.js.map

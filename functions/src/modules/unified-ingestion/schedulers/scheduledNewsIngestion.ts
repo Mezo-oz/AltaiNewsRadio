@@ -7,7 +7,9 @@ import {
   ingestFromTelegram
 } from "../runners";
 
-import { TELEGRAM_CHANNELS } from "../sources/telegramRegistry";
+// NOTE:
+// Telegram ingestion is handled via telegram-primary (MTProto relay).
+// Unified Telegram ingestion is intentionally disabled.
 
 
 /**

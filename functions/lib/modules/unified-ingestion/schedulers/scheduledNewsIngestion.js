@@ -4,6 +4,9 @@ exports.scheduledNewsIngestion = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const context_1 = require("../context");
 const runners_1 = require("../runners");
+// NOTE:
+// Telegram ingestion is handled via telegram-primary (MTProto relay).
+// Unified Telegram ingestion is intentionally disabled.
 /**
  * News Sources - 6:30 AM UTC
  * Mix of RSS and list-based sources

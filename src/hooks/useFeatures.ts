@@ -34,7 +34,7 @@ export function useFeatures() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const featuresRef = ref(db, 'features');
+    const featuresRef = ref(db, 'markers');
     
     const unsubscribe = onValue(featuresRef, (snapshot) => {
       const data = snapshot.val();
@@ -67,8 +67,11 @@ export function useFeatures() {
         
         // Get icon URL from properties.image (your Firebase structure)
         const iconUrl = f.properties?.image || f.properties?.style?.iconUrl || '';
-        const videoUrl = f.properties?.video || '';
-        const videoExternal = f.properties?.videoExternal || false;  // 🎬 External video flag
+        const rawVideoUrl = f.properties?.video || '';
+        const videoExternal =
+          f.properties?.videoExternal === true ||
+          rawVideoUrl.includes('t.me') ||
+          rawVideoUrl.includes('telegram');
         const sourceUrl = f.properties?.sourceUrl || '';  // 🔗 Extract source URL
         const type = getEventType(iconUrl);
         
@@ -81,8 +84,8 @@ export function useFeatures() {
           type,
           timestamp: f.properties?.timestamp || f.properties?.createdAt || f.timestamp,
           iconUrl: iconUrl || null,
-          videoUrl: videoUrl || null,
-          videoExternal: videoExternal || false,  // 🎬 Include external flag
+          videoUrl: rawVideoUrl || null,        // 👈 HERE
+          videoExternal,  // 🎬 Include external flag
           sourceUrl: sourceUrl || null  // 🔗 Include in feature
         });
       }

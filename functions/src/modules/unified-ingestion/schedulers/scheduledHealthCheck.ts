@@ -7,9 +7,11 @@ import {
   ingestFromTelegram
 } from "../runners";
 
-import { TELEGRAM_CHANNELS } from "../sources/telegramRegistry";
 import { alertIngestionFailure } from "../shared/logging";
 
+// NOTE:
+// Telegram ingestion is handled via telegram-primary (MTProto relay).
+// Unified Telegram ingestion is intentionally disabled.
 
 /**
  * Scheduled health check - runs after all ingestion completes (8 AM UTC)

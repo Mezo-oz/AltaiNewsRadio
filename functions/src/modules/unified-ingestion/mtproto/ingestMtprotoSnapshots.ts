@@ -167,7 +167,7 @@ export async function ingestMtprotoSnapshots(): Promise<{
             title: effectiveTitle,
             fullText: processedText,
             rawHtml: '',  // MTProto doesn't have HTML
-            wordCount: processedText.split(/\s+/).filter(w => w.length > 0).length,
+            wordCount: processedText.split(/\s+/).filter((w: string) => w.length > 0).length,
 
             media: msg.hasMedia ? { type: 'photo' } : undefined,
             

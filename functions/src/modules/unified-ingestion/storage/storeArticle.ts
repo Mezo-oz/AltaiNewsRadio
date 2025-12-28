@@ -5,6 +5,23 @@ import { checkDuplicate } from "./dedup";
 import { checkContentCleanliness } from "../extraction/contentCleanliness";
 import { recordQuarantine } from "../circuitBreaker/sourceHealth";
 
+async function incrementTelegramIngestionStats(
+  article: Article
+): Promise<void> {
+  // Only count Telegram
+  if (article.sourceType !== 'telegram') return;
+
+  const db = getDb();
+  const regionCount = article.regions?.length ?? 0;
+
+  await db.ref('system/ingestion/stats/telegram').transaction(stats => ({
+    articlesIngested: (stats?.articlesIngested || 0) + 1,
+    // Count “channels seen” approximately by sourceDomain
+    channelsSeen: Math.max(stats?.channelsSeen || 0, 1),
+    lastUpdated: Date.now()
+  }));
+}
+
 /**
  * Store article with full deduplication, cleanliness validation, and quarantine
  * NOW USES: Unicode-aware content validation + Telegram source bypass
@@ -107,5 +124,7 @@ export async function storeArticle(article: Article): Promise<{ stored: boolean;
   
   const statusEmoji = article.extractionStatus === 'quarantined' ? '⚠️' : '✓';
   logger.info(`[Store] ${statusEmoji} Saved: ${article.source} - "${article.title.substring(0, 50)}..." (${article.wordCount} words, ${article.extractionStatus})`);
+  await incrementTelegramIngestionStats(article);
+
   return { stored: true, quarantined: article.extractionStatus === 'quarantined' };
 }

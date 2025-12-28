@@ -44,9 +44,7 @@ interface AdminSubscriptionData {
 // HELPER: Get Stripe instance (lazy init)
 // ============================================
 function getStripe(): Stripe {
-  return new Stripe(process.env.STRIPE_SECRET_KEY || '', {
-    apiVersion: '2023-10-16',
-  });
+  return new Stripe(process.env.STRIPE_SECRET_KEY || '');
 }
 
 // ============================================
@@ -288,7 +286,7 @@ async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
 async function updateUserSubscription(uid: string, subscription: Stripe.Subscription) {
   const status = subscription.status;
   const plan = subscription.metadata?.plan || 'monthly';
-  const currentPeriodEnd = subscription.current_period_end * 1000; // Convert to milliseconds
+  const currentPeriodEnd = (subscription.items.data[0]?.current_period_end ?? 0) * 1000; // Convert to milliseconds
 
   const subscriptionData = {
     status: status === 'active' || status === 'trialing' ? 'active' : 'inactive',
@@ -381,12 +379,19 @@ export const adminSetSubscription = onCall(
 // Replaces: scheduled-ingestion, full-text-ingestion, isw-audit ingestion
 // ============================================
 export {
+  // HTTP endpoints
   ingest,
   testExtract,
   ingestionStatus,
   systemHealth,
   sourceHealthStatus,
+  
+  // Schedulers (ALL MUST BE EXPORTED TO DEPLOY)
+  scheduledWireIngestion,
+  scheduledNewsIngestion,
+  scheduledAnalysisIngestion,
   scheduledTelegramIngestion,
+  scheduledMtprotoIngestion,
   scheduledHealthCheck
 } from './modules/unified-ingestion/index';
 
@@ -504,6 +509,9 @@ export { getRegionReadiness } from "./controllers/regionReadinessController";
 export { createApiKey, revokeApiKey } from "./api/keys/adminApiKeys";
 
 export { getPromotionEligibility } from "./controllers/promotion/promotionController";
+
+export { scheduledTelegramAttestation } from './modules/attestation/scheduledTelegramAttestation';
+
 
 /**
  * PATCH: src/index.ts

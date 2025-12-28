@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Altai — Admin Ops Monitor</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <style>
+    body {
+      background: #0a0e1a;
+      color: #d1d5db;
+      font-family: monospace;
+      padding: 16px;
+    }
+    .red { color: #f87171; }
+    .green { color: #4ade80; }
+    .yellow { color: #facc15; }
+  </style>
+</head>
+
+<body>
+  <h1>Altai — Admin Ops Monitor</h1>
+
+  <h2>Pipeline Heartbeats</h2>
+  <pre id="pipelines">Loading…</pre>
+
+  <h2>Scraper Attestations</h2>
+  <pre id="attestations">Loading…</pre>
+
+  <h2>Status</h2>
+  <pre id="status">Loading…</pre>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    // ─────────────────────────────────────────────
+    // CONFIG
+    // ─────────────────────────────────────────────
+    const firebaseConfig = {
+      apiKey: "AIzaSyDUfNWgbPHmfyvWXYuGMRP8Gl9k9JCy0tQ",
+      authDomain: "anrtestmap.firebaseapp.com",
+      databaseURL: "https://anrtestmap-default-rtdb.firebaseio.com",
+      projectId: "anrtestmap",
+      storageBucket: "anrtestmap.appspot.com",
+      messagingSenderId: "550110308968",
+      appId: "1:550110308968:web:740afd126d9cc07b2ca9dd"
+    };
+
+    const PIPELINES = ['telegram', 'wire', 'news', 'analysis'];
+    const SCRAPERS = ['telegram', 'isw', 'reuters', 'ap', 'csis', 'criticalthreats', 'rusi'];
+
+    // ─────────────────────────────────────────────
+    // INIT
+    // ─────────────────────────────────────────────
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    function dateKey(offset = 0) {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() + offset);
+      return d.toISOString().split('T')[0];
+    }
+
+    // ─────────────────────────────────────────────
+    // STATUS RENDER
+    // ─────────────────────────────────────────────
+    function renderStatus(attestations) {
+      const lines = [];
+
+      Object.entries(attestations).forEach(([scraper, att]) => {
+        if (!att || att.status === 'missing') {
+          lines.push(`❌ ${scraper}: MISSING`);
+        } else if (att.status === 'failed') {
+          lines.push(`🚨 ${scraper}: FAILED`);
+        } else if (att.status === 'low_coverage') {
+          lines.push(`⚠️ ${scraper}: LOW COVERAGE`);
+        } else if (att.status === 'success') {
+          lines.push(`✅ ${scraper}: OK`);
+        }
+      });
+
+      document.getElementById('status').textContent =
+        lines.length ? lines.join('\n') : 'No data';
+    }
+
+    // ─────────────────────────────────────────────
+    // AUTH GATE
+    // ─────────────────────────────────────────────
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        document.body.innerHTML = '<h2>Sign in required</h2>';
+        return;
+      }
+
+      const token = await user.getIdTokenResult();
+      if (!token.claims.admin) {
+        document.body.innerHTML = '<h2>Admin only</h2>';
+        return;
+      }
+
+      // ─────────────────────────────────────────────
+      // PIPELINE HEARTBEATS
+      // ─────────────────────────────────────────────
+      const pipelineData = {};
+
+      PIPELINES.forEach(p => {
+        onValue(ref(db, `system/ingestion/lastRunByCategory/${p}`), snap => {
+          pipelineData[p] = snap.val();
+          document.getElementById('pipelines').textContent =
+            JSON.stringify(pipelineData, null, 2);
+        });
+      });
+
+      // ─────────────────────────────────────────────
+      // SCRAPER ATTESTATIONS (FINAL LOGIC)
+      // ─────────────────────────────────────────────
+      const attestationData = {};
+      const today = dateKey(0);
+      const yesterday = dateKey(-1);
+
+      // Initialize immediately so UI never stays "Loading..."
+      SCRAPERS.forEach(s => {
+        attestationData[s] = { status: 'missing' };
+      });
+
+      document.getElementById('attestations').textContent =
+        JSON.stringify(attestationData, null, 2);
+      renderStatus(attestationData);
+
+      SCRAPERS.forEach(s => {
+        // Prefer today
+        onValue(ref(db, `system/attestations/${s}/${today}`), snap => {
+          if (snap.exists()) {
+            attestationData[s] = snap.val();
+          }
+          document.getElementById('attestations').textContent =
+            JSON.stringify(attestationData, null, 2);
+          renderStatus(attestationData);
+        });
+
+        // Fallback to yesterday if today never appears
+        onValue(ref(db, `system/attestations/${s}/${yesterday}`), snap => {
+          if (!attestationData[s] || attestationData[s].status === 'missing') {
+            if (snap.exists()) {
+              attestationData[s] = snap.val();
+            }
+            document.getElementById('attestations').textContent =
+              JSON.stringify(attestationData, null, 2);
+            renderStatus(attestationData);
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

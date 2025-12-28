@@ -123,36 +123,60 @@ export const stripeWebhook = onRequest({
   // Handle the event
   switch (event.type) {
     case 'checkout.session.completed': {
-      const session = event.data.object;
-      const customerId = session.customer;
-      const firebaseUserId = session.metadata?.firebaseUserId;
-      const customerEmail = session.customer_details?.email || session.customer_email;
-      
-      logger.info(`✅ Checkout completed for customer ${customerId}, user ${firebaseUserId}`);
-      
-      // Save subscription to Firebase - CORRECT FIELD NAMES
-      if (firebaseUserId && firebaseUserId !== 'anonymous') {
-        await db.ref(`users/${firebaseUserId}/subscription`).set({
-          status: 'active',
-          stripeCustomerId: customerId,
-          subscriptionId: session.subscription,
-          plan: 'premium',  // NOT tier
-          email: customerEmail,
-          startedAt: Date.now(),
-        });
-        logger.info(`✅ Subscription saved for user ${firebaseUserId}`);
-      }
-      
-      // Also save by customer ID for webhook lookups
-      await db.ref(`stripeCustomers/${customerId}`).set({
-        firebaseUserId: firebaseUserId || null,
-        email: customerEmail,
+  const session = event.data.object;
+  const customerId = session.customer;
+  const firebaseUserId = session.metadata?.firebaseUserId;
+  const customerEmail = session.customer_details?.email || session.customer_email;
+
+  const subscription = await stripeClient.subscriptions.retrieve(
+    session.subscription
+  );
+
+  const price = subscription.items.data[0].price;
+  const tier = price.metadata?.tier;
+  const monthlyQuota = price.metadata?.monthly_quota
+    ? Number(price.metadata.monthly_quota)
+    : null;
+
+  logger.info(`✅ Checkout completed for customer ${customerId}, user ${firebaseUserId}`);
+
+  if (firebaseUserId && firebaseUserId !== 'anonymous') {
+    if (tier?.startsWith('api_')) {
+      // API SUBSCRIPTION
+      await db.ref(`users/${firebaseUserId}/subscriptions/api`).set({
+        tier,
+        status: 'active',
+        monthlyQuota,
+        stripeCustomerId: customerId,
         subscriptionId: session.subscription,
-        createdAt: Date.now(),
+        startedAt: Date.now(),
       });
-      
-      break;
+    } else {
+      // UI SUBSCRIPTION (existing behavior)
+      await db.ref(`users/${firebaseUserId}/subscription`).set({
+        status: 'active',
+        stripeCustomerId: customerId,
+        subscriptionId: session.subscription,
+        plan: 'premium',
+        email: customerEmail,
+        startedAt: Date.now(),
+      });
     }
+
+    logger.info(`✅ Subscription saved for user ${firebaseUserId}`);
+  }
+
+  // Always store customer lookup
+  await db.ref(`stripeCustomers/${customerId}`).set({
+    firebaseUserId: firebaseUserId || null,
+    email: customerEmail,
+    subscriptionId: session.subscription,
+    createdAt: Date.now(),
+  });
+
+  break;
+}
+
     
     case 'customer.subscription.updated': {
       const subscription = event.data.object;
@@ -166,10 +190,17 @@ export const stripeWebhook = onRequest({
       const customerData = customerSnap.val();
       
       if (customerData?.firebaseUserId) {
-        await db.ref(`users/${customerData.firebaseUserId}/subscription/status`).set(status);
+        const uid = customerData.firebaseUserId;
+        const updates: any = {};
+
+        updates[`users/${uid}/subscription/status`] = status;
+        updates[`users/${uid}/subscriptions/api/status`] = status;
+
+        await db.ref().update(updates);
+
         // Invalidate subscription cache
-        await cacheInvalidate(`subscription:${customerData.firebaseUserId}`);
-        logger.info(`Updated status for user ${customerData.firebaseUserId}`);
+        await cacheInvalidate(`subscription:${uid}`);
+        logger.info(`Updated status for user ${uid}`);
       }
       break;
     }

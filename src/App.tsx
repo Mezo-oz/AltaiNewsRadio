@@ -1,17 +1,41 @@
 import { useState, useMemo } from 'react';
+import { Routes, Route } from 'react-router-dom';
+
+import './lib/firebase';
+
 import { Header } from './components/Header';
 import { MarketsPanel } from './components/MarketsPanel';
 import { MapView } from './components/MapView';
 import { AlertsPanel } from './components/AlertsPanel';
 import { IntelligencePanel } from './components/IntelligencePanel';
 import { ResizablePanel } from './components/ResizablePanel';
+
 import { useMarkets } from './hooks/useMarkets';
 import { useFeatures } from './hooks/useFeatures';
 import { useAlerts } from './hooks/useAlerts';
 import { RegionId } from './lib/config';
+
 import { TrendingUp, Map, BarChart3 } from 'lucide-react';
 
+import AuthAction from './components/auth/AuthAction';
+
 export default function App() {
+  return (
+    <Routes>
+      {/* Firebase Auth action handler */}
+      <Route path="/auth/action" element={<AuthAction />} />
+
+      {/* Main application */}
+      <Route path="/*" element={<MainApp />} />
+    </Routes>
+  );
+}
+
+/**
+ * Main application UI (unchanged)
+ * Separated only to allow routing.
+ */
+function MainApp() {
   const [region, setRegion] = useState<RegionId>('ukraine');
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
   const [marketsCollapsed, setMarketsCollapsed] = useState(false);
@@ -23,7 +47,7 @@ export default function App() {
   const { features, total: featureCount } = useFeatures();
   const { alerts, formatTime } = useAlerts(markets);
 
-  // Get selected market
+  // Selected market
   const selectedMarket = useMemo(() => {
     if (!selectedMarketId) return null;
     return markets.find(m => m.id === selectedMarketId) || null;
@@ -39,7 +63,7 @@ export default function App() {
   return (
     <div className="h-screen flex flex-col bg-[#0a0e1a] text-gray-200">
       <Header marketCount={marketCount} alertCount={alertCount} />
-      
+
       {/* Mobile Tab Navigation */}
       <div className="lg:hidden flex border-b border-gray-800/50 bg-[#0f1420]">
         <button
@@ -53,6 +77,7 @@ export default function App() {
           <TrendingUp className="w-4 h-4" />
           <span className="hidden sm:inline">Markets</span>
         </button>
+
         <button
           onClick={() => setMobileTab('map')}
           className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs uppercase tracking-wider transition-colors ${
@@ -64,6 +89,7 @@ export default function App() {
           <Map className="w-4 h-4" />
           <span className="hidden sm:inline">Map</span>
         </button>
+
         <button
           onClick={() => setMobileTab('intel')}
           className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs uppercase tracking-wider transition-colors ${
@@ -76,10 +102,10 @@ export default function App() {
           <span className="hidden sm:inline">Intel</span>
         </button>
       </div>
-      
+
       <div className="flex-1 flex overflow-hidden">
-        {/* Left Panel - Markets List (Resizable) */}
-        <div 
+        {/* Left Panel */}
+        <div
           className={`border-r border-gray-800/50 flex-shrink-0 ${
             mobileTab === 'markets' ? 'flex' : 'hidden'
           } lg:flex`}
@@ -92,7 +118,7 @@ export default function App() {
             isCollapsed={marketsCollapsed}
             collapsedWidth={48}
           >
-            <MarketsPanel 
+            <MarketsPanel
               markets={markets}
               selectedId={selectedMarketId}
               onSelect={setSelectedMarketId}
@@ -104,24 +130,26 @@ export default function App() {
           </ResizablePanel>
         </div>
 
-        {/* Center - Map View */}
-        <div className={`flex-1 relative ${
-          mobileTab === 'map' ? 'flex' : 'hidden'
-        } lg:flex`}>
-          <MapView 
+        {/* Center Map */}
+        <div
+          className={`flex-1 relative ${
+            mobileTab === 'map' ? 'flex' : 'hidden'
+          } lg:flex`}
+        >
+          <MapView
             region={region}
             onRegionChange={setRegion}
             features={features}
             featureCount={featureCount}
           />
-          {/* Hide alerts panel on mobile for cleaner UI */}
+
           <div className="hidden lg:block">
             <AlertsPanel alerts={alerts} formatTime={formatTime} />
           </div>
         </div>
 
-        {/* Right Panel - Intelligence (Resizable) */}
-        <div 
+        {/* Right Panel */}
+        <div
           className={`border-l border-gray-800/50 flex-shrink-0 ${
             mobileTab === 'intel' ? 'flex' : 'hidden'
           } lg:flex`}
@@ -134,10 +162,12 @@ export default function App() {
             isCollapsed={intelligenceCollapsed}
             collapsedWidth={48}
           >
-            <IntelligencePanel 
+            <IntelligencePanel
               market={selectedMarket}
               isCollapsed={intelligenceCollapsed}
-              onToggleCollapse={() => setIntelligenceCollapsed(!intelligenceCollapsed)}
+              onToggleCollapse={() =>
+                setIntelligenceCollapsed(!intelligenceCollapsed)
+              }
             />
           </ResizablePanel>
         </div>
