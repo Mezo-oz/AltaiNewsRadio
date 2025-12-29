@@ -3,17 +3,12 @@
     ".read": false,
     ".write": false,
 
-    // ─────────────────────────────────────────────────────────────
-    // FEATURE FLAGS
-    // ─────────────────────────────────────────────────────────────
     "features": {
       ".read": true,
       ".write": "auth != null && auth.token.admin === true"
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // USERS (TD1 FIX)
-    // ─────────────────────────────────────────────────────────────
+
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -21,9 +16,6 @@
       }
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // STRIPE CUSTOMER LOOKUP (SERVER ONLY)
-    // ─────────────────────────────────────────────────────────────
     "stripeCustomers": {
       "$customerId": {
         ".read": "auth != null && auth.token.admin === true",
@@ -31,9 +23,7 @@
       }
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // CANONICAL CONTENT (TD2 / H1 FIX)
-    // ─────────────────────────────────────────────────────────────
+
     "articles": {
       ".read": "auth != null",
       ".write": "auth != null && auth.token.admin === true"
@@ -54,17 +44,13 @@
       ".write": "auth != null && auth.token.admin === true"
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // POLYMARKET CACHE
-    // ─────────────────────────────────────────────────────────────
+
     "polymarketMarkets": {
       ".read": true,
       ".write": "auth != null && auth.token.admin === true"
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // FALLBACK REQUESTS (CONTROLLED)
-    // ─────────────────────────────────────────────────────────────
+
     "fallback_requests": {
       "telegram": {
         ".read": true,
@@ -83,9 +69,7 @@
       }
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // MTProto SNAPSHOTS (H2 FIX)
-    // ─────────────────────────────────────────────────────────────
+
     "mtproto_snapshots": {
       "telegram": {
         ".read": "auth != null && auth.token.admin === true",
@@ -104,73 +88,82 @@
       }
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // SYSTEM (LOCKED DOWN)
-    // ─────────────────────────────────────────────────────────────
+  
     "system": {
-      ".read": false,
-      ".write": false,
+  ".read": false,
+  ".write": false,
 
-      "ingestion": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "auth != null && auth.token.admin === true"
-      },
+  "attestations": {
+    "isw": {
+      ".read": true,
+      ".write": true
+    }
+  },
 
-      "mtproto": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "auth != null && auth.token.admin === true",
+  "ingestion": {
+    ".read": "auth != null && auth.token.admin === true",
+    ".write": "auth != null && auth.token.admin === true",
 
-        "secret": {
-          ".read": false,
-          ".write": "auth != null && auth.token.admin === true"
-        },
-
-        "enabled": {
-          ".read": true,
-          ".write": "auth != null && auth.token.admin === true"
-        },
-
-        "lastHeartbeat": {
-          ".write": "auth != null && auth.token.admin === true"
-        },
-
-        "usage": {
-          ".read": "auth != null && auth.token.admin === true",
-          ".write": "auth != null && auth.token.admin === true"
-        },
-
-        "lastRequestByChannel": {
-          ".write": "auth != null && auth.token.admin === true"
-        }
-      },
-
-      "auditor": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "auth != null && auth.token.admin === true"
-      },
-
-      "lastPolymarketRefresh": {
+    "lastRunByCategory": {
+      "isw": {
         ".read": true,
-        ".write": "auth != null && auth.token.admin === true"
-      },
-
-      "proofVerification": {
-        ".read": true,
-        ".write": "auth != null && auth.token.admin === true"
+        ".write": true
       }
+    }
+  },
+
+  "mtproto": {
+    ".read": "auth != null && auth.token.admin === true",
+    ".write": "auth != null && auth.token.admin === true",
+
+    "secret": {
+      ".read": false,
+      ".write": "auth != null && auth.token.admin === true"
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // AUDIT SUMMARIES (M1 FIX)
-    // ─────────────────────────────────────────────────────────────
+    "enabled": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "lastHeartbeat": {
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "usage": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "lastRequestByChannel": {
+      ".write": "auth != null && auth.token.admin === true"
+    }
+  },
+
+  "auditor": {
+    ".read": "auth != null && auth.token.admin === true",
+    ".write": "auth != null && auth.token.admin === true"
+  },
+
+  "lastPolymarketRefresh": {
+    ".read": true,
+    ".write": "auth != null && auth.token.admin === true"
+  },
+
+  "proofVerification": {
+    ".read": true,
+    ".write": "auth != null && auth.token.admin === true"
+  }
+},
+
+
+ 
     "audit_summaries": {
       ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true"
     },
 
-    // ─────────────────────────────────────────────────────────────
-    // QUARANTINE (ADMIN ONLY)
-    // ─────────────────────────────────────────────────────────────
+ 
     "quarantine": {
       ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true"

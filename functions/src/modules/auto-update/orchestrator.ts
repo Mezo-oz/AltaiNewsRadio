@@ -4,8 +4,9 @@
  */
 
 import { onSchedule, ScheduledEvent } from 'firebase-functions/v2/scheduler';
-import { onRequest, Request } from 'firebase-functions/v2/https';
-import { Response } from 'express';
+import { onRequest } from 'firebase-functions/v2/https';
+// DO NOT import from 'express' - causes type conflicts with firebase-functions
+// import { Response } from 'express';  // ← REMOVED
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from 'firebase-admin';
 import * as fs from 'fs';
@@ -339,7 +340,7 @@ export const manualUpdateCheck = onRequest(
     memory: '512MiB',
     secrets: [openaiApiKey, newsApiKey, bingApiKey],
   },
-  async (req: Request, res: Response) => {
+  async (req: any, res: any) => {
     const region = req.query.region as string;
     const hours = parseInt(req.query.hours as string) || 24;
     
@@ -414,7 +415,7 @@ export const manualUpdateCheck = onRequest(
 /**
  * HTTP function to get pending patches for review
  */
-export const getPendingPatches = onRequest(async (req: Request, res: Response) => {
+export const getPendingPatches = onRequest(async (req: any, res: any) => {
   const region = req.query.region as string;
   
   const db = admin.firestore();
@@ -437,7 +438,7 @@ export const getPendingPatches = onRequest(async (req: Request, res: Response) =
 /**
  * HTTP function to approve or reject a patch batch
  */
-export const reviewPatchBatch = onRequest(async (req: Request, res: Response) => {
+export const reviewPatchBatch = onRequest(async (req: any, res: any) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;
@@ -502,7 +503,7 @@ export const reviewPatchBatch = onRequest(async (req: Request, res: Response) =>
 /**
  * HTTP function to get update history
  */
-export const getUpdateHistory = onRequest(async (req: Request, res: Response) => {
+export const getUpdateHistory = onRequest(async (req: any, res: any) => {
   const region = req.query.region as string;
   const limit = parseInt(req.query.limit as string) || 50;
   
@@ -529,7 +530,7 @@ import { runIntegrityCheck } from './integrity-check';
 /**
  * HTTP function to run integrity check on structured data
  */
-export const checkDataIntegrity = onRequest(async (req: Request, res: Response) => {
+export const checkDataIntegrity = onRequest(async (req: any, res: any) => {
   try {
     const report = runIntegrityCheck(DATA_BASE_PATH);
     

@@ -1,1 +1,1 @@
-{"version":3,"file":"telegramAttestation.d.ts","sourceRoot":"","sources":["../../../src/modules/attestation/telegramAttestation.ts"],"names":[],"mappings":"AAQA;;;;;;GAMG;AACH,wBAAsB,6BAA6B,kBA2FlD"}
+{"version":3,"file":"telegramAttestation.d.ts","sourceRoot":"","sources":["../../../src/modules/attestation/telegramAttestation.ts"],"names":[],"mappings":"AAQA;;;;;;;;;;;;;;;;GAgBG;AACH,wBAAsB,6BAA6B;;;;;;;;;;GA+KlD"}

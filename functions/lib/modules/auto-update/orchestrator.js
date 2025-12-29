@@ -40,6 +40,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.checkDataIntegrity = exports.getUpdateHistory = exports.reviewPatchBatch = exports.getPendingPatches = exports.manualUpdateCheck = exports.autoUpdateWorldModel = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const https_1 = require("firebase-functions/v2/https");
+// DO NOT import from 'express' - causes type conflicts with firebase-functions
+// import { Response } from 'express';  // ← REMOVED
 const params_1 = require("firebase-functions/params");
 const admin = __importStar(require("firebase-admin"));
 const fs = __importStar(require("fs"));
