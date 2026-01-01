@@ -1,0 +1,76 @@
+{
+  "model_id": "insurgent_governing_authority",
+  "version": 1,
+  "applies_to": ["INSURGENT_GOVERNING"],
+  "description": "Dynamics of non-state armed groups that exercise territorial governance",
+  
+  "defining_characteristics": [
+    "Controls territory with civilian population",
+    "Provides governance functions (security, justice, services)",
+    "Collects taxes or equivalent revenue",
+    "Has quasi-state organizational structure",
+    "Seeks either state capture or independent statehood"
+  ],
+  
+  "governance_functions": {
+    "security": "Internal policing, external defense",
+    "justice": "Courts, dispute resolution, punishment",
+    "services": "Education, healthcare, utilities (varies)",
+    "economic": "Trade regulation, taxation, employment"
+  },
+  
+  "behavior_patterns": {
+    "violence_use": "strategic_and_selective",
+    "ceasefire_reliability": "higher_than_non_governing",
+    "negotiation_capacity": "present",
+    "external_recognition_seeking": true
+  },
+  
+  "stability_factors": [
+    "Population dependence on group for services",
+    "Revenue base from territory",
+    "External patron support",
+    "Ideological cohesion",
+    "Military capability relative to adversaries"
+  ],
+  
+  "vulnerability_factors": [
+    "Territory can be lost",
+    "Population can turn against governance",
+    "External patrons can withdraw",
+    "Leadership succession challenges",
+    "Economic isolation"
+  ],
+  
+  "ceasefire_incentives": {
+    "favorable": [
+      "Consolidate governance",
+      "Gain legitimacy",
+      "Access economic benefits",
+      "Reduce military pressure"
+    ],
+    "unfavorable": [
+      "Lose momentum",
+      "Appear weak to constituents",
+      "Allow adversary to regroup"
+    ]
+  },
+  
+  "notes_for_explanation": [
+    "Governing insurgents have more to lose from chaos than non-governing groups.",
+    "Territory creates both capability and vulnerability.",
+    "Governance functions create accountability to population.",
+    "Ceasefires are more credible because group has address and assets.",
+    "Leadership changes can significantly alter group behavior.",
+    "External recognition is often a primary strategic goal."
+  ],
+  
+  "example_groups": ["Hamas", "Hezbollah", "Taliban", "Houthis", "PKK (in some areas)"],
+  
+  "historical_patterns": {
+    "governing_insurgent_ceasefire_durability": "higher_than_average",
+    "transition_to_political_party": "possible_but_rare",
+    "source": "Comparative insurgency research",
+    "note": "Groups with governance have more complex decision calculus"
+  }
+}

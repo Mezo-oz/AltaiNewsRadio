@@ -27,12 +27,388 @@ export {
 } from './modules/unified-ingestion/schedulers/scheduledMtprotoIngestion';
 
 // ============================================================
+// UNIFIED INGESTION SCHEDULERS — CANONICAL WRITE PATH
+// These MUST be exported to ensure deployed functions use current code
+// ============================================================
+export {
+  scheduledWireIngestion,
+  scheduledNewsIngestion,
+  scheduledAnalysisIngestion
+} from './modules/unified-ingestion/schedulers';
+
+// ============================================================
 // VALIDATION MODULE - Basic health/ping (SAFE)
 // ============================================================
 export {
   ping,
   quickHealthCheck
 } from './modules/validation';
+
+// ============================================================
+// API KEY MANAGEMENT (v1 - lightweight)
+// ============================================================
+export {
+  getNewApiKey,
+  rotateApiKey
+} from './api/keys/apiKeyEndpoints';
+
+// ============================================================
+// STRIPE MODULE - Payment processing (v1)
+// Required for API key auto-mint
+// ============================================================
+export {
+  createCheckoutSession,
+  stripeWebhook,
+  checkSubscription,
+  createPortalSession
+} from './modules/stripe';
+
+export { getMarketAssessment } from './api/public/getMarketAssessment';
+
+// ═══════════════════════════════════════════════════════════════
+// DEEP ASSESSMENT V4 (Two-Phase Architecture)
+// ═══════════════════════════════════════════════════════════════
+export { deepAssessV4, batchDeepAssessV4 } from './modules/deep-assessment-v4';
+
+// Timestamps / Verification
+export { getProofStatusFunction as getProofStatus } from './modules/timestamps';
+
+export {
+  dailyIngestionSummary,  // Replaces dailyAttestationSummary
+  sloFreshnessCheck,
+  ingestionStats,
+  triggerDailySummary
+} from './alerts/dailyIngestionSummary';
+
+// NEW: Bad sink detector
+export {
+  nonCanonicalSinkDetector,
+  checkBadSinks,
+  migrationStatus
+} from './alerts/nonCanonicalSinkDetector';
+
+// Discord-only bad sink sentinel (scheduled, no HTTP)
+export { scheduledBadSinkAlert } from './alerts/discordBadSinkAlert';
+
+export { injectBadSinkTest } from './alerts/nonCanonicalSinkDetector';
+
+
+// Re-export core functions
+export {
+  runV4Assessment,
+  inferMarketType,
+  extractPrimaryActor,
+  inferActorFromRegion,
+  inferDominantOutcome,
+  clampProbability
+} from './modules/deep-assessment-v4';
+
+// Re-export epistemic guardrails
+export {
+  applyEpistemicGuardrails,
+  applyTemporalDecay,
+  classifyEventClass,
+  computeEpistemicStats,
+  evaluateEpistemicGate,
+  projectEpistemicProbability,
+  EPISTEMIC_PRIORS,
+  HIGH_IMPACT_EVENT_CLASSES,
+  DECAY_EXPONENT_BY_CLASS,
+  NEAR_EXPIRY_THRESHOLD_HOURS
+} from './modules/epistemic-guardrails';
+
+// Re-export types
+export type {
+  EpistemicEventClass,
+  EpistemicGateDecision,
+  EpistemicPriors,
+  EpistemicsBlock,
+  TemporalBlock,
+  GuardrailsInput,
+  GuardrailsOutput,
+  TemporalDecayInput,
+  TemporalDecayResult,
+  InternalMechanismAssessment
+} from './modules/epistemic-guardrails';
+
+// Re-export archetype priors
+export {
+  STATE_ARCHETYPES,
+  NON_STATE_ARCHETYPES,
+  ACTOR_ARCHETYPE_MAP,
+  getActorArchetype,
+  getApplicablePrior
+} from './modules/archetype-priors';
+
+export type {
+  StateArchetype,
+  NonStateArchetype,
+  ConfidenceBand
+} from './modules/archetype-priors';
+
+
+export {
+  classifyMarketEvent,
+  mapEpistemicToNarrativeClass
+} from './narrative/event-classifier';
+
+export type {
+  NarrativeEventClass,
+  ClassificationResult
+} from './narrative/event-classifier';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ARTIFACT SCHEMAS (Global Full Set)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  // Core enums
+  ArtifactScope,
+  SourceProvider,
+  SourceTier,
+  ExtractionMethod,
+  KnowledgeState,
+  
+  // Envelope schemas
+  ArtifactEnvelope,
+  SourceMetadata,
+  ExtractionMetadata,
+  MissingArtifact,
+  
+  // Global macro artifacts
+  OilPricesArtifact,
+  GasPricesEuropeArtifact,
+  CommodityPricesArtifact,
+  FxRatesArtifact,
+  ShippingRatesArtifact,
+  GlobalRiskEventsTimelineArtifact,
+  
+  // Sanctions / trade artifacts
+  SanctionsPolicyUpdateArtifact,
+  TradeFlowSnapshotArtifact,
+  EconomicPressureIndicatorsArtifact,
+  
+  // Diplomacy artifacts
+  PeaceProcessStatusArtifact,
+  MediatorActivityArtifact,
+  OfficialStatementsArtifact,
+  TreatyTextReferenceArtifact,
+  DiplomaticEventsTimelineArtifact,
+  
+  // Conflict / military artifacts
+  BattlefieldTrendSummaryArtifact,
+  FrontlineSnapshotArtifact,
+  ForceGenerationSignalsArtifact,
+  WeaponsTransferStatusArtifact,
+  StrikeCampaignSummaryArtifact,
+  
+  // Domestic stability artifacts
+  DomesticUnrestSignalsArtifact,
+  EliteFractureSignalsArtifact,
+  ElectionCalendarArtifact,
+  LegislativeActionsArtifact,
+  
+  // Humanitarian artifacts
+  RefugeeFlowSnapshotArtifact,
+  HumanitarianAccessStatusArtifact,
+  CivilianHarmReportsSummaryArtifact,
+  
+  // Comparative / precedent artifacts
+  HistoricalPrecedentSummaryArtifact,
+  AnalogTimelineStatsArtifact,
+  BaseRateDataArtifact,
+  
+  // Registry & helpers
+  ARTIFACT_SCHEMAS_V2 as ARTIFACT_SCHEMAS,
+  GlobalFullSetArtifactType,
+  validateArtifactV2 as validateArtifact,
+  isArtifactStaleV2 as isArtifactStale,
+  getArtifactKey,
+  createBlankEnvelope
+} from './narrative/artifact-schemas';
+
+export type {
+  ArtifactScopeType,
+  SourceProviderType,
+  SourceTierType,
+  ExtractionMethodType,
+  KnowledgeStateType,
+  ArtifactEnvelopeType,
+  SourceMetadataType,
+  ExtractionMetadataType,
+  MissingArtifactType,
+  GlobalFullSetArtifactTypeEnum
+} from './narrative/artifact-schemas';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUERY TEMPLATES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  QUERY_TEMPLATES,
+  getQueryTemplate,
+  compileQuery,
+  getTemplatesForArtifact,
+  getRecommendedTemplatesForEventClass
+} from './narrative/query-templates';
+
+export type {
+  QueryTemplate,
+  QueryTemplateId,
+  QueryTemplateParams
+} from './narrative/query-templates';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// INFORMATION BLUEPRINTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  INFORMATION_BLUEPRINTS_V2 as INFORMATION_BLUEPRINTS,
+  getBlueprintV2 as getBlueprint,
+  getRequiredTasks,
+  getAllTasks,
+  createMarketContext
+} from './narrative/information-blueprints';
+
+export type {
+  RetrievalTask,
+  MarketContext,
+  InformationBlueprintV2 as InformationBlueprint
+} from './narrative/information-blueprints';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ARTIFACT AVAILABILITY
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  checkArtifactAvailabilityV2 as checkArtifactAvailability,
+  checkAllArtifactsV2 as checkAllArtifacts,
+  checkGlobalBuckets,
+  getGlobalArtifact,
+  getLatestGlobalArtifact,
+  getGlobalArtifactHistory,
+  formatMissingDataForNarrative,
+  getMarketArtifactsV2 as getMarketArtifacts,
+  clearMarketArtifactsV2 as clearMarketArtifacts
+} from './narrative/artifact-availability';
+
+export type {
+  ArtifactAvailabilityResultV2 as ArtifactAvailabilityResult,
+  AvailabilityCheckResultV2 as AvailabilityCheckResult
+} from './narrative/artifact-availability';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ARTIFACT RETRIEVER
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  executeTask,
+  executeAllTasks,
+  storeArtifactV2 as storeArtifact,
+  getCachedArtifact,
+  getProvider,
+  LLMRetrievalProvider,
+  ValyuRetrievalProvider,
+  ManualDataProvider
+} from './narrative/artifact-retriever';
+
+export type {
+  RetrievalProvider,
+  RetrievalConstraints,
+  RetrievalResponse,
+  SourceDocument,
+  TaskResult,
+  BatchRetrievalResultV2 as BatchRetrievalResult
+} from './narrative/artifact-retriever';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RED FLAG GUARDS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  FRESHNESS_LANGUAGE,
+  NARRATOR_FACT_GROUNDING_RULES,
+  QUERY_FORBIDDEN_WORDS,
+  QUERY_TEMPLATE_RULES,
+  ARTIFACT_FACTUAL_FIELDS,
+  ARTIFACT_CAREFUL_FIELDS,
+  ARTIFACT_VALUE_RULES,
+  MISSINGDATA_RULES,
+  validateQueryNoPrediction,
+  validateMissingDataEntry,
+  checkRedFlags
+} from './narrative/red-flag-guards';
+
+export type {
+  RedFlagCheckResult
+} from './narrative/red-flag-guards';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CRITIC GAP CHECK
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  analyzeGapsDeterministic,
+  detectContradictions,
+  runFullGapCheck,
+  getDomainIndicatorMap
+} from './narrative/critic-gap-check';
+
+export type {
+  ArtifactGap,
+  ArtifactContradiction,
+  MissingIndicatorFamily,
+  GapCheckResult
+} from './narrative/critic-gap-check';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// FORBIDDEN LANGUAGE VALIDATOR
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  validateTextField,
+  validateNarrative,
+  containsForbiddenContent,
+  sanitizeText,
+  logValidationResult
+} from './narrative/forbidden-language-validator';
+
+export type {
+  ValidationViolation,
+  ValidationResult
+} from './narrative/forbidden-language-validator';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTEXTUAL NARRATOR
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  generateContextualNarrative,
+  storeNarrative,
+  getNarrative
+} from './narrative/contextual-narrator';
+
+export type {
+  NarratorInput,
+  ContextualNarrative,
+  NarratorResult
+} from './narrative/contextual-narrator';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PIPELINE ORCHESTRATOR
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  generateNarrativePipeline,
+  generateNarrative,
+  generateNarrativesForRegion
+} from './narrative/generateNarrativePipeline';
+
+export type {
+  PipelineInput,
+  PipelineResult,
+  AuditRecord
+} from './narrative/generateNarrativePipeline';
 
 // ============================================================
 // ██████  COMMENTED OUT FOR V1 DEPLOY  ██████

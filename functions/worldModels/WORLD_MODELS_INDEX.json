@@ -1,0 +1,130 @@
+{
+  "world_models_index": {
+    "version": 1,
+    "description": "Static, reusable world models for Phase 2 explanation depth in V4 assessments",
+    "purpose": "Explain why baselines make sense without contaminating probabilities",
+    
+    "usage_rules": {
+      "allowed": [
+        "Provide context for Phase 2 explanations",
+        "Explain structural constraints",
+        "Describe actor behavior patterns",
+        "Frame break conditions",
+        "Give historical base rate context"
+      ],
+      "prohibited": [
+        "Set or modify probabilities",
+        "Reference current events",
+        "Make predictions",
+        "Override archetype priors",
+        "Contain time-sensitive information"
+      ]
+    },
+    
+    "categories": {
+      "regime": {
+        "description": "Governance and leadership dynamics by regime type",
+        "models": [
+          {
+            "id": "authoritarian_personalist_leadership",
+            "applies_to": ["AUTHORITARIAN_PERSONALIST"],
+            "use_for": ["leadership_markets", "succession_questions", "regime_stability"]
+          },
+          {
+            "id": "party_state_succession",
+            "applies_to": ["AUTHORITARIAN_PARTY_STATE"],
+            "use_for": ["leadership_markets", "party_politics", "succession"]
+          },
+          {
+            "id": "theocratic_leadership",
+            "applies_to": ["AUTHORITARIAN_THEOCRACY"],
+            "use_for": ["leadership_markets", "religious_authority", "succession"]
+          },
+          {
+            "id": "hybrid_military_veto",
+            "applies_to": ["HYBRID_MILITARY_INFLUENCE"],
+            "use_for": ["coup_risk", "civil_military_relations", "leadership_stability"]
+          },
+          {
+            "id": "institutional_democracy_elections",
+            "applies_to": ["DEMOCRACY_INSTITUTIONAL"],
+            "use_for": ["election_outcomes", "leadership_transitions", "term_limits"]
+          },
+          {
+            "id": "fragmented_state_dynamics",
+            "applies_to": ["FRAGMENTED_STATE"],
+            "use_for": ["civil_war", "faction_dynamics", "state_collapse"]
+          }
+        ]
+      },
+      
+      "conflict": {
+        "description": "Military and conflict dynamics across theaters",
+        "models": [
+          {
+            "id": "ceasefire_durability",
+            "applies_to": ["CEASEFIRE", "DIPLOMATIC"],
+            "use_for": ["ceasefire_markets", "peace_negotiations", "conflict_resolution"]
+          },
+          {
+            "id": "military_mobilization",
+            "applies_to": ["MILITARY_ACTION"],
+            "use_for": ["mobilization_markets", "escalation_questions", "military_readiness"]
+          },
+          {
+            "id": "territorial_capture_dynamics",
+            "applies_to": ["MILITARY_ACTION", "TERRITORIAL"],
+            "use_for": ["territorial_markets", "offensive_operations", "city_capture"]
+          },
+          {
+            "id": "escalation_dynamics",
+            "applies_to": ["MILITARY_ACTION", "DIPLOMATIC"],
+            "use_for": ["escalation_markets", "nuclear_questions", "war_expansion"]
+          },
+          {
+            "id": "proxy_conflict_dynamics",
+            "applies_to": ["MILITARY_ACTION", "DIPLOMATIC"],
+            "use_for": ["proxy_war_markets", "patron_involvement", "militia_actions"]
+          }
+        ]
+      },
+      
+      "nonstate": {
+        "description": "Non-state actor behavior patterns",
+        "models": [
+          {
+            "id": "insurgent_governing_authority",
+            "applies_to": ["INSURGENT_GOVERNING"],
+            "use_for": ["Hamas", "Hezbollah", "Taliban", "Houthis"],
+            "markets": ["ceasefire", "territorial_control", "governance"]
+          },
+          {
+            "id": "transnational_jihadist_network",
+            "applies_to": ["JIHADIST_TRANSNATIONAL"],
+            "use_for": ["ISIS", "Al_Qaeda", "affiliates"],
+            "markets": ["attack_probability", "territorial_control", "leadership"]
+          },
+          {
+            "id": "insurgent_non_governing",
+            "applies_to": ["INSURGENT_NON_GOVERNING"],
+            "use_for": ["guerrilla_groups", "rebel_factions"],
+            "markets": ["ceasefire", "negotiations", "military_action"]
+          },
+          {
+            "id": "criminal_militia_dynamics",
+            "applies_to": ["CRIMINAL_MILITIA"],
+            "use_for": ["Wagner", "mercenary_groups", "warlord_militias"],
+            "markets": ["faction_loyalty", "patron_relationships", "violence"]
+          }
+        ]
+      }
+    },
+    
+    "integration_with_v4": {
+      "phase1": "World models are NOT used in Phase 1 probability computation",
+      "phase2": "World models provide explanation context for briefing",
+      "loading": "Load relevant world model based on market type and actor archetype",
+      "selection_logic": "Match archetype to model.applies_to field"
+    }
+  }
+}

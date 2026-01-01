@@ -1,0 +1,74 @@
+{
+  "model_id": "proxy_conflict_dynamics",
+  "version": 1,
+  "applies_to": ["MILITARY_ACTION", "DIPLOMATIC"],
+  "description": "Dynamics of conflicts fought through proxy actors rather than direct confrontation",
+  
+  "proxy_relationship_types": {
+    "state_sponsored_militia": {
+      "control_level": "medium_to_high",
+      "deniability": "low_to_medium",
+      "examples": ["Wagner", "Hezbollah", "Houthis"]
+    },
+    "aligned_insurgent": {
+      "control_level": "low_to_medium",
+      "deniability": "medium",
+      "examples": ["various_Syrian_factions", "Libyan_militias"]
+    },
+    "arms_length_support": {
+      "control_level": "low",
+      "deniability": "high",
+      "examples": ["training_missions", "equipment_transfers"]
+    }
+  },
+  
+  "patron_motivations": [
+    "Avoid direct confrontation with rival power",
+    "Maintain deniability",
+    "Lower domestic political costs",
+    "Extend influence without commitment",
+    "Test adversary responses"
+  ],
+  
+  "proxy_motivations": [
+    "Access to weapons and funding",
+    "Political legitimacy from patron",
+    "Protection from adversaries",
+    "Shared ideological goals",
+    "Local power advancement"
+  ],
+  
+  "principal_agent_problems": [
+    "Proxy pursues own agenda diverging from patron",
+    "Proxy escalates beyond patron's comfort",
+    "Proxy becomes liability rather than asset",
+    "Proxy extracts resources without delivering results",
+    "Proxy's actions attributed to patron regardless"
+  ],
+  
+  "escalation_risks": {
+    "direct_confrontation_triggers": [
+      "Patron personnel killed by adversary",
+      "Proxy attacks adversary's core interests",
+      "Adversary strikes patron assets",
+      "Proxy collapses, requiring patron rescue"
+    ],
+    "note": "Proxy conflicts can escalate to direct confrontation unexpectedly"
+  },
+  
+  "notes_for_explanation": [
+    "Proxy relationships provide deniability but not control.",
+    "Patrons often cannot prevent proxy escalation.",
+    "Proxy interests and patron interests frequently diverge.",
+    "Success in proxy conflicts is often pyrrhic for patrons.",
+    "Proxy conflicts tend to be protracted because patrons can sustain costs.",
+    "Resolution requires addressing both local and patron-level incentives."
+  ],
+  
+  "historical_patterns": {
+    "proxy_war_average_duration": "longer_than_direct_conflicts",
+    "proxy_abandonment_rate": "significant_when_costs_rise",
+    "source": "Cold War proxy conflicts, contemporary cases",
+    "note": "Patrons often underestimate long-term commitment required"
+  }
+}

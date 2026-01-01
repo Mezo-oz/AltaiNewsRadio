@@ -1,0 +1,98 @@
+{
+  "model_id": "escalation_dynamics",
+  "version": 1,
+  "applies_to": ["MILITARY_ACTION", "DIPLOMATIC"],
+  "description": "Dynamics governing conflict escalation and de-escalation",
+  
+  "escalation_ladder": {
+    "levels": [
+      {
+        "level": 1,
+        "name": "rhetorical_threats",
+        "reversibility": "high",
+        "examples": ["diplomatic warnings", "public statements", "media campaigns"]
+      },
+      {
+        "level": 2,
+        "name": "demonstrative_actions",
+        "reversibility": "high",
+        "examples": ["military exercises", "troop movements", "naval presence"]
+      },
+      {
+        "level": 3,
+        "name": "limited_coercion",
+        "reversibility": "medium",
+        "examples": ["sanctions", "blockades", "cyber attacks", "proxy actions"]
+      },
+      {
+        "level": 4,
+        "name": "limited_military_action",
+        "reversibility": "low",
+        "examples": ["strikes on military targets", "border incidents", "no-fly zones"]
+      },
+      {
+        "level": 5,
+        "name": "conventional_warfare",
+        "reversibility": "very_low",
+        "examples": ["invasion", "sustained bombing", "ground offensive"]
+      },
+      {
+        "level": 6,
+        "name": "total_war",
+        "reversibility": "near_zero",
+        "examples": ["full mobilization", "attacks on civilian infrastructure", "WMD threats"]
+      }
+    ]
+  },
+  
+  "escalation_drivers": [
+    "Perceived threat to core interests",
+    "Domestic political pressure",
+    "Sunk cost logic",
+    "Security dilemma dynamics",
+    "Accidental or unauthorized actions",
+    "Misperception of adversary intent",
+    "Third-party provocation"
+  ],
+  
+  "de_escalation_factors": [
+    "Clear off-ramps provided",
+    "Back-channel communication",
+    "Face-saving options",
+    "War weariness",
+    "Economic costs",
+    "Third-party mediation",
+    "Mutual vulnerability recognition"
+  ],
+  
+  "nuclear_threshold_factors": {
+    "raises_threshold": [
+      "Conventional balance favors nuclear state",
+      "No existential threat to regime",
+      "International condemnation costs high",
+      "Uncertainty about adversary response"
+    ],
+    "lowers_threshold": [
+      "Existential threat to regime",
+      "Conventional defeat imminent",
+      "Perception that adversary won't respond",
+      "Tactical use doctrine exists"
+    ]
+  },
+  
+  "notes_for_explanation": [
+    "Escalation is easier than de-escalation.",
+    "Each escalatory step narrows future options.",
+    "Off-ramps must preserve face for both sides.",
+    "Accidental escalation is a constant risk in military confrontation.",
+    "Nuclear thresholds are higher than often assumed but not infinite.",
+    "Economic costs create pressure for both escalation and de-escalation."
+  ],
+  
+  "historical_patterns": {
+    "conflicts_that_escalate_to_war": 0.15,
+    "wars_that_include_wmd_use": 0.01,
+    "source": "ICB crisis dataset, historical analysis",
+    "note": "Nuclear powers have never directly fought each other"
+  }
+}

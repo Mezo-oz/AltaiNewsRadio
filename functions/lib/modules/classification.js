@@ -328,7 +328,7 @@ async function checkDuplicate(text, region, lookbackHours = 24) {
         const db = (0, utils_1.getDb)();
         const cutoff = Date.now() - lookbackHours * 60 * 60 * 1000;
         // Get recent packets
-        const snap = await db.ref(`osint_packets/${region}/packets`)
+        const snap = await db.ref(`osint_packets/${region}`)
             .orderByChild('timestamp')
             .startAt(cutoff)
             .limitToLast(100)
@@ -363,7 +363,7 @@ async function checkContradictions(classification, region) {
     try {
         const db = (0, utils_1.getDb)();
         const cutoff = Date.now() - 6 * 60 * 60 * 1000; // Last 6 hours
-        const snap = await db.ref(`osint_packets/${region}/packets`)
+        const snap = await db.ref(`osint_packets/${region}`)
             .orderByChild('timestamp')
             .startAt(cutoff)
             .limitToLast(50)

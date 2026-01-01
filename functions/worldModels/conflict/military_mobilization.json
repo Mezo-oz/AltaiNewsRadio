@@ -1,0 +1,80 @@
+{
+  "model_id": "military_mobilization",
+  "version": 1,
+  "applies_to": ["MILITARY_ACTION"],
+  "description": "Dynamics and constraints of military mobilization decisions",
+  
+  "mobilization_types": {
+    "partial_mobilization": {
+      "scale": "50k-200k_personnel",
+      "timeline": "weeks_to_months",
+      "political_cost": "medium",
+      "reversibility": "medium"
+    },
+    "full_mobilization": {
+      "scale": "500k+_personnel",
+      "timeline": "months",
+      "political_cost": "very_high",
+      "reversibility": "low"
+    },
+    "reserve_callup": {
+      "scale": "varies",
+      "timeline": "days_to_weeks",
+      "political_cost": "medium_low",
+      "reversibility": "high"
+    }
+  },
+  
+  "constraints": {
+    "political": [
+      "Domestic political cost of conscription",
+      "Elite and public support required",
+      "Opposition narrative opportunities",
+      "Economic disruption"
+    ],
+    "military": [
+      "Training pipeline capacity",
+      "Equipment availability",
+      "Logistics and sustainment",
+      "Unit cohesion with new personnel"
+    ],
+    "economic": [
+      "Labor force withdrawal",
+      "Industrial mobilization needs",
+      "Fiscal burden",
+      "International sanctions risk"
+    ]
+  },
+  
+  "indicators_of_mobilization": [
+    "Legislative authorization",
+    "Reserve callup orders",
+    "Training facility expansion",
+    "Equipment procurement surge",
+    "Border area reinforcement",
+    "Civil defense preparations"
+  ],
+  
+  "timeline_factors": {
+    "decision_to_announcement": "days",
+    "announcement_to_initial_deployment": "weeks",
+    "full_combat_readiness": "months",
+    "note": "Mobilized forces often combat-ineffective for 3-6 months"
+  },
+  
+  "notes_for_explanation": [
+    "Mobilization is a high-cost action that signals serious escalatory intent.",
+    "The political costs of mobilization often exceed the military benefits in the short term.",
+    "Mobilized forces require months to become combat-effective.",
+    "Mobilization is difficult to reverse without appearing weak.",
+    "Partial mobilization often creates pressure for further escalation.",
+    "Economic disruption from mobilization compounds over time."
+  ],
+  
+  "historical_patterns": {
+    "mobilization_without_war": "rare_but_possible",
+    "mobilization_reversal_without_combat": "very_rare",
+    "source": "Historical great power mobilizations",
+    "note": "Once begun, mobilization creates its own momentum"
+  }
+}

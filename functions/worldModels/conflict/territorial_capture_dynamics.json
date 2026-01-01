@@ -1,0 +1,77 @@
+{
+  "model_id": "territorial_capture_dynamics",
+  "version": 1,
+  "applies_to": ["MILITARY_ACTION", "TERRITORIAL"],
+  "description": "Dynamics governing territorial capture and control in military conflicts",
+  
+  "capture_phases": {
+    "initial_assault": {
+      "timeline": "hours_to_days",
+      "success_factors": ["surprise", "local_superiority", "defender_morale"]
+    },
+    "consolidation": {
+      "timeline": "days_to_weeks",
+      "success_factors": ["logistics", "rear_security", "population_control"]
+    },
+    "effective_control": {
+      "timeline": "weeks_to_months",
+      "success_factors": ["administration", "economic_integration", "legitimacy"]
+    }
+  },
+  
+  "capture_difficulty_factors": {
+    "increases_difficulty": [
+      "Urban terrain",
+      "Fortified positions",
+      "Defender numerical parity or superiority",
+      "Long supply lines for attacker",
+      "Hostile local population",
+      "Air defense umbrella",
+      "International attention/intervention risk"
+    ],
+    "decreases_difficulty": [
+      "Surprise",
+      "Local force superiority (3:1 or greater)",
+      "Air superiority",
+      "Sympathetic local population",
+      "Defender morale collapse",
+      "Short supply lines"
+    ]
+  },
+  
+  "urban_warfare_modifier": {
+    "casualty_multiplier": "3-5x",
+    "time_multiplier": "5-10x",
+    "note": "Urban capture is slow, costly, and often pyrrhic"
+  },
+  
+  "control_vs_capture": {
+    "capture": "Military presence, no effective resistance",
+    "control": "Administrative function, population compliance",
+    "note": "Capture can happen quickly; control takes much longer"
+  },
+  
+  "indicators_of_impending_capture": [
+    "Encirclement or near-encirclement",
+    "Defender withdrawal of key units",
+    "Civilian evacuation",
+    "Supply line interdiction",
+    "Defender requests for ceasefire"
+  ],
+  
+  "notes_for_explanation": [
+    "Military capture and effective control are different timelines.",
+    "Urban areas are force multipliers for defenders.",
+    "Territorial gains in attritional warfare are measured in kilometers, not provinces.",
+    "Rapid advances often outrun logistics and create vulnerabilities.",
+    "Announced offensives rarely achieve surprise.",
+    "The defender can often choose whether to hold or trade space for time."
+  ],
+  
+  "historical_patterns": {
+    "average_urban_siege_duration": "weeks_to_months",
+    "average_advance_rate_in_attrition": "1-5_km_per_week",
+    "source": "WWII, Korea, recent conflicts",
+    "note": "Modern ISR and precision weapons slow offensive operations"
+  }
+}

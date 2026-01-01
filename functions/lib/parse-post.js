@@ -13,6 +13,8 @@
  * - Uploads to Firebase Storage
  * - Extracts location hints from text
  * - Returns structured data for map editor
+ *
+ * FIX v1.1: videoExternal now only set when file is CONFIRMED >20MB
  */
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
@@ -90,6 +92,8 @@ function detectPlatform(url) {
  *
  * NOTE: Bot API has a 20MB limit for getFile
  * Larger files will fail with "file is too big" error
+ *
+ * Returns { url, tooLarge } to distinguish between size errors and other failures
  */
 async function getTelegramFileUrl(fileId, botToken) {
     var _a;
@@ -104,6 +108,7 @@ async function getTelegramFileUrl(fileId, botToken) {
             const description = data.description || 'Unknown error';
             if (description.includes('file is too big')) {
                 firebase_functions_1.logger.warn(`[TelegramBot] File too large for Bot API (>20MB): ${description}`);
+                return { url: null, tooLarge: true }; // ← Explicitly flag as too large
             }
             else if (errorCode === 400) {
                 firebase_functions_1.logger.warn(`[TelegramBot] Bad request getting file: ${description}`);
@@ -111,20 +116,20 @@ async function getTelegramFileUrl(fileId, botToken) {
             else {
                 firebase_functions_1.logger.warn(`[TelegramBot] getFile failed (${errorCode}): ${description}`);
             }
-            return null;
+            return { url: null, tooLarge: false }; // ← Other error, not size-related
         }
         if (!((_a = data.result) === null || _a === void 0 ? void 0 : _a.file_path)) {
             firebase_functions_1.logger.warn(`[TelegramBot] No file_path in response: ${JSON.stringify(data)}`);
-            return null;
+            return { url: null, tooLarge: false };
         }
         // Step 2: Construct download URL
         const downloadUrl = `https://api.telegram.org/file/bot${botToken}/${data.result.file_path}`;
         firebase_functions_1.logger.info(`[TelegramBot] Got file URL (${(data.result.file_size / 1024 / 1024).toFixed(2)}MB): ${downloadUrl.substring(0, 80)}...`);
-        return downloadUrl;
+        return { url: downloadUrl, tooLarge: false };
     }
     catch (error) {
         firebase_functions_1.logger.error(`[TelegramBot] Error getting file: ${error.message}`);
-        return null;
+        return { url: null, tooLarge: false };
     }
 }
 /**
@@ -190,14 +195,15 @@ async function downloadTelegramVideo(channel, postId, botToken) {
         return null;
     }
     // Get download URL
-    const videoUrl = await getTelegramFileUrl(cached.videoFileId, botToken);
-    if (!videoUrl)
+    const videoResult = await getTelegramFileUrl(cached.videoFileId, botToken);
+    if (!videoResult.url)
         return null;
     let thumbnailUrl;
     if (cached.photoFileId) {
-        thumbnailUrl = await getTelegramFileUrl(cached.photoFileId, botToken) || undefined;
+        const thumbResult = await getTelegramFileUrl(cached.photoFileId, botToken);
+        thumbnailUrl = thumbResult.url || undefined;
     }
-    return { videoUrl, thumbnailUrl };
+    return { videoUrl: videoResult.url, thumbnailUrl };
 }
 /**
  * Auto-forward a message from a public channel to our cache channel
@@ -259,7 +265,8 @@ async function autoForwardAndExtract(channel, postId, botToken) {
                 // Get thumbnail URL (small, always works)
                 let thumbnailUrl;
                 if (photoFileId) {
-                    thumbnailUrl = await getTelegramFileUrl(photoFileId, botToken) || undefined;
+                    const thumbResult = await getTelegramFileUrl(photoFileId, botToken);
+                    thumbnailUrl = thumbResult.url || undefined;
                 }
                 // Return external embed URL - frontend will lazy-load from Telegram
                 return {
@@ -324,11 +331,13 @@ async function autoForwardAndExtract(channel, postId, botToken) {
         let videoUrl;
         let thumbnailUrl;
         if (videoFileId) {
-            videoUrl = await getTelegramFileUrl(videoFileId, botToken) || undefined;
+            const videoResult = await getTelegramFileUrl(videoFileId, botToken);
+            videoUrl = videoResult.url || undefined;
             firebase_functions_1.logger.info(`[TelegramBot] Video download URL: ${videoUrl}`);
         }
         if (photoFileId) {
-            thumbnailUrl = await getTelegramFileUrl(photoFileId, botToken) || undefined;
+            const thumbResult = await getTelegramFileUrl(photoFileId, botToken);
+            thumbnailUrl = thumbResult.url || undefined;
         }
         // Optionally delete the forwarded message to keep channel clean
         try {
@@ -382,23 +391,29 @@ async function parseTelegram(url, botToken) {
                 botMediaType = 'video';
                 // Still try to get thumbnail
                 if (cached.photoFileId) {
-                    botThumbnailUrl = await getTelegramFileUrl(cached.photoFileId, botToken) || undefined;
+                    const thumbResult = await getTelegramFileUrl(cached.photoFileId, botToken);
+                    botThumbnailUrl = thumbResult.url || undefined;
                 }
             }
             else {
                 // Try to download directly
-                botVideoUrl = await getTelegramFileUrl(cached.videoFileId, botToken) || undefined;
-                // If download failed (likely too large without recorded fileSize), use external embed
-                if (!botVideoUrl) {
-                    firebase_functions_1.logger.info(`[ParsePost] Failed to get video URL from cache - using external embed`);
+                const videoResult = await getTelegramFileUrl(cached.videoFileId, botToken);
+                botVideoUrl = videoResult.url || undefined;
+                // ✅ FIX: Only mark external if we KNOW it's too large
+                if (!botVideoUrl && videoResult.tooLarge) {
+                    firebase_functions_1.logger.info(`[ParsePost] Video confirmed too large by API - using external embed`);
                     botVideoUrl = `https://t.me/${channel}/${postId}`;
                     botVideoExternal = true;
                 }
+                // If download failed for other reasons (network, permissions, etc), 
+                // don't mark as external - the video might still be playable inline
+                // Just leave botVideoUrl as undefined and let HTML parsing try
                 if (cached.photoFileId) {
-                    botThumbnailUrl = await getTelegramFileUrl(cached.photoFileId, botToken) || undefined;
+                    const thumbResult = await getTelegramFileUrl(cached.photoFileId, botToken);
+                    botThumbnailUrl = thumbResult.url || undefined;
                 }
                 botMediaType = 'video';
-                firebase_functions_1.logger.info(`[ParsePost] Got video from cache: ${botVideoUrl}, external: ${botVideoExternal}`);
+                firebase_functions_1.logger.info(`[ParsePost] Got video from cache: ${botVideoUrl || 'failed'}, external: ${botVideoExternal}`);
             }
         }
         else {

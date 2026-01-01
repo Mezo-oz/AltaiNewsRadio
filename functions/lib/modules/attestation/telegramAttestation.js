@@ -34,9 +34,11 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.writeTelegramDailyAttestation = writeTelegramDailyAttestation;
+exports.alertIfFailed = alertIfFailed;
 const crypto = __importStar(require("crypto"));
 const utils_1 = require("../../utils");
 const firebase_functions_1 = require("firebase-functions");
+const discord_1 = require("../../alerts/discord");
 function sha256(input) {
     return crypto.createHash('sha256').update(input).digest('hex');
 }
@@ -188,6 +190,23 @@ async function writeTelegramDailyAttestation() {
         channelsEnqueued,
         hash: hash.slice(0, 12),
     });
+    // 🚨 DISCORD ALERT (FAILURES ONLY)
+    await alertIfFailed('telegram', today, status);
     return attestation;
+}
+async function alertIfFailed(source, date, status) {
+    if (status !== 'failed')
+        return;
+    const db = (0, utils_1.getDb)();
+    const cfg = (await db.ref('system/alerts/discord').once('value')).val();
+    if (!(cfg === null || cfg === void 0 ? void 0 : cfg.enabled) || !cfg.webhookUrl)
+        return;
+    const msg = [
+        '🚨 **INGESTION FAILURE**',
+        `Source: **${source}**`,
+        `Date: **${date}**`,
+        'Check Ops Monitor for details.',
+    ].join('\n');
+    await (0, discord_1.sendDiscord)(cfg.webhookUrl, msg);
 }
 //# sourceMappingURL=telegramAttestation.js.map

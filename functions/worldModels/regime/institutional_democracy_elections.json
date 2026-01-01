@@ -1,0 +1,72 @@
+{
+  "model_id": "institutional_democracy_elections",
+  "version": 1,
+  "applies_to": ["DEMOCRACY_INSTITUTIONAL"],
+  "description": "Leadership transition dynamics in consolidated democracies with strong institutions",
+  
+  "constraints": {
+    "decision_centralization": "distributed",
+    "succession_visibility": "high",
+    "electoral_legitimacy_required": true,
+    "institutional_checks": "strong_independent",
+    "term_limits": "often_present"
+  },
+  
+  "stability_factors": [
+    "Regular elections provide legitimate transition mechanism",
+    "Independent judiciary constrains executive",
+    "Opposition has legal path to power",
+    "Military subordinate to civilian control",
+    "Free press provides accountability"
+  ],
+  
+  "high_cost_actions": [
+    "Electoral manipulation",
+    "Ignoring court rulings",
+    "Using state power against opposition",
+    "Refusing to accept election results"
+  ],
+  
+  "break_conditions": [
+    "Election loss",
+    "Legal disqualification (conviction, impeachment)",
+    "Health incapacity",
+    "Voluntary resignation",
+    "Death in office"
+  ],
+  
+  "transition_patterns": {
+    "most_common": "scheduled_election",
+    "second_most_common": "term_limit_expiration",
+    "rare": "resignation_or_impeachment",
+    "very_rare": "death_in_office"
+  },
+  
+  "electoral_dynamics": {
+    "incumbent_advantage_exists": true,
+    "typical_incumbent_win_rate": 0.60,
+    "factors_affecting_reelection": [
+      "economic_performance",
+      "approval_ratings",
+      "opposition_quality",
+      "scandals"
+    ]
+  },
+  
+  "notes_for_explanation": [
+    "Leadership change occurs through predictable electoral processes.",
+    "Incumbents have advantages but face genuine electoral risk.",
+    "The timing of potential transitions is usually known in advance.",
+    "Institutions constrain executive action even between elections.",
+    "Non-electoral removal requires extraordinary circumstances (criminality, incapacity)."
+  ],
+  
+  "historical_base_rates": {
+    "incumbent_reelection_rate": 0.60,
+    "annual_non_electoral_removal": 0.02,
+    "source": "Historical democratic transitions",
+    "note": "High variance based on economic conditions and approval"
+  },
+  
+  "example_states": ["United States", "United Kingdom", "Germany", "France", "Japan", "Israel", "India"]
+}

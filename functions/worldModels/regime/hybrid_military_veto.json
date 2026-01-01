@@ -1,0 +1,61 @@
+{
+  "model_id": "hybrid_military_veto",
+  "version": 1,
+  "applies_to": ["HYBRID_MILITARY_INFLUENCE"],
+  "description": "Political dynamics in systems where military retains veto power over civilian government",
+  
+  "constraints": {
+    "decision_centralization": "divided",
+    "succession_visibility": "medium",
+    "military_redlines_exist": true,
+    "institutional_checks": "military_constitutional_role",
+    "civilian_autonomy": "conditional"
+  },
+  
+  "stability_factors": [
+    "Military serves as ultimate arbiter",
+    "Civilian government operates within military-defined bounds",
+    "Economic interests of military establishment",
+    "Historical pattern of intervention creates expectations",
+    "External security concerns justify military role"
+  ],
+  
+  "high_cost_actions": [
+    "Civilian challenge to military prerogatives",
+    "Reform of military's economic interests",
+    "Prosecution of military for past actions",
+    "Alliance shifts that threaten military relationships"
+  ],
+  
+  "break_conditions": [
+    "Military intervention/coup",
+    "Constitutional crisis forcing military choice",
+    "Civilian government crosses military redlines",
+    "Mass unrest that military refuses to suppress",
+    "Military splits between factions"
+  ],
+  
+  "transition_patterns": {
+    "most_common": "election_within_military_bounds",
+    "second_most_common": "soft_coup_forcing_resignation",
+    "rare": "hard_coup_removing_government",
+    "very_rare": "civilian_assertion_of_full_control"
+  },
+  
+  "notes_for_explanation": [
+    "Civilian leaders operate within implicit military constraints.",
+    "Elections occur but military retains veto over outcomes it finds unacceptable.",
+    "The military's definition of 'national interest' shapes political possibilities.",
+    "Periods of civilian rule can end abruptly when redlines are crossed.",
+    "Economic concessions to military are often the price of civilian governance."
+  ],
+  
+  "historical_base_rates": {
+    "annual_leadership_change_probability": 0.12,
+    "annual_coup_attempt_probability": 0.05,
+    "source": "Powell & Thyne coup dataset",
+    "note": "Higher variance than pure authoritarian systems"
+  },
+  
+  "example_states": ["Pakistan", "Egypt", "Thailand", "Myanmar", "Turkey (historical)"]
+}

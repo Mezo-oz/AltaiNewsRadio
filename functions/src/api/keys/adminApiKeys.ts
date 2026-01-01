@@ -64,7 +64,8 @@ export const createApiKey = onRequest(
 
       const db = getApiKeysDb();
       const { rawKey, keyHash } = generateApiKey(
-        env === "test" ? "aie_test" : "aie_live"
+        env === "test" ? "anr_test" : "anr_live"
+
       );
 
       const now = new Date().toISOString();

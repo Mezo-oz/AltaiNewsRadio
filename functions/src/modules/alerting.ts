@@ -264,7 +264,7 @@ export async function checkThresholds(): Promise<{
   
   // 1. Check ingestion stall
   try {
-    const lastPacketSnap = await db.ref('osint_packets/ukraine/packets')
+    const lastPacketSnap = await db.ref('osint_packets/ukraine')
       .orderByChild('timestamp')
       .limitToLast(1)
       .once('value');

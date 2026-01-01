@@ -1,6 +1,7 @@
-import { TrendingUp, DollarSign, Clock, BarChart3, CheckCircle2, ExternalLink, Database, Zap, ChevronLeft, ChevronRight, Target, AlertCircle, AlertTriangle, ArrowUp, ArrowDown, ArrowRight } from 'lucide-react';
+import { TrendingUp, BarChart3, ExternalLink, Database, Zap, ChevronLeft, ChevronRight, Target, AlertCircle, ArrowUp, ArrowDown, ArrowRight, Info, Clock, DollarSign, AlertTriangle, Calendar } from 'lucide-react';
 import { Market } from '../hooks/useMarkets';
 import { VerificationBadge } from './VerificationBadge';
+import { RelevantReporting } from './RelevantReporting';
 
 interface IntelligencePanelProps {
   market: Market | null;
@@ -21,6 +22,43 @@ const confidenceBadgeStyles: Record<string, string> = {
   medium: 'bg-yellow-900/30 text-yellow-400 border-yellow-700/50',
   low: 'bg-red-900/30 text-red-400 border-red-700/50',
 };
+
+// ═══════════════════════════════════════════════════════════════
+// 🔒 DIVERGENCE BADGE (v1 UI FIX)
+// Replaces "Appears Underpriced" - clearer, non-financial language
+// ═══════════════════════════════════════════════════════════════
+function DivergenceBadge({ delta }: { delta: number }) {
+  const isPositive = delta > 0;
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <div className={`flex items-center gap-1.5 px-2 py-1 rounded ${
+        isPositive ? 'bg-green-900/30 border border-green-700/50' : 'bg-red-900/30 border border-red-700/50'
+      }`}>
+        <span className={isPositive ? 'text-green-400' : 'text-red-400'}>
+          Altai vs Market: Divergence
+        </span>
+        <span className={`font-medium ${isPositive ? 'text-green-300' : 'text-red-300'}`}>
+          {isPositive ? '+' : ''}{delta}pts
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// 🔒 MUTED EDGE NOTE (v1 FIX)
+// Shown when edge badge is hidden due to low confidence/sparse data
+// ═══════════════════════════════════════════════════════════════
+function MutedEdgeNote({ reason }: { reason?: string }) {
+  return (
+    <div className="flex items-start gap-2 text-xs bg-gray-800/30 rounded px-3 py-2 border border-gray-700/30">
+      <Info className="w-4 h-4 text-gray-500 flex-shrink-0 mt-0.5" />
+      <span className="text-gray-400" title={reason}>
+        Model estimate differs from market, but confidence is limited due to sparse or concentrated intelligence.
+      </span>
+    </div>
+  );
+}
 
 export function IntelligencePanel({ market, isCollapsed = false, onToggleCollapse }: IntelligencePanelProps) {
   if (isCollapsed) {
@@ -71,6 +109,52 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
   const getNarrativeSources = (): string[] => {
     if (!market?.sourcesUsed) return [];
     return [...new Set(market.sourcesUsed)];
+  };
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🔒 v1 UI FIX: Coverage level based on source volume/breadth
+  // Coverage ≠ Confidence - they are distinct metrics
+  // ═══════════════════════════════════════════════════════════════
+  const getCoverageLevel = (): 'LOW' | 'MEDIUM' | 'HIGH' => {
+    const sourceCount = getNarrativeSources().length;
+    const articlesUsed = market?.contextStats?.articlesUsed || 0;
+    
+    // HIGH: 3+ distinct source types OR 50+ articles
+    if (sourceCount >= 3 || articlesUsed >= 50) return 'HIGH';
+    // MEDIUM: 2 source types OR 20+ articles
+    if (sourceCount >= 2 || articlesUsed >= 20) return 'MEDIUM';
+    // LOW: 1 or fewer sources
+    return 'LOW';
+  };
+
+  // ═══════════════════════════════════════════════════════════════
+  // 🔒 v1 UI FIX: Get source categories (not individual channels)
+  // Show: ISW, Telegram, News Sources - not @milinfolive, @rybar, etc.
+  // NOTE: Assessment pipeline always uses all 3 core sources
+  // ═══════════════════════════════════════════════════════════════
+  const getSourceCategories = (): string[] => {
+    // Core sources used by the assessment pipeline
+    // These are always consulted, even if sourcesUsed isn't fully populated
+    const coreCategories = ['ISW', 'Telegram', 'News Sources'];
+    
+    // If we have explicit sourcesUsed data, we could enhance this
+    // For now, return all core categories since they're always used
+    const sources = getNarrativeSources();
+    
+    // If sourcesUsed has specific data, check for additional categories
+    const categories = new Set<string>(coreCategories);
+    
+    for (const source of sources) {
+      const lower = source.toLowerCase();
+      // Add any additional categories beyond the core 3
+      if (lower.includes('government') || lower.includes('ministry') || lower.includes('official')) {
+        categories.add('Official Sources');
+      } else if (lower.includes('thinktank') || lower.includes('think tank') || lower.includes('research')) {
+        categories.add('Research');
+      }
+    }
+    
+    return Array.from(categories);
   };
 
   // 🔒 Parse enhanced drivers (handles both old string[] and new object[] format)
@@ -124,6 +208,28 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
     });
   };
 
+  // ═══════════════════════════════════════════════════════════════
+  // 🔒 EDGE BADGE GATING LOGIC (v1 FIX)
+  // Backend provides showEdgeBadge - frontend just consumes it
+  // ═══════════════════════════════════════════════════════════════
+  const renderEdgeIndicator = () => {
+    if (!market) return null;
+    
+    // Check if delta is significant enough to warrant any indicator
+    const significantDelta = Math.abs(market.delta) >= 10;
+    if (!significantDelta) return null;
+    
+    // 🔒 USE BACKEND-COMPUTED showEdgeBadge (NO frontend logic)
+    const showEdgeBadge = market.showEdgeBadge ?? true; // Default true for backwards compat
+    const edgeGatingReason = market.edgeGatingReason;
+    
+    if (showEdgeBadge) {
+      return <DivergenceBadge delta={market.delta} />;
+    } else {
+      return <MutedEdgeNote reason={edgeGatingReason} />;
+    }
+  };
+
   return (
     <div className="h-full flex flex-col w-full bg-[#0f1420] overflow-hidden">
       <div className="p-4 border-b border-gray-800/50">
@@ -146,19 +252,17 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
             {/* Market Title */}
             <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
               <h3 className="text-base text-gray-200 mb-2 leading-relaxed">{market.question}</h3>
-              <div className="flex items-center gap-2 text-xs">
-                {market.delta > 0 ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-green-400" />
-                    <span className="text-green-400">YES APPEARS UNDERPRICED</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-red-400" />
-                    <span className="text-red-400">NO APPEARS UNDERPRICED</span>
-                  </>
-                )}
-              </div>
+              {/* ═══════════════════════════════════════════════════════════ */}
+              {/* 🔒 v1 FIX: Show deadline for multi-outcome markets (Issue 1) */}
+              {/* ═══════════════════════════════════════════════════════════ */}
+              {market.deadline && (
+                <div className="flex items-center gap-2 mb-2">
+                  <Calendar className="w-4 h-4 text-amber-400" />
+                  <span className="text-sm text-amber-400 font-medium">{market.deadline}</span>
+                </div>
+              )}
+              {/* 🔒 v1 FIX: Edge indicator with gating */}
+              {renderEdgeIndicator()}
             </div>
 
             {/* ALTAI MODEL PROBABILITY - FEATURED */}
@@ -167,7 +271,9 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Target className="w-4 h-4 text-blue-400" />
-                    <h3 className="text-xs uppercase tracking-wider text-blue-400">Probability of YES</h3>
+                    <h3 className="text-xs uppercase tracking-wider text-blue-400">
+                      Probability of {market.dominantOutcome || 'YES'}
+                    </h3>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
@@ -263,7 +369,7 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
                     <Target className="w-4 h-4" />
                     Assessment BLUF
                   </h3>
-                  <VerificationBadge assessmentId={`${market.region}_${market.id}`} />
+                  <VerificationBadge region={market.region} marketId={market.id} />
                 </div>
                 <p className="text-sm text-gray-200 leading-relaxed font-medium">
                   {market.bluf}
@@ -297,11 +403,19 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
                   </div>
                 </div>
                 
+                {/* ═══════════════════════════════════════════════════════════ */}
+                {/* 🔒 v1 UI FIX: Coverage (not "Narrative Sources")            */}
+                {/* Shows LOW/MEDIUM/HIGH - Coverage ≠ Confidence               */}
+                {/* ═══════════════════════════════════════════════════════════ */}
                 <div className="bg-gray-800/30 rounded p-3">
-                  <div className="text-xs text-gray-600 mb-1 uppercase tracking-wider">Narrative Sources</div>
-                  <div className="text-lg text-blue-400">
-                    {getNarrativeSources().length}
+                  <div className="text-xs text-gray-600 mb-1 uppercase tracking-wider">Coverage</div>
+                  <div className={`text-lg uppercase ${
+                    getCoverageLevel() === 'HIGH' ? 'text-green-400' :
+                    getCoverageLevel() === 'LOW' ? 'text-red-400' : 'text-yellow-400'
+                  }`}>
+                    {getCoverageLevel()}
                   </div>
+                  <p className="text-[10px] text-gray-600 mt-1">Based on volume and recency of reporting</p>
                 </div>
               </div>
 
@@ -403,13 +517,22 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
                   ))
                 ) : (
                   <p className="italic text-gray-500">
-                    Altai model estimates {market.probability}% probability of YES, while Polymarket consensus is {market.polyProb}%. 
-                    This {Math.abs(market.delta)}pt gap suggests the market {market.delta > 0 ? 'underestimates' : 'overestimates'} the YES outcome. 
+                    Altai model estimates {market.probability}% probability of {market.dominantOutcome || 'YES'}, while Polymarket consensus is {market.polyProb}%. 
+                    This {Math.abs(market.delta)}pt gap suggests the market {market.delta > 0 ? 'underestimates' : 'overestimates'} the {market.dominantOutcome || 'YES'} outcome. 
                     Full intelligence assessment pending.
                   </p>
                 )}
               </div>
             </div>
+
+            {/* ═══════════════════════════════════════════════════════════════ */}
+            {/* 🔒 v1: Relevant Reporting Section                               */}
+            {/* Displays OSINT items explicitly referenced during assessment.   */}
+            {/* This is context, NOT explanation - no causality implied.        */}
+            {/* ═══════════════════════════════════════════════════════════════ */}
+            {market.referencedPackets && market.referencedPackets.length >= 2 && (
+              <RelevantReporting packets={market.referencedPackets} />
+            )}
 
             {/* Signposts - What Would Change The Assessment */}
             {market.signposts && (market.signposts.increaseProbability?.length > 0 || market.signposts.decreaseProbability?.length > 0) && (
@@ -449,28 +572,34 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
               </div>
             )}
 
-            {/* 🔒 REPLACED: "Data Sources" → "Narrative Sources Used" */}
+            {/* ═══════════════════════════════════════════════════════════ */}
+            {/* 🔒 v1 UI FIX: "Sources Used" (not "Narrative Sources Used")  */}
+            {/* Shows categories (ISW, Telegram, News Sources) not individuals */}
+            {/* ═══════════════════════════════════════════════════════════ */}
             <div className="bg-[#0a0e1a] border border-gray-800/50 rounded p-4">
               <div className="flex items-center justify-between text-xs uppercase tracking-wider mb-3">
-                <span className="text-gray-600">Narrative Sources Used</span>
+                <span className="text-gray-600">Sources Used</span>
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                  <span className="text-blue-400">{getNarrativeSources().length} Sources</span>
+                  <span className="text-blue-400">{getSourceCategories().length} Categories</span>
                 </div>
               </div>
               
-              {getNarrativeSources().length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {getNarrativeSources().map((source) => (
-                    <div 
-                      key={source} 
-                      className="flex items-center gap-2 bg-gray-800/30 rounded px-3 py-1.5"
-                    >
-                      <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
-                      <span className="text-xs text-gray-300">{source}</span>
-                    </div>
-                  ))}
-                </div>
+              {getSourceCategories().length > 0 ? (
+                <>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {getSourceCategories().map((category) => (
+                      <div 
+                        key={category} 
+                        className="flex items-center gap-2 bg-gray-800/30 rounded px-3 py-1.5"
+                      >
+                        <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                        <span className="text-xs text-gray-300">{category}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-gray-600">Multiple reports may reinforce the same source category.</p>
+                </>
               ) : (
                 <p className="text-xs text-gray-500 italic">Source attribution pending</p>
               )}

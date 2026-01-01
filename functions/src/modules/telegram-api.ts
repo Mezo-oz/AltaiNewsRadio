@@ -15,6 +15,7 @@ import { TelegramMessage, OSINTPacket, Region } from '../types';
 import { normalizeTelegramMessage, normalizeTitle, scoreTextQuality, logNormalizationStats } from './normalization';
 import { classifyIntel, shouldFilterPacket, checkDuplicate } from './classification';
 import { recordIngestion } from './telemetry';
+import { writeCanonicalPacket } from './canonical-write';
 
 // Local TgChannel interface with all fields we use
 interface TgChannel {
@@ -234,7 +235,11 @@ async function ingestTelegramMessages(channel: TgChannel, messages: TelegramMess
       // CROSS-REGION: Store in all detected regions
       const startTime = Date.now();
       for (const region of allRegions) {
-        await db.ref(`osint_packets/${region}/packets/${packetId}`).set({
+        const regionPacketId = allRegions.length > 1 
+          ? `${packetId}-${region}`  // Multi-region: add suffix
+          : packetId;                 // Single region: use base id
+        
+        await writeCanonicalPacket(region, regionPacketId, {
           ...packet,
           region: region
         });

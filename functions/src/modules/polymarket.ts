@@ -10,6 +10,11 @@ import { logger } from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import { getDb, handleCors, sleep } from '../utils';
 import { Region, REGIONS, PolymarketMarket } from '../types';
+import { 
+  classifyPricing, 
+  PRICING_EPSILON,
+  formatPricingForAPI 
+} from './pricing';
 
 // Initialize admin if needed
 if (!admin.apps.length) {
@@ -326,6 +331,7 @@ export const getMarketDetail = onRequest(
 /**
  * Get markets with high divergence between AIE and Polymarket
  */
+
 export const getMarketsWithDivergence = onRequest(
   { cors: true },
   async (req, res) => {
@@ -346,18 +352,27 @@ export const getMarketsWithDivergence = onRequest(
           const m = market as any;
           if (!m.assessment || m.resolved) continue;
 
-          const aieProbability = m.assessment.probability / 100;
-          const polymarketProbability = m.probability || 0.5;
-          const divergence = aieProbability - polymarketProbability;
-
-          if (Math.abs(divergence) >= threshold) {
+          // Get raw values
+          const aieRaw = m.assessment.probability;  // 0-100
+          const marketRaw = m.probability || 0.5;   // 0-1
+          
+          // Use pricing utility for proper classification
+          const pricing = classifyPricing(aieRaw, marketRaw);
+          
+          // Only include if above threshold AND not FAIR
+          if (Math.abs(pricing.deltaDecimal) >= threshold && pricing.isMaterialDivergence) {
             divergentMarkets.push({
               id,
               region,
               question: m.question,
-              polymarket: polymarketProbability,
-              aie: m.assessment.probability,
-              divergence,
+              // FIXED: All probabilities in 0-1 decimal format
+              probabilityMarket: pricing.marketDecimal,
+              probabilityAIE: pricing.aieDecimal,
+              divergence: pricing.deltaDecimal,
+              // NEW: Pricing classification
+              pricing: pricing.signal,
+              pricingExplanation: pricing.explanation,
+              // Legacy fields (for backwards compatibility)
               confidence: m.assessment.confidence,
               volume: m.volume
             });
@@ -371,7 +386,12 @@ export const getMarketsWithDivergence = onRequest(
       res.json({
         markets: divergentMarkets,
         count: divergentMarkets.length,
-        threshold
+        threshold,
+        // NEW: Meta information
+        meta: {
+          probabilityUnit: 'decimal',
+          note: 'All probabilities are 0-1 decimals. Markets with FAIR pricing are excluded.'
+        }
       });
     } catch (error) {
       logger.error('getMarketsWithDivergence error:', error);

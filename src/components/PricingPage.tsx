@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, X, Loader2, Shield, Zap, Globe } from 'lucide-react';
+import { Check, X, Loader2, Shield, Zap, Globe, Crown } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { usePayments } from '../hooks/usePayments';
 
@@ -12,6 +12,9 @@ export function PricingPage({ onClose: _onClose }: PricingPageProps) {
   const { user, isSubscribed } = useAuth();
   const { subscribe, openCustomerPortal, loading, error } = usePayments();
 
+  // ═══════════════════════════════════════════════════════════════
+  // v1 FIX: Correct pricing - $20/month, $180/year
+  // ═══════════════════════════════════════════════════════════════
   const plans = {
     free: {
       name: 'Free',
@@ -26,23 +29,24 @@ export function PricingPage({ onClose: _onClose }: PricingPageProps) {
       notIncluded: [
         'Full intelligence reports',
         'Real-time alerts',
-        'API access',
-        'Priority support',
+        'Unlimited markets',
+        'Advanced analysis',
       ],
     },
     pro: {
       name: 'Pro',
-      monthlyPrice: 15,
-      annualPrice: 10, // $10/month when paid annually ($120/year)
+      monthlyPrice: 20,      // $20/month
+      annualPrice: 180,      // $180/year ($15/month equivalent)
+      monthlyEquivalent: 15, // When paid annually
       features: [
         'Everything in Free',
-        'Full intelligence reports',
-        'Real-time alerts',
-        'Unlimited markets',
+        'Full access to every global intelligence market',
+        'Live probabilistic forecasts',
+        'Model-driven analysis with OSINT fusion',
+        'Early-warning signals',
+        'Automated alerts on probability shifts',
         'Advanced map features',
         'Export data',
-        'API access',
-        'Priority support',
       ],
       notIncluded: [],
     },
@@ -52,24 +56,27 @@ export function PricingPage({ onClose: _onClose }: PricingPageProps) {
     await subscribe(plan);
   };
 
+  // Calculate display values
   const currentPrice = billingPeriod === 'annual' 
-    ? plans.pro.annualPrice 
-    : plans.pro.monthlyPrice;
+    ? plans.pro.monthlyEquivalent  // Show $15/month for annual
+    : plans.pro.monthlyPrice;       // Show $20/month for monthly
 
-  const savings = billingPeriod === 'annual' 
-    ? (plans.pro.monthlyPrice - plans.pro.annualPrice) * 12 
-    : 0;
+  const totalAnnual = plans.pro.annualPrice;  // $180
+  const savings = (plans.pro.monthlyPrice * 12) - plans.pro.annualPrice; // $60 saved
 
   return (
     <div className="min-h-screen bg-[#0a0e1a] text-gray-200 py-12 px-4">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-white mb-4">
-            Choose Your Plan
-          </h1>
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Crown className="w-8 h-8 text-amber-400" />
+            <h1 className="text-4xl font-bold text-white">
+              Premium Access
+            </h1>
+          </div>
           <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-            Get access to real-time geopolitical intelligence and market analysis
+            Designed for analysts, traders, and decision-makers.
           </p>
         </div>
 
@@ -88,14 +95,14 @@ export function PricingPage({ onClose: _onClose }: PricingPageProps) {
             </button>
             <button
               onClick={() => setBillingPeriod('annual')}
-              className={`px-6 py-2 rounded-md text-sm font-medium transition-all ${
+              className={`px-6 py-2 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${
                 billingPeriod === 'annual'
                   ? 'bg-blue-600 text-white'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
               Annual
-              <span className="ml-2 text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded">
+              <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded">
                 Save ${savings}
               </span>
             </button>
@@ -145,22 +152,29 @@ export function PricingPage({ onClose: _onClose }: PricingPageProps) {
           </div>
 
           {/* Pro Plan */}
-          <div className="bg-gradient-to-b from-blue-950/50 to-[#0f1420] border border-blue-500/30 rounded-xl p-8 relative">
+          <div className="bg-gradient-to-b from-amber-950/30 to-[#0f1420] border border-amber-500/30 rounded-xl p-8 relative">
             <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-              <span className="bg-blue-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
-                MOST POPULAR
+              <span className="bg-amber-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                RECOMMENDED
               </span>
             </div>
 
             <div className="mb-6">
-              <h3 className="text-xl font-semibold text-white mb-2">{plans.pro.name}</h3>
+              <h3 className="text-xl font-semibold text-white mb-2 flex items-center gap-2">
+                <Crown className="w-5 h-5 text-amber-400" />
+                {plans.pro.name}
+              </h3>
               <div className="flex items-baseline gap-1">
                 <span className="text-4xl font-bold text-white">${currentPrice}</span>
                 <span className="text-gray-500">/month</span>
               </div>
-              {billingPeriod === 'annual' && (
+              {billingPeriod === 'annual' ? (
                 <p className="text-sm text-gray-400 mt-1">
-                  Billed annually (${currentPrice * 12}/year)
+                  Billed annually (${totalAnnual}/year)
+                </p>
+              ) : (
+                <p className="text-sm text-gray-400 mt-1">
+                  Billed monthly
                 </p>
               )}
             </div>
@@ -168,7 +182,7 @@ export function PricingPage({ onClose: _onClose }: PricingPageProps) {
             <ul className="space-y-3 mb-8">
               {plans.pro.features.map((feature) => (
                 <li key={feature} className="flex items-center gap-3">
-                  <Check className="w-5 h-5 text-blue-400 flex-shrink-0" />
+                  <Check className="w-5 h-5 text-amber-400 flex-shrink-0" />
                   <span className="text-gray-300">{feature}</span>
                 </li>
               ))}
@@ -190,14 +204,22 @@ export function PricingPage({ onClose: _onClose }: PricingPageProps) {
               <button
                 onClick={() => handleSubscribe(billingPeriod)}
                 disabled={loading || !user}
-                className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:from-gray-700 disabled:to-gray-700 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : !user ? (
                   'Sign in to Subscribe'
+                ) : billingPeriod === 'annual' ? (
+                  <>
+                    <Crown className="w-5 h-5" />
+                    Upgrade to Premium - ${totalAnnual}/year
+                  </>
                 ) : (
-                  `Subscribe - $${currentPrice}/mo`
+                  <>
+                    <Crown className="w-5 h-5" />
+                    Upgrade to Premium - ${plans.pro.monthlyPrice}/month
+                  </>
                 )}
               </button>
             )}

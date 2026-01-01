@@ -1,0 +1,89 @@
+{
+  "model_id": "criminal_militia_dynamics",
+  "version": 1,
+  "applies_to": ["CRIMINAL_MILITIA"],
+  "description": "Dynamics of armed groups primarily motivated by profit rather than ideology or governance",
+  
+  "defining_characteristics": [
+    "Primary motivation is economic (profit, extraction)",
+    "Violence is instrumental, not ideological",
+    "May cooperate with states or other actors for payment",
+    "Loyalty is transactional, not ideological",
+    "Territorial control serves economic extraction"
+  ],
+  
+  "revenue_sources": [
+    "Patron state payments",
+    "Resource extraction (oil, minerals, timber)",
+    "Protection rackets",
+    "Smuggling and trafficking",
+    "Kidnapping for ransom",
+    "Looting"
+  ],
+  
+  "behavior_patterns": {
+    "violence_use": "transactional_and_extractive",
+    "ceasefire_reliability": "very_low_unless_paid",
+    "negotiation_capacity": "yes_if_profitable",
+    "loyalty": "to_highest_bidder",
+    "ideology": "minimal_or_instrumental"
+  },
+  
+  "organizational_structure": {
+    "leadership": "Often charismatic strongman or warlord",
+    "cohesion": "Based on payment and fear, not ideology",
+    "discipline": "Variable, often poor",
+    "professionalism": "Low to medium"
+  },
+  
+  "stability_factors": [
+    "Continuous payment from patron",
+    "Access to extractable resources",
+    "Weak state unable to challenge",
+    "Strongman leadership maintains order",
+    "No viable alternative employment for members"
+  ],
+  
+  "vulnerability_factors": [
+    "Patron withdrawal of funding",
+    "Leader death or capture",
+    "Resource depletion",
+    "State capacity improvement",
+    "Rival group takeover",
+    "Internal power struggle"
+  ],
+  
+  "patron_relationship": {
+    "advantages_for_patron": [
+      "Deniability",
+      "Lower cost than regular military",
+      "Expendable",
+      "Operates outside rules"
+    ],
+    "risks_for_patron": [
+      "Unreliable",
+      "May switch sides",
+      "Creates reputational costs",
+      "Hard to control",
+      "May turn on patron"
+    ]
+  },
+  
+  "notes_for_explanation": [
+    "Economic motivation makes behavior more predictable but less controllable.",
+    "Ceasefires only hold if economically advantageous.",
+    "Loyalty shifts with payment - today's ally may be tomorrow's enemy.",
+    "Violence is a business tool, not an end in itself.",
+    "Groups may fragment when leader is removed.",
+    "Patron relationships are inherently unstable."
+  ],
+  
+  "example_groups": ["Wagner Group", "Various Libyan militias", "Some Syrian militias", "DRC armed groups"],
+  
+  "historical_patterns": {
+    "average_group_lifespan": "varies_widely_with_funding",
+    "faction_switching_rate": "high",
+    "source": "Conflict research, mercenary studies",
+    "note": "These groups are tools, not movements"
+  }
+}

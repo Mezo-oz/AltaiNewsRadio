@@ -1,0 +1,59 @@
+{
+  "model_id": "authoritarian_personalist_leadership",
+  "version": 1,
+  "applies_to": ["AUTHORITARIAN_PERSONALIST"],
+  "description": "Leadership dynamics in personalist authoritarian regimes where power is concentrated in a single leader",
+  
+  "constraints": {
+    "decision_centralization": "high",
+    "succession_visibility": "low",
+    "elite_cohesion_required": true,
+    "institutional_checks": "minimal",
+    "information_flow": "controlled"
+  },
+  
+  "stability_factors": [
+    "Elite loyalty maintained through patronage",
+    "Security services report directly to leader",
+    "No viable alternative power center",
+    "Public opposition alone insufficient for removal"
+  ],
+  
+  "high_cost_actions": [
+    "Voluntary resignation (perceived as weakness)",
+    "Public succession planning (signals vulnerability)",
+    "Admitting policy failure",
+    "Genuine power-sharing"
+  ],
+  
+  "break_conditions": [
+    "Elite fracture (security/military splits)",
+    "Decisive military defeat threatening regime survival",
+    "Mass unrest combined with elite defection",
+    "Incapacitating health event",
+    "Assassination"
+  ],
+  
+  "transition_patterns": {
+    "most_common": "death_in_office",
+    "second_most_common": "coup_by_inner_circle",
+    "rare": "voluntary_resignation",
+    "very_rare": "popular_revolution_alone"
+  },
+  
+  "notes_for_explanation": [
+    "Leadership turnover is rare without elite fragmentation.",
+    "Public dissent alone is usually insufficient to force removal.",
+    "Succession is typically opaque until the moment of transition.",
+    "The longer a personalist leader holds power, the more consolidated their position becomes.",
+    "External military pressure rarely causes leadership change unless it fractures elite unity."
+  ],
+  
+  "historical_base_rates": {
+    "annual_removal_probability": 0.03,
+    "source": "Geddes et al. authoritarian regime dataset",
+    "note": "For leaders with 10+ years tenure, rate drops further"
+  },
+  
+  "example_states": ["Russia", "Belarus", "North Korea", "Turkmenistan", "Saudi Arabia"]
+}

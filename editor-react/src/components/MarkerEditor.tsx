@@ -245,7 +245,7 @@ export function MarkerEditor({
     setSaving(true);
     try {
       await onSave({
-        id: feature?.properties.id,
+        id: feature?.properties.id ?? '',
         title: title.trim(),
         description: description.trim() || undefined,
         sourceUrl: sourceUrl.trim() || undefined,

@@ -1,0 +1,67 @@
+{
+  "model_id": "fragmented_state_dynamics",
+  "version": 1,
+  "applies_to": ["FRAGMENTED_STATE"],
+  "description": "Dynamics in states where central authority has collapsed or is contested by multiple armed factions",
+  
+  "constraints": {
+    "decision_centralization": "none_or_minimal",
+    "succession_visibility": "n/a",
+    "territorial_control": "contested",
+    "institutional_checks": "absent",
+    "external_intervention": "common"
+  },
+  
+  "stability_factors": [
+    "Stalemate between factions may create temporary equilibrium",
+    "External patrons may enforce local ceasefires",
+    "War exhaustion can reduce intensity",
+    "Economic interdependence between zones"
+  ],
+  
+  "instability_factors": [
+    "No legitimate central authority",
+    "Multiple armed groups with incompatible goals",
+    "External powers backing different factions",
+    "Resource competition",
+    "Ethnic/sectarian divisions"
+  ],
+  
+  "high_cost_actions": [
+    "Genuine power-sharing agreement",
+    "Disarmament by any faction",
+    "Accepting subordinate role",
+    "Abandoning external patron"
+  ],
+  
+  "break_conditions": [
+    "One faction achieves military dominance",
+    "External intervention tips balance decisively",
+    "Exhaustion forces negotiated settlement",
+    "Factions partition territory formally"
+  ],
+  
+  "outcome_patterns": {
+    "most_common": "protracted_stalemate",
+    "second_most_common": "frozen_conflict_partition",
+    "rare": "negotiated_unity_government",
+    "very_rare": "single_faction_victory"
+  },
+  
+  "notes_for_explanation": [
+    "Central government claims often do not reflect territorial reality.",
+    "Ceasefires tend to be local and temporary.",
+    "External patrons often have more influence than nominal government.",
+    "Humanitarian conditions typically deteriorate over time.",
+    "Resolution requires either decisive military outcome or sustained international pressure."
+  ],
+  
+  "historical_base_rates": {
+    "civil_war_duration_median_years": 7,
+    "annual_ceasefire_collapse_rate": 0.70,
+    "source": "UCDP conflict data",
+    "note": "High variance depending on external involvement"
+  },
+  
+  "example_states": ["Syria", "Libya", "Yemen", "Sudan", "Somalia"]
+}

@@ -1,0 +1,83 @@
+{
+  "model_id": "ceasefire_durability",
+  "version": 1,
+  "applies_to": ["CEASEFIRE", "DIPLOMATIC"],
+  "description": "Factors affecting the durability of ceasefires and armistices",
+  
+  "durability_factors": {
+    "increases_durability": [
+      "Third-party monitoring/enforcement",
+      "Clear demarcation lines",
+      "Mutual exhaustion",
+      "Economic incentives for peace",
+      "International guarantees",
+      "Symmetric military capability",
+      "Both sides achieved some objectives"
+    ],
+    "decreases_durability": [
+      "Unresolved core issues",
+      "Spoiler groups outside agreement",
+      "Asymmetric gains from fighting",
+      "Weak enforcement mechanisms",
+      "Domestic pressure to resume",
+      "External patrons encouraging resumption",
+      "One side views ceasefire as regrouping opportunity"
+    ]
+  },
+  
+  "ceasefire_types": {
+    "tactical_pause": {
+      "duration": "days_to_weeks",
+      "durability": "very_low",
+      "purpose": "humanitarian_corridor_or_regrouping"
+    },
+    "negotiated_ceasefire": {
+      "duration": "weeks_to_months",
+      "durability": "low_to_medium",
+      "purpose": "enable_peace_talks"
+    },
+    "armistice": {
+      "duration": "months_to_years",
+      "durability": "medium",
+      "purpose": "end_active_hostilities_without_peace"
+    },
+    "frozen_conflict": {
+      "duration": "years_to_decades",
+      "durability": "medium_high",
+      "purpose": "de_facto_partition_without_resolution"
+    }
+  },
+  
+  "collapse_triggers": [
+    "Violation by one party (real or perceived)",
+    "Change in military balance",
+    "Political change in one party",
+    "Spoiler attack by non-signatory",
+    "External patron pressure",
+    "Expiration of monitoring mandate"
+  ],
+  
+  "notes_for_explanation": [
+    "Ceasefires without addressing underlying issues rarely become permanent peace.",
+    "The first 30 days are highest risk for collapse.",
+    "Third-party monitoring significantly increases durability.",
+    "Ceasefires that advantage one side are less stable.",
+    "Economic costs of war increase ceasefire durability over time.",
+    "Spoiler groups outside the agreement are the most common cause of collapse."
+  ],
+  
+  "historical_base_rates": {
+    "ceasefire_holds_30_days": 0.50,
+    "ceasefire_holds_1_year": 0.30,
+    "ceasefire_becomes_lasting_peace": 0.15,
+    "source": "Fortna ceasefire dataset, UCDP",
+    "note": "Rates vary significantly by conflict type and third-party involvement"
+  },
+  
+  "conflict_type_modifiers": {
+    "interstate_war": { "durability_modifier": 1.2 },
+    "civil_war_with_external_intervention": { "durability_modifier": 0.7 },
+    "ethnic_conflict": { "durability_modifier": 0.6 },
+    "insurgency": { "durability_modifier": 0.8 }
+  }
+}

@@ -1,0 +1,27 @@
+/**
+ * Telegram Parse Proxy
+ *
+ * This proxy eliminates browser CSP issues by routing Telegram
+ * parsing requests through Firebase Functions (same-origin).
+ *
+ * Flow:
+ *   Browser → Firebase Function → Cloud Run Parser → Response
+ *
+ * Benefits:
+ *   - No CSP violations
+ *   - No cross-origin fragility
+ *   - Browser never calls Cloud Run directly
+ *   - Future hosting changes don't break anything
+ *
+ * Location: functions/src/modules/parse-telegram-proxy.ts
+ */
+/**
+ * Proxy requests to the Cloud Run Telegram parser.
+ *
+ * POST /parseTelegramProxy
+ * Body: { url: string }
+ *
+ * Returns: Parser response verbatim
+ */
+export declare const parseTelegramProxy: import("firebase-functions/v2/https").HttpsFunction;
+//# sourceMappingURL=parse-telegram-proxy.d.ts.map

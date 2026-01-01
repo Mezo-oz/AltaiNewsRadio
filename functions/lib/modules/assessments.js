@@ -60,6 +60,7 @@ const zod_1 = require("zod");
 const utils_1 = require("../utils");
 const military_balance_1 = require("./military-balance");
 const classifyIntel_1 = require("../ingestion/classifyIntel");
+const pricing_1 = require("./pricing");
 // Optional imports - may not exist in all deployments
 let getRecentLongFormReports;
 let LongFormReport;
@@ -202,35 +203,41 @@ function generateScenarioBars(scenarios) {
 /**
  * Generate full ASCII dashboard for assessment
  */
-function generateAssessmentDashboard(assessment, polyProb, previousProb, historicalProbs = []) {
+function generateDashboard(assessment, polyProb = 50, previousProb = null, historicalProbs = []) {
     const aieProb = assessment.probability || 50;
     const confidence = assessment.confidence || 'medium';
     const stance = assessment.stance || 'NEUTRAL';
     // Build sparkline from historical data
     const sparklineData = [...historicalProbs, aieProb];
     const sparkline = generateSparkline(sparklineData, 30);
+    // NEW: Use pricing utility for proper comparison
+    // Note: aieProb is 0-100, polyProb is 0-100 in this context
+    const pricing = (0, pricing_1.classifyPricing)(aieProb, polyProb / 100);
+    const pricingText = (0, pricing_1.getPricingDisplayText)(pricing.signal);
+    const pricingEmoji = (0, pricing_1.getPricingEmoji)(pricing.signal);
+    const diffStr = pricing.deltaPP > 0 ? `+${pricing.deltaPP}` : `${pricing.deltaPP}`;
     const dashboard = `
-╔══════════════════════════════════════════════════════════╗
-║           AIE INTELLIGENCE ASSESSMENT                     ║
-╠══════════════════════════════════════════════════════════╣
-║                                                          ║
+╔══════════════════════════════════════════════════════════════╗
+║           AIE INTELLIGENCE ASSESSMENT                         ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
 ║  PROBABILITY: ${aieProb.toString().padStart(3)}%  ${generateBar(aieProb, 100, 25)}      ║
 ║  CONFIDENCE:  ${generateConfidenceMeter(confidence)}   (${confidence.toUpperCase().padEnd(6)})                  ║
 ║  STANCE:      ${generateStanceIndicator(stance, aieProb).padEnd(15)}                        ║
 ║  TREND:       ${generateTrendIndicator(aieProb, previousProb).padEnd(15)}                        ║
-║                                                          ║
-╠══════════════════════════════════════════════════════════╣
-║  30-DAY TREND                                            ║
+║                                                              ║
+╠══════════════════════════════════════════════════════════════╣
+║  30-DAY TREND                                                ║
 ║  ${sparkline.padEnd(54)} ║
-║  0%                              100%                    ║
-╠══════════════════════════════════════════════════════════╣
-║                                                          ║
-║  AIE vs POLYMARKET                                       ║
-║  AIE:  ${aieProb.toString().padStart(3)}% │${generateBar(aieProb, 100, 30)}│         ║
-║  POLY: ${polyProb.toString().padStart(3)}% │${generateBar(polyProb, 100, 30)}│         ║
-║  DIFF: ${(aieProb - polyProb > 0 ? '+' : '') + (aieProb - polyProb).toString().padStart(3)}% ${aieProb > polyProb ? '▲ BULLISH' : aieProb < polyProb ? '▼ BEARISH' : '◆ ALIGNED'}                                    ║
-║                                                          ║
-╚══════════════════════════════════════════════════════════╝
+║  0%                              100%                        ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                              ║
+║  AIE vs POLYMARKET                                           ║
+║  AIE:  ${aieProb.toString().padStart(3)}% │${generateBar(aieProb, 100, 30)}│             ║
+║  POLY: ${polyProb.toString().padStart(3)}% │${generateBar(polyProb, 100, 30)}│             ║
+║  DIFF: ${diffStr.padStart(4)}% ${pricingEmoji} ${pricingText.padEnd(10)}                              ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
 `.trim();
     return dashboard;
 }
@@ -238,11 +245,14 @@ function generateAssessmentDashboard(assessment, polyProb, previousProb, histori
  * Generate compact ASCII summary
  */
 function generateCompactSummary(aieProb, polyProb, confidence, stance) {
-    const diff = aieProb - polyProb;
-    const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+    // Use pricing utility for proper comparison
+    // Note: aieProb is 0-100, polyProb is 0-100 in this context  
+    const pricing = (0, pricing_1.classifyPricing)(aieProb, polyProb / 100);
+    const diffStr = pricing.deltaPP > 0 ? `+${pricing.deltaPP}` : `${pricing.deltaPP}`;
     const bar = generateBar(aieProb, 100, 10);
     const confDots = generateConfidenceMeter(confidence);
-    return `[${bar}] ${aieProb}% (${diffStr} vs PM) | ${confDots} | ${stance}`;
+    const pricingText = (0, pricing_1.getPricingDisplayText)(pricing.signal);
+    return `[${bar}] ${aieProb}% (${diffStr} vs PM, ${pricingText}) | ${confDots} | ${stance}`;
 }
 /**
  * Auto-timestamp an assessment to provide blockchain proof
@@ -978,7 +988,7 @@ Return JSON with this EXACT structure:
             firebase_functions_1.logger.warn('Could not fetch historical data for ASCII viz:', err);
         }
         // Generate ASCII visualizations
-        const asciiDashboard = generateAssessmentDashboard(validated, polyProb, previousProb, historicalProbs);
+        const asciiDashboard = generateDashboard(validated, polyProb, previousProb, historicalProbs);
         const asciiCompact = generateCompactSummary(validated.probability, polyProb, validated.confidence, validated.stance);
         const asciiComparison = generateComparisonChart(validated.probability, polyProb);
         const asciiScenarios = validated.alternativeScenarios ? generateScenarioBars(validated.alternativeScenarios) : '';

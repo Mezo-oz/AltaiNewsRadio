@@ -1,0 +1,81 @@
+{
+  "model_id": "transnational_jihadist_network",
+  "version": 1,
+  "applies_to": ["JIHADIST_TRANSNATIONAL"],
+  "description": "Dynamics of transnational jihadist organizations with global ideological reach",
+  
+  "defining_characteristics": [
+    "Ideological commitment to global jihad",
+    "Network structure across multiple countries",
+    "Willing to attack far enemy (Western targets)",
+    "Franchise/affiliate model of expansion",
+    "Apocalyptic or maximalist end goals"
+  ],
+  
+  "organizational_structure": {
+    "core_leadership": "Small, often hidden, provides strategic direction",
+    "regional_affiliates": "Semi-autonomous, local operations with global brand",
+    "inspired_actors": "No formal connection, ideologically motivated",
+    "note": "Decentralization is both strength and weakness"
+  },
+  
+  "behavior_patterns": {
+    "violence_use": "opportunistic_and_spectacular",
+    "target_selection": "high_profile_symbolic_preferred",
+    "ceasefire_reliability": "near_zero",
+    "negotiation_capacity": "minimal_to_none",
+    "territorial_governance": "when_possible_but_not_required"
+  },
+  
+  "attack_patterns": {
+    "core_directed": {
+      "complexity": "high",
+      "coordination": "significant",
+      "warning_time": "months_of_planning"
+    },
+    "affiliate_conducted": {
+      "complexity": "medium",
+      "coordination": "local",
+      "warning_time": "weeks_to_months"
+    },
+    "inspired_lone_actor": {
+      "complexity": "low",
+      "coordination": "none",
+      "warning_time": "minimal"
+    }
+  },
+  
+  "resilience_factors": [
+    "Ideology survives leadership loss",
+    "Decentralization limits impact of decapitation",
+    "Franchise model enables regeneration",
+    "Grievance base persists",
+    "Online recruitment and radicalization"
+  ],
+  
+  "vulnerability_factors": [
+    "Counter-terrorism pressure on leadership",
+    "Loss of territorial safe haven",
+    "Inter-group competition and infighting",
+    "Ideological delegitimization",
+    "Financial network disruption"
+  ],
+  
+  "notes_for_explanation": [
+    "Destruction of one affiliate does not eliminate network.",
+    "Territorial control is opportunistic, not required for survival.",
+    "Attack capability persists even when organization is degraded.",
+    "Ideological motivation makes negotiation nearly impossible.",
+    "Inspired attacks are hardest to predict and prevent.",
+    "Organization can go dormant and resurge."
+  ],
+  
+  "example_groups": ["ISIS/ISIL", "Al-Qaeda", "Al-Shabaab", "Boko Haram"],
+  
+  "historical_patterns": {
+    "leadership_decapitation_effect": "temporary_disruption_not_elimination",
+    "territorial_loss_effect": "reduces_capability_not_intent",
+    "source": "Counter-terrorism research",
+    "note": "These groups operate on generational timescales"
+  }
+}

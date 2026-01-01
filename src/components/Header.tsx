@@ -1,7 +1,9 @@
 import { Activity, AlertTriangle, Crown, LogOut, Settings } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { AuthModal } from './AuthModal';
+import { UpgradeModal } from './UpgradeModal';
 
 interface HeaderProps {
   marketCount: number;
@@ -11,12 +13,23 @@ interface HeaderProps {
 export function Header({ marketCount, alertCount }: HeaderProps) {
   const { user, profile, isSubscribed, signOut, loading } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'upgrade'>('signin');
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [showUserMenu, setShowUserMenu] = useState(false);
+  
+  // ═══════════════════════════════════════════════════════════════
+  // 🔒 v1 FIX: Separate upgrade modal for logged-in users
+  // ═══════════════════════════════════════════════════════════════
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
-  const openAuth = (mode: 'signin' | 'signup' | 'upgrade') => {
+  const openAuth = (mode: 'signin' | 'signup') => {
     setAuthMode(mode);
     setShowAuthModal(true);
+  };
+
+  // 🔒 v1 FIX: Direct to upgrade modal, not auth modal
+  const handleUpgrade = () => {
+    setShowUserMenu(false);
+    setShowUpgradeModal(true);
   };
 
   return (
@@ -98,12 +111,12 @@ export function Header({ marketCount, alertCount }: HeaderProps) {
                         )}
                       </div>
                       
+                      {/* ═══════════════════════════════════════════════════════════ */}
+                      {/* 🔒 v1 FIX: Use handleUpgrade to open modal with Stripe      */}
+                      {/* ═══════════════════════════════════════════════════════════ */}
                       {!isSubscribed && (
                         <button
-                          onClick={() => {
-                            setShowUserMenu(false);
-                            openAuth('upgrade');
-                          }}
+                          onClick={handleUpgrade}
                           className="flex items-center gap-2 w-full px-3 py-2.5 text-sm text-amber-400 hover:bg-amber-600/10 transition-colors border-b border-gray-800/50"
                         >
                           <Crown className="w-4 h-4" />
@@ -111,14 +124,18 @@ export function Header({ marketCount, alertCount }: HeaderProps) {
                         </button>
                       )}
 
-                      <a
-                        href="/account"
+                      {/* ═══════════════════════════════════════════════════════════ */}
+                      {/* 🔒 v1 FIX: Use React Router Link instead of <a href>        */}
+                      {/* This ensures proper SPA navigation without full reload     */}
+                      {/* ═══════════════════════════════════════════════════════════ */}
+                      <Link
+                        to="/account"
                         onClick={() => setShowUserMenu(false)}
                         className="flex items-center gap-2 px-3 py-2.5 text-sm text-gray-400 hover:bg-gray-800/50 transition-colors"
                       >
                         <Settings className="w-4 h-4" />
                         Account Settings
-                      </a>
+                      </Link>
                       
                       <button
                         onClick={() => {
@@ -159,6 +176,14 @@ export function Header({ marketCount, alertCount }: HeaderProps) {
         isOpen={showAuthModal} 
         onClose={() => setShowAuthModal(false)}
         defaultMode={authMode}
+      />
+      
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* 🔒 v1 FIX: Upgrade modal with correct $20/$180 pricing          */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      <UpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
       />
     </>
   );

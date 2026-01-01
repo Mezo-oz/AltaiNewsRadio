@@ -2,6 +2,8 @@ import * as crypto from 'crypto';
 import { getDb } from '../../utils';
 import { logger } from 'firebase-functions';
 
+import { sendDiscord } from '../../alerts/discord';
+
 function sha256(input: string): string {
   return crypto.createHash('sha256').update(input).digest('hex');
 }
@@ -174,6 +176,7 @@ export async function writeTelegramDailyAttestation() {
     status = 'failed';
   }
 
+
   // ─────────────────────────────────────────────
   // 6. WRITE ATTESTATION
   // ─────────────────────────────────────────────
@@ -185,17 +188,42 @@ export async function writeTelegramDailyAttestation() {
   };
 
   await db
-    .ref(`system/attestations/telegram/${today}`)
-    .set(attestation);
+  .ref(`system/attestations/telegram/${today}`)
+  .set(attestation);
 
-  logger.info('[Attestation:Telegram] Written', {
-    date: today,
-    status,
-    articlesIngested,
-    channelsSeen,
-    channelsEnqueued,
-    hash: hash.slice(0, 12),
-  });
+    logger.info('[Attestation:Telegram] Written', {
+      date: today,
+      status,
+      articlesIngested,
+      channelsSeen,
+      channelsEnqueued,
+      hash: hash.slice(0, 12),
+    });
 
-  return attestation;
+    // 🚨 DISCORD ALERT (FAILURES ONLY)
+    await alertIfFailed('telegram', today, status);
+
+    return attestation;
+
+}
+
+export async function alertIfFailed(
+  source: string,
+  date: string,
+  status: string
+) {
+  if (status !== 'failed') return;
+
+  const db = getDb();
+  const cfg = (await db.ref('system/alerts/discord').once('value')).val();
+  if (!cfg?.enabled || !cfg.webhookUrl) return;
+
+  const msg = [
+    '🚨 **INGESTION FAILURE**',
+    `Source: **${source}**`,
+    `Date: **${date}**`,
+    'Check Ops Monitor for details.',
+  ].join('\n');
+
+  await sendDiscord(cfg.webhookUrl, msg);
 }

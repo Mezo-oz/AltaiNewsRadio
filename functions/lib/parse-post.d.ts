@@ -12,6 +12,8 @@
  * - Uploads to Firebase Storage
  * - Extracts location hints from text
  * - Returns structured data for map editor
+ *
+ * FIX v1.1: videoExternal now only set when file is CONFIRMED >20MB
  */
 export declare const parsePost: import("firebase-functions/v2/https").HttpsFunction;
 export declare const parseTelegramPost: import("firebase-functions/v2/https").HttpsFunction;

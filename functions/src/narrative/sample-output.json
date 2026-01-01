@@ -1,0 +1,275 @@
+{
+  "_comment": "SAMPLE ARTIFACTS AND NARRATIVE OUTPUT FOR CEASEFIRE_OR_TRUCE_PROCESS",
+  "_version": "2.0",
+  "_marketId": "sample-ukraine-ceasefire-2025",
+  "_region": "ukraine",
+  "_eventClass": "CEASEFIRE_OR_TRUCE_PROCESS",
+  
+  "artifacts": {
+    "peace_process_status": {
+      "artifactType": "peace_process_status",
+      "scope": "region",
+      "region": "ukraine",
+      "asOf": "2025-01-01T12:00:00Z",
+      "retrievedAt": "2025-01-01T18:30:00Z",
+      "ttlDays": 2,
+      "source": {
+        "provider": "llm",
+        "tier": "B",
+        "publisher": "Reuters",
+        "publishedAt": "2025-01-01"
+      },
+      "extraction": {
+        "method": "llm_extract",
+        "extractorModel": "gemini-2.0-flash"
+      },
+      "value": {
+        "conflict": "Ukraine Russia",
+        "status": "stalled",
+        "meetings": [
+          {
+            "date": "2024-11-15",
+            "location": "Istanbul",
+            "participants": ["Ukrainian delegation", "Russian delegation", "Turkish mediators"],
+            "outcome": "No agreement reached"
+          }
+        ],
+        "mediators": ["Turkey", "China", "Vatican", "Saudi Arabia"],
+        "keyObstacles": [
+          "Territorial control of occupied regions",
+          "Security guarantees for Ukraine",
+          "Sanctions relief timeline",
+          "NATO membership question"
+        ],
+        "lastUpdate": "2025-01-01T12:00:00Z"
+      }
+    },
+    
+    "official_statements": {
+      "artifactType": "official_statements",
+      "scope": "region",
+      "region": "ukraine",
+      "asOf": "2025-01-01T10:00:00Z",
+      "retrievedAt": "2025-01-01T18:30:00Z",
+      "ttlDays": 3,
+      "source": {
+        "provider": "llm",
+        "tier": "A",
+        "publisher": "Multiple sources"
+      },
+      "extraction": {
+        "method": "llm_extract"
+      },
+      "value": {
+        "statements": [
+          {
+            "date": "2024-12-28",
+            "speaker": "Volodymyr Zelensky",
+            "role": "President",
+            "country": "Ukraine",
+            "quote": "We are open to diplomatic solutions but not at the cost of our sovereignty.",
+            "context": "New Year address",
+            "source": "Presidential Office"
+          },
+          {
+            "date": "2024-12-25",
+            "speaker": "Vladimir Putin",
+            "role": "President",
+            "country": "Russia",
+            "quote": "Russia remains ready for negotiations on the basis of the Istanbul agreements.",
+            "context": "Press conference",
+            "source": "Kremlin"
+          }
+        ],
+        "topic": "ceasefire peace negotiations",
+        "period": "December 2024"
+      }
+    },
+    
+    "battlefield_trend_summary": {
+      "artifactType": "battlefield_trend_summary",
+      "scope": "region",
+      "region": "ukraine",
+      "asOf": "2024-12-15T00:00:00Z",
+      "retrievedAt": "2025-01-01T18:30:00Z",
+      "ttlDays": 3,
+      "source": {
+        "provider": "llm",
+        "tier": "A",
+        "publisher": "ISW",
+        "url": "https://www.understandingwar.org"
+      },
+      "extraction": {
+        "method": "llm_extract"
+      },
+      "value": {
+        "conflict": "Ukraine",
+        "period": "October - December 2024",
+        "window": "90 days",
+        "overallTrend": "Continued positional warfare with limited territorial changes",
+        "axes": [
+          {
+            "axis": "Donetsk Oblast",
+            "trend": "Slow Russian advances",
+            "keyDevelopments": ["Incremental gains near Avdiivka", "Continued pressure on Chasiv Yar"]
+          },
+          {
+            "axis": "Zaporizhzhia Oblast",
+            "trend": "Static",
+            "keyDevelopments": ["Defensive operations", "No significant changes"]
+          }
+        ],
+        "territorialChanges": "Russia gained approximately 500 sq km in Donetsk Oblast",
+        "attritionAssessment": "Both sides facing significant personnel and equipment losses",
+        "source": "Institute for the Study of War"
+      }
+    },
+    
+    "oil_prices": {
+      "artifactType": "oil_prices",
+      "scope": "global",
+      "asOf": "2025-01-01T00:00:00Z",
+      "retrievedAt": "2025-01-01T18:30:00Z",
+      "ttlDays": 1,
+      "source": {
+        "provider": "llm",
+        "tier": "A",
+        "publisher": "EIA"
+      },
+      "extraction": {
+        "method": "llm_extract"
+      },
+      "value": {
+        "benchmarks": [
+          {
+            "name": "Brent",
+            "avgPrice": 78.5,
+            "lastPrice": 79.2,
+            "range": [72.0, 84.0],
+            "currency": "USD",
+            "unit": "barrel"
+          },
+          {
+            "name": "WTI",
+            "avgPrice": 74.3,
+            "lastPrice": 75.1,
+            "range": [68.0, 80.0],
+            "currency": "USD",
+            "unit": "barrel"
+          }
+        ],
+        "period": "December 2024",
+        "notableEvents": ["OPEC+ production cuts extended", "Red Sea shipping disruptions"]
+      }
+    },
+    
+    "historical_precedent_summary": {
+      "artifactType": "historical_precedent_summary",
+      "scope": "global",
+      "asOf": "2024-12-01T00:00:00Z",
+      "retrievedAt": "2025-01-01T18:30:00Z",
+      "ttlDays": 30,
+      "source": {
+        "provider": "llm",
+        "tier": "B"
+      },
+      "extraction": {
+        "method": "llm_extract"
+      },
+      "value": {
+        "eventType": "ceasefire",
+        "precedents": [
+          {
+            "event": "Minsk II Agreement",
+            "year": "2015",
+            "context": "Ukraine-Russia conflict in Donbas",
+            "outcome": "Ceasefire largely held but peace process stalled",
+            "duration": "7 years until 2022 invasion",
+            "citation": "OSCE reports"
+          },
+          {
+            "event": "Korean War Armistice",
+            "year": "1953",
+            "context": "Three-year war between North and South Korea",
+            "outcome": "Armistice signed, no peace treaty, conflict frozen",
+            "duration": "Ongoing (70+ years)",
+            "citation": "US State Department archives"
+          },
+          {
+            "event": "Iran-Iraq War Ceasefire",
+            "year": "1988",
+            "context": "Eight-year war of attrition",
+            "outcome": "UN-brokered ceasefire, no territorial changes",
+            "duration": "Ceasefire held",
+            "citation": "UN Security Council Resolution 598"
+          }
+        ],
+        "synthesis": "Historical ceasefires in major conflicts often stabilize front lines but rarely lead to comprehensive peace agreements. Duration varies from temporary (months) to indefinite (decades)."
+      }
+    }
+  },
+  
+  "missingArtifacts": [
+    {
+      "artifactType": "mediator_activity",
+      "scope": "region",
+      "region": "ukraine",
+      "status": "MISSING",
+      "required": false,
+      "reason": "No recent mediator activity documented",
+      "whyItMatters": "Third-party mediation efforts can create diplomatic openings"
+    },
+    {
+      "artifactType": "sanctions_policy_update",
+      "scope": "region",
+      "region": "ukraine",
+      "status": "STALE",
+      "required": false,
+      "reason": "Data is 45 days old (TTL: 7 days)",
+      "whyItMatters": "Sanctions changes affect economic pressure on parties",
+      "staleData": {
+        "artifactType": "sanctions_policy_update",
+        "asOf": "2024-11-15T00:00:00Z"
+      }
+    }
+  ],
+  
+  "narrativeOutput": {
+    "bluf": "Peace negotiations between Ukraine and Russia remain stalled as of early 2025. The last substantive talks occurred in Istanbul in November 2024 without breakthrough. The conflict continues as a war of attrition with limited territorial changes, while multiple mediators including Turkey, China, and Saudi Arabia maintain channels for potential future dialogue.",
+    
+    "deepAssessment": {
+      "whereHaveWeSeenThisBefore": "The current situation bears resemblance to several historical precedents. The 2015 Minsk II Agreement created a seven-year frozen conflict in Donbas before collapsing with the 2022 invasion. The Korean War armistice of 1953 established a ceasefire that has lasted 70+ years without a formal peace treaty. The 1988 Iran-Iraq ceasefire ended eight years of attritional warfare through UN mediation, with front lines largely unchanged.",
+      
+      "whatsHappeningNow": "Available battlefield summaries from mid-December describe the conflict as characterized by positional warfare. According to ISW reporting from that period, Russian forces made incremental advances in Donetsk Oblast, with gains near Avdiivka noted. Other sectors, including Zaporizhzhia Oblast, were reported as largely static at that time. Both sides were assessed to face significant attrition. On the diplomatic front, the last Istanbul meeting in November 2024 produced no agreement, with key obstacles including territorial disputes, security guarantees, sanctions relief, and NATO membership questions.",
+      
+      "whyDoTheseIndicatorsMatter": "Territorial control directly affects negotiating positions—sides controlling more territory typically seek to lock in gains, while those losing territory resist settling. Leader rhetoric signals flexibility or rigidity on key issues. The stalled peace process status indicates no active negotiations are scheduled. Economic factors like oil prices affect war sustainability, though energy sanctions on Russia have not dramatically altered the conflict's trajectory. Historical precedents suggest major conflicts can freeze into indefinite ceasefires (Korea) or eventually produce negotiated settlements after exhaustion (Iran-Iraq).",
+      
+      "thingsThatCouldAlterThisAssessment": "A decisive military breakthrough by either side would fundamentally change negotiating leverage. Major changes in Western military aid—either significant increases enabling Ukrainian offensives or reductions forcing defensive posture—would affect battlefield dynamics. Unexpected political transitions in Moscow or Kyiv could shift leadership calculations. Active engagement by major mediators (China, Turkey, or a new US administration) with concrete proposals could restart negotiations. Economic collapse in Russia due to sanctions pressure could force settlement, though current indicators do not suggest imminent crisis.",
+      
+      "whatWereWatching": "Front line stability in Donetsk and Zaporizhzhia oblasts. Force generation signals from both sides (mobilization, recruitment, equipment production). Any resumption of formal negotiations or mediator initiatives. Leader statements indicating flexibility on key issues. Western military aid announcements and delivery timelines. Russian economic indicators and sanctions evasion patterns."
+    },
+    
+    "assessmentSummary": {
+      "direction": "NO",
+      "probability": 35,
+      "confidence": "medium"
+    },
+    
+    "artifactsUsed": [
+      "peace_process_status:region:2025-01-01",
+      "official_statements:region:2025-01-01",
+      "battlefield_trend_summary:region:2024-12-15",
+      "oil_prices:global:2025-01-01",
+      "historical_precedent_summary:global:2024-12-01"
+    ],
+    
+    "missingData": [
+      "mediator_activity: No recent mediator activity documented — Third-party mediation efforts can create diplomatic openings",
+      "sanctions_policy_update: Data is 45 days old — Sanctions changes affect economic pressure on parties"
+    ],
+    
+    "generatedAt": "2025-01-01T19:00:00Z",
+    "eventClass": "CEASEFIRE_OR_TRUCE_PROCESS",
+    "blueprintUsed": "CEASEFIRE_OR_TRUCE_PROCESS"
+  }
+}

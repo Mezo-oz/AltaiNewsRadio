@@ -9,8 +9,12 @@ const crypto_1 = __importDefault(require("crypto"));
 function hashApiKey(rawKey) {
     return crypto_1.default.createHash("sha256").update(rawKey).digest("hex");
 }
-function generateApiKey(prefix = "aie_live") {
-    const rawKey = `${prefix}_${crypto_1.default.randomBytes(24).toString("hex")}`;
+/**
+ * Generate a new API key with hash
+ * Format: anr_live_<uuid> or anr_test_<uuid>
+ */
+function generateApiKey(prefix = "anr_live") {
+    const rawKey = `${prefix}_${crypto_1.default.randomUUID()}`;
     return { rawKey, keyHash: hashApiKey(rawKey) };
 }
 //# sourceMappingURL=keyUtils.js.map

@@ -11,7 +11,9 @@
  * RE-ENABLE EXPORTS POST-V1 ONCE DEPLOY IS STABLE.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.quickHealthCheck = exports.ping = exports.scheduledMtprotoIngestion = exports.recordHeartbeat = exports.getPipelineAudit = exports.getSystemHealth = void 0;
+exports.classifyMarketEvent = exports.getApplicablePrior = exports.getActorArchetype = exports.ACTOR_ARCHETYPE_MAP = exports.NON_STATE_ARCHETYPES = exports.STATE_ARCHETYPES = exports.NEAR_EXPIRY_THRESHOLD_HOURS = exports.DECAY_EXPONENT_BY_CLASS = exports.HIGH_IMPACT_EVENT_CLASSES = exports.EPISTEMIC_PRIORS = exports.projectEpistemicProbability = exports.evaluateEpistemicGate = exports.computeEpistemicStats = exports.classifyEventClass = exports.applyTemporalDecay = exports.applyEpistemicGuardrails = exports.clampProbability = exports.inferDominantOutcome = exports.inferActorFromRegion = exports.extractPrimaryActor = exports.inferMarketType = exports.runV4Assessment = exports.injectBadSinkTest = exports.scheduledBadSinkAlert = exports.migrationStatus = exports.checkBadSinks = exports.nonCanonicalSinkDetector = exports.triggerDailySummary = exports.ingestionStats = exports.sloFreshnessCheck = exports.dailyIngestionSummary = exports.getProofStatus = exports.batchDeepAssessV4 = exports.deepAssessV4 = exports.getMarketAssessment = exports.createPortalSession = exports.checkSubscription = exports.stripeWebhook = exports.createCheckoutSession = exports.rotateApiKey = exports.getNewApiKey = exports.quickHealthCheck = exports.ping = exports.scheduledAnalysisIngestion = exports.scheduledNewsIngestion = exports.scheduledWireIngestion = exports.scheduledMtprotoIngestion = exports.recordHeartbeat = exports.getPipelineAudit = exports.getSystemHealth = void 0;
+exports.getRecommendedTemplatesForEventClass = exports.getTemplatesForArtifact = exports.compileQuery = exports.getQueryTemplate = exports.QUERY_TEMPLATES = exports.createBlankEnvelope = exports.getArtifactKey = exports.isArtifactStale = exports.validateArtifact = exports.GlobalFullSetArtifactType = exports.ARTIFACT_SCHEMAS = exports.BaseRateDataArtifact = exports.AnalogTimelineStatsArtifact = exports.HistoricalPrecedentSummaryArtifact = exports.CivilianHarmReportsSummaryArtifact = exports.HumanitarianAccessStatusArtifact = exports.RefugeeFlowSnapshotArtifact = exports.LegislativeActionsArtifact = exports.ElectionCalendarArtifact = exports.EliteFractureSignalsArtifact = exports.DomesticUnrestSignalsArtifact = exports.StrikeCampaignSummaryArtifact = exports.WeaponsTransferStatusArtifact = exports.ForceGenerationSignalsArtifact = exports.FrontlineSnapshotArtifact = exports.BattlefieldTrendSummaryArtifact = exports.DiplomaticEventsTimelineArtifact = exports.TreatyTextReferenceArtifact = exports.OfficialStatementsArtifact = exports.MediatorActivityArtifact = exports.PeaceProcessStatusArtifact = exports.EconomicPressureIndicatorsArtifact = exports.TradeFlowSnapshotArtifact = exports.SanctionsPolicyUpdateArtifact = exports.GlobalRiskEventsTimelineArtifact = exports.ShippingRatesArtifact = exports.FxRatesArtifact = exports.CommodityPricesArtifact = exports.GasPricesEuropeArtifact = exports.OilPricesArtifact = exports.MissingArtifact = exports.ExtractionMetadata = exports.SourceMetadata = exports.ArtifactEnvelope = exports.KnowledgeState = exports.ExtractionMethod = exports.SourceTier = exports.SourceProvider = exports.ArtifactScope = exports.mapEpistemicToNarrativeClass = void 0;
+exports.generateNarrativesForRegion = exports.generateNarrative = exports.generateNarrativePipeline = exports.getNarrative = exports.storeNarrative = exports.generateContextualNarrative = exports.logValidationResult = exports.sanitizeText = exports.containsForbiddenContent = exports.validateNarrative = exports.validateTextField = exports.getDomainIndicatorMap = exports.runFullGapCheck = exports.detectContradictions = exports.analyzeGapsDeterministic = exports.checkRedFlags = exports.validateMissingDataEntry = exports.validateQueryNoPrediction = exports.MISSINGDATA_RULES = exports.ARTIFACT_VALUE_RULES = exports.ARTIFACT_CAREFUL_FIELDS = exports.ARTIFACT_FACTUAL_FIELDS = exports.QUERY_TEMPLATE_RULES = exports.QUERY_FORBIDDEN_WORDS = exports.NARRATOR_FACT_GROUNDING_RULES = exports.FRESHNESS_LANGUAGE = exports.ManualDataProvider = exports.ValyuRetrievalProvider = exports.LLMRetrievalProvider = exports.getProvider = exports.getCachedArtifact = exports.storeArtifact = exports.executeAllTasks = exports.executeTask = exports.clearMarketArtifacts = exports.getMarketArtifacts = exports.formatMissingDataForNarrative = exports.getGlobalArtifactHistory = exports.getLatestGlobalArtifact = exports.getGlobalArtifact = exports.checkGlobalBuckets = exports.checkAllArtifacts = exports.checkArtifactAvailability = exports.createMarketContext = exports.getAllTasks = exports.getRequiredTasks = exports.getBlueprint = exports.INFORMATION_BLUEPRINTS = void 0;
 // ============================================================
 // HEALTH MODULE (SAFE - lightweight, read-only)
 // ============================================================
@@ -25,11 +27,237 @@ Object.defineProperty(exports, "recordHeartbeat", { enumerable: true, get: funct
 var scheduledMtprotoIngestion_1 = require("./modules/unified-ingestion/schedulers/scheduledMtprotoIngestion");
 Object.defineProperty(exports, "scheduledMtprotoIngestion", { enumerable: true, get: function () { return scheduledMtprotoIngestion_1.scheduledMtprotoIngestion; } });
 // ============================================================
+// UNIFIED INGESTION SCHEDULERS — CANONICAL WRITE PATH
+// These MUST be exported to ensure deployed functions use current code
+// ============================================================
+var schedulers_1 = require("./modules/unified-ingestion/schedulers");
+Object.defineProperty(exports, "scheduledWireIngestion", { enumerable: true, get: function () { return schedulers_1.scheduledWireIngestion; } });
+Object.defineProperty(exports, "scheduledNewsIngestion", { enumerable: true, get: function () { return schedulers_1.scheduledNewsIngestion; } });
+Object.defineProperty(exports, "scheduledAnalysisIngestion", { enumerable: true, get: function () { return schedulers_1.scheduledAnalysisIngestion; } });
+// ============================================================
 // VALIDATION MODULE - Basic health/ping (SAFE)
 // ============================================================
 var validation_1 = require("./modules/validation");
 Object.defineProperty(exports, "ping", { enumerable: true, get: function () { return validation_1.ping; } });
 Object.defineProperty(exports, "quickHealthCheck", { enumerable: true, get: function () { return validation_1.quickHealthCheck; } });
+// ============================================================
+// API KEY MANAGEMENT (v1 - lightweight)
+// ============================================================
+var apiKeyEndpoints_1 = require("./api/keys/apiKeyEndpoints");
+Object.defineProperty(exports, "getNewApiKey", { enumerable: true, get: function () { return apiKeyEndpoints_1.getNewApiKey; } });
+Object.defineProperty(exports, "rotateApiKey", { enumerable: true, get: function () { return apiKeyEndpoints_1.rotateApiKey; } });
+// ============================================================
+// STRIPE MODULE - Payment processing (v1)
+// Required for API key auto-mint
+// ============================================================
+var stripe_1 = require("./modules/stripe");
+Object.defineProperty(exports, "createCheckoutSession", { enumerable: true, get: function () { return stripe_1.createCheckoutSession; } });
+Object.defineProperty(exports, "stripeWebhook", { enumerable: true, get: function () { return stripe_1.stripeWebhook; } });
+Object.defineProperty(exports, "checkSubscription", { enumerable: true, get: function () { return stripe_1.checkSubscription; } });
+Object.defineProperty(exports, "createPortalSession", { enumerable: true, get: function () { return stripe_1.createPortalSession; } });
+var getMarketAssessment_1 = require("./api/public/getMarketAssessment");
+Object.defineProperty(exports, "getMarketAssessment", { enumerable: true, get: function () { return getMarketAssessment_1.getMarketAssessment; } });
+// ═══════════════════════════════════════════════════════════════
+// DEEP ASSESSMENT V4 (Two-Phase Architecture)
+// ═══════════════════════════════════════════════════════════════
+var deep_assessment_v4_1 = require("./modules/deep-assessment-v4");
+Object.defineProperty(exports, "deepAssessV4", { enumerable: true, get: function () { return deep_assessment_v4_1.deepAssessV4; } });
+Object.defineProperty(exports, "batchDeepAssessV4", { enumerable: true, get: function () { return deep_assessment_v4_1.batchDeepAssessV4; } });
+// Timestamps / Verification
+var timestamps_1 = require("./modules/timestamps");
+Object.defineProperty(exports, "getProofStatus", { enumerable: true, get: function () { return timestamps_1.getProofStatusFunction; } });
+var dailyIngestionSummary_1 = require("./alerts/dailyIngestionSummary");
+Object.defineProperty(exports, "dailyIngestionSummary", { enumerable: true, get: function () { return dailyIngestionSummary_1.dailyIngestionSummary; } });
+Object.defineProperty(exports, "sloFreshnessCheck", { enumerable: true, get: function () { return dailyIngestionSummary_1.sloFreshnessCheck; } });
+Object.defineProperty(exports, "ingestionStats", { enumerable: true, get: function () { return dailyIngestionSummary_1.ingestionStats; } });
+Object.defineProperty(exports, "triggerDailySummary", { enumerable: true, get: function () { return dailyIngestionSummary_1.triggerDailySummary; } });
+// NEW: Bad sink detector
+var nonCanonicalSinkDetector_1 = require("./alerts/nonCanonicalSinkDetector");
+Object.defineProperty(exports, "nonCanonicalSinkDetector", { enumerable: true, get: function () { return nonCanonicalSinkDetector_1.nonCanonicalSinkDetector; } });
+Object.defineProperty(exports, "checkBadSinks", { enumerable: true, get: function () { return nonCanonicalSinkDetector_1.checkBadSinks; } });
+Object.defineProperty(exports, "migrationStatus", { enumerable: true, get: function () { return nonCanonicalSinkDetector_1.migrationStatus; } });
+// Discord-only bad sink sentinel (scheduled, no HTTP)
+var discordBadSinkAlert_1 = require("./alerts/discordBadSinkAlert");
+Object.defineProperty(exports, "scheduledBadSinkAlert", { enumerable: true, get: function () { return discordBadSinkAlert_1.scheduledBadSinkAlert; } });
+var nonCanonicalSinkDetector_2 = require("./alerts/nonCanonicalSinkDetector");
+Object.defineProperty(exports, "injectBadSinkTest", { enumerable: true, get: function () { return nonCanonicalSinkDetector_2.injectBadSinkTest; } });
+// Re-export core functions
+var deep_assessment_v4_2 = require("./modules/deep-assessment-v4");
+Object.defineProperty(exports, "runV4Assessment", { enumerable: true, get: function () { return deep_assessment_v4_2.runV4Assessment; } });
+Object.defineProperty(exports, "inferMarketType", { enumerable: true, get: function () { return deep_assessment_v4_2.inferMarketType; } });
+Object.defineProperty(exports, "extractPrimaryActor", { enumerable: true, get: function () { return deep_assessment_v4_2.extractPrimaryActor; } });
+Object.defineProperty(exports, "inferActorFromRegion", { enumerable: true, get: function () { return deep_assessment_v4_2.inferActorFromRegion; } });
+Object.defineProperty(exports, "inferDominantOutcome", { enumerable: true, get: function () { return deep_assessment_v4_2.inferDominantOutcome; } });
+Object.defineProperty(exports, "clampProbability", { enumerable: true, get: function () { return deep_assessment_v4_2.clampProbability; } });
+// Re-export epistemic guardrails
+var epistemic_guardrails_1 = require("./modules/epistemic-guardrails");
+Object.defineProperty(exports, "applyEpistemicGuardrails", { enumerable: true, get: function () { return epistemic_guardrails_1.applyEpistemicGuardrails; } });
+Object.defineProperty(exports, "applyTemporalDecay", { enumerable: true, get: function () { return epistemic_guardrails_1.applyTemporalDecay; } });
+Object.defineProperty(exports, "classifyEventClass", { enumerable: true, get: function () { return epistemic_guardrails_1.classifyEventClass; } });
+Object.defineProperty(exports, "computeEpistemicStats", { enumerable: true, get: function () { return epistemic_guardrails_1.computeEpistemicStats; } });
+Object.defineProperty(exports, "evaluateEpistemicGate", { enumerable: true, get: function () { return epistemic_guardrails_1.evaluateEpistemicGate; } });
+Object.defineProperty(exports, "projectEpistemicProbability", { enumerable: true, get: function () { return epistemic_guardrails_1.projectEpistemicProbability; } });
+Object.defineProperty(exports, "EPISTEMIC_PRIORS", { enumerable: true, get: function () { return epistemic_guardrails_1.EPISTEMIC_PRIORS; } });
+Object.defineProperty(exports, "HIGH_IMPACT_EVENT_CLASSES", { enumerable: true, get: function () { return epistemic_guardrails_1.HIGH_IMPACT_EVENT_CLASSES; } });
+Object.defineProperty(exports, "DECAY_EXPONENT_BY_CLASS", { enumerable: true, get: function () { return epistemic_guardrails_1.DECAY_EXPONENT_BY_CLASS; } });
+Object.defineProperty(exports, "NEAR_EXPIRY_THRESHOLD_HOURS", { enumerable: true, get: function () { return epistemic_guardrails_1.NEAR_EXPIRY_THRESHOLD_HOURS; } });
+// Re-export archetype priors
+var archetype_priors_1 = require("./modules/archetype-priors");
+Object.defineProperty(exports, "STATE_ARCHETYPES", { enumerable: true, get: function () { return archetype_priors_1.STATE_ARCHETYPES; } });
+Object.defineProperty(exports, "NON_STATE_ARCHETYPES", { enumerable: true, get: function () { return archetype_priors_1.NON_STATE_ARCHETYPES; } });
+Object.defineProperty(exports, "ACTOR_ARCHETYPE_MAP", { enumerable: true, get: function () { return archetype_priors_1.ACTOR_ARCHETYPE_MAP; } });
+Object.defineProperty(exports, "getActorArchetype", { enumerable: true, get: function () { return archetype_priors_1.getActorArchetype; } });
+Object.defineProperty(exports, "getApplicablePrior", { enumerable: true, get: function () { return archetype_priors_1.getApplicablePrior; } });
+var event_classifier_1 = require("./narrative/event-classifier");
+Object.defineProperty(exports, "classifyMarketEvent", { enumerable: true, get: function () { return event_classifier_1.classifyMarketEvent; } });
+Object.defineProperty(exports, "mapEpistemicToNarrativeClass", { enumerable: true, get: function () { return event_classifier_1.mapEpistemicToNarrativeClass; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// ARTIFACT SCHEMAS (Global Full Set)
+// ═══════════════════════════════════════════════════════════════════════════════
+var artifact_schemas_1 = require("./narrative/artifact-schemas");
+// Core enums
+Object.defineProperty(exports, "ArtifactScope", { enumerable: true, get: function () { return artifact_schemas_1.ArtifactScope; } });
+Object.defineProperty(exports, "SourceProvider", { enumerable: true, get: function () { return artifact_schemas_1.SourceProvider; } });
+Object.defineProperty(exports, "SourceTier", { enumerable: true, get: function () { return artifact_schemas_1.SourceTier; } });
+Object.defineProperty(exports, "ExtractionMethod", { enumerable: true, get: function () { return artifact_schemas_1.ExtractionMethod; } });
+Object.defineProperty(exports, "KnowledgeState", { enumerable: true, get: function () { return artifact_schemas_1.KnowledgeState; } });
+// Envelope schemas
+Object.defineProperty(exports, "ArtifactEnvelope", { enumerable: true, get: function () { return artifact_schemas_1.ArtifactEnvelope; } });
+Object.defineProperty(exports, "SourceMetadata", { enumerable: true, get: function () { return artifact_schemas_1.SourceMetadata; } });
+Object.defineProperty(exports, "ExtractionMetadata", { enumerable: true, get: function () { return artifact_schemas_1.ExtractionMetadata; } });
+Object.defineProperty(exports, "MissingArtifact", { enumerable: true, get: function () { return artifact_schemas_1.MissingArtifact; } });
+// Global macro artifacts
+Object.defineProperty(exports, "OilPricesArtifact", { enumerable: true, get: function () { return artifact_schemas_1.OilPricesArtifact; } });
+Object.defineProperty(exports, "GasPricesEuropeArtifact", { enumerable: true, get: function () { return artifact_schemas_1.GasPricesEuropeArtifact; } });
+Object.defineProperty(exports, "CommodityPricesArtifact", { enumerable: true, get: function () { return artifact_schemas_1.CommodityPricesArtifact; } });
+Object.defineProperty(exports, "FxRatesArtifact", { enumerable: true, get: function () { return artifact_schemas_1.FxRatesArtifact; } });
+Object.defineProperty(exports, "ShippingRatesArtifact", { enumerable: true, get: function () { return artifact_schemas_1.ShippingRatesArtifact; } });
+Object.defineProperty(exports, "GlobalRiskEventsTimelineArtifact", { enumerable: true, get: function () { return artifact_schemas_1.GlobalRiskEventsTimelineArtifact; } });
+// Sanctions / trade artifacts
+Object.defineProperty(exports, "SanctionsPolicyUpdateArtifact", { enumerable: true, get: function () { return artifact_schemas_1.SanctionsPolicyUpdateArtifact; } });
+Object.defineProperty(exports, "TradeFlowSnapshotArtifact", { enumerable: true, get: function () { return artifact_schemas_1.TradeFlowSnapshotArtifact; } });
+Object.defineProperty(exports, "EconomicPressureIndicatorsArtifact", { enumerable: true, get: function () { return artifact_schemas_1.EconomicPressureIndicatorsArtifact; } });
+// Diplomacy artifacts
+Object.defineProperty(exports, "PeaceProcessStatusArtifact", { enumerable: true, get: function () { return artifact_schemas_1.PeaceProcessStatusArtifact; } });
+Object.defineProperty(exports, "MediatorActivityArtifact", { enumerable: true, get: function () { return artifact_schemas_1.MediatorActivityArtifact; } });
+Object.defineProperty(exports, "OfficialStatementsArtifact", { enumerable: true, get: function () { return artifact_schemas_1.OfficialStatementsArtifact; } });
+Object.defineProperty(exports, "TreatyTextReferenceArtifact", { enumerable: true, get: function () { return artifact_schemas_1.TreatyTextReferenceArtifact; } });
+Object.defineProperty(exports, "DiplomaticEventsTimelineArtifact", { enumerable: true, get: function () { return artifact_schemas_1.DiplomaticEventsTimelineArtifact; } });
+// Conflict / military artifacts
+Object.defineProperty(exports, "BattlefieldTrendSummaryArtifact", { enumerable: true, get: function () { return artifact_schemas_1.BattlefieldTrendSummaryArtifact; } });
+Object.defineProperty(exports, "FrontlineSnapshotArtifact", { enumerable: true, get: function () { return artifact_schemas_1.FrontlineSnapshotArtifact; } });
+Object.defineProperty(exports, "ForceGenerationSignalsArtifact", { enumerable: true, get: function () { return artifact_schemas_1.ForceGenerationSignalsArtifact; } });
+Object.defineProperty(exports, "WeaponsTransferStatusArtifact", { enumerable: true, get: function () { return artifact_schemas_1.WeaponsTransferStatusArtifact; } });
+Object.defineProperty(exports, "StrikeCampaignSummaryArtifact", { enumerable: true, get: function () { return artifact_schemas_1.StrikeCampaignSummaryArtifact; } });
+// Domestic stability artifacts
+Object.defineProperty(exports, "DomesticUnrestSignalsArtifact", { enumerable: true, get: function () { return artifact_schemas_1.DomesticUnrestSignalsArtifact; } });
+Object.defineProperty(exports, "EliteFractureSignalsArtifact", { enumerable: true, get: function () { return artifact_schemas_1.EliteFractureSignalsArtifact; } });
+Object.defineProperty(exports, "ElectionCalendarArtifact", { enumerable: true, get: function () { return artifact_schemas_1.ElectionCalendarArtifact; } });
+Object.defineProperty(exports, "LegislativeActionsArtifact", { enumerable: true, get: function () { return artifact_schemas_1.LegislativeActionsArtifact; } });
+// Humanitarian artifacts
+Object.defineProperty(exports, "RefugeeFlowSnapshotArtifact", { enumerable: true, get: function () { return artifact_schemas_1.RefugeeFlowSnapshotArtifact; } });
+Object.defineProperty(exports, "HumanitarianAccessStatusArtifact", { enumerable: true, get: function () { return artifact_schemas_1.HumanitarianAccessStatusArtifact; } });
+Object.defineProperty(exports, "CivilianHarmReportsSummaryArtifact", { enumerable: true, get: function () { return artifact_schemas_1.CivilianHarmReportsSummaryArtifact; } });
+// Comparative / precedent artifacts
+Object.defineProperty(exports, "HistoricalPrecedentSummaryArtifact", { enumerable: true, get: function () { return artifact_schemas_1.HistoricalPrecedentSummaryArtifact; } });
+Object.defineProperty(exports, "AnalogTimelineStatsArtifact", { enumerable: true, get: function () { return artifact_schemas_1.AnalogTimelineStatsArtifact; } });
+Object.defineProperty(exports, "BaseRateDataArtifact", { enumerable: true, get: function () { return artifact_schemas_1.BaseRateDataArtifact; } });
+// Registry & helpers
+Object.defineProperty(exports, "ARTIFACT_SCHEMAS", { enumerable: true, get: function () { return artifact_schemas_1.ARTIFACT_SCHEMAS_V2; } });
+Object.defineProperty(exports, "GlobalFullSetArtifactType", { enumerable: true, get: function () { return artifact_schemas_1.GlobalFullSetArtifactType; } });
+Object.defineProperty(exports, "validateArtifact", { enumerable: true, get: function () { return artifact_schemas_1.validateArtifactV2; } });
+Object.defineProperty(exports, "isArtifactStale", { enumerable: true, get: function () { return artifact_schemas_1.isArtifactStaleV2; } });
+Object.defineProperty(exports, "getArtifactKey", { enumerable: true, get: function () { return artifact_schemas_1.getArtifactKey; } });
+Object.defineProperty(exports, "createBlankEnvelope", { enumerable: true, get: function () { return artifact_schemas_1.createBlankEnvelope; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUERY TEMPLATES
+// ═══════════════════════════════════════════════════════════════════════════════
+var query_templates_1 = require("./narrative/query-templates");
+Object.defineProperty(exports, "QUERY_TEMPLATES", { enumerable: true, get: function () { return query_templates_1.QUERY_TEMPLATES; } });
+Object.defineProperty(exports, "getQueryTemplate", { enumerable: true, get: function () { return query_templates_1.getQueryTemplate; } });
+Object.defineProperty(exports, "compileQuery", { enumerable: true, get: function () { return query_templates_1.compileQuery; } });
+Object.defineProperty(exports, "getTemplatesForArtifact", { enumerable: true, get: function () { return query_templates_1.getTemplatesForArtifact; } });
+Object.defineProperty(exports, "getRecommendedTemplatesForEventClass", { enumerable: true, get: function () { return query_templates_1.getRecommendedTemplatesForEventClass; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// INFORMATION BLUEPRINTS
+// ═══════════════════════════════════════════════════════════════════════════════
+var information_blueprints_1 = require("./narrative/information-blueprints");
+Object.defineProperty(exports, "INFORMATION_BLUEPRINTS", { enumerable: true, get: function () { return information_blueprints_1.INFORMATION_BLUEPRINTS_V2; } });
+Object.defineProperty(exports, "getBlueprint", { enumerable: true, get: function () { return information_blueprints_1.getBlueprintV2; } });
+Object.defineProperty(exports, "getRequiredTasks", { enumerable: true, get: function () { return information_blueprints_1.getRequiredTasks; } });
+Object.defineProperty(exports, "getAllTasks", { enumerable: true, get: function () { return information_blueprints_1.getAllTasks; } });
+Object.defineProperty(exports, "createMarketContext", { enumerable: true, get: function () { return information_blueprints_1.createMarketContext; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// ARTIFACT AVAILABILITY
+// ═══════════════════════════════════════════════════════════════════════════════
+var artifact_availability_1 = require("./narrative/artifact-availability");
+Object.defineProperty(exports, "checkArtifactAvailability", { enumerable: true, get: function () { return artifact_availability_1.checkArtifactAvailabilityV2; } });
+Object.defineProperty(exports, "checkAllArtifacts", { enumerable: true, get: function () { return artifact_availability_1.checkAllArtifactsV2; } });
+Object.defineProperty(exports, "checkGlobalBuckets", { enumerable: true, get: function () { return artifact_availability_1.checkGlobalBuckets; } });
+Object.defineProperty(exports, "getGlobalArtifact", { enumerable: true, get: function () { return artifact_availability_1.getGlobalArtifact; } });
+Object.defineProperty(exports, "getLatestGlobalArtifact", { enumerable: true, get: function () { return artifact_availability_1.getLatestGlobalArtifact; } });
+Object.defineProperty(exports, "getGlobalArtifactHistory", { enumerable: true, get: function () { return artifact_availability_1.getGlobalArtifactHistory; } });
+Object.defineProperty(exports, "formatMissingDataForNarrative", { enumerable: true, get: function () { return artifact_availability_1.formatMissingDataForNarrative; } });
+Object.defineProperty(exports, "getMarketArtifacts", { enumerable: true, get: function () { return artifact_availability_1.getMarketArtifactsV2; } });
+Object.defineProperty(exports, "clearMarketArtifacts", { enumerable: true, get: function () { return artifact_availability_1.clearMarketArtifactsV2; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// ARTIFACT RETRIEVER
+// ═══════════════════════════════════════════════════════════════════════════════
+var artifact_retriever_1 = require("./narrative/artifact-retriever");
+Object.defineProperty(exports, "executeTask", { enumerable: true, get: function () { return artifact_retriever_1.executeTask; } });
+Object.defineProperty(exports, "executeAllTasks", { enumerable: true, get: function () { return artifact_retriever_1.executeAllTasks; } });
+Object.defineProperty(exports, "storeArtifact", { enumerable: true, get: function () { return artifact_retriever_1.storeArtifactV2; } });
+Object.defineProperty(exports, "getCachedArtifact", { enumerable: true, get: function () { return artifact_retriever_1.getCachedArtifact; } });
+Object.defineProperty(exports, "getProvider", { enumerable: true, get: function () { return artifact_retriever_1.getProvider; } });
+Object.defineProperty(exports, "LLMRetrievalProvider", { enumerable: true, get: function () { return artifact_retriever_1.LLMRetrievalProvider; } });
+Object.defineProperty(exports, "ValyuRetrievalProvider", { enumerable: true, get: function () { return artifact_retriever_1.ValyuRetrievalProvider; } });
+Object.defineProperty(exports, "ManualDataProvider", { enumerable: true, get: function () { return artifact_retriever_1.ManualDataProvider; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// RED FLAG GUARDS
+// ═══════════════════════════════════════════════════════════════════════════════
+var red_flag_guards_1 = require("./narrative/red-flag-guards");
+Object.defineProperty(exports, "FRESHNESS_LANGUAGE", { enumerable: true, get: function () { return red_flag_guards_1.FRESHNESS_LANGUAGE; } });
+Object.defineProperty(exports, "NARRATOR_FACT_GROUNDING_RULES", { enumerable: true, get: function () { return red_flag_guards_1.NARRATOR_FACT_GROUNDING_RULES; } });
+Object.defineProperty(exports, "QUERY_FORBIDDEN_WORDS", { enumerable: true, get: function () { return red_flag_guards_1.QUERY_FORBIDDEN_WORDS; } });
+Object.defineProperty(exports, "QUERY_TEMPLATE_RULES", { enumerable: true, get: function () { return red_flag_guards_1.QUERY_TEMPLATE_RULES; } });
+Object.defineProperty(exports, "ARTIFACT_FACTUAL_FIELDS", { enumerable: true, get: function () { return red_flag_guards_1.ARTIFACT_FACTUAL_FIELDS; } });
+Object.defineProperty(exports, "ARTIFACT_CAREFUL_FIELDS", { enumerable: true, get: function () { return red_flag_guards_1.ARTIFACT_CAREFUL_FIELDS; } });
+Object.defineProperty(exports, "ARTIFACT_VALUE_RULES", { enumerable: true, get: function () { return red_flag_guards_1.ARTIFACT_VALUE_RULES; } });
+Object.defineProperty(exports, "MISSINGDATA_RULES", { enumerable: true, get: function () { return red_flag_guards_1.MISSINGDATA_RULES; } });
+Object.defineProperty(exports, "validateQueryNoPrediction", { enumerable: true, get: function () { return red_flag_guards_1.validateQueryNoPrediction; } });
+Object.defineProperty(exports, "validateMissingDataEntry", { enumerable: true, get: function () { return red_flag_guards_1.validateMissingDataEntry; } });
+Object.defineProperty(exports, "checkRedFlags", { enumerable: true, get: function () { return red_flag_guards_1.checkRedFlags; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// CRITIC GAP CHECK
+// ═══════════════════════════════════════════════════════════════════════════════
+var critic_gap_check_1 = require("./narrative/critic-gap-check");
+Object.defineProperty(exports, "analyzeGapsDeterministic", { enumerable: true, get: function () { return critic_gap_check_1.analyzeGapsDeterministic; } });
+Object.defineProperty(exports, "detectContradictions", { enumerable: true, get: function () { return critic_gap_check_1.detectContradictions; } });
+Object.defineProperty(exports, "runFullGapCheck", { enumerable: true, get: function () { return critic_gap_check_1.runFullGapCheck; } });
+Object.defineProperty(exports, "getDomainIndicatorMap", { enumerable: true, get: function () { return critic_gap_check_1.getDomainIndicatorMap; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// FORBIDDEN LANGUAGE VALIDATOR
+// ═══════════════════════════════════════════════════════════════════════════════
+var forbidden_language_validator_1 = require("./narrative/forbidden-language-validator");
+Object.defineProperty(exports, "validateTextField", { enumerable: true, get: function () { return forbidden_language_validator_1.validateTextField; } });
+Object.defineProperty(exports, "validateNarrative", { enumerable: true, get: function () { return forbidden_language_validator_1.validateNarrative; } });
+Object.defineProperty(exports, "containsForbiddenContent", { enumerable: true, get: function () { return forbidden_language_validator_1.containsForbiddenContent; } });
+Object.defineProperty(exports, "sanitizeText", { enumerable: true, get: function () { return forbidden_language_validator_1.sanitizeText; } });
+Object.defineProperty(exports, "logValidationResult", { enumerable: true, get: function () { return forbidden_language_validator_1.logValidationResult; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTEXTUAL NARRATOR
+// ═══════════════════════════════════════════════════════════════════════════════
+var contextual_narrator_1 = require("./narrative/contextual-narrator");
+Object.defineProperty(exports, "generateContextualNarrative", { enumerable: true, get: function () { return contextual_narrator_1.generateContextualNarrative; } });
+Object.defineProperty(exports, "storeNarrative", { enumerable: true, get: function () { return contextual_narrator_1.storeNarrative; } });
+Object.defineProperty(exports, "getNarrative", { enumerable: true, get: function () { return contextual_narrator_1.getNarrative; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// PIPELINE ORCHESTRATOR
+// ═══════════════════════════════════════════════════════════════════════════════
+var generateNarrativePipeline_1 = require("./narrative/generateNarrativePipeline");
+Object.defineProperty(exports, "generateNarrativePipeline", { enumerable: true, get: function () { return generateNarrativePipeline_1.generateNarrativePipeline; } });
+Object.defineProperty(exports, "generateNarrative", { enumerable: true, get: function () { return generateNarrativePipeline_1.generateNarrative; } });
+Object.defineProperty(exports, "generateNarrativesForRegion", { enumerable: true, get: function () { return generateNarrativePipeline_1.generateNarrativesForRegion; } });
 // ============================================================
 // ██████  COMMENTED OUT FOR V1 DEPLOY  ██████
 // RE-ENABLE POST-V1 ONCE DEPLOY IS STABLE

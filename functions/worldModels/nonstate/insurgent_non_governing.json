@@ -1,0 +1,77 @@
+{
+  "model_id": "insurgent_non_governing",
+  "version": 1,
+  "applies_to": ["INSURGENT_NON_GOVERNING"],
+  "description": "Dynamics of insurgent groups that fight without controlling territory or governing population",
+  
+  "defining_characteristics": [
+    "Armed opposition to state or occupying force",
+    "No significant territorial control",
+    "Operates through hit-and-run, guerrilla tactics",
+    "May have political wing but no governance capacity",
+    "Seeks to impose costs rather than hold ground"
+  ],
+  
+  "operational_patterns": {
+    "tactics": ["ambushes", "IEDs", "assassinations", "sabotage", "kidnapping"],
+    "terrain_use": "rural, mountainous, or urban concealment",
+    "population_relationship": "varies from embedded to predatory",
+    "logistics": "external supply, local procurement, or both"
+  },
+  
+  "behavior_patterns": {
+    "violence_use": "frequent_and_attritional",
+    "ceasefire_reliability": "low",
+    "negotiation_capacity": "limited",
+    "spoiler_potential": "high"
+  },
+  
+  "stability_factors": [
+    "External sanctuary or safe haven",
+    "Population support or intimidation",
+    "External funding and arms supply",
+    "Ideological or ethnic cohesion",
+    "State weakness or overstretch"
+  ],
+  
+  "vulnerability_factors": [
+    "Loss of external sanctuary",
+    "Population turns against group",
+    "Leadership elimination",
+    "Funding cutoff",
+    "State capacity improvement",
+    "Internal fragmentation"
+  ],
+  
+  "ceasefire_dynamics": {
+    "incentives_for": [
+      "Breathing room to regroup",
+      "Political recognition",
+      "Prisoner exchanges"
+    ],
+    "incentives_against": [
+      "Momentum loss",
+      "Appear to accept defeat",
+      "Rank-and-file opposition"
+    ],
+    "spoiler_risk": "high - factions may reject agreements"
+  },
+  
+  "notes_for_explanation": [
+    "Without territory, group has less to lose from continued conflict.",
+    "Ceasefires are tactical opportunities, not strategic commitments.",
+    "Leadership has less control over dispersed fighters.",
+    "External sanctuary is often more important than popular support.",
+    "Group may splinter if political wing negotiates.",
+    "Attrition is the strategy, not decisive victory."
+  ],
+  
+  "example_groups": ["ELN (Colombia)", "NPA (Philippines)", "various Syrian rebel factions"],
+  
+  "historical_patterns": {
+    "average_insurgency_duration": "10+_years",
+    "negotiated_settlement_rate": "low",
+    "source": "UCDP, insurgency research",
+    "note": "These conflicts tend to be protracted stalemates"
+  }
+}

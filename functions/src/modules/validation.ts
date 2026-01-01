@@ -63,10 +63,10 @@ async function testOSINTIngestion(): Promise<TestResult> {
     };
     
     // Write to DB
-    await db.ref(`osint_packets/ukraine/packets/${testId}`).set(testPacket);
+    await db.ref(`osint_packets/ukraine/${testId}`).set(testPacket);
     
     // Verify write
-    const readSnap = await db.ref(`osint_packets/ukraine/packets/${testId}`).once('value');
+    const readSnap = await db.ref(`osint_packets/ukraine/${testId}`).once('value');
     const readData = readSnap.val();
     
     if (!readData) {
@@ -84,7 +84,7 @@ async function testOSINTIngestion(): Promise<TestResult> {
                         readData.region === 'ukraine';
     
     // Cleanup
-    await db.ref(`osint_packets/ukraine/packets/${testId}`).remove();
+    await db.ref(`osint_packets/ukraine/${testId}`).remove();
     
     if (!fieldsMatch) {
       return {
@@ -124,12 +124,12 @@ async function testIntelDeterminism(): Promise<TestResult> {
     const region = 'ukraine';
     
     // Fetch intel twice
-    const fetch1 = await db.ref(`osint_packets/${region}/packets`)
+    const fetch1 = await db.ref(`osint_packets/${region}`)
       .orderByChild('timestamp')
       .limitToLast(20)
       .once('value');
     
-    const fetch2 = await db.ref(`osint_packets/${region}/packets`)
+    const fetch2 = await db.ref(`osint_packets/${region}`)
       .orderByChild('timestamp')
       .limitToLast(20)
       .once('value');
@@ -515,7 +515,7 @@ async function testDatabaseConnectivity(): Promise<TestResult> {
     // Test multiple DB paths
     const paths = [
       'polymarketMarkets/ukraine',
-      'osint_packets/ukraine/packets',
+      'osint_packets/ukraine',  // FIXED: canonical path
       'system/heartbeat',
       'rssFeeds',
       'calibration/reports'
@@ -904,7 +904,7 @@ export const quickHealthCheck = onRequest(
       // Intel (has recent data - last 48 hours for flexibility)
       try {
         const cutoff = Date.now() - 48 * 60 * 60 * 1000;
-        const snap = await db.ref('osint_packets/ukraine/packets')
+        const snap = await db.ref('osint_packets/ukraine')  // FIXED: canonical path
           .orderByChild('timestamp')
           .startAt(cutoff)
           .limitToFirst(1)

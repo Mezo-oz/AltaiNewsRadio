@@ -1,10 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.API_KEYS_FIRESTORE_DB_ID = void 0;
 exports.getApiKeysDb = getApiKeysDb;
 const app_1 = require("firebase-admin/app");
 const firestore_1 = require("firebase-admin/firestore");
 const params_1 = require("firebase-functions/params");
-const API_KEYS_FIRESTORE_DB_ID = (0, params_1.defineSecret)("API_KEYS_FIRESTORE_DB_ID");
+exports.API_KEYS_FIRESTORE_DB_ID = (0, params_1.defineSecret)("API_KEYS_FIRESTORE_DB_ID");
 let apiKeysDb = null;
 function getApiKeysDb() {
     if (apiKeysDb)
@@ -16,7 +17,7 @@ function getApiKeysDb() {
     else {
         app = (0, app_1.getApps)()[0];
     }
-    const dbId = API_KEYS_FIRESTORE_DB_ID.value();
+    const dbId = exports.API_KEYS_FIRESTORE_DB_ID.value();
     if (!dbId) {
         throw new Error("API_KEYS_FIRESTORE_DB_ID not available");
     }

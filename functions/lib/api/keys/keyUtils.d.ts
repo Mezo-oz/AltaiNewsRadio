@@ -1,5 +1,9 @@
 export declare function hashApiKey(rawKey: string): string;
-export declare function generateApiKey(prefix?: "aie_live" | "aie_test"): {
+/**
+ * Generate a new API key with hash
+ * Format: anr_live_<uuid> or anr_test_<uuid>
+ */
+export declare function generateApiKey(prefix?: "anr_live" | "anr_test"): {
     rawKey: string;
     keyHash: string;
 };

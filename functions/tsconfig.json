@@ -24,6 +24,7 @@
     "src/**/*.test.ts",
     "src/**/*.spec.ts",
     "node_modules",
-    "lib"
+    "lib",
+    "src/modules/legacy/**"
   ]
 }

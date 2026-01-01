@@ -9,11 +9,11 @@ import { MapView } from './components/MapView';
 import { AlertsPanel } from './components/AlertsPanel';
 import { IntelligencePanel } from './components/IntelligencePanel';
 import { ResizablePanel } from './components/ResizablePanel';
+import { AccountPage } from './components/AccountPage';
 
 import { useMarkets } from './hooks/useMarkets';
 import { useFeatures } from './hooks/useFeatures';
 import { useAlerts } from './hooks/useAlerts';
-import { RegionId } from './lib/config';
 
 import { TrendingUp, Map, BarChart3 } from 'lucide-react';
 
@@ -25,6 +25,12 @@ export default function App() {
       {/* Firebase Auth action handler */}
       <Route path="/auth/action" element={<AuthAction />} />
 
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* 🔒 v1 FIX: /account route for account settings                  */}
+      {/* NOTE: No /pricing route - all upgrades use UpgradeModal         */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      <Route path="/account" element={<AccountPage />} />
+
       {/* Main application */}
       <Route path="/*" element={<MainApp />} />
     </Routes>
@@ -32,18 +38,31 @@ export default function App() {
 }
 
 /**
- * Main application UI (unchanged)
- * Separated only to allow routing.
+ * Main application UI
+ * 
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * V4 UPDATE: Region handling changed
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * 
+ * OLD: Region tabs in MapView controlled which markets were shown
+ * NEW: Map has location search bar (not tied to markets)
+ *      Markets are fetched across ALL regions
+ *      Region is derived from market data, not UI selection
+ * 
+ * This aligns with V4 contract: "Regions are metadata, not configuration"
+ * ═══════════════════════════════════════════════════════════════════════════════
  */
 function MainApp() {
-  const [region, setRegion] = useState<RegionId>('ukraine');
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
   const [marketsCollapsed, setMarketsCollapsed] = useState(false);
   const [intelligenceCollapsed, setIntelligenceCollapsed] = useState(false);
   const [mobileTab, setMobileTab] = useState<'markets' | 'map' | 'intel'>('map');
 
-  // Data hooks
-  const { markets, loading: marketsLoading, totalCount } = useMarkets(region);
+  // ═══════════════════════════════════════════════════════════════
+  // V4: Fetch ALL markets (no region filter)
+  // NOTE: useMarkets hook needs to be updated to support no-argument call
+  // ═══════════════════════════════════════════════════════════════
+  const { markets, loading: marketsLoading, totalCount } = useMarkets();
   const { features, total: featureCount } = useFeatures();
   const { alerts, formatTime } = useAlerts(markets);
 
@@ -104,7 +123,7 @@ function MainApp() {
       </div>
 
       <div className="flex-1 flex overflow-hidden">
-        {/* Left Panel */}
+        {/* Left Panel - Markets */}
         <div
           className={`border-r border-gray-800/50 flex-shrink-0 ${
             mobileTab === 'markets' ? 'flex' : 'hidden'
@@ -130,15 +149,13 @@ function MainApp() {
           </ResizablePanel>
         </div>
 
-        {/* Center Map */}
+        {/* Center - Map (with location search, no region props) */}
         <div
           className={`flex-1 relative ${
             mobileTab === 'map' ? 'flex' : 'hidden'
           } lg:flex`}
         >
           <MapView
-            region={region}
-            onRegionChange={setRegion}
             features={features}
             featureCount={featureCount}
           />
@@ -148,7 +165,7 @@ function MainApp() {
           </div>
         </div>
 
-        {/* Right Panel */}
+        {/* Right Panel - Intelligence */}
         <div
           className={`border-l border-gray-800/50 flex-shrink-0 ${
             mobileTab === 'intel' ? 'flex' : 'hidden'

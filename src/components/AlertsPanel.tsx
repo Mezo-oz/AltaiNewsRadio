@@ -7,6 +7,14 @@ interface AlertsPanelProps {
   formatTime: (ts: number) => string;
 }
 
+// ═══════════════════════════════════════════════════════════════
+// 🔒 v1 UI FIX: AlertsPanel with proper title wrapping
+// - NO truncation with ellipses
+// - Full market titles displayed
+// - Line wrapping for long titles
+// - Matches Active Markets naming consistency
+// ═══════════════════════════════════════════════════════════════
+
 export function AlertsPanel({ alerts, formatTime }: AlertsPanelProps) {
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -43,7 +51,7 @@ export function AlertsPanel({ alerts, formatTime }: AlertsPanelProps) {
       const newY = dragStartRef.current.posY + deltaY;
 
       // Keep panel within viewport bounds
-      const maxX = window.innerWidth - 440;
+      const maxX = window.innerWidth - 480; // Slightly wider panel
       const maxY = window.innerHeight - 100;
 
       setPosition({
@@ -76,7 +84,7 @@ export function AlertsPanel({ alerts, formatTime }: AlertsPanelProps) {
   return (
     <div 
       ref={panelRef}
-      className="absolute bg-[#0f1420]/95 backdrop-blur-sm border border-gray-800/50 rounded-lg shadow-2xl z-30 w-[420px]"
+      className="absolute bg-[#0f1420]/95 backdrop-blur-sm border border-gray-800/50 rounded-lg shadow-2xl z-30 w-[460px]"
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`
@@ -112,7 +120,7 @@ export function AlertsPanel({ alerts, formatTime }: AlertsPanelProps) {
 
       {/* Collapsible content (below header) */}
       {!isCollapsed && (
-        <div className="max-h-[400px] overflow-y-auto rounded-b-lg">
+        <div className="max-h-[450px] overflow-y-auto rounded-b-lg">
           {visibleAlerts.slice(0, 8).map((alert) => (
             <div
               key={alert.id}
@@ -126,7 +134,7 @@ export function AlertsPanel({ alerts, formatTime }: AlertsPanelProps) {
               }`} />
 
               {/* Status dot */}
-              <div className="mt-1.5 ml-1">
+              <div className="mt-1.5 ml-1 flex-shrink-0">
                 <div className={`w-2 h-2 rounded-full ${
                   alert.severity === 'critical' ? 'bg-red-500' :
                   alert.severity === 'warning' ? 'bg-yellow-500' :
@@ -134,17 +142,33 @@ export function AlertsPanel({ alerts, formatTime }: AlertsPanelProps) {
                 }`} />
               </div>
 
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-gray-300 leading-relaxed mb-1">{alert.title}</p>
+              {/* ═══════════════════════════════════════════════════════════ */}
+              {/* 🔒 v1 UI FIX: Full title with natural line wrapping         */}
+              {/* NO truncation, NO ellipses - full market question displayed */}
+              {/* ═══════════════════════════════════════════════════════════ */}
+              <div className="flex-1 min-w-0 pr-2">
+                <p className="text-sm text-gray-300 leading-relaxed mb-1 break-words">
+                  {alert.title}
+                </p>
                 {alert.message && (
                   <p className="text-xs text-gray-500 mb-1">{alert.message}</p>
                 )}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs text-gray-500">{formatTime(alert.timestamp)}</span>
                   {alert.region && (
                     <>
                       <span className="text-gray-700">•</span>
                       <span className="text-xs text-blue-400 uppercase">{alert.region}</span>
+                    </>
+                  )}
+                  {alert.delta && (
+                    <>
+                      <span className="text-gray-700">•</span>
+                      <span className={`text-xs font-medium ${
+                        alert.delta.startsWith('+') ? 'text-green-400' : 'text-red-400'
+                      }`}>
+                        {alert.delta}
+                      </span>
                     </>
                   )}
                 </div>
@@ -155,7 +179,7 @@ export function AlertsPanel({ alerts, formatTime }: AlertsPanelProps) {
                   e.stopPropagation();
                   dismissAlert(alert.id);
                 }}
-                className="text-gray-600 hover:text-gray-400 flex-shrink-0 transition-colors"
+                className="text-gray-600 hover:text-gray-400 flex-shrink-0 transition-colors mt-1"
               >
                 <X className="w-4 h-4" />
               </button>

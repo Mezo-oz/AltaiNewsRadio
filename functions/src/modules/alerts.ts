@@ -58,7 +58,10 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { getDb, handleCors, requireAdminUser } from '../utils';
 import { Alert, AlertType, AlertSeverity, Region, REGIONS } from '../types';
-
+import { 
+  classifyPricing,
+  PRICING_EPSILON 
+} from './pricing';
 // ============================================================
 // ALERT CREATION
 // ============================================================
@@ -101,40 +104,50 @@ async function createAlert(data: {
 
 async function checkDivergenceAlerts(): Promise<number> {
   const db = getDb();
-  let alertsCreated = 0;
+  const snap = await db.ref('polymarketMarkets').once('value');
+  const markets = snap.val() || {};
+  
+  let alertCount = 0;
   
   for (const region of REGIONS) {
-    if (region === 'global') continue;
+    const regionMarkets = markets[region] || {};
     
-    try {
-      const marketsSnap = await db.ref(`polymarket/${region}`).once('value');
-      const markets = marketsSnap.val() || {};
+    for (const [marketId, market] of Object.entries(regionMarkets)) {
+      const m = market as any;
+      if (!m.ensemble || m.resolved) continue;
       
-      for (const [marketId, market] of Object.entries(markets)) {
-        const m = market as any;
-        if (!m.ensemble) continue;
-        
-        const divergence = Math.abs((m.ensemble.ensembleProbability || 0) - (m.probability || 0));
-        
-        if (divergence > 0.15) {
-          await createAlert({
-            type: 'divergence',
-            severity: divergence > 0.25 ? 'high' : 'medium',
-            title: `High divergence: ${m.question?.substring(0, 50)}...`,
-            message: `AIE predicts ${(m.ensemble.ensembleProbability * 100).toFixed(0)}% vs Polymarket ${(m.probability * 100).toFixed(0)}% (${(divergence * 100).toFixed(0)}% gap)`,
-            marketId,
-            region: region as Region,
-            data: { divergence, aieProbability: m.ensemble.ensembleProbability, polymarketProbability: m.probability }
-          });
-          alertsCreated++;
-        }
+      // Use pricing utility for proper classification
+      // ensemble.ensembleProbability is 0-1, probability is 0-1
+      const aieProb = (m.ensemble.ensembleProbability || 0.5) * 100;  // Convert to 0-100
+      const marketProb = m.probability || 0.5;  // Already 0-1
+      
+      const pricing = classifyPricing(aieProb, marketProb);
+      const absDiv = Math.abs(pricing.deltaDecimal);
+      
+      // Only alert on material divergence (not FAIR)
+      if (absDiv > 0.15 && pricing.isMaterialDivergence) {
+        await createAlert({
+          type: 'divergence',
+          severity: absDiv > 0.25 ? 'high' : 'medium',
+          title: `High divergence: ${m.question?.substring(0, 50)}...`,
+          // FIXED: Use pricing explanation instead of raw calculation
+          message: pricing.explanation,
+          marketId,
+          region: region as any,
+          data: { 
+            divergence: pricing.deltaDecimal,
+            divergencePP: pricing.deltaPP,
+            aieProbability: pricing.aieDecimal,
+            polymarketProbability: pricing.marketDecimal,
+            pricingSignal: pricing.signal
+          }
+        });
+        alertCount++;
       }
-    } catch (error) {
-      logger.error(`Divergence check failed for ${region}:`, error);
     }
   }
   
-  return alertsCreated;
+  return alertCount;
 }
 
 async function checkVelocityAlerts(): Promise<number> {

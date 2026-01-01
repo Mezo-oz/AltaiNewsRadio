@@ -193,7 +193,7 @@ async function checkThresholds() {
     const thresholds = Object.assign(Object.assign({}, DEFAULT_THRESHOLDS), (thresholdSnap.val() || {}));
     // 1. Check ingestion stall
     try {
-        const lastPacketSnap = await db.ref('osint_packets/ukraine/packets')
+        const lastPacketSnap = await db.ref('osint_packets/ukraine')
             .orderByChild('timestamp')
             .limitToLast(1)
             .once('value');

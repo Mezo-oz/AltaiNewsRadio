@@ -50,6 +50,18 @@
       ".write": "auth != null && auth.token.admin === true"
     },
 
+    "osint_packets": {
+      "$country": {
+        ".indexOn": ["ts"],
+        "packets": {
+          ".indexOn": ["ts"]
+        }
+      },
+      "telegram": {
+        ".indexOn": ["ts"]
+      }
+    },
+
 
     "fallback_requests": {
       "telegram": {
@@ -90,71 +102,71 @@
 
   
     "system": {
-  ".read": false,
-  ".write": false,
-
-  "attestations": {
-    "isw": {
-      ".read": true,
-      ".write": true
-    }
-  },
-
-  "ingestion": {
-    ".read": "auth != null && auth.token.admin === true",
-    ".write": "auth != null && auth.token.admin === true",
-
-    "lastRunByCategory": {
-      "isw": {
-        ".read": true,
-        ".write": true
-      }
-    }
-  },
-
-  "mtproto": {
-    ".read": "auth != null && auth.token.admin === true",
-    ".write": "auth != null && auth.token.admin === true",
-
-    "secret": {
       ".read": false,
-      ".write": "auth != null && auth.token.admin === true"
+      ".write": false,
+
+      "attestations": {
+        "isw": {
+          ".read": true,
+          ".write": true
+        }
+      },
+
+      "ingestion": {
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "auth != null && auth.token.admin === true",
+
+        "lastRunByCategory": {
+          "isw": {
+            ".read": true,
+            ".write": true
+          }
+        }
+      },
+
+      "mtproto": {
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "auth != null && auth.token.admin === true",
+
+        "secret": {
+          ".read": false,
+          ".write": "auth != null && auth.token.admin === true"
+        },
+
+        "enabled": {
+          ".read": true,
+          ".write": "auth != null && auth.token.admin === true"
+        },
+
+        "lastHeartbeat": {
+          ".write": "auth != null && auth.token.admin === true"
+        },
+
+        "usage": {
+          ".read": "auth != null && auth.token.admin === true",
+          ".write": "auth != null && auth.token.admin === true"
+        },
+
+        "lastRequestByChannel": {
+          ".write": "auth != null && auth.token.admin === true"
+        }
+      },
+
+      "auditor": {
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "auth != null && auth.token.admin === true"
+      },
+
+      "lastPolymarketRefresh": {
+        ".read": true,
+        ".write": "auth != null && auth.token.admin === true"
+      },
+
+      "proofVerification": {
+        ".read": true,
+        ".write": "auth != null && auth.token.admin === true"
+      }
     },
-
-    "enabled": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "lastHeartbeat": {
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "usage": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "lastRequestByChannel": {
-      ".write": "auth != null && auth.token.admin === true"
-    }
-  },
-
-  "auditor": {
-    ".read": "auth != null && auth.token.admin === true",
-    ".write": "auth != null && auth.token.admin === true"
-  },
-
-  "lastPolymarketRefresh": {
-    ".read": true,
-    ".write": "auth != null && auth.token.admin === true"
-  },
-
-  "proofVerification": {
-    ".read": true,
-    ".write": "auth != null && auth.token.admin === true"
-  }
-},
 
 
  

@@ -1,9 +1,11 @@
-import { Search, TrendingUp, TrendingDown, Filter, ChevronLeft, ChevronRight, Crown, Lock } from 'lucide-react';
-import { useState } from 'react';
+import { Search, TrendingUp, TrendingDown, Filter, ChevronLeft, ChevronRight, Crown, Lock, Calendar } from 'lucide-react';
+import { useState, useMemo } from 'react';
 import { Market } from '../hooks/useMarkets';
 import { useAuth } from '../hooks/useAuth';
+import { UpgradeModal } from './UpgradeModal';
 
 const FREE_MARKET_LIMIT = 5;
+const DEFAULT_DISPLAY_LIMIT = 5; // Show top 5 by volume when no search
 
 interface MarketsPanelProps {
   markets: Market[];
@@ -26,21 +28,77 @@ export function MarketsPanel({
 }: MarketsPanelProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'volume' | 'edge' | 'probability'>('volume');
-  const { isSubscribed } = useAuth();
+  const { isSubscribed, user } = useAuth();
+  
+  // ═══════════════════════════════════════════════════════════════
+  // 🔒 v1 FIX: Use UpgradeModal for upgrade flow (Issue 1 & 2)
+  // ═══════════════════════════════════════════════════════════════
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
-  const filteredMarkets = markets.filter(market => 
-    market.question.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const handleUpgradeClick = () => {
+    if (!user) {
+      window.location.href = '/';
+      return;
+    }
+    setShowUpgradeModal(true);
+  };
 
-  const sortedMarkets = [...filteredMarkets].sort((a, b) => {
-    if (sortBy === 'volume') return b.volumeNum - a.volumeNum;
-    if (sortBy === 'edge') return Math.abs(b.delta) - Math.abs(a.delta);
-    return b.probability - a.probability;
-  });
-
-  // Limit markets for free users
-  const displayMarkets = isSubscribed ? sortedMarkets : sortedMarkets.slice(0, FREE_MARKET_LIMIT);
-  const hiddenCount = isSubscribed ? 0 : Math.max(0, sortedMarkets.length - FREE_MARKET_LIMIT);
+  // ═══════════════════════════════════════════════════════════════
+  // V4: Filter and sort logic
+  // - No search: show top DEFAULT_DISPLAY_LIMIT by volume
+  // - With search: show all matches (keyword matches question, region, etc.)
+  // ═══════════════════════════════════════════════════════════════
+  const { displayMarkets, hiddenCount, isSearching } = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+    const isSearching = query.length > 0;
+    
+    // Filter by search query if present
+    let filtered = markets;
+    if (isSearching) {
+      filtered = markets.filter(market => {
+        const questionMatch = market.question.toLowerCase().includes(query);
+        const regionMatch = market.region.toLowerCase().includes(query);
+        const regionDisplayMatch = market.regionDisplay.toLowerCase().includes(query);
+        const slugMatch = market.slug?.toLowerCase().includes(query);
+        return questionMatch || regionMatch || regionDisplayMatch || slugMatch;
+      });
+    }
+    
+    // Sort by selected criteria
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortBy === 'volume') return b.volumeNum - a.volumeNum;
+      if (sortBy === 'edge') return Math.abs(b.delta) - Math.abs(a.delta);
+      return b.probability - a.probability;
+    });
+    
+    // Apply limits
+    // - If searching: show all matches (up to subscription limit)
+    // - If not searching: show top DEFAULT_DISPLAY_LIMIT
+    let displayLimit: number;
+    if (isSearching) {
+      // When searching, show all matches (or up to FREE_MARKET_LIMIT for free users)
+      displayLimit = isSubscribed ? sorted.length : FREE_MARKET_LIMIT;
+    } else {
+      // Default view: top 5 by volume
+      displayLimit = isSubscribed ? DEFAULT_DISPLAY_LIMIT : Math.min(DEFAULT_DISPLAY_LIMIT, FREE_MARKET_LIMIT);
+    }
+    
+    const displayMarkets = sorted.slice(0, displayLimit);
+    
+    // Calculate hidden count for upgrade prompt
+    let hiddenCount = 0;
+    if (!isSubscribed) {
+      if (isSearching) {
+        // When searching, hidden = matches beyond FREE_MARKET_LIMIT
+        hiddenCount = Math.max(0, sorted.length - FREE_MARKET_LIMIT);
+      } else {
+        // Default view: show total available beyond what's displayed
+        hiddenCount = Math.max(0, totalCount - DEFAULT_DISPLAY_LIMIT);
+      }
+    }
+    
+    return { displayMarkets, hiddenCount, isSearching };
+  }, [markets, searchQuery, sortBy, isSubscribed, totalCount]);
 
   if (isCollapsed) {
     return (
@@ -81,15 +139,26 @@ export function MarketsPanel({
           )}
         </div>
         
+        {/* ═══════════════════════════════════════════════════════════════ */}
+        {/* V4: Search now filters across ALL regions by keyword            */}
+        {/* ═══════════════════════════════════════════════════════════════ */}
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
           <input
             type="text"
-            placeholder="Search markets..."
+            placeholder="Search markets (e.g. israel, ceasefire, putin)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[#0a0e1a] border border-gray-800/50 rounded px-10 py-2.5 text-sm placeholder:text-gray-600 focus:outline-none focus:border-blue-500/50 transition-all text-gray-300"
           />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-400"
+            >
+              ×
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-2 text-xs">
@@ -116,9 +185,22 @@ export function MarketsPanel({
         {loading ? (
           <div className="p-4 text-center text-gray-600 text-sm">Loading markets...</div>
         ) : displayMarkets.length === 0 ? (
-          <div className="p-4 text-center text-gray-600 text-sm">No markets found</div>
+          <div className="p-4 text-center text-gray-600 text-sm">
+            {isSearching ? `No markets found for "${searchQuery}"` : 'No markets found'}
+          </div>
         ) : (
           <>
+            {/* ═══════════════════════════════════════════════════════════ */}
+            {/* V4: Show context hint when not searching                    */}
+            {/* ═══════════════════════════════════════════════════════════ */}
+            {!isSearching && (
+              <div className="px-4 py-2 bg-gray-800/20 border-b border-gray-800/30">
+                <span className="text-[10px] text-gray-500 uppercase tracking-wider">
+                  Top {displayMarkets.length} by Volume • Search to find more
+                </span>
+              </div>
+            )}
+            
             {displayMarkets.map((market) => (
               <button
                 key={market.id}
@@ -135,6 +217,15 @@ export function MarketsPanel({
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-xs text-blue-400 uppercase tracking-wider">{market.regionDisplay}</span>
+                      {/* ═══════════════════════════════════════════════════════════ */}
+                      {/* 🔒 v1 FIX: Show deadline for multi-outcome markets           */}
+                      {/* ═══════════════════════════════════════════════════════════ */}
+                      {market.deadline && (
+                        <span className="flex items-center gap-1 text-xs text-amber-400/80 bg-amber-900/20 px-1.5 py-0.5 rounded">
+                          <Calendar className="w-3 h-3" />
+                          {market.deadline}
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm leading-relaxed text-gray-300 mb-2">{market.question}</p>
                   </div>
@@ -169,7 +260,9 @@ export function MarketsPanel({
               </button>
             ))}
             
-            {/* Upgrade Banner for Free Users - Figma Design */}
+            {/* ═══════════════════════════════════════════════════════════ */}
+            {/* 🔒 v1 FIX: Opens UpgradeModal instead of navigating         */}
+            {/* ═══════════════════════════════════════════════════════════ */}
             {hiddenCount > 0 && (
               <div className="p-4 bg-gradient-to-br from-yellow-600/20 via-orange-600/20 to-[#0a0e1a] border-t-2 border-yellow-500/30">
                 <div className="flex items-start gap-3">
@@ -183,13 +276,13 @@ export function MarketsPanel({
                     <p className="text-xs text-gray-400 mb-3 leading-relaxed">
                       Upgrade to Premium to access all markets with real-time Altai Model analysis and unlimited intelligence data.
                     </p>
-                    <a
-                      href="/pricing"
+                    <button
+                      onClick={handleUpgradeClick}
                       className="w-full px-4 py-2 bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 text-white text-sm rounded transition-colors flex items-center justify-center gap-2"
                     >
                       <Crown className="w-4 h-4" />
                       <span>Upgrade to Premium</span>
-                    </a>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -205,6 +298,14 @@ export function MarketsPanel({
           <span className="text-blue-400">{totalCount}</span>
         </div>
       </div>
+      
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* 🔒 v1 FIX: Upgrade modal with pricing selection                 */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      <UpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+      />
     </div>
   );
 }

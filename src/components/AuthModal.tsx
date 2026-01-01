@@ -14,6 +14,18 @@ interface AuthModalProps {
   defaultMode?: 'signin' | 'signup' | 'upgrade';
 }
 
+// ═══════════════════════════════════════════════════════════════
+// v1 FIX: Correct pricing constants
+// Monthly: $20/month
+// Annual: $180/year ($15/month equivalent)
+// ═══════════════════════════════════════════════════════════════
+const PRICING = {
+  monthly: 20,
+  annual: 180,
+  annualMonthly: 15, // $15/month when paid annually
+  savings: 60,       // $20*12 - $180
+};
+
 export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModalProps) {
   const [mode, setMode] = useState<'signin' | 'signup' | 'upgrade' | 'reset'>(defaultMode);
   const [email, setEmail] = useState('');
@@ -80,6 +92,10 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   };
 
   const error = localError || authError;
+
+  // Get current display price based on billing period
+  const currentDisplayPrice = billingPeriod === 'annual' ? PRICING.annualMonthly : PRICING.monthly;
+  const totalAnnual = PRICING.annual;
 
   // Sign In / Sign Up Forms
   const renderAuthForm = () => (
@@ -187,76 +203,68 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
 
             <button
               type="submit"
-              disabled={loading || (mode === 'signup' && (!isPasswordValid || !isUsernameValid))}
-              className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 disabled:cursor-not-allowed text-white rounded transition-colors flex items-center justify-center gap-2"
+              disabled={loading}
+              className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 text-white rounded transition-colors flex items-center justify-center gap-2"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
+              ) : mode === 'signin' ? (
+                'Sign In'
+              ) : mode === 'signup' ? (
+                'Create Account'
               ) : (
-                <>
-                  {mode === 'signin' && 'Sign In'}
-                  {mode === 'signup' && 'Create Free Account'}
-                  {mode === 'reset' && 'Send Reset Link'}
-                </>
+                'Send Reset Link'
               )}
             </button>
           </form>
 
           <div className="mt-4 text-center text-sm">
-            {mode === 'signin' && (
+            {mode === 'signin' ? (
               <>
-                <button onClick={() => setMode('reset')} className="text-blue-400 hover:underline">
+                <button
+                  onClick={() => setMode('reset')}
+                  className="text-gray-500 hover:text-gray-400 transition-colors"
+                >
                   Forgot password?
                 </button>
-                <div className="mt-2 text-gray-500">
-                  Don't have an account?{' '}
-                  <button onClick={() => setMode('signup')} className="text-blue-400 hover:underline">
-                    Sign up free
-                  </button>
-                </div>
-              </>
-            )}
-            {mode === 'signup' && (
-              <div className="text-gray-500">
-                Already have an account?{' '}
-                <button onClick={() => setMode('signin')} className="text-blue-400 hover:underline">
-                  Sign in
+                <span className="text-gray-600 mx-2">•</span>
+                <button
+                  onClick={() => setMode('signup')}
+                  className="text-blue-400 hover:text-blue-300 transition-colors"
+                >
+                  Create account
                 </button>
-              </div>
-            )}
-            {mode === 'reset' && (
-              <button onClick={() => setMode('signin')} className="text-blue-400 hover:underline">
+              </>
+            ) : mode === 'signup' ? (
+              <button
+                onClick={() => setMode('signin')}
+                className="text-blue-400 hover:text-blue-300 transition-colors"
+              >
+                Already have an account? Sign in
+              </button>
+            ) : (
+              <button
+                onClick={() => setMode('signin')}
+                className="text-blue-400 hover:text-blue-300 transition-colors"
+              >
                 Back to sign in
               </button>
             )}
           </div>
-
-          {/* Free features */}
-          <div className="mt-6 pt-4 border-t border-gray-800/50">
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-3">Free Access Includes</p>
-            <div className="space-y-2">
-              {['5 markets per region', 'Basic map visualization', 'Limited intelligence data'].map((feature) => (
-                <div key={feature} className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-blue-400 flex-shrink-0" />
-                  <span className="text-xs text-gray-400">{feature}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
 
-        {/* Right side - Premium upsell */}
-        <div className="bg-gradient-to-br from-blue-600/20 via-blue-900/30 to-[#0a0e1a] border-2 border-blue-500/50 rounded-lg p-6 relative overflow-hidden">
-          <div className="absolute top-4 right-4">
-            <Crown className="w-8 h-8 text-yellow-400" />
+        {/* Right side - Premium promo */}
+        <div className="bg-gradient-to-br from-amber-900/20 to-[#0a0e1a] border border-amber-500/30 rounded-lg p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Crown className="w-6 h-6 text-amber-400" />
+            <h3 className="text-lg text-gray-100">Premium Access</h3>
           </div>
 
-          <div className="mb-4">
-            <h3 className="text-xl text-gray-100 mb-2">Premium Access</h3>
-            <p className="text-sm text-gray-400">Designed for analysts, traders, and decision-makers.</p>
-          </div>
+          <p className="text-sm text-gray-400 mb-4">
+            Designed for analysts, traders, and decision-makers.
+          </p>
 
-          <div className="space-y-3 mb-6">
+          <ul className="space-y-3 mb-6">
             {[
               'Full access to every global intelligence market',
               'Live probabilistic forecasts — updated as events unfold',
@@ -265,20 +273,20 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
               'Automated alerts when probabilities materially shift',
               'Transparent reasoning & confidence scoring',
             ].map((feature) => (
-              <div key={feature} className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+              <li key={feature} className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
                 <span className="text-sm text-gray-300">{feature}</span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
 
           {/* Billing toggle */}
-          <div className="flex justify-center mb-4">
-            <div className="bg-[#0a0e1a] border border-gray-800/50 rounded-lg p-1 flex text-xs">
+          <div className="flex justify-center mb-3">
+            <div className="bg-[#0a0e1a] border border-gray-800/50 rounded-lg p-1 flex">
               <button
                 onClick={() => setBillingPeriod('monthly')}
                 className={`px-4 py-1.5 rounded transition-all ${
-                  billingPeriod === 'monthly' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+                  billingPeriod === 'monthly' ? 'bg-amber-600 text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 Monthly
@@ -286,29 +294,30 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
               <button
                 onClick={() => setBillingPeriod('annual')}
                 className={`px-4 py-1.5 rounded transition-all ${
-                  billingPeriod === 'annual' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+                  billingPeriod === 'annual' ? 'bg-amber-600 text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 Annual
-                <span className="ml-1 text-[10px] text-green-400">Save $60</span>
+                <span className="ml-1 text-[10px] text-green-400">Save ${PRICING.savings}</span>
               </button>
             </div>
           </div>
 
+          {/* v1 FIX: Correct pricing display */}
           <div className="mb-4 text-center">
             <div className="flex items-baseline justify-center gap-1 mb-1">
-              <span className="text-3xl text-white">${billingPeriod === 'annual' ? '10' : '15'}</span>
+              <span className="text-3xl text-white">${currentDisplayPrice}</span>
               <span className="text-gray-400">/month</span>
             </div>
             {billingPeriod === 'annual' && (
-              <p className="text-xs text-gray-500">Billed annually ($120/year)</p>
+              <p className="text-xs text-gray-500">Billed annually (${totalAnnual}/year)</p>
             )}
           </div>
 
           <button
             onClick={handleUpgrade}
             disabled={paymentLoading}
-            className="w-full px-4 py-3 bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 disabled:from-gray-600 disabled:to-gray-700 text-white rounded transition-colors shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2"
+            className="w-full px-4 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:from-gray-600 disabled:to-gray-700 text-white rounded transition-colors shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2"
           >
             {paymentLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -330,33 +339,33 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const renderUpgradeView = () => (
     <div className="p-6">
       <div className="max-w-2xl mx-auto">
-        <div className="bg-gradient-to-br from-blue-600/20 via-blue-900/30 to-[#0a0e1a] border-2 border-blue-500/50 rounded-lg p-8 mb-6">
+        <div className="bg-gradient-to-br from-amber-600/20 via-amber-900/30 to-[#0a0e1a] border-2 border-amber-500/50 rounded-lg p-8 mb-6">
           <div className="text-center mb-6">
-            <Crown className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
+            <Crown className="w-16 h-16 text-amber-400 mx-auto mb-4" />
             <h3 className="text-2xl text-gray-100 mb-2">Unlock Full Intelligence</h3>
             <p className="text-gray-400">Designed for analysts, traders, and decision-makers.</p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-4 mb-8">
-            <div className="bg-[#0a0e1a] border border-blue-500/30 rounded-lg p-4">
-              <Zap className="w-6 h-6 text-blue-400 mb-2" />
+            <div className="bg-[#0a0e1a] border border-amber-500/30 rounded-lg p-4">
+              <Zap className="w-6 h-6 text-amber-400 mb-2" />
               <h4 className="text-sm text-gray-200 mb-1">Live Forecasts</h4>
               <p className="text-xs text-gray-500">Probabilistic forecasts updated as events unfold</p>
             </div>
 
-            <div className="bg-[#0a0e1a] border border-blue-500/30 rounded-lg p-4">
+            <div className="bg-[#0a0e1a] border border-amber-500/30 rounded-lg p-4">
               <TrendingUp className="w-6 h-6 text-green-400 mb-2" />
               <h4 className="text-sm text-gray-200 mb-1">Global Markets</h4>
               <p className="text-xs text-gray-500">Full access to every intelligence market</p>
             </div>
 
-            <div className="bg-[#0a0e1a] border border-blue-500/30 rounded-lg p-4">
+            <div className="bg-[#0a0e1a] border border-amber-500/30 rounded-lg p-4">
               <BarChart3 className="w-6 h-6 text-purple-400 mb-2" />
               <h4 className="text-sm text-gray-200 mb-1">Model-Driven Analysis</h4>
               <p className="text-xs text-gray-500">Fuses OSINT, markets & data signals</p>
             </div>
 
-            <div className="bg-[#0a0e1a] border border-blue-500/30 rounded-lg p-4">
+            <div className="bg-[#0a0e1a] border border-amber-500/30 rounded-lg p-4">
               <Shield className="w-6 h-6 text-orange-400 mb-2" />
               <h4 className="text-sm text-gray-200 mb-1">Early-Warning Signals</h4>
               <p className="text-xs text-gray-500">Alerts before narratives go mainstream</p>
@@ -369,7 +378,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
               <button
                 onClick={() => setBillingPeriod('monthly')}
                 className={`px-6 py-2 rounded text-sm transition-all ${
-                  billingPeriod === 'monthly' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+                  billingPeriod === 'monthly' ? 'bg-amber-600 text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 Monthly
@@ -377,31 +386,32 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
               <button
                 onClick={() => setBillingPeriod('annual')}
                 className={`px-6 py-2 rounded text-sm transition-all ${
-                  billingPeriod === 'annual' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+                  billingPeriod === 'annual' ? 'bg-amber-600 text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
                 Annual
                 <span className="ml-2 text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded">
-                  Save $60
+                  Save ${PRICING.savings}
                 </span>
               </button>
             </div>
           </div>
 
+          {/* v1 FIX: Correct pricing display */}
           <div className="text-center mb-6">
             <div className="flex items-baseline justify-center gap-2 mb-2">
-              <span className="text-4xl text-white">${billingPeriod === 'annual' ? '10' : '15'}</span>
+              <span className="text-4xl text-white">${currentDisplayPrice}</span>
               <span className="text-gray-400">/month</span>
             </div>
             {billingPeriod === 'annual' && (
-              <p className="text-sm text-gray-500">Billed annually ($120/year)</p>
+              <p className="text-sm text-gray-500">Billed annually (${totalAnnual}/year)</p>
             )}
           </div>
 
           <button
             onClick={handleUpgrade}
             disabled={paymentLoading}
-            className="w-full px-6 py-4 bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 disabled:from-gray-600 disabled:to-gray-700 text-white rounded-lg transition-colors shadow-lg shadow-orange-500/20 text-lg flex items-center justify-center gap-2"
+            className="w-full px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:from-gray-600 disabled:to-gray-700 text-white rounded-lg transition-colors shadow-lg shadow-orange-500/20 text-lg flex items-center justify-center gap-2"
           >
             {paymentLoading ? (
               <Loader2 className="w-5 h-5 animate-spin" />

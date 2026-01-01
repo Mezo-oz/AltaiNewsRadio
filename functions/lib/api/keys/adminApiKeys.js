@@ -53,7 +53,7 @@ exports.createApiKey = (0, https_1.onRequest)({
             return;
         }
         const db = (0, getApiKeysDb_1.getApiKeysDb)();
-        const { rawKey, keyHash } = (0, keyUtils_1.generateApiKey)(env === "test" ? "aie_test" : "aie_live");
+        const { rawKey, keyHash } = (0, keyUtils_1.generateApiKey)(env === "test" ? "anr_test" : "anr_live");
         const now = new Date().toISOString();
         const doc = Object.assign({ keyHash, userId: String(userId), plan: plan || "pro", scopes: scopes || {
                 readiness: true,

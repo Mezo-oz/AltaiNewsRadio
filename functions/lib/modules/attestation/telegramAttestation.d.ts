@@ -26,4 +26,5 @@ export declare function writeTelegramDailyAttestation(): Promise<{
     method: string;
     runner: string;
 }>;
+export declare function alertIfFailed(source: string, date: string, status: string): Promise<void>;
 //# sourceMappingURL=telegramAttestation.d.ts.map

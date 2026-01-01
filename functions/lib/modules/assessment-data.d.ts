@@ -7,11 +7,10 @@
  * 1. NEVER truncate content - LLM gets everything
  * 2. Every piece of data is auditable (source URL included)
  * 3. Intelligent token management - prioritize by relevance & reliability
- * 4. Single source of truth: /articles/{id}
+  * 4. Single source of truth: osint_packets/{country}/{packetId} (CANONICAL)
+ *    NOTE: Dual-path reads active during migration from /packets/ nesting
  *
- * This replaces the fragmented data loading in:
- * - deepAssessmentV2.ts (formatOsintSummary - 200 char limit)
- * - assessments.ts (formatIntelForPrompt - 300 char limit)
+ * v1 FIX: Now queries osint_packets as canonical source with cross-regional fallback
  */
 export interface ArticleForAssessment {
     id: string;
@@ -42,6 +41,23 @@ export interface AssessmentContext {
     oldestArticleHours: number;
     newestArticleHours: number;
     sourcesCovered: string[];
+    /** Number of distinct sources used (for edge gating) */
+    distinctSourceCount: number;
+    /** Total articles/packets used (for edge gating) */
+    articlesUsed: number;
+    /** Source concentration - fraction of articles from dominant source */
+    dominantSourceFraction: number;
+    /** Name of the dominant source */
+    dominantSourceName: string;
+    /**
+     * Whether edge badge should be shown in UI.
+     * FALSE if: confidence === 'low' OR distinctSourceCount < 2 OR articlesUsed < 30
+     * When false, UI should show: "Model estimate differs from market, but confidence
+     * is limited due to sparse or concentrated intelligence."
+     */
+    showEdgeBadge: boolean;
+    /** Reason why edge badge is hidden (for debugging/UI) */
+    edgeGatingReason?: string;
 }
 export interface FormattedIntelligence {
     promptText: string;
@@ -74,9 +90,24 @@ export interface FormattedIntelligence {
     };
 }
 /**
- * Load recent articles for a region - returns FULL text
+ * Geopolitically linked regions for cross-regional intelligence gathering.
+ * When primary region has thin data, we pull from related regions.
+ * This is INTENTIONAL per system design.
+ */
+declare const RELATED_REGIONS: Record<string, string[]>;
+/**
+ * Region aliases - some regions may be stored under different keys
+ */
+declare const REGION_ALIASES: Record<string, string[]>;
+/**
+ * Get all regions to query for a target region (including related)
+ */
+declare function getRegionsToQuery(targetRegion: string, includeRelated?: boolean): string[];
+/**
+ * Load recent articles for a region - UNIFIED LOADER
  *
- * GUARDRAIL: Hard fail if article is incomplete (no snippets allowed)
+ * v1 FIX: Queries BOTH osint_packets (canonical) and articles_by_region (secondary)
+ * with cross-regional fallback when data is thin.
  */
 export declare function loadArticlesForRegion(region: string, options?: {
     maxArticles?: number;
@@ -84,6 +115,7 @@ export declare function loadArticlesForRegion(region: string, options?: {
     minReliability?: number;
     minWordCount?: number;
     sourceTypes?: ('wire' | 'analysis' | 'news' | 'telegram' | 'government')[];
+    includeCrossRegional?: boolean;
 }): Promise<ArticleForAssessment[]>;
 /**
  * Load articles relevant to a specific market question
@@ -92,25 +124,20 @@ export declare function loadArticlesForMarket(region: string, marketQuestion: st
     maxArticles?: number;
     maxAgeHours?: number;
 }): Promise<ArticleForAssessment[]>;
+/** Maximum fraction of articles from any single source */
+export declare const MAX_SINGLE_SOURCE_FRACTION = 0.6;
+/** Minimum distinct sources required for high-confidence context */
+export declare const MIN_DISTINCT_SOURCES = 2;
+/** Minimum articles for edge badge eligibility */
+export declare const MIN_ARTICLES_FOR_EDGE = 30;
 /**
- * Build complete assessment context
+ * Build assessment context for a market
+ *
+ * v1 FIX: Uses cross-regional data, fallback time windows, and source diversity
  */
-export declare function buildAssessmentContext(region: string, marketQuestion: string): Promise<AssessmentContext>;
+export declare function buildAssessmentContext(region: string, marketQuestion: string, confidenceLevel?: 'high' | 'medium' | 'low'): Promise<AssessmentContext>;
 /**
  * Format articles for LLM prompt - CURATED EVIDENCE PACK
- *
- * Key insight from review: 45k words is TOO MUCH for the LLM.
- * We need a BOUNDED evidence pack: 8-15 items max, prioritized by:
- * - Tier (tier1 first)
- * - Recency
- * - Relevance to question
- * - Source diversity
- *
- * GUARDRAILS:
- * 1. Validate each article (fullText, wordCount, extractionStatus)
- * 2. Enforce diversity (max per source, min tiers)
- * 3. Track selection rationale
- * 4. Degrade confidence if <6 valid items
  */
 export declare function formatArticlesForPrompt(articles: ArticleForAssessment[], options?: {
     maxItems?: number;
@@ -125,12 +152,8 @@ export declare function formatContextForBLUF(context: AssessmentContext): Format
 declare function extractKeywords(question: string): string[];
 /**
  * Legacy function for backwards compatibility with old assessment code
- * Still returns full text, but in the old format
  */
 export declare function getRecentIntelForAssessment(region: string, limit?: number): Promise<any[]>;
-/**
- * Get audit trail for an assessment
- */
 export declare function getAssessmentAuditTrail(region: string, marketId: string): Promise<{
     assessmentTimestamp: number;
     articlesUsed: {
@@ -142,9 +165,6 @@ export declare function getAssessmentAuditTrail(region: string, marketId: string
     totalWordsProvided: number;
     sourcesCovered: string[];
 }>;
-/**
- * Verify all data sources for an assessment
- */
 export declare function verifyAssessmentSources(articlesUsed: {
     id: string;
     url: string;
@@ -153,5 +173,5 @@ export declare function verifyAssessmentSources(articlesUsed: {
     missing: string[];
     corrupted: string[];
 }>;
-export { extractKeywords };
+export { extractKeywords, getRegionsToQuery, RELATED_REGIONS, REGION_ALIASES };
 //# sourceMappingURL=assessment-data.d.ts.map

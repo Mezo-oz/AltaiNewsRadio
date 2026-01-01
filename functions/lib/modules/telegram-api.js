@@ -16,6 +16,7 @@ const utils_1 = require("../utils");
 const normalization_1 = require("./normalization");
 const classification_1 = require("./classification");
 const telemetry_1 = require("./telemetry");
+const canonical_write_1 = require("./canonical-write");
 const TELEGRAM_API_ID = (0, params_1.defineSecret)('TELEGRAM_API_ID');
 const TELEGRAM_API_HASH = (0, params_1.defineSecret)('TELEGRAM_API_HASH');
 const TELEGRAM_SESSION = (0, params_1.defineSecret)('TELEGRAM_SESSION');
@@ -172,7 +173,10 @@ async function ingestTelegramMessages(channel, messages) {
             // CROSS-REGION: Store in all detected regions
             const startTime = Date.now();
             for (const region of allRegions) {
-                await db.ref(`osint_packets/${region}/packets/${packetId}`).set(Object.assign(Object.assign({}, packet), { region: region }));
+                const regionPacketId = allRegions.length > 1
+                    ? `${packetId}-${region}` // Multi-region: add suffix
+                    : packetId; // Single region: use base id
+                await (0, canonical_write_1.writeCanonicalPacket)(region, regionPacketId, Object.assign(Object.assign({}, packet), { region: region }));
             }
             // Log cross-region if multiple
             if (allRegions.length > 1) {

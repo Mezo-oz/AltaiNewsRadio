@@ -1,0 +1,59 @@
+{
+  "model_id": "theocratic_leadership",
+  "version": 1,
+  "applies_to": ["AUTHORITARIAN_THEOCRACY"],
+  "description": "Leadership dynamics in theocratic systems where religious authority legitimizes political power",
+  
+  "constraints": {
+    "decision_centralization": "high_but_clerical",
+    "succession_visibility": "clerical_council_controlled",
+    "religious_legitimacy_required": true,
+    "institutional_checks": "clerical_bodies",
+    "ideological_flexibility": "low"
+  },
+  
+  "stability_factors": [
+    "Religious legitimacy provides distinct authority source",
+    "Clerical networks extend state reach",
+    "Ideological commitment of core supporters",
+    "Succession managed through religious institutions",
+    "Repression justified through religious framing"
+  ],
+  
+  "high_cost_actions": [
+    "Ideological compromise on core religious tenets",
+    "Public clerical dissent",
+    "Secular reform that undermines religious authority",
+    "Visible factional conflict among senior clerics"
+  ],
+  
+  "break_conditions": [
+    "Succession crisis when supreme leader dies/incapacitated",
+    "Clerical elite split on ideological grounds",
+    "Mass apostasy or religious delegitimization",
+    "Military/IRGC-equivalent breaks with clerical leadership"
+  ],
+  
+  "transition_patterns": {
+    "most_common": "managed_succession_by_clerical_body",
+    "second_most_common": "death_triggers_council_selection",
+    "rare": "internal_coup_by_rival_faction",
+    "very_rare": "popular_secular_revolution"
+  },
+  
+  "notes_for_explanation": [
+    "Theocratic legitimacy provides resilience against purely political challenges.",
+    "Succession is typically managed through designated religious bodies.",
+    "The overlap of religious and political authority creates unique stability.",
+    "Challenges to the regime are often framed as challenges to religion itself.",
+    "Economic grievances alone rarely threaten theocratic systems."
+  ],
+  
+  "historical_base_rates": {
+    "annual_removal_probability": 0.04,
+    "source": "Limited sample - Iran since 1979, historical caliphates",
+    "note": "Small N makes base rates less reliable"
+  },
+  
+  "example_states": ["Iran"]
+}

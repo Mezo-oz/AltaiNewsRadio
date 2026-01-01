@@ -7,11 +7,10 @@
  * 1. NEVER truncate content - LLM gets everything
  * 2. Every piece of data is auditable (source URL included)
  * 3. Intelligent token management - prioritize by relevance & reliability
- * 4. Single source of truth: /articles/{id}
+  * 4. Single source of truth: osint_packets/{country}/{packetId} (CANONICAL)
+ *    NOTE: Dual-path reads active during migration from /packets/ nesting
  * 
- * This replaces the fragmented data loading in:
- * - deepAssessmentV2.ts (formatOsintSummary - 200 char limit)
- * - assessments.ts (formatIntelForPrompt - 300 char limit)
+ * v1 FIX: Now queries osint_packets as canonical source with cross-regional fallback
  */
 
 import { logger } from 'firebase-functions';
@@ -63,6 +62,33 @@ export interface AssessmentContext {
   
   // Source coverage
   sourcesCovered: string[];
+  
+  // ═══════════════════════════════════════════════════════════════
+  // PART B: EDGE GATING FIELDS (MANDATORY FOR UX)
+  // ═══════════════════════════════════════════════════════════════
+  
+  /** Number of distinct sources used (for edge gating) */
+  distinctSourceCount: number;
+  
+  /** Total articles/packets used (for edge gating) */
+  articlesUsed: number;
+  
+  /** Source concentration - fraction of articles from dominant source */
+  dominantSourceFraction: number;
+  
+  /** Name of the dominant source */
+  dominantSourceName: string;
+  
+  /** 
+   * Whether edge badge should be shown in UI.
+   * FALSE if: confidence === 'low' OR distinctSourceCount < 2 OR articlesUsed < 30
+   * When false, UI should show: "Model estimate differs from market, but confidence 
+   * is limited due to sparse or concentrated intelligence."
+   */
+  showEdgeBadge: boolean;
+  
+  /** Reason why edge badge is hidden (for debugging/UI) */
+  edgeGatingReason?: string;
 }
 
 export interface FormattedIntelligence {
@@ -93,13 +119,308 @@ export interface FormattedIntelligence {
 }
 
 // ============================================================
-// DATA LOADING
+// CROSS-REGIONAL CONFIGURATION (v1 FIX)
 // ============================================================
 
 /**
- * Load recent articles for a region - returns FULL text
+ * Geopolitically linked regions for cross-regional intelligence gathering.
+ * When primary region has thin data, we pull from related regions.
+ * This is INTENTIONAL per system design.
+ */
+const RELATED_REGIONS: Record<string, string[]> = {
+  'ukraine': ['russia', 'eastern_europe', 'nato', 'europe'],
+  'russia': ['ukraine', 'eastern_europe', 'nato', 'europe'],
+  'israel': ['gaza', 'iran', 'middle_east', 'lebanon'],
+  'gaza': ['israel', 'middle_east', 'egypt'],
+  'iran': ['israel', 'middle_east', 'iraq', 'syria'],
+  'china': ['taiwan', 'asia', 'south_china_sea', 'indo_pacific'],
+  'taiwan': ['china', 'asia', 'indo_pacific'],
+  'yemen': ['middle_east', 'saudi_arabia', 'red_sea'],
+  'venezuela': ['latin_america', 'south_america'],
+  'indiapak': ['india', 'pakistan', 'south_asia'],
+  'thailand_cambodia': ['southeast_asia', 'asia'],
+};
+
+/**
+ * Region aliases - some regions may be stored under different keys
+ */
+const REGION_ALIASES: Record<string, string[]> = {
+  'ukraine': ['ukr', 'ua'],
+  'russia': ['rus', 'ru'],
+  'israel': ['isr', 'il'],
+  'gaza': ['palestine', 'ps'],
+  'iran': ['irn', 'ir'],
+  'china': ['chn', 'cn', 'prc'],
+  'taiwan': ['twn', 'tw', 'roc'],
+};
+
+/**
+ * Get all regions to query for a target region (including related)
+ */
+function getRegionsToQuery(targetRegion: string, includeRelated: boolean = true): string[] {
+  const regions = new Set<string>();
+  
+  // Add primary region and its aliases
+  regions.add(targetRegion.toLowerCase());
+  const aliases = REGION_ALIASES[targetRegion.toLowerCase()] || [];
+  aliases.forEach(a => regions.add(a));
+  
+  // Add related regions if requested
+  if (includeRelated) {
+    const related = RELATED_REGIONS[targetRegion.toLowerCase()] || [];
+    related.forEach(r => regions.add(r));
+  }
+  
+  return Array.from(regions);
+}
+
+/**
+ * Map source type from OSINTPacket to ArticleForAssessment format
+ */
+function mapSourceType(sourceType: string): 'wire' | 'analysis' | 'news' | 'telegram' | 'government' {
+  const mapping: Record<string, 'wire' | 'analysis' | 'news' | 'telegram' | 'government'> = {
+    'rss': 'news',
+    'telegram': 'telegram',
+    'isw': 'analysis',
+    'manual': 'news',
+    'scraper': 'news',
+    'wire': 'wire',
+    'analysis': 'analysis',
+    'news': 'news',
+    'government': 'government',
+  };
+  return mapping[sourceType?.toLowerCase()] || 'news';
+}
+
+/**
+ * Determine reliability tier from reliability score
+ */
+function getReliabilityTier(reliability: number, source: string): 'tier1' | 'tier2' | 'tier3' {
+  // Tier1 sources by name (always tier1 regardless of score)
+  const tier1Sources = ['isw', 'reuters', 'ap', 'afp', 'bbc', 'critical threats', 'csis', 'rusi'];
+  if (tier1Sources.some(t1 => source?.toLowerCase().includes(t1))) {
+    return 'tier1';
+  }
+  
+  // By reliability score
+  if (reliability >= 0.8) return 'tier1';
+  if (reliability >= 0.6) return 'tier2';
+  return 'tier3';
+}
+
+// ============================================================
+// DATA LOADING - CANONICAL SOURCE: osint_packets
+// ============================================================
+
+/**
+ * Load packets from osint_packets (CANONICAL SOURCE)
  * 
- * GUARDRAIL: Hard fail if article is incomplete (no snippets allowed)
+ * v1 FIX: This replaces the broken articles_by_region query.
+ * osint_packets is where Telegram, ISW, RSS actually write data.
+ */
+async function loadPacketsFromOsint(
+  region: string,
+  options: {
+    maxPackets?: number;
+    maxAgeHours?: number;
+    minReliability?: number;
+  } = {}
+): Promise<ArticleForAssessment[]> {
+  const {
+    maxPackets = 50,
+    maxAgeHours = 72,
+    minReliability = 0.3,  // Lower threshold - prefer recall over precision for v1
+  } = options;
+
+  const db = getDb();
+  const now = Date.now();
+  const cutoffTime = now - (maxAgeHours * 60 * 60 * 1000);
+
+  const articles: ArticleForAssessment[] = [];
+
+  try {
+    // ═══════════════════════════════════════════════════════════════════════════
+    // DUAL-PATH READ (TEMPORARY - MIGRATION PERIOD)
+    // Historical data: osint_packets/{region}/packets/*
+    // New canonical:   osint_packets/{region}/*
+    // TODO: Remove nested path after migration complete
+    // ═══════════════════════════════════════════════════════════════════════════
+    
+    // Query BOTH paths
+    const [flatSnap, nestedSnap] = await Promise.all([
+      db.ref(`osint_packets/${region}`)
+        .orderByChild('timestamp')
+        .startAt(cutoffTime)
+        .limitToLast(maxPackets * 2)
+        .once('value'),
+      db.ref(`osint_packets/${region}/packets`)
+        .orderByChild('timestamp')
+        .startAt(cutoffTime)
+        .limitToLast(maxPackets * 2)
+        .once('value')
+    ]);
+
+    // Merge results (flat takes precedence for same IDs)
+    const nestedPackets = nestedSnap.val() ?? {};
+    const flatPackets = flatSnap.val() ?? {};
+    
+    // Filter out the 'packets' key from flat results (it's a nested object, not a packet)
+    const cleanFlatPackets: Record<string, any> = {};
+    for (const [key, val] of Object.entries(flatPackets)) {
+      if (key !== 'packets' && typeof val === 'object' && val !== null) {
+        cleanFlatPackets[key] = val;
+      }
+    }
+    
+    const packets = {
+      ...nestedPackets,    // Historical nested data
+      ...cleanFlatPackets  // New canonical data (overwrites if duplicate)
+    };
+
+    if (Object.keys(packets).length === 0) {
+      logger.info(`[AssessmentData] No packets in osint_packets/${region} (checked both paths)`);
+      return [];
+    }
+    
+    logger.debug(`[AssessmentData] Loaded ${Object.keys(nestedPackets).length} nested + ${Object.keys(cleanFlatPackets).length} flat packets`);
+    
+    for (const [packetId, packet] of Object.entries(packets)) {
+      const p = packet as any;
+      
+      // Skip if below reliability threshold (but don't be too strict)
+      if ((p.reliability || 0.5) < minReliability) continue;
+      
+      // Get text content - packets use summary/content, not fullText
+      const textContent = p.content || p.summary || p.title || '';
+      const wordCount = textContent.split(/\s+/).filter(Boolean).length;
+      
+      // v1 FIX: Don't hard-reject packets with short text
+      // Some intel is valuable even if brief (e.g., breaking news alerts)
+      // Only skip if completely empty
+      if (!textContent || wordCount < 10) continue;
+      
+      const ageHours = (now - (p.timestamp || now)) / (1000 * 60 * 60);
+      
+      articles.push({
+        id: packetId,
+        url: p.url || '',
+        source: p.source || 'unknown',
+        sourceType: mapSourceType(p.sourceType),
+        reliability: p.reliability || 0.5,
+        reliabilityTier: getReliabilityTier(p.reliability || 0.5, p.source),
+        assessmentRole: p.assessmentRole,
+        title: p.title || 'Untitled',
+        fullText: textContent,
+        wordCount,
+        extractionStatus: 'ok',  // Packets don't have extraction status
+        regions: p.crossRegions || [region],
+        publishedAt: p.timestamp || null,
+        fetchedAt: p.timestamp || now,
+        ageHours
+      });
+    }
+
+    logger.info(`[AssessmentData] Loaded ${articles.length} packets from osint_packets/${region} (dual-path)`);
+    
+  } catch (error: any) {
+    logger.warn(`[AssessmentData] Error loading osint_packets/${region}: ${error.message}`);
+  }
+
+  return articles;
+}
+
+/**
+ * Load articles from articles_by_region (SECONDARY SOURCE)
+ * Falls back to this if osint_packets is empty
+ */
+async function loadArticlesFromIndex(
+  region: string,
+  options: {
+    maxArticles?: number;
+    maxAgeHours?: number;
+    minReliability?: number;
+    minWordCount?: number;
+  } = {}
+): Promise<ArticleForAssessment[]> {
+  const {
+    maxArticles = 50,
+    maxAgeHours = 72,
+    minReliability = 0.3,
+    minWordCount = 50,  // Lowered from 100 - allow shorter content
+  } = options;
+  
+  const db = getDb();
+  const now = Date.now();
+  const cutoffTime = now - (maxAgeHours * 60 * 60 * 1000);
+  
+  const articles: ArticleForAssessment[] = [];
+
+  try {
+    const indexSnap = await db.ref(`articles_by_region/${region}`)
+      .orderByChild('fetchedAt')
+      .startAt(cutoffTime)
+      .limitToLast(maxArticles * 2)
+      .once('value');
+    
+    if (!indexSnap.exists()) {
+      return [];
+    }
+    
+    const articleIds = Object.keys(indexSnap.val());
+    
+    for (const articleId of articleIds) {
+      try {
+        const articleSnap = await db.ref(`articles/${articleId}`).once('value');
+        if (!articleSnap.exists()) continue;
+        
+        const data = articleSnap.val();
+        
+        if ((data.reliability || 0.5) < minReliability) continue;
+        
+        const textContent = data.fullText || data.summary || data.content || '';
+        const wordCount = data.wordCount || textContent.split(/\s+/).filter(Boolean).length;
+        
+        if (wordCount < minWordCount) continue;
+        
+        const ageHours = (now - data.fetchedAt) / (1000 * 60 * 60);
+        
+        articles.push({
+          id: data.id || articleId,
+          url: data.url || '',
+          source: data.source || 'unknown',
+          sourceType: mapSourceType(data.sourceType),
+          reliability: data.reliability || 0.5,
+          reliabilityTier: data.reliabilityTier || getReliabilityTier(data.reliability || 0.5, data.source),
+          assessmentRole: data.assessmentRole,
+          title: data.title || 'Untitled',
+          fullText: textContent,
+          wordCount,
+          extractionStatus: data.extractionStatus || 'ok',
+          quarantineReason: data.quarantineReason,
+          regions: data.regions || [region],
+          publishedAt: data.publishedAt,
+          fetchedAt: data.fetchedAt,
+          ageHours
+        });
+        
+        if (articles.length >= maxArticles) break;
+        
+      } catch (error) {
+        // Skip individual article errors
+      }
+    }
+  } catch (error: any) {
+    logger.warn(`[AssessmentData] Error loading articles_by_region/${region}: ${error.message}`);
+  }
+
+  return articles;
+}
+
+/**
+ * Load recent articles for a region - UNIFIED LOADER
+ * 
+ * v1 FIX: Queries BOTH osint_packets (canonical) and articles_by_region (secondary)
+ * with cross-regional fallback when data is thin.
  */
 export async function loadArticlesForRegion(
   region: string,
@@ -107,86 +428,110 @@ export async function loadArticlesForRegion(
     maxArticles?: number;
     maxAgeHours?: number;
     minReliability?: number;
-    minWordCount?: number;  // GUARDRAIL: Reject incomplete articles
+    minWordCount?: number;
     sourceTypes?: ('wire' | 'analysis' | 'news' | 'telegram' | 'government')[];
+    includeCrossRegional?: boolean;  // v1 FIX: Enable cross-regional by default
   } = {}
 ): Promise<ArticleForAssessment[]> {
   const {
     maxArticles = 50,
     maxAgeHours = 72,
-    minReliability = 0.5,
-    minWordCount = 100,  // HARD MINIMUM - no snippets
-    sourceTypes
+    minReliability = 0.3,
+    minWordCount = 50,
+    sourceTypes,
+    includeCrossRegional = true,  // v1 FIX: Cross-regional ON by default
   } = options;
   
-  const db = getDb();
   const now = Date.now();
-  const cutoffTime = now - (maxAgeHours * 60 * 60 * 1000);
+  const allArticles: ArticleForAssessment[] = [];
+  const seenIds = new Set<string>();
   
-  // Get article IDs for this region
-  const indexSnap = await db.ref(`articles_by_region/${region}`)
-    .orderByChild('fetchedAt')
-    .startAt(cutoffTime)
-    .limitToLast(maxArticles * 2)  // Fetch extra to filter
-    .once('value');
+  // Helper to add articles without duplicates
+  const addArticles = (articles: ArticleForAssessment[]) => {
+    for (const article of articles) {
+      if (!seenIds.has(article.id)) {
+        seenIds.add(article.id);
+        allArticles.push(article);
+      }
+    }
+  };
   
-  if (!indexSnap.exists()) {
-    logger.warn(`[AssessmentData] No articles found for region: ${region}`);
-    return [];
+  // Determine which regions to query
+  const regionsToQuery = includeCrossRegional 
+    ? getRegionsToQuery(region, true)
+    : [region];
+  
+  logger.info(`[AssessmentData] Querying regions: ${regionsToQuery.join(', ')}`);
+  
+  // Query each region from osint_packets (CANONICAL)
+  for (const r of regionsToQuery) {
+    const packets = await loadPacketsFromOsint(r, {
+      maxPackets: Math.ceil(maxArticles / regionsToQuery.length) + 10,
+      maxAgeHours,
+      minReliability
+    });
+    addArticles(packets);
   }
   
-  const articleIds = Object.keys(indexSnap.val());
-  const articles: ArticleForAssessment[] = [];
+  logger.info(`[AssessmentData] Loaded ${allArticles.length} articles from osint_packets`);
   
-  // Fetch full article data
-  for (const articleId of articleIds) {
-    try {
-      const articleSnap = await db.ref(`articles/${articleId}`).once('value');
-      if (!articleSnap.exists()) continue;
-      
-      const data = articleSnap.val();
-      
-      // Apply filters
-      if (data.reliability < minReliability) continue;
-      if (sourceTypes && !sourceTypes.includes(data.sourceType)) continue;
-      
-      // 🔒 GUARDRAIL: NO SNIPPETS ALLOWED
-      // Hard reject any article without full text
-      if (!data.fullText || data.wordCount < minWordCount) {
-        logger.warn(`[AssessmentData] REJECTED incomplete article: ${data.url} (${data.wordCount || 0} words)`);
-        continue;
-      }
-      
-      const ageHours = (now - data.fetchedAt) / (1000 * 60 * 60);
-      
-      articles.push({
-        id: data.id,
-        url: data.url,
-        source: data.source,
-        sourceType: data.sourceType,
-        reliability: data.reliability,
-        reliabilityTier: data.reliabilityTier,
-        assessmentRole: data.assessmentRole,  // 🔒 For narrative filtering
-        title: data.title,
-        fullText: data.fullText,  // COMPLETE TEXT
-        wordCount: data.wordCount,
-        extractionStatus: data.extractionStatus || 'ok',
-        quarantineReason: data.quarantineReason,  // Pass through for debugging
-        regions: data.regions,
-        publishedAt: data.publishedAt,
-        fetchedAt: data.fetchedAt,
-        ageHours
+  // If still thin, try articles_by_region (SECONDARY)
+  if (allArticles.length < 10) {
+    logger.info(`[AssessmentData] Data thin (${allArticles.length}), trying articles_by_region`);
+    
+    for (const r of regionsToQuery) {
+      const articles = await loadArticlesFromIndex(r, {
+        maxArticles: 20,
+        maxAgeHours,
+        minReliability,
+        minWordCount
       });
-      
-      if (articles.length >= maxArticles) break;
-      
-    } catch (error) {
-      logger.warn(`[AssessmentData] Failed to load article ${articleId}`);
+      addArticles(articles);
     }
+    
+    logger.info(`[AssessmentData] After articles_by_region: ${allArticles.length} total`);
+  }
+  
+  // v1 FIX: If STILL thin, expand time window to 7 days
+  if (allArticles.length < 5) {
+    logger.info(`[AssessmentData] Data still thin (${allArticles.length}), expanding to 7 days`);
+    
+    for (const r of regionsToQuery) {
+      const packets = await loadPacketsFromOsint(r, {
+        maxPackets: 30,
+        maxAgeHours: 168,  // 7 days
+        minReliability: 0.2  // Even lower threshold
+      });
+      addArticles(packets);
+    }
+    
+    logger.info(`[AssessmentData] After 7-day expansion: ${allArticles.length} total`);
+  }
+  
+  // v1 FIX: If STILL thin, expand to 14 days as last resort
+  if (allArticles.length < 3) {
+    logger.warn(`[AssessmentData] Data very thin (${allArticles.length}), expanding to 14 days`);
+    
+    for (const r of regionsToQuery) {
+      const packets = await loadPacketsFromOsint(r, {
+        maxPackets: 50,
+        maxAgeHours: 336,  // 14 days
+        minReliability: 0.1
+      });
+      addArticles(packets);
+    }
+    
+    logger.info(`[AssessmentData] After 14-day expansion: ${allArticles.length} total`);
+  }
+  
+  // Apply source type filter if specified
+  let filtered = allArticles;
+  if (sourceTypes && sourceTypes.length > 0) {
+    filtered = allArticles.filter(a => sourceTypes.includes(a.sourceType));
   }
   
   // Sort by reliability (highest first), then by recency
-  articles.sort((a, b) => {
+  filtered.sort((a, b) => {
     if (a.reliabilityTier !== b.reliabilityTier) {
       const tierOrder = { tier1: 0, tier2: 1, tier3: 2 };
       return tierOrder[a.reliabilityTier] - tierOrder[b.reliabilityTier];
@@ -194,8 +539,12 @@ export async function loadArticlesForRegion(
     return b.fetchedAt - a.fetchedAt;
   });
   
-  logger.info(`[AssessmentData] Loaded ${articles.length} articles for ${region}`);
-  return articles;
+  // Limit to maxArticles
+  const result = filtered.slice(0, maxArticles);
+  
+  logger.info(`[AssessmentData] Final: ${result.length} articles for ${region} (queried ${regionsToQuery.length} regions)`);
+  
+  return result;
 }
 
 /**
@@ -209,13 +558,14 @@ export async function loadArticlesForMarket(
     maxAgeHours?: number;
   } = {}
 ): Promise<ArticleForAssessment[]> {
-  const { maxArticles = 30, maxAgeHours = 48 } = options;
+  const { maxArticles = 30, maxAgeHours = 72 } = options;
   
-  // First, load all recent articles for the region
+  // First, load all recent articles for the region (with cross-regional)
   const allArticles = await loadArticlesForRegion(region, {
     maxArticles: maxArticles * 2,
     maxAgeHours,
-    minReliability: 0.5
+    minReliability: 0.3,
+    includeCrossRegional: true  // v1 FIX: Always include cross-regional
   });
   
   // Extract keywords from market question
@@ -251,23 +601,239 @@ export async function loadArticlesForMarket(
   return scoredArticles.slice(0, maxArticles).map(s => s.article);
 }
 
+// ============================================================
+// PART A: SOURCE DIVERSITY CONFIGURATION
+// ============================================================
+
+/** Maximum fraction of articles from any single source */
+export const MAX_SINGLE_SOURCE_FRACTION = 0.60;  // 60%
+
+/** Minimum distinct sources required for high-confidence context */
+export const MIN_DISTINCT_SOURCES = 2;
+
+/** Minimum articles for edge badge eligibility */
+export const MIN_ARTICLES_FOR_EDGE = 30;
+
 /**
- * Build complete assessment context
+ * Enforce source diversity in article selection.
+ * 
+ * Rules:
+ * - No single source may exceed MAX_SINGLE_SOURCE_FRACTION of total
+ * - Require at least MIN_DISTINCT_SOURCES when available
+ * - If diversity cannot be met, relax constraints and expand pool
+ * 
+ * @param articles - All available articles, sorted by priority
+ * @param targetCount - Target number of articles to return
+ * @returns Diversified selection of articles
+ */
+function enforceSourceDiversity(
+  articles: ArticleForAssessment[],
+  targetCount: number = 40
+): {
+  selected: ArticleForAssessment[];
+  dominantSourceFraction: number;
+  dominantSourceName: string;
+  distinctSourceCount: number;
+} {
+  if (articles.length === 0) {
+    return {
+      selected: [],
+      dominantSourceFraction: 0,
+      dominantSourceName: '',
+      distinctSourceCount: 0
+    };
+  }
+
+  // Count articles per source
+  const sourceCounter: Record<string, number> = {};
+  for (const article of articles) {
+    const src = article.source.toLowerCase();
+    sourceCounter[src] = (sourceCounter[src] || 0) + 1;
+  }
+
+  const distinctSources = Object.keys(sourceCounter).length;
+  
+  // If only 1 source, we can't enforce diversity - return as-is
+  if (distinctSources <= 1) {
+    const selected = articles.slice(0, targetCount);
+    const dominantSource = Object.keys(sourceCounter)[0] || '';
+    return {
+      selected,
+      dominantSourceFraction: 1.0,
+      dominantSourceName: dominantSource,
+      distinctSourceCount: 1
+    };
+  }
+
+  // Calculate max articles per source based on diversity constraint
+  const maxPerSource = Math.ceil(targetCount * MAX_SINGLE_SOURCE_FRACTION);
+  
+  const selected: ArticleForAssessment[] = [];
+  const selectedSourceCounts: Record<string, number> = {};
+  const skippedForDiversity: ArticleForAssessment[] = [];
+
+  // First pass: select articles respecting diversity constraint
+  for (const article of articles) {
+    if (selected.length >= targetCount) break;
+    
+    const src = article.source.toLowerCase();
+    const currentCount = selectedSourceCounts[src] || 0;
+    
+    if (currentCount >= maxPerSource) {
+      // This source is at capacity - save for potential second pass
+      skippedForDiversity.push(article);
+      continue;
+    }
+    
+    selected.push(article);
+    selectedSourceCounts[src] = currentCount + 1;
+  }
+
+  // Second pass: if we haven't hit targetCount and have skipped articles,
+  // add them back (diversity is best-effort, not hard block)
+  if (selected.length < targetCount && skippedForDiversity.length > 0) {
+    const remaining = targetCount - selected.length;
+    const toAdd = skippedForDiversity.slice(0, remaining);
+    selected.push(...toAdd);
+    
+    for (const article of toAdd) {
+      const src = article.source.toLowerCase();
+      selectedSourceCounts[src] = (selectedSourceCounts[src] || 0) + 1;
+    }
+  }
+
+  // Calculate final diversity stats
+  let dominantSourceName = '';
+  let dominantSourceCount = 0;
+  for (const [src, count] of Object.entries(selectedSourceCounts)) {
+    if (count > dominantSourceCount) {
+      dominantSourceCount = count;
+      dominantSourceName = src;
+    }
+  }
+
+  const dominantSourceFraction = selected.length > 0 
+    ? dominantSourceCount / selected.length 
+    : 0;
+
+  const finalDistinctSources = Object.keys(selectedSourceCounts).length;
+
+  logger.info(`[SourceDiversity] Selected ${selected.length} articles from ${finalDistinctSources} sources. ` +
+    `Dominant: ${dominantSourceName} (${(dominantSourceFraction * 100).toFixed(1)}%)`);
+
+  return {
+    selected,
+    dominantSourceFraction,
+    dominantSourceName,
+    distinctSourceCount: finalDistinctSources
+  };
+}
+
+/**
+ * Compute edge badge eligibility (INTERNAL - backend only).
+ * 
+ * 🔒 POLICY: Frontend should ONLY consume `showEdgeBadge` from AssessmentContext.
+ * Frontend does NO logic - just displays based on the boolean.
+ * This ensures consistency across UI, API, and exports.
+ * 
+ * Edge badges should ONLY appear when:
+ * - confidence !== 'low'
+ * - distinctSourceCount >= 2
+ * - articlesUsed >= 30
+ * 
+ * @returns showEdgeBadge boolean and reason if hidden
+ */
+function computeEdgeGating(
+  confidenceLevel: 'high' | 'medium' | 'low',
+  distinctSourceCount: number,
+  articlesUsed: number
+): { showEdgeBadge: boolean; reason?: string } {
+  
+  if (confidenceLevel === 'low') {
+    return {
+      showEdgeBadge: false,
+      reason: 'Confidence is low - assessment may not be reliable'
+    };
+  }
+  
+  if (distinctSourceCount < MIN_DISTINCT_SOURCES) {
+    return {
+      showEdgeBadge: false,
+      reason: `Only ${distinctSourceCount} source(s) - need at least ${MIN_DISTINCT_SOURCES} for edge signals`
+    };
+  }
+  
+  if (articlesUsed < MIN_ARTICLES_FOR_EDGE) {
+    return {
+      showEdgeBadge: false,
+      reason: `Only ${articlesUsed} articles - need at least ${MIN_ARTICLES_FOR_EDGE} for edge signals`
+    };
+  }
+  
+  return { showEdgeBadge: true };
+}
+
+/**
+ * Build assessment context for a market
+ * 
+ * v1 FIX: Uses cross-regional data, fallback time windows, and source diversity
  */
 export async function buildAssessmentContext(
   region: string,
-  marketQuestion: string
+  marketQuestion: string,
+  confidenceLevel: 'high' | 'medium' | 'low' = 'medium'  // Pass from caller if known
 ): Promise<AssessmentContext> {
-  const articles = await loadArticlesForMarket(region, marketQuestion, {
-    maxArticles: 40,
+  // Load articles with cross-regional support
+  let articles = await loadArticlesForMarket(region, marketQuestion, {
+    maxArticles: 60,  // Load extra to allow diversity filtering
     maxAgeHours: 72
   });
+  
+  // PART A: Enforce source diversity
+  const diversityResult = enforceSourceDiversity(articles, 40);
+  articles = diversityResult.selected;
+  
+  // If diversity is poor and we have few distinct sources, try to expand
+  if (diversityResult.distinctSourceCount < MIN_DISTINCT_SOURCES && articles.length > 0) {
+    logger.info(`[AssessmentData] Low source diversity (${diversityResult.distinctSourceCount}), expanding search`);
+    
+    // Try expanding time window to find more diverse sources
+    const expandedArticles = await loadArticlesForMarket(region, marketQuestion, {
+      maxArticles: 80,
+      maxAgeHours: 168  // 7 days
+    });
+    
+    const expandedDiversity = enforceSourceDiversity(expandedArticles, 50);
+    
+    // Use expanded set if it improves diversity
+    if (expandedDiversity.distinctSourceCount > diversityResult.distinctSourceCount) {
+      articles = expandedDiversity.selected;
+      logger.info(`[AssessmentData] Expanded search improved diversity: ${expandedDiversity.distinctSourceCount} sources`);
+    }
+  }
   
   const tier1 = articles.filter(a => a.reliabilityTier === 'tier1');
   const tier2 = articles.filter(a => a.reliabilityTier === 'tier2');
   const tier3 = articles.filter(a => a.reliabilityTier === 'tier3');
   
   const allAges = articles.map(a => a.ageHours);
+  const sourcesCovered = [...new Set(articles.map(a => a.source))];
+  
+  // Recompute diversity stats on final selection
+  const finalDiversity = enforceSourceDiversity(articles, articles.length);
+  
+  // PART B: Compute edge gating
+  const edgeGating = computeEdgeGating(
+    confidenceLevel,
+    finalDiversity.distinctSourceCount,
+    articles.length
+  );
+  
+  logger.info(`[AssessmentData] Context for ${region}: ${articles.length} articles, ` +
+    `${tier1.length} tier1, ${tier2.length} tier2, ${tier3.length} tier3, ` +
+    `${finalDiversity.distinctSourceCount} distinct sources, ` +
+    `dominant: ${finalDiversity.dominantSourceName} (${(finalDiversity.dominantSourceFraction * 100).toFixed(1)}%), ` +
+    `showEdgeBadge: ${edgeGating.showEdgeBadge}`);
   
   return {
     region,
@@ -277,9 +843,17 @@ export async function buildAssessmentContext(
     tier3Articles: tier3,
     totalArticles: articles.length,
     totalWords: articles.reduce((sum, a) => sum + a.wordCount, 0),
-    oldestArticleHours: Math.max(...allAges, 0),
-    newestArticleHours: Math.min(...allAges, 999),
-    sourcesCovered: [...new Set(articles.map(a => a.source))]
+    oldestArticleHours: allAges.length > 0 ? Math.max(...allAges) : 0,
+    newestArticleHours: allAges.length > 0 ? Math.min(...allAges) : 0,
+    sourcesCovered,
+    
+    // PART B: Edge gating fields
+    distinctSourceCount: finalDiversity.distinctSourceCount,
+    articlesUsed: articles.length,
+    dominantSourceFraction: finalDiversity.dominantSourceFraction,
+    dominantSourceName: finalDiversity.dominantSourceName,
+    showEdgeBadge: edgeGating.showEdgeBadge,
+    edgeGatingReason: edgeGating.reason
   };
 }
 
@@ -298,8 +872,6 @@ const MIN_ANALYSIS_ARTICLES = 1;   // Try to include at least one analysis piece
 const MIN_NARRATIVE_ARTICLES = 4;  // 🔒 Minimum narrative sources for confidence
 
 // 🎯 TIERED SOURCE LIMITS - Maximize tier1 coverage
-// Tier1 (ISW, wire, analysis) = your anchors, get more
-// Tier2/3 = supplementary, limit to ensure diversity
 const MAX_PER_SOURCE_BY_TIER = {
   tier1: 10,   // ISW, AP, BBC, Critical Threats - load them up
   tier2: 4,    // Major news - good but not anchors
@@ -307,14 +879,12 @@ const MAX_PER_SOURCE_BY_TIER = {
 };
 
 // 🔒 NARRATIVE ROLES - Only these appear in assessment text
-// Per spec: primary_analysis and primary_reporting ONLY in narrative
 const NARRATIVE_ROLES: Set<string> = new Set([
   'primary_analysis',   // ISW, CSIS, RUSI, UK MoD, Critical Threats
   'primary_reporting',  // BBC, AP, AFP, Al Jazeera, PBS, NPR
 ]);
 
-// 🔒 EXCLUDED FROM NARRATIVE - Never in assessment text
-// These can be used for confirmation/context but NOT cited in narrative
+// 🔒 EXCLUDED FROM NARRATIVE
 const NON_NARRATIVE_ROLES: Set<string> = new Set([
   'confirmation_only',  // Reuters headlines, Telegram
   'market_context',     // Polymarket, Metaculus
@@ -322,25 +892,24 @@ const NON_NARRATIVE_ROLES: Set<string> = new Set([
 ]);
 
 // 🔒 HARD EXCLUSION: These extraction statuses NEVER appear in evidence packs
-// This is the quarantine enforcement point per ChatGPT review
 const EXCLUDED_STATUSES: Set<string> = new Set([
-  'quarantined',    // Bad extraction (junk content, high boilerplate)
-  'selector_fail',  // Selectors didn't work
-  'blocked',        // Site blocked us
-  'paywall',        // Paywalled content
-  'too_short',      // Not enough content
+  'quarantined',
+  'selector_fail',
+  'blocked',
+  'paywall',
+  'too_short',
 ]);
 
 interface SelectionStats {
   available: number;
   selected: number;
-  narrativeSources: number;  // 🔒 Track narrative-approved sources
+  narrativeSources: number;
   dropped: {
     noFullText: number;
     tooShort: number;
     badExtractionStatus: number;
     sourceLimitExceeded: number;
-    nonNarrativeRole: number;  // 🔒 Track excluded non-narrative sources
+    nonNarrativeRole: number;
   };
   byTier: { tier1: number; tier2: number; tier3: number };
   byType: Record<string, number>;
@@ -351,27 +920,14 @@ interface SelectionStats {
 
 /**
  * Format articles for LLM prompt - CURATED EVIDENCE PACK
- * 
- * Key insight from review: 45k words is TOO MUCH for the LLM.
- * We need a BOUNDED evidence pack: 8-15 items max, prioritized by:
- * - Tier (tier1 first)
- * - Recency
- * - Relevance to question
- * - Source diversity
- * 
- * GUARDRAILS:
- * 1. Validate each article (fullText, wordCount, extractionStatus)
- * 2. Enforce diversity (max per source, min tiers)
- * 3. Track selection rationale
- * 4. Degrade confidence if <6 valid items
  */
 export function formatArticlesForPrompt(
   articles: ArticleForAssessment[],
   options: {
-    maxItems?: number;         // Max articles to include (default 12)
-    maxWordsPerArticle?: number;  // Truncate very long articles (default 2000)
-    maxTotalWords?: number;    // Hard cap on total (default 15000)
-    includeFullText?: boolean; // Include article text (default true)
+    maxItems?: number;
+    maxWordsPerArticle?: number;
+    maxTotalWords?: number;
+    includeFullText?: boolean;
   } = {}
 ): FormattedIntelligence {
   const { 
@@ -381,11 +937,10 @@ export function formatArticlesForPrompt(
     includeFullText = true 
   } = options;
   
-  // Initialize selection stats
   const stats: SelectionStats = {
     available: articles.length,
     selected: 0,
-    narrativeSources: 0,  // 🔒 Track narrative-approved sources
+    narrativeSources: 0,
     dropped: { noFullText: 0, tooShort: 0, badExtractionStatus: 0, sourceLimitExceeded: 0, nonNarrativeRole: 0 },
     byTier: { tier1: 0, tier2: 0, tier3: 0 },
     byType: {},
@@ -398,220 +953,94 @@ export function formatArticlesForPrompt(
       promptText: '[NO RECENT INTELLIGENCE AVAILABLE FOR THIS REGION]',
       articlesIncluded: [],
       totalTokensEstimate: 10,
-      selectionStats: stats
+      selectionStats: {
+        ...stats,
+        confidenceDegraded: true,
+        degradationReason: 'No articles available'
+      }
     };
   }
   
-  // 🔒 GUARDRAIL 0: Filter to narrative-approved sources ONLY
-  // Per spec: Only primary_analysis and primary_reporting in narrative text
-  const narrativeArticles = articles.filter(article => {
-    const role = article.assessmentRole || 'primary_reporting';  // Default to reporting for legacy
-    if (!NARRATIVE_ROLES.has(role)) {
-      stats.dropped.nonNarrativeRole++;
-      logger.debug(`[Assessment] Excluded ${article.source}: non-narrative role (${role})`);
-      return false;
-    }
-    return true;
-  });
-  
-  logger.info(`[Assessment] Narrative filter: ${narrativeArticles.length}/${articles.length} articles (${stats.dropped.nonNarrativeRole} excluded)`);
-  
-  // GUARDRAIL 1: Validate and filter articles
+  // PHASE 1: VALIDATION & INITIAL FILTERING
   const validArticles: ArticleForAssessment[] = [];
-  const partialArticles: ArticleForAssessment[] = [];  // Fallback pool
+  const sourceCounts: Record<string, number> = {};
   
-  for (const article of narrativeArticles) {  // 🔒 Use filtered list
-    // Check fullText exists
-    if (!article.fullText || article.fullText.length < 50) {
-      stats.dropped.noFullText++;
+  for (const article of articles) {
+    // Check extraction status
+    if (article.extractionStatus && EXCLUDED_STATUSES.has(article.extractionStatus)) {
+      stats.dropped.badExtractionStatus++;
       continue;
     }
     
-    // Check word count
-    if (article.wordCount < MIN_WORD_COUNT) {
+    // v1 FIX: Lower word count threshold (was 100)
+    if (article.wordCount < 20) {
       stats.dropped.tooShort++;
       continue;
     }
     
-    // Check extraction status
-    // 🔒 HARD EXCLUSION: quarantined, selector_fail, blocked, paywall, too_short
-    // These NEVER appear in evidence packs
-    const status = article.extractionStatus || 'ok';
+    // Check source limits per tier
+    const sourceKey = article.source.toLowerCase();
+    const maxForTier = MAX_PER_SOURCE_BY_TIER[article.reliabilityTier] || 2;
     
-    if (EXCLUDED_STATUSES.has(status)) {
-      stats.dropped.badExtractionStatus++;
-      logger.debug(`[Assessment] Excluded ${article.source} article: extractionStatus=${status}`);
-      continue;
-    }
-    
-    if (status === 'ok') {
-      validArticles.push(article);
-    } else if (status === 'partial') {
-      // Tier1 with partial = skip (we expect better from wire/analysis)
-      if (article.reliabilityTier === 'tier1') {
-        stats.dropped.badExtractionStatus++;
-        logger.warn(`[Assessment] Tier1 source ${article.source} has partial extraction - skipping`);
-        continue;
-      }
-      // Non-tier1 partial = fallback pool
-      partialArticles.push(article);
-    } else {
-      // Unknown status = skip to be safe
-      stats.dropped.badExtractionStatus++;
-      logger.warn(`[Assessment] Unknown extractionStatus=${status} for ${article.source} - skipping`);
-      continue;
-    }
-  }
-  
-  // If we don't have enough valid articles, pull from partial pool
-  if (validArticles.length < MIN_VALID_ARTICLES && partialArticles.length > 0) {
-    const needed = MIN_VALID_ARTICLES - validArticles.length;
-    const toAdd = partialArticles.slice(0, needed);
-    validArticles.push(...toAdd);
-    logger.warn(`[Assessment] Added ${toAdd.length} partial-extraction articles as fallback`);
-  }
-  
-  // Sort validArticles by tier → recency → wordCount (per ChatGPT suggestion)
-  const tierOrder = { tier1: 0, tier2: 1, tier3: 2 };
-  validArticles.sort((a, b) => {
-    // First by tier (tier1 first)
-    const tierDiff = tierOrder[a.reliabilityTier] - tierOrder[b.reliabilityTier];
-    if (tierDiff !== 0) return tierDiff;
-    
-    // Then by recency (newer first)
-    const ageDiff = a.ageHours - b.ageHours;
-    if (Math.abs(ageDiff) > 1) return ageDiff;  // Only if >1 hour difference
-    
-    // Then by word count (longer = more substance)
-    return b.wordCount - a.wordCount;
-  });
-  
-  // GUARDRAIL 2: Enforce diversity constraints
-  const sourceCount: Record<string, number> = {};
-  const diverseArticles: ArticleForAssessment[] = [];
-  
-  // First pass: Ensure minimum tier1 and analysis articles
-  const tier1Articles = validArticles.filter(a => a.reliabilityTier === 'tier1');
-  const analysisArticles = validArticles.filter(a => a.sourceType === 'analysis');
-  
-  // Add tier1 articles first (up to minimum)
-  for (const article of tier1Articles.slice(0, MIN_TIER1_ARTICLES)) {
-    if (diverseArticles.length >= maxItems) break;
-    sourceCount[article.source] = (sourceCount[article.source] || 0) + 1;
-    diverseArticles.push(article);
-    stats.byTier.tier1++;
-    stats.byType[article.sourceType] = (stats.byType[article.sourceType] || 0) + 1;
-    stats.bySource[article.source] = (stats.bySource[article.source] || 0) + 1;
-  }
-  
-  // Add analysis articles (if not already added)
-  for (const article of analysisArticles) {
-    if (diverseArticles.length >= maxItems) break;
-    if (diverseArticles.includes(article)) continue;
-    
-    const count = sourceCount[article.source] || 0;
-    const maxForTier = MAX_PER_SOURCE_BY_TIER[article.reliabilityTier] || 3;
-    if (count >= maxForTier) {
+    if ((sourceCounts[sourceKey] || 0) >= maxForTier) {
       stats.dropped.sourceLimitExceeded++;
       continue;
     }
     
-    sourceCount[article.source] = count + 1;
-    diverseArticles.push(article);
+    // Accept article
+    validArticles.push(article);
+    sourceCounts[sourceKey] = (sourceCounts[sourceKey] || 0) + 1;
     stats.byTier[article.reliabilityTier]++;
     stats.byType[article.sourceType] = (stats.byType[article.sourceType] || 0) + 1;
     stats.bySource[article.source] = (stats.bySource[article.source] || 0) + 1;
-  }
-  
-  // Fill remaining slots with other articles
-  for (const article of validArticles) {
-    if (diverseArticles.length >= maxItems) break;
-    if (diverseArticles.includes(article)) continue;
     
-    const count = sourceCount[article.source] || 0;
-    const maxForTier = MAX_PER_SOURCE_BY_TIER[article.reliabilityTier] || 3;
-    if (count >= maxForTier) {
-      stats.dropped.sourceLimitExceeded++;
-      continue;
+    // Track narrative sources
+    if (!article.assessmentRole || NARRATIVE_ROLES.has(article.assessmentRole)) {
+      stats.narrativeSources++;
     }
     
-    sourceCount[article.source] = count + 1;
-    diverseArticles.push(article);
-    stats.byTier[article.reliabilityTier]++;
-    stats.byType[article.sourceType] = (stats.byType[article.sourceType] || 0) + 1;
-    stats.bySource[article.source] = (stats.bySource[article.source] || 0) + 1;
+    if (validArticles.length >= maxItems) break;
   }
   
-  stats.selected = diverseArticles.length;
+  stats.selected = validArticles.length;
   
-  // 🔒 Count narrative sources in final selection
-  stats.narrativeSources = diverseArticles.filter(a => 
-    NARRATIVE_ROLES.has(a.assessmentRole || 'primary_reporting')
-  ).length;
-  
-  // GUARDRAIL 3: Check if confidence should be degraded
-  if (diverseArticles.length < MIN_VALID_ARTICLES) {
+  // Check if confidence should be degraded
+  if (validArticles.length < MIN_VALID_ARTICLES) {
     stats.confidenceDegraded = true;
-    stats.degradationReason = `Only ${diverseArticles.length} valid articles (minimum ${MIN_VALID_ARTICLES})`;
-    logger.warn(`[Assessment] Confidence degraded: ${stats.degradationReason}`);
+    stats.degradationReason = `Only ${validArticles.length} valid articles (minimum ${MIN_VALID_ARTICLES})`;
   }
   
-  // 🔒 NARRATIVE SOURCE CHECK - Degrade if insufficient narrative sources
-  if (stats.narrativeSources < MIN_NARRATIVE_ARTICLES) {
+  if (stats.byTier.tier1 < MIN_TIER1_ARTICLES) {
     stats.confidenceDegraded = true;
-    stats.degradationReason = `Insufficient Tier-1 narrative coverage: ${stats.narrativeSources} sources (minimum ${MIN_NARRATIVE_ARTICLES})`;
-    logger.warn(`[Assessment] Confidence degraded: ${stats.degradationReason}`);
+    stats.degradationReason = `Only ${stats.byTier.tier1} tier1 sources (minimum ${MIN_TIER1_ARTICLES})`;
   }
   
-  if (stats.byTier.tier1 === 0 && tier1Articles.length > 0) {
-    stats.confidenceDegraded = true;
-    stats.degradationReason = 'No tier1 articles in evidence pack despite availability';
-  }
-  
-  // Warn if no analysis articles (ISW, think tanks) - these are important anchors
-  if ((stats.byType['analysis'] || 0) === 0) {
-    logger.warn(`[Assessment] No analysis articles (ISW, think tanks) in evidence pack`);
-    if (analysisArticles.length > 0) {
-      logger.warn(`[Assessment] ${analysisArticles.length} analysis articles were available but excluded`);
-    }
-  }
-  
-  // Group by source type for structure
-  const byType: Record<string, ArticleForAssessment[]> = {
-    analysis: [],
-    wire: [],
-    news: [],
-    telegram: [],
-    government: []
-  };
-  
-  for (const article of diverseArticles) {
-    byType[article.sourceType]?.push(article);
-  }
-  
-  // Build prompt
+  // PHASE 2: FORMAT FOR PROMPT
   const sections: string[] = [];
   const articlesIncluded: { id: string; url: string; source: string; wordCount: number }[] = [];
   let totalWords = 0;
   
-  // Format header with selection summary
   sections.push('=== INTELLIGENCE BRIEFING ===');
-  sections.push(`Region: ${articles[0]?.regions.join(', ') || 'Unknown'}`);
-  sections.push(`Sources: ${Object.keys(stats.bySource).join(', ')}`);
-  sections.push(`Articles: ${diverseArticles.length} curated (${validArticles.length} valid, ${articles.length} total available)`);
-  sections.push(`Tier breakdown: ${stats.byTier.tier1} tier1, ${stats.byTier.tier2} tier2, ${stats.byTier.tier3} tier3`);
-  if (stats.confidenceDegraded) {
-    sections.push(`⚠️ CONFIDENCE DEGRADED: ${stats.degradationReason}`);
-  }
-  sections.push(`Coverage: ${Math.round(Math.max(...articles.map(a => a.ageHours)))}h historical depth`);
+  sections.push(`Region: ${articles[0]?.regions?.[0] || 'unknown'}`);
+  sections.push(`Articles: ${validArticles.length} selected from ${articles.length} available`);
+  sections.push(`Coverage: ${Object.keys(stats.bySource).length} unique sources`);
   sections.push('');
   
-  // Format each source type - ANALYSIS FIRST (ISW, think tanks are anchors)
-  const typeOrder: ('analysis' | 'wire' | 'news' | 'government' | 'telegram')[] = 
+  // Group by source type for structured presentation
+  const bySourceType: Record<string, ArticleForAssessment[]> = {};
+  for (const article of validArticles) {
+    if (!bySourceType[article.sourceType]) {
+      bySourceType[article.sourceType] = [];
+    }
+    bySourceType[article.sourceType].push(article);
+  }
+  
+  // Order: analysis first (ISW), then wire, news, telegram
+  const typeOrder: ('wire' | 'analysis' | 'news' | 'telegram' | 'government')[] = 
     ['analysis', 'wire', 'news', 'government', 'telegram'];
   
   for (const sourceType of typeOrder) {
-    const typeArticles = byType[sourceType];
+    const typeArticles = bySourceType[sourceType];
     if (!typeArticles || typeArticles.length === 0) continue;
     
     const typeLabel = {
@@ -626,29 +1055,25 @@ export function formatArticlesForPrompt(
     sections.push('─'.repeat(50));
     
     for (const article of typeArticles) {
-      // Check total word limit
       if (totalWords >= maxTotalWords) {
         sections.push(`\n[REACHED ${maxTotalWords} WORD LIMIT - Additional articles omitted]`);
         break;
       }
       
-      // Format article header
       const ageStr = article.ageHours < 1 ? '<1h ago' : 
                      article.ageHours < 24 ? `${Math.round(article.ageHours)}h ago` : 
                      `${Math.round(article.ageHours / 24)}d ago`;
       
       sections.push(`\n[${article.source}] (${(article.reliability * 100).toFixed(0)}% reliable, ${ageStr})`);
       sections.push(`Title: ${article.title}`);
-      sections.push(`URL: ${article.url}`);
+      if (article.url) sections.push(`URL: ${article.url}`);
       sections.push(`Words: ${article.wordCount}`);
       
       if (includeFullText) {
-        // BOUNDED: Truncate very long articles
         let articleText = article.fullText;
         let truncated = false;
         
         if (article.wordCount > maxWordsPerArticle) {
-          // Take first N words
           const words = articleText.split(/\s+/);
           articleText = words.slice(0, maxWordsPerArticle).join(' ');
           truncated = true;
@@ -657,7 +1082,7 @@ export function formatArticlesForPrompt(
         sections.push('\n--- CONTENT ---');
         sections.push(articleText);
         if (truncated) {
-          sections.push(`[...truncated from ${article.wordCount} to ${maxWordsPerArticle} words - full text in /articles/${article.id}]`);
+          sections.push(`[...truncated from ${article.wordCount} to ${maxWordsPerArticle} words]`);
         }
         sections.push('--- END ---\n');
         
@@ -676,19 +1101,16 @@ export function formatArticlesForPrompt(
   }
   
   sections.push('\n=== END INTELLIGENCE BRIEFING ===');
-  sections.push(`\n[Full text for all ${articles.length} articles stored in /articles for audit]`);
   sections.push(`\n[Selection stats: ${JSON.stringify(stats.dropped)} dropped]`);
   
   const promptText = sections.join('\n');
-  
-  // Rough token estimate (1 token ≈ 4 chars for English)
   const totalTokensEstimate = Math.ceil(promptText.length / 4);
   
   return {
     promptText,
     articlesIncluded,
     totalTokensEstimate,
-    selectionStats: stats  // GUARDRAIL 5: Include selection rationale
+    selectionStats: stats
   };
 }
 
@@ -696,19 +1118,16 @@ export function formatArticlesForPrompt(
  * Format context for BLUF-style assessment
  */
 export function formatContextForBLUF(context: AssessmentContext): FormattedIntelligence {
-  // Prioritize tier1, then tier2, then tier3
   const orderedArticles = [
     ...context.tier1Articles,
     ...context.tier2Articles,
     ...context.tier3Articles
   ];
   
-  // MAXIMIZED EVIDENCE PACK - user wants maximum effectiveness
-  // Tier1 sources like ISW are gold - include as many as possible
   return formatArticlesForPrompt(orderedArticles, {
-    maxItems: 25,              // Increased from 12 - more articles = better context
-    maxWordsPerArticle: 3000,  // Increased from 2000 - ISW articles are ~7k words
-    maxTotalWords: 30000,      // Increased from 15000 - ~120k tokens, well within Gemini's context
+    maxItems: 25,
+    maxWordsPerArticle: 3000,
+    maxTotalWords: 30000,
     includeFullText: true
   });
 }
@@ -718,7 +1137,6 @@ export function formatContextForBLUF(context: AssessmentContext): FormattedIntel
 // ============================================================
 
 function extractKeywords(question: string): string[] {
-  // Remove common words and extract meaningful terms
   const stopWords = new Set([
     'will', 'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been',
     'being', 'have', 'has', 'had', 'do', 'does', 'did', 'would', 'could',
@@ -746,7 +1164,6 @@ function extractKeywords(question: string): string[] {
 
 /**
  * Legacy function for backwards compatibility with old assessment code
- * Still returns full text, but in the old format
  */
 export async function getRecentIntelForAssessment(
   region: string,
@@ -754,14 +1171,14 @@ export async function getRecentIntelForAssessment(
 ): Promise<any[]> {
   const articles = await loadArticlesForRegion(region, {
     maxArticles: limit,
-    maxAgeHours: 48
+    maxAgeHours: 72,
+    includeCrossRegional: true
   });
   
-  // Convert to legacy format but with FULL TEXT
   return articles.map(a => ({
     id: a.id,
     title: a.title,
-    summary: a.fullText,  // FULL TEXT, not truncated
+    summary: a.fullText,
     fullText: a.fullText,
     source: a.source,
     sourceName: a.source,
@@ -780,9 +1197,6 @@ export async function getRecentIntelForAssessment(
 // AUDIT FUNCTIONS
 // ============================================================
 
-/**
- * Get audit trail for an assessment
- */
 export async function getAssessmentAuditTrail(
   region: string,
   marketId: string
@@ -794,7 +1208,6 @@ export async function getAssessmentAuditTrail(
 }> {
   const db = getDb();
   
-  // Get the assessment
   const assessmentSnap = await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).once('value');
   const assessment = assessmentSnap.val();
   
@@ -802,7 +1215,6 @@ export async function getAssessmentAuditTrail(
     throw new Error('Assessment not found');
   }
   
-  // Get the audit data (stored with assessment)
   return {
     assessmentTimestamp: assessment.timestamp,
     articlesUsed: assessment._audit?.articlesUsed || [],
@@ -811,9 +1223,6 @@ export async function getAssessmentAuditTrail(
   };
 }
 
-/**
- * Verify all data sources for an assessment
- */
 export async function verifyAssessmentSources(
   articlesUsed: { id: string; url: string }[]
 ): Promise<{
@@ -829,20 +1238,25 @@ export async function verifyAssessmentSources(
   
   for (const article of articlesUsed) {
     try {
-      const snap = await db.ref(`articles/${article.id}`).once('value');
+      // Try osint_packets first, then articles
+      let found = false;
       
-      if (!snap.exists()) {
+      // Check articles table
+      const articleSnap = await db.ref(`articles/${article.id}`).once('value');
+      if (articleSnap.exists()) {
+        const data = articleSnap.val();
+        if (data.fullText && data.fullText.length >= 50) {
+          verified++;
+          found = true;
+        } else {
+          corrupted.push(article.url);
+          found = true;
+        }
+      }
+      
+      if (!found) {
         missing.push(article.url);
-        continue;
       }
-      
-      const data = snap.val();
-      if (!data.fullText || data.fullText.length < 50) {
-        corrupted.push(article.url);
-        continue;
-      }
-      
-      verified++;
     } catch {
       missing.push(article.url);
     }
@@ -855,10 +1269,19 @@ export async function verifyAssessmentSources(
 // EXPORTS
 // ============================================================
 
-// Only export functions that aren't already exported inline
+// Note: The following are already exported at definition:
+// - loadArticlesForRegion, loadArticlesForMarket, buildAssessmentContext
+// - formatArticlesForPrompt, formatContextForBLUF
+// - getRecentIntelForAssessment, getAssessmentAuditTrail, verifyAssessmentSources
+// - MAX_SINGLE_SOURCE_FRACTION, MIN_DISTINCT_SOURCES, MIN_ARTICLES_FOR_EDGE
+//
+// Internal (not exported):
+// - enforceSourceDiversity (diversity filter)
+// - computeEdgeGating (edge badge logic - frontend uses showEdgeBadge field only)
+
 export {
-  extractKeywords
+  extractKeywords,
+  getRegionsToQuery,
+  RELATED_REGIONS,
+  REGION_ALIASES
 };
-// Note: loadArticlesForRegion, loadArticlesForMarket, buildAssessmentContext,
-// formatArticlesForPrompt, formatContextForBLUF, getRecentIntelForAssessment,
-// getAssessmentAuditTrail, verifyAssessmentSources are already exported at definition

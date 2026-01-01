@@ -1,573 +1,427 @@
 /**
- * OpenTimestamps Integration Module
+ * OpenTimestamps Integration for Deep Assessment V4
  * 
- * Provides cryptographic proof that assessments existed at a specific time
- * by anchoring SHA-256 hashes to the Bitcoin blockchain via OpenTimestamps.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * TRUST MODEL
+ * ═══════════════════════════════════════════════════════════════════════════════
  * 
- * Flow:
- * 1. Assessment created → hash generated → submitted to OTS calendars
- * 2. Returns "pending" proof (.ots file)
- * 3. Scheduled job upgrades pending proofs once anchored to Bitcoin
- * 4. Users can independently verify any assessment
+ * This module provides cryptographic timestamping of assessment commitments.
+ * 
+ * PURPOSE:
+ * Prove that a forecast existed at or before a given time, preventing
+ * retroactive modification of predictions after outcomes are known.
+ * 
+ * WHAT WE TIMESTAMP:
+ * A deterministic "commitment payload" containing ONLY:
+ * - marketId, region, deadline
+ * - Final clamped probability
+ * - Archetype and assessment type
+ * - Break conditions met
+ * - Hash of full Phase 1 audit
+ * 
+ * WHAT WE DO NOT TIMESTAMP:
+ * - Prose/narrative (Phase 2 output)
+ * - Raw LLM output
+ * - OSINT packets
+ * - Any mutable or UI-rendered content
+ * 
+ * FLOW:
+ * 1. Phase 1 completes → probability locked
+ * 2. Commitment payload created from Phase 1 output
+ * 3. SHA-256 hash computed
+ * 4. Hash submitted to OpenTimestamps (async, non-blocking)
+ * 5. Proof stored in Firebase
+ * 6. Badge reflects status: pending → verified
+ * 
+ * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-import { onRequest } from 'firebase-functions/v2/https';
-import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { logger } from 'firebase-functions';
 import * as crypto from 'crypto';
-import { getDb, handleCors, getAxios } from '../utils';
+import * as functions from 'firebase-functions';
+import * as admin from 'firebase-admin';
 
-// OpenTimestamps calendar servers (community-run, free)
-const CALENDAR_URLS = [
-  'https://a.pool.opentimestamps.org',
-  'https://b.pool.opentimestamps.org',
-  'https://a.pool.eternitywall.com'
-];
+const logger = functions.logger;
 
-// ============================================================
-// HASHING
-// ============================================================
-
-interface AssessmentForHash {
-  marketId?: string;
-  id?: string;
-  question?: string;
-  marketQuestion?: string;
-  probability?: number;
-  aiProbability?: number;
-  reasoning?: string;
-  rationale?: string;
-  stance?: string;
-  confidence?: string;
-  timestamp?: number;
-  assessedAt?: number;
-  createdAt?: number;
-  keyIndicators?: string[];
-  recentDevelopments?: string[];
+// Get database reference (admin SDK should already be initialized by main index.ts)
+function getDb() {
+  return admin.database();
 }
 
-interface HashResult {
-  hash: string;
-  canonical: object;
-  algorithm: string;
+// ═══════════════════════════════════════════════════════════════════════════════
+// TYPES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * The commitment payload - ONLY deterministic, locked values
+ * This is what gets hashed and timestamped
+ */
+export interface AssessmentCommitment {
+  // Market identifiers
+  marketId: string;
+  region: string;
+  deadline: string | null;
+  
+  // Locked probability (from Phase 1)
+  probability: number;
+  
+  // Structural metadata
+  confidenceBand: [number, number] | null;
+  assessmentType: string;
+  actorArchetype: string | null;
+  
+  // Break conditions
+  breakConditionsMet: string[];
+  
+  // Hash of full Phase 1 audit (for verifiability)
+  phase1AuditHash: string;
+  
+  // Timestamp of assessment creation
+  createdAt: number;
 }
 
 /**
- * Creates a canonical hash of an assessment
- * Normalizes the data to ensure consistent hashing
+ * Proof metadata stored alongside assessment
  */
-function hashAssessment(assessment: AssessmentForHash): HashResult {
-  const canonical = {
-    marketId: assessment.marketId || assessment.id || '',
-    question: assessment.question || assessment.marketQuestion || '',
-    probability: assessment.probability ?? assessment.aiProbability ?? null,
-    reasoning: assessment.reasoning || assessment.rationale || '',
-    stance: assessment.stance || '',
-    confidence: assessment.confidence || '',
-    timestamp: assessment.timestamp || assessment.assessedAt || assessment.createdAt || Date.now(),
-    keyIndicators: assessment.keyIndicators || [],
-    recentDevelopments: assessment.recentDevelopments || []
+export interface TimestampProof {
+  // The commitment hash that was timestamped
+  commitmentHash: string;
+  
+  // The raw commitment payload (for verification)
+  commitment: AssessmentCommitment;
+  
+  // OpenTimestamps status
+  opentimestamps: {
+    status: 'pending' | 'stamped' | 'failed';
+    proofRef?: string;      // Storage path or IPFS hash
+    proofBase64?: string;   // Base64-encoded .ots file (small)
+    submittedAt: number;
+    stampedAt?: number;
+    error?: string;
   };
-  
-  // Sort keys for deterministic output
-  const sorted = JSON.stringify(canonical, Object.keys(canonical).sort());
-  
-  // SHA-256 hash
-  const hash = crypto.createHash('sha256').update(sorted).digest('hex');
-  
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMMITMENT CREATION
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Create a deterministic commitment payload from Phase 1 results
+ * 
+ * IMPORTANT: This must be called AFTER Phase 1 completes
+ * The commitment captures the locked probability before Phase 2 prose generation
+ */
+export function createCommitmentPayload(
+  marketId: string,
+  region: string,
+  deadline: string | null,
+  phase1Result: {
+    clampedProbability: number;
+    assessmentType: string;
+    actorArchetype: string | null;
+    confidenceBand: [number, number] | null;
+    breakConditionsMet: string[];
+  },
+  phase1AuditHash: string
+): AssessmentCommitment {
   return {
-    hash,
-    canonical,
-    algorithm: 'sha256'
+    marketId,
+    region,
+    deadline,
+    probability: phase1Result.clampedProbability,
+    confidenceBand: phase1Result.confidenceBand,
+    assessmentType: phase1Result.assessmentType,
+    actorArchetype: phase1Result.actorArchetype,
+    breakConditionsMet: phase1Result.breakConditionsMet,
+    phase1AuditHash,
+    createdAt: Date.now()
   };
 }
 
 /**
- * Hash any JSON data (for generic use)
+ * Create canonical JSON string with stable key ordering
+ * This ensures the same payload always produces the same hash
  */
-function hashData(data: any): string {
-  const json = typeof data === 'string' ? data : JSON.stringify(data);
-  return crypto.createHash('sha256').update(json).digest('hex');
-}
-
-// ============================================================
-// OPENTIMESTAMPS SUBMISSION
-// ============================================================
-
-interface CalendarResponse {
-  success: boolean;
-  calendar?: string;
-  proof?: string;
-  submittedAt?: number;
-  status?: 'pending' | 'confirmed';
-  error?: string;
+function canonicalize(obj: any): string {
+  return JSON.stringify(obj, Object.keys(obj).sort());
 }
 
 /**
- * Submit a hash to a single calendar server
+ * Compute SHA-256 hash of commitment payload
  */
-async function submitToSingleCalendar(baseUrl: string, hashBuffer: Buffer): Promise<Buffer | null> {
-  const axios = getAxios();
+export function hashCommitment(commitment: AssessmentCommitment): string {
+  const canonical = canonicalize(commitment);
+  return crypto.createHash('sha256').update(canonical).digest('hex');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// OPENTIMESTAMPS SUBMISSION
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Submit hash to OpenTimestamps public calendars
+ * 
+ * This is a fire-and-forget operation - it should not block assessment publishing
+ * The proof will be upgraded to Bitcoin-anchored over time (usually ~24 hours)
+ * 
+ * NOTE: Using HTTP API to public calendars. For production, consider running
+ * your own calendar server or using a dedicated timestamping service.
+ */
+async function submitToOpenTimestamps(hashHex: string): Promise<{
+  success: boolean;
+  proofBase64?: string;
+  error?: string;
+}> {
+  try {
+    // Convert hex hash to binary
+    const hashBytes = Buffer.from(hashHex, 'hex');
+    
+    // OpenTimestamps public calendar endpoints
+    const calendars = [
+      'https://a.pool.opentimestamps.org',
+      'https://b.pool.opentimestamps.org',
+      'https://a.pool.eternitywall.com'
+    ];
+    
+    // Try each calendar until one succeeds
+    for (const calendar of calendars) {
+      try {
+        const response = await fetch(`${calendar}/digest`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Accept': 'application/vnd.opentimestamps.v1'
+          },
+          body: hashBytes
+        });
+        
+        if (response.ok) {
+          const proofBuffer = await response.arrayBuffer();
+          const proofBase64 = Buffer.from(proofBuffer).toString('base64');
+          
+          logger.info(`[OTS] Successfully submitted to ${calendar}`);
+          return { success: true, proofBase64 };
+        }
+      } catch (calendarError) {
+        logger.warn(`[OTS] Calendar ${calendar} failed:`, calendarError);
+        continue;
+      }
+    }
+    
+    return { success: false, error: 'All calendars failed' };
+    
+  } catch (error) {
+    logger.error('[OTS] Submission error:', error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    };
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MAIN TIMESTAMPING FUNCTION
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Timestamp an assessment commitment
+ * 
+ * Call this AFTER Phase 1 completes, BEFORE or DURING Phase 2
+ * 
+ * This function:
+ * 1. Creates the commitment payload
+ * 2. Computes the hash
+ * 3. Submits to OpenTimestamps (async)
+ * 4. Stores proof metadata in Firebase
+ * 
+ * IMPORTANT: This is non-blocking. Assessment publishes regardless of timestamp success.
+ */
+export async function timestampAssessmentCommitment(
+  marketId: string,
+  region: string,
+  deadline: string | null,
+  phase1Result: {
+    clampedProbability: number;
+    assessmentType: string;
+    actorArchetype: string | null;
+    confidenceBand: [number, number] | null;
+    breakConditionsMet: string[];
+  },
+  phase1AuditHash: string
+): Promise<TimestampProof> {
+  
+  // 1. Create commitment payload
+  const commitment = createCommitmentPayload(
+    marketId,
+    region,
+    deadline,
+    phase1Result,
+    phase1AuditHash
+  );
+  
+  // 2. Compute hash
+  const commitmentHash = hashCommitment(commitment);
+  
+  logger.info(`[OTS] Timestamping assessment ${marketId} with hash ${commitmentHash.slice(0, 16)}...`);
+  
+  // 3. Submit to OpenTimestamps (non-blocking)
+  const otsResult = await submitToOpenTimestamps(commitmentHash);
+  
+  // 4. Create proof metadata
+  const proof: TimestampProof = {
+    commitmentHash,
+    commitment,
+    opentimestamps: {
+      status: otsResult.success ? 'pending' : 'failed',
+      proofBase64: otsResult.proofBase64,
+      submittedAt: Date.now(),
+      error: otsResult.error
+    }
+  };
+  
+  // 5. Store in Firebase (under assessment path)
+  try {
+    const db = getDb();
+    await db.ref(`assessmentProofs/${region}/${marketId}`).set(proof);
+    logger.info(`[OTS] Stored proof for ${marketId}`);
+  } catch (storeError) {
+    logger.error(`[OTS] Failed to store proof for ${marketId}:`, storeError);
+    // Don't throw - timestamping failure should not break assessment
+  }
+  
+  return proof;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PROOF STATUS API (for VerificationBadge)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Get proof status for an assessment
+ * Called by the getProofStatus Cloud Function
+ */
+export async function getProofStatus(
+  region: string,
+  marketId: string
+): Promise<{
+  ok: boolean;
+  status: 'pending' | 'verified' | 'unavailable';
+  commitmentHash?: string;
+  stampedAt?: number;
+}> {
+  try {
+    const db = getDb();
+    const snap = await db.ref(`assessmentProofs/${region}/${marketId}`).once('value');
+    
+    if (!snap.exists()) {
+      return { ok: true, status: 'unavailable' };
+    }
+    
+    const proof = snap.val() as TimestampProof;
+    
+    // Map OTS status to badge status
+    let status: 'pending' | 'verified' | 'unavailable';
+    if (proof.opentimestamps.status === 'stamped') {
+      status = 'verified';
+    } else if (proof.opentimestamps.status === 'pending') {
+      status = 'pending';
+    } else {
+      status = 'unavailable';
+    }
+    
+    return {
+      ok: true,
+      status,
+      commitmentHash: proof.commitmentHash,
+      stampedAt: proof.opentimestamps.stampedAt
+    };
+    
+  } catch (error) {
+    logger.error('[OTS] Error fetching proof status:', error);
+    return { ok: false, status: 'unavailable' };
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PROOF UPGRADE (Background Job)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Upgrade pending proofs to Bitcoin-anchored
+ * 
+ * This should run as a scheduled Cloud Function (e.g., every 6 hours)
+ * OpenTimestamps proofs start as calendar timestamps and get upgraded
+ * to Bitcoin-anchored after ~1-2 Bitcoin blocks (~20 min to 2 hours)
+ * 
+ * TODO: Implement upgrade logic using opentimestamps-client
+ */
+export async function upgradePendingProofs(): Promise<void> {
+  // Implementation would:
+  // 1. Query all proofs with status: 'pending'
+  // 2. For each, attempt to upgrade using OTS client
+  // 3. If upgraded, update status to 'stamped' and store stampedAt
+  
+  logger.info('[OTS] Proof upgrade job - not yet implemented');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// EXPORTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export {
+  canonicalize,
+  submitToOpenTimestamps
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CLOUD FUNCTION: getProofStatus
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * HTTP Cloud Function to get proof status for VerificationBadge
+ * 
+ * Query params:
+ * - region: string (required)
+ * - marketId: string (required)
+ * 
+ * OR for backwards compatibility:
+ * - assessmentId: string (format: "region/marketId")
+ */
+export const getProofStatusFunction = functions.https.onRequest(async (req, res) => {
+  // CORS
+  res.set('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') {
+    res.set('Access-Control-Allow-Methods', 'GET');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    res.status(204).send('');
+    return;
+  }
   
   try {
-    const response = await axios.post(`${baseUrl}/digest`, hashBuffer, {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Accept': 'application/vnd.opentimestamps.v1'
-      },
-      timeout: 30000,
-      responseType: 'arraybuffer'
-    });
+    let region: string;
+    let marketId: string;
     
-    return Buffer.from(response.data);
-  } catch (error: any) {
-    logger.warn(`Calendar ${baseUrl} failed:`, error.message);
-    return null;
-  }
-}
-
-/**
- * Submit a hash to OpenTimestamps calendar servers
- * Returns a pending timestamp proof
- */
-async function submitToCalendar(hashHex: string): Promise<CalendarResponse> {
-  const hashBuffer = Buffer.from(hashHex, 'hex');
-  
-  // Try each calendar until one succeeds
-  for (const baseUrl of CALENDAR_URLS) {
-    try {
-      const result = await submitToSingleCalendar(baseUrl, hashBuffer);
-      if (result) {
-        return {
-          success: true,
-          calendar: baseUrl,
-          proof: result.toString('base64'),
-          submittedAt: Date.now(),
-          status: 'pending'
-        };
-      }
-    } catch (err: any) {
-      logger.warn(`Calendar ${baseUrl} failed:`, err.message);
-    }
-  }
-  
-  return {
-    success: false,
-    error: 'All OpenTimestamps calendars failed'
-  };
-}
-
-// ============================================================
-// TIMESTAMP ASSESSMENT
-// ============================================================
-
-/**
- * Timestamp an assessment and store proof
- */
-export const timestampAssessment = onRequest(
-  { cors: true, memory: '256MiB', timeoutSeconds: 60 },
-  async (req, res) => {
-    if (handleCors(res, req.method)) return;
-    
-    try {
-      const { assessment, region, marketSlug } = req.body || {};
-      
-      if (!assessment) {
-        res.status(400).json({ error: 'assessment required' });
+    // Support both query formats
+    if (req.query.assessmentId) {
+      // Format: "region/marketId"
+      const parts = (req.query.assessmentId as string).split('/');
+      if (parts.length !== 2) {
+        res.status(400).json({ ok: false, error: 'Invalid assessmentId format' });
         return;
       }
-      
-      // Generate hash
-      const { hash, canonical, algorithm } = hashAssessment(assessment);
-      
-      // Submit to calendar
-      const calendarResult = await submitToCalendar(hash);
-      
-      if (!calendarResult.success) {
-        res.status(500).json({ error: calendarResult.error });
-        return;
-      }
-      
-      const db = getDb();
-      const timestampId = `ts-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      
-      // Store timestamp record
-      const timestampRecord = {
-        id: timestampId,
-        hash,
-        algorithm,
-        canonical,
-        proof: calendarResult.proof,
-        calendar: calendarResult.calendar,
-        status: 'pending',
-        submittedAt: calendarResult.submittedAt,
-        region: region || 'unknown',
-        marketSlug: marketSlug || 'unknown',
-        assessmentId: assessment.id || assessment.marketId
-      };
-      
-      await db.ref(`timestamps/${timestampId}`).set(timestampRecord);
-      
-      // Also link to the assessment
-      if (region && marketSlug) {
-        await db.ref(`polymarketMarkets/${region}/${marketSlug}/assessment/timestamp`).set({
-          id: timestampId,
-          hash,
-          status: 'pending',
-          submittedAt: calendarResult.submittedAt
-        });
-      }
-      
-      logger.info(`Timestamped assessment: ${hash.substring(0, 16)}... → ${calendarResult.calendar}`);
-      
-      res.json({
-        ok: true,
-        timestampId,
-        hash,
-        status: 'pending',
-        calendar: calendarResult.calendar,
-        message: 'Assessment timestamped. Proof will be confirmed once anchored to Bitcoin (~1-2 hours).'
-      });
-      
-    } catch (error: any) {
-      logger.error('Timestamp assessment failed:', error);
-      res.status(500).json({ error: error.message });
-    }
-  }
-);
-
-/**
- * Verify an assessment's timestamp
- */
-export const verifyTimestamp = onRequest(
-  { cors: true },
-  async (req, res) => {
-    if (handleCors(res, req.method)) return;
-    
-    try {
-      const { timestampId, hash, assessment } = req.query as any;
-      
-      const db = getDb();
-      let record: any = null;
-      
-      if (timestampId) {
-        const snap = await db.ref(`timestamps/${timestampId}`).once('value');
-        record = snap.val();
-      } else if (hash) {
-        // Search by hash
-        const snap = await db.ref('timestamps')
-          .orderByChild('hash')
-          .equalTo(hash)
-          .limitToFirst(1)
-          .once('value');
-        const data = snap.val();
-        if (data) {
-          record = Object.values(data)[0];
-        }
-      } else if (assessment) {
-        // Compute hash and search
-        const parsed = typeof assessment === 'string' ? JSON.parse(assessment) : assessment;
-        const { hash: computedHash } = hashAssessment(parsed);
-        const snap = await db.ref('timestamps')
-          .orderByChild('hash')
-          .equalTo(computedHash)
-          .limitToFirst(1)
-          .once('value');
-        const data = snap.val();
-        if (data) {
-          record = Object.values(data)[0];
-        }
-      }
-      
-      if (!record) {
-        res.json({
-          ok: false,
-          verified: false,
-          message: 'No timestamp record found'
-        });
-        return;
-      }
-      
-      res.json({
-        ok: true,
-        verified: true,
-        timestampId: record.id,
-        hash: record.hash,
-        status: record.status,
-        submittedAt: record.submittedAt,
-        calendar: record.calendar,
-        confirmedAt: record.confirmedAt,
-        bitcoinBlock: record.bitcoinBlock,
-        canonical: record.canonical,
-        message: record.status === 'confirmed' 
-          ? 'Assessment verified and anchored to Bitcoin blockchain'
-          : 'Assessment timestamped, pending Bitcoin confirmation'
-      });
-      
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  }
-);
-
-/**
- * Get all timestamps for a region/market
- */
-export const getTimestamps = onRequest(
-  { cors: true },
-  async (req, res) => {
-    if (handleCors(res, req.method)) return;
-    
-    try {
-      const { region, marketSlug, limit = '20' } = req.query as any;
-      const db = getDb();
-      
-      let query = db.ref('timestamps').orderByChild('submittedAt').limitToLast(parseInt(limit));
-      
-      const snap = await query.once('value');
-      const data = snap.val() || {};
-      
-      let timestamps = Object.values(data) as any[];
-      
-      // Filter by region/market if specified
-      if (region) {
-        timestamps = timestamps.filter(t => t.region === region);
-      }
-      if (marketSlug) {
-        timestamps = timestamps.filter(t => t.marketSlug === marketSlug);
-      }
-      
-      // Sort by submittedAt descending
-      timestamps.sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
-      
-      res.json({
-        ok: true,
-        count: timestamps.length,
-        timestamps: timestamps.slice(0, parseInt(limit))
-      });
-      
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  }
-);
-
-/**
- * Scheduled job to upgrade pending timestamps
- * Checks if pending proofs have been confirmed on Bitcoin
- */
-export const upgradePendingTimestamps = onSchedule(
-  { schedule: 'every 2 hours', memory: '256MiB', timeoutSeconds: 300 },
-  async () => {
-    logger.info('Checking for pending timestamps to upgrade');
-    
-    const db = getDb();
-    const axios = getAxios();
-    
-    // Get all pending timestamps
-    const snap = await db.ref('timestamps')
-      .orderByChild('status')
-      .equalTo('pending')
-      .once('value');
-    
-    const pending = snap.val() || {};
-    const pendingList = Object.values(pending) as any[];
-    
-    logger.info(`Found ${pendingList.length} pending timestamps`);
-    
-    let upgraded = 0;
-    
-    for (const record of pendingList) {
-      try {
-        // Only check timestamps older than 1 hour
-        if (Date.now() - record.submittedAt < 60 * 60 * 1000) {
-          continue;
-        }
-        
-        // Try to upgrade the proof
-        const proofBuffer = Buffer.from(record.proof, 'base64');
-        
-        // Extract actual calendar URL from proof (it's embedded in the proof data)
-        // The proof contains the calendar URL that was used
-        let calendarUrl = record.calendar;
-        const proofStr = proofBuffer.toString('utf-8', 0, Math.min(proofBuffer.length, 500));
-        
-        // Look for calendar URLs in the proof
-        const calendarMatch = proofStr.match(/https?:\/\/[a-z0-9.-]+\.opentimestamps\.org/);
-        if (calendarMatch) {
-          calendarUrl = calendarMatch[0];
-          logger.info(`Found calendar in proof: ${calendarUrl} (stored: ${record.calendar})`);
-        }
-        
-        // Check with calendar for upgrade
-        const upgradeUrl = `${calendarUrl}/timestamp/${record.hash}`;
-        
-        try {
-          const response = await axios.get(upgradeUrl, {
-            headers: { 'Accept': 'application/vnd.opentimestamps.v1' },
-            timeout: 15000,
-            responseType: 'arraybuffer'
-          });
-          
-          if (response.status === 200) {
-            const upgradedProof = Buffer.from(response.data);
-            
-            // Check if proof is now complete (contains Bitcoin attestation)
-            // This is a simplified check - real implementation would parse the OTS format
-            if (upgradedProof.length > proofBuffer.length) {
-              await db.ref(`timestamps/${record.id}`).update({
-                status: 'confirmed',
-                proof: upgradedProof.toString('base64'),
-                confirmedAt: Date.now()
-              });
-              
-              // Update linked assessment
-              if (record.region && record.marketSlug) {
-                await db.ref(`polymarketMarkets/${record.region}/${record.marketSlug}/assessment/timestamp`).update({
-                  status: 'confirmed',
-                  confirmedAt: Date.now()
-                });
-              }
-              
-              upgraded++;
-              logger.info(`Upgraded timestamp ${record.id}`);
-            }
-          }
-        } catch (upgradeError: any) {
-          if (upgradeError.response?.status !== 404) {
-            logger.warn(`Upgrade check failed for ${record.id}:`, upgradeError.message);
-          }
-          // 404 means proof not ready yet, which is normal
-        }
-        
-      } catch (err: any) {
-        logger.error(`Failed to process timestamp ${record.id}:`, err.message);
-      }
+      [region, marketId] = parts;
+    } else if (req.query.region && req.query.marketId) {
+      region = req.query.region as string;
+      marketId = req.query.marketId as string;
+    } else {
+      res.status(400).json({ ok: false, error: 'Missing region/marketId or assessmentId' });
+      return;
     }
     
-    logger.info(`Upgraded ${upgraded} timestamps`);
+    const result = await getProofStatus(region, marketId);
+    res.json(result);
+    
+  } catch (error) {
+    logger.error('[getProofStatus] Error:', error);
+    res.status(500).json({ ok: false, status: 'unavailable' });
   }
-);
-
-/**
- * Manual HTTP trigger to upgrade pending timestamps (for testing)
- */
-export const upgradePendingTimestampsNow = onRequest(
-  { cors: true, memory: '256MiB', timeoutSeconds: 300 },
-  async (req, res) => {
-    if (handleCors(res, req.method)) return;
-    
-    logger.info('Manual upgrade: Checking for pending timestamps');
-    
-    const db = getDb();
-    const axios = getAxios();
-    
-    const snap = await db.ref('timestamps')
-      .orderByChild('status')
-      .equalTo('pending')
-      .once('value');
-    
-    const pending = snap.val() || {};
-    const pendingList = Object.values(pending) as any[];
-    
-    logger.info(`Found ${pendingList.length} pending timestamps`);
-    
-    let upgraded = 0;
-    let checked = 0;
-    let skipped = 0;
-    const errors: string[] = [];
-    const details: any[] = [];
-    
-    for (const record of pendingList as any[]) {
-      try {
-        checked++;
-        
-        // Skip timestamps less than 1 hour old
-        const age = Date.now() - record.submittedAt;
-        if (age < 60 * 60 * 1000) {
-          skipped++;
-          continue;
-        }
-        
-        // Try to upgrade the proof
-        const proofBuffer = Buffer.from(record.proof, 'base64');
-        
-        // Extract actual calendar URL from proof
-        let calendarUrl = record.calendar;
-        const proofStr = proofBuffer.toString('utf-8', 0, Math.min(proofBuffer.length, 500));
-        const calendarMatch = proofStr.match(/https?:\/\/[a-z0-9.-]+\.opentimestamps\.org/);
-        if (calendarMatch) {
-          calendarUrl = calendarMatch[0];
-        }
-        
-        const upgradeUrl = `${calendarUrl}/timestamp/${record.hash}`;
-        
-        try {
-          const response = await axios.get(upgradeUrl, {
-            headers: { 'Accept': 'application/vnd.opentimestamps.v1' },
-            timeout: 15000,
-            responseType: 'arraybuffer'
-          });
-          
-          if (response.status === 200) {
-            const upgradedProof = Buffer.from(response.data);
-            
-            details.push({
-              id: record.id,
-              originalLength: proofBuffer.length,
-              upgradedLength: upgradedProof.length,
-              calendarUsed: calendarUrl,
-              storedCalendar: record.calendar
-            });
-            
-            if (upgradedProof.length > proofBuffer.length) {
-              await db.ref(`timestamps/${record.id}`).update({
-                status: 'confirmed',
-                proof: upgradedProof.toString('base64'),
-                confirmedAt: Date.now()
-              });
-              
-              if (record.region && record.marketSlug) {
-                await db.ref(`polymarketMarkets/${record.region}/${record.marketSlug}/assessment/timestamp`).update({
-                  status: 'confirmed',
-                  confirmedAt: Date.now()
-                });
-              }
-              
-              upgraded++;
-              logger.info(`Upgraded timestamp ${record.id}`);
-            }
-          }
-        } catch (upgradeError: any) {
-          const status = upgradeError.response?.status;
-          if (status !== 404) {
-            errors.push(`${record.id}: ${upgradeError.message} (status: ${status})`);
-          } else {
-            details.push({
-              id: record.id,
-              status: '404 - not ready',
-              calendarUsed: calendarUrl
-            });
-          }
-        }
-        
-      } catch (err: any) {
-        errors.push(`${record.id}: ${err.message}`);
-      }
-    }
-    
-    res.json({
-      ok: true,
-      total: pendingList.length,
-      checked,
-      skipped,
-      upgraded,
-      pending: pendingList.length - upgraded,
-      details: details.slice(0, 10),
-      errors: errors.slice(0, 10)
-    });
-  }
-);
-
-// Export hash functions for use in other modules
-export { hashAssessment, hashData };
+});

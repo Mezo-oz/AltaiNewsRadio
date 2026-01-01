@@ -1,0 +1,59 @@
+{
+  "model_id": "party_state_succession",
+  "version": 1,
+  "applies_to": ["AUTHORITARIAN_PARTY_STATE"],
+  "description": "Leadership and succession dynamics in single-party authoritarian states",
+  
+  "constraints": {
+    "decision_centralization": "medium_high",
+    "succession_visibility": "managed",
+    "party_discipline_required": true,
+    "institutional_checks": "party_internal_only",
+    "collective_leadership_facade": true
+  },
+  
+  "stability_factors": [
+    "Party provides institutional continuity",
+    "Norms exist for leadership transitions",
+    "Multiple layers of elite buy-in",
+    "Succession often managed before crisis",
+    "Party legitimacy tied to stability narrative"
+  ],
+  
+  "high_cost_actions": [
+    "Public party schism",
+    "Admitting ideological failure",
+    "Breaking with party precedent",
+    "Visible factional conflict"
+  ],
+  
+  "break_conditions": [
+    "Party schism at highest levels",
+    "Severe economic shock threatening party legitimacy",
+    "Ideological crisis undermining party narrative",
+    "Mass defection of party elites"
+  ],
+  
+  "transition_patterns": {
+    "most_common": "managed_succession_at_term_end",
+    "second_most_common": "health_related_transition",
+    "rare": "forced_resignation_by_party",
+    "very_rare": "popular_uprising"
+  },
+  
+  "notes_for_explanation": [
+    "Party states have higher leadership survival than personalist regimes.",
+    "The party provides a mechanism for managed succession that personalist regimes lack.",
+    "Economic performance is more directly tied to regime legitimacy than in personalist systems.",
+    "Leadership changes, when they occur, are typically managed rather than chaotic.",
+    "The appearance of collective leadership often masks significant concentration of power."
+  ],
+  
+  "historical_base_rates": {
+    "annual_removal_probability": 0.02,
+    "source": "Geddes et al. authoritarian regime dataset",
+    "note": "Lower variance than personalist regimes"
+  },
+  
+  "example_states": ["China", "Vietnam", "Cuba", "Laos"]
+}

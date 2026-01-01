@@ -55,8 +55,11 @@ export function useAlerts(markets: Market[] = []) {
     return () => unsubscribe();
   }, []);
 
-  // Generate alerts from markets with significant model vs market gap
-  // Filter out markets without proper questions (e.g., "Market 516719" placeholders)
+  // ═══════════════════════════════════════════════════════════════
+  // 🔒 v1 UI FIX: Generate alerts from markets with significant delta
+  // CRITICAL: Use FULL question - NO truncation
+  // Alert titles must match Active Markets naming exactly
+  // ═══════════════════════════════════════════════════════════════
   const edgeAlerts = useMemo((): Alert[] => {
     return markets
       .filter(m => {
@@ -71,13 +74,32 @@ export function useAlerts(markets: Market[] = []) {
         return true;
       })
       .map(m => {
-        const gapDirection = m.delta > 0 ? 'underestimates' : 'overestimates';
         const absDelta = Math.abs(m.delta);
+        
+        // ═══════════════════════════════════════════════════════════
+        // 🔒 v1 UI FIX: Build full title with actual deadline
+        // Replace truncated "by...?" with real deadline if available
+        // ═══════════════════════════════════════════════════════════
+        let fullTitle = m.question;
+        
+        // Check if question has truncated deadline pattern
+        if (/by\.{2,}\??$/i.test(fullTitle) || /by…\??$/i.test(fullTitle)) {
+          // Remove the truncated part
+          const baseQuestion = fullTitle.replace(/\s*by\.{2,}\??$/i, '').replace(/\s*by…\??$/i, '');
+          
+          // Append actual deadline if available
+          if (m.deadline) {
+            fullTitle = `${baseQuestion} by ${m.deadline}?`;
+          } else {
+            // No deadline available - use base question
+            fullTitle = `${baseQuestion}?`;
+          }
+        }
         
         return {
           id: `edge-${m.id}`,
-          title: m.question.length > 50 ? `${m.question.slice(0, 47)}...` : m.question,
-          message: `Model vs Market gap: ${m.delta >= 0 ? '+' : ''}${m.delta}pts — Market ${gapDirection} YES`,
+          title: fullTitle,
+          message: `Altai vs Market: ${m.delta >= 0 ? '+' : ''}${m.delta}pts divergence`,
           delta: `${m.delta >= 0 ? '+' : ''}${m.delta}pts`,
           region: m.region,
           timestamp: m.lastUpdated || Date.now(),
