@@ -1,7 +1,7 @@
 README
 =============
 
-===============================
+
 Altai Intelligence Engine (AIE)
 ===============================
 Altai Intelligence Engine (AIE) is a forecasting and analysis system designed to assess uncertainty around real-world geopolitical, economic, and security events.
