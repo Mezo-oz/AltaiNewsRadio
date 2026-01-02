@@ -1,0 +1,1 @@
+{"version":3,"file":"registry.d.ts","sourceRoot":"","sources":["../../../src/narrative/artifact-schemas/registry.ts"],"names":[],"mappings":"AAAA;;;;GAIG;AAEH,OAAO,EAAE,CAAC,EAAE,MAAM,KAAK,CAAC;AA2DxB,eAAO,MAAM,yBAAyB,0uBA8CpC,CAAC;AAEH,MAAM,MAAM,6BAA6B,GAAG,CAAC,CAAC,KAAK,CAAC,OAAO,yBAAyB,CAAC,CAAC;AAMtF,eAAO,MAAM,mBAAmB,EAAE,MAAM,CAAC,6BAA6B,EAAE,CAAC,CAAC,SAAS,CA8ClF,CAAC"}
