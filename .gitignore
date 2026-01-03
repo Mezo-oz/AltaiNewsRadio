@@ -70,3 +70,9 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# OSINT / packet dumps
+*_packets.json
+*_packets.ndjson
+osint_packets/
+data/
