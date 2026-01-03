@@ -280,12 +280,12 @@ function adjustEpistemicConfidence(original, gateDecision, capApplied, blendAppl
 }
 function applyTemporalDecay(input) {
     const { baseProbYes, marketStartTime, marketResolutionTime, now, eventClass, recentIndicatorCount } = input;
-    // If no resolution time, no decay
+    // If no resolution time, no decay - use null for timeRemainingHours (NEVER Infinity)
     if (!marketResolutionTime) {
         return {
             decayedProbYes: baseProbYes,
             temporal: {
-                timeRemainingHours: Infinity,
+                timeRemainingHours: null, // Firebase-safe: null instead of Infinity
                 timeFraction: 1.0,
                 decayExponent: 1.0,
                 baseProb: baseProbYes,
@@ -296,17 +296,26 @@ function applyTemporalDecay(input) {
             nearExpiryOverride: false
         };
     }
-    // Compute time fraction
+    // Compute time fraction with defensive guards
     const startTime = marketStartTime || (marketResolutionTime - 30 * 24 * 60 * 60 * 1000); // Default 30 days
     const t_total = marketResolutionTime - startTime;
     const t_remaining = Math.max(marketResolutionTime - now, 0);
     const timeFrac = Math.min(t_remaining / t_total, 1);
-    const timeRemainingHours = t_remaining / (1000 * 60 * 60);
+    // DEFENSIVE: Compute timeRemainingHours safely (NEVER Infinity/NaN)
+    let timeRemainingHours = null;
+    if (Number.isFinite(t_remaining)) {
+        const hours = t_remaining / (1000 * 60 * 60);
+        if (Number.isFinite(hours)) {
+            timeRemainingHours = Math.max(0, hours);
+        }
+    }
     // Get decay exponent for this event class
     const decayExponent = exports.DECAY_EXPONENT_BY_CLASS[eventClass] || exports.DECAY_EXPONENT_BY_CLASS.DEFAULT_GEOPOLITICS;
-    // Check near-expiry hard override
+    // Check near-expiry hard override (only if we have a valid timeRemainingHours)
     const nearExpiryThreshold = exports.NEAR_EXPIRY_THRESHOLD_HOURS[eventClass] || 6;
-    const nearExpiryOverride = timeRemainingHours < nearExpiryThreshold && baseProbYes < 0.85;
+    const nearExpiryOverride = timeRemainingHours !== null &&
+        timeRemainingHours < nearExpiryThreshold &&
+        baseProbYes < 0.85;
     if (nearExpiryOverride) {
         firebase_functions_1.logger.warn(`[TemporalDecay] NEAR_EXPIRY_OVERRIDE: eventClass=${eventClass} timeRemaining=${timeRemainingHours.toFixed(1)}h < ${nearExpiryThreshold}h`);
         return {

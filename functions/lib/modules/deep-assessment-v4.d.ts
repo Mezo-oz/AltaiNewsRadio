@@ -29,6 +29,7 @@
  */
 import { FormattedIntelligence, AssessmentContext } from './assessment-data';
 import { PricingSignal } from './pricing';
+import type { EvidenceTier, PrecursorBlock } from './precursor';
 import { EpistemicsBlock, TemporalBlock } from './epistemic-guardrails';
 import { STATE_ARCHETYPES, NON_STATE_ARCHETYPES, ACTOR_ARCHETYPE_MAP } from './archetype-priors';
 type MarketType = 'POLITICAL_LEADERSHIP' | 'DIPLOMATIC' | 'MILITARY_ACTION' | 'ALLIANCE_MEMBERSHIP' | 'CEASEFIRE' | 'TERRITORIAL' | 'GENERAL';
@@ -117,6 +118,8 @@ interface V4Assessment {
         reasoning?: string;
         reasoningVersion: string;
     };
+    evidenceTier?: EvidenceTier;
+    precursor?: PrecursorBlock;
 }
 declare function inferMarketType(question?: string): MarketType;
 declare function extractPrimaryActor(question: string, region?: string): string | null;

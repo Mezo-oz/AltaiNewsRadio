@@ -3,6 +3,19 @@
  * 
  * AI-powered market analysis and deep assessments.
  * 
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * DEPRECATION NOTICE
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * This module's OpenAI/GPT-4o assessment path is DEPRECATED.
+ * 
+ * All new assessments should use deep-assessment-v4.ts which uses Gemini.
+ * 
+ * INVARIANT: Only Gemini Pro / Gemini 2.x may compute probabilities.
+ * OpenAI/GPT models are BLOCKED from belief-layer operations.
+ * 
+ * The functions in this module that use OpenAI will throw ModelEnforcementError.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * 
  * CRITICAL: Field names MUST match original JS:
  * - bluf (not executiveSummary)
  * - keyEvidence (not keyFactors)
@@ -27,6 +40,20 @@ import {
   getPricingEmoji,
   PRICING_EPSILON 
 } from './pricing';
+
+// Temporal validity guard - MUST run before any LLM invocation
+import {
+  checkTemporalValidity,
+  createPastDatedMarketResponse,
+  isMarketTemporallyValid
+} from './temporal-validity-guard';
+
+// Model enforcement - blocks OpenAI for belief operations
+import {
+  ModelEnforcementError,
+  requireBeliefLayerModel,
+  BLOCKED_MODELS
+} from './belief-layer-model-enforcement';
 
 // Optional imports - may not exist in all deployments
 let getRecentLongFormReports: any;
@@ -729,6 +756,24 @@ async function generateDeepAssessmentInternal(
   intelPackets: any[] | null = null,
   ragKeys?: { openaiKey: string; pineconeKey: string }
 ): Promise<any> {
+  // ═══════════════════════════════════════════════════════════════════════════
+  // DEPRECATION WARNING: This function uses OpenAI which is BLOCKED
+  // ═══════════════════════════════════════════════════════════════════════════
+  logger.error('[DEPRECATED] generateDeepAssessmentInternal uses OpenAI/GPT-4o which is BLOCKED');
+  logger.error('[DEPRECATED] Use deep-assessment-v4.ts (Gemini-based) instead');
+  
+  // MODEL ENFORCEMENT: Block OpenAI usage for belief-layer operations
+  throw new ModelEnforcementError(
+    'BLOCKED: This legacy assessment function uses OpenAI/GPT-4o which is no longer permitted for belief-layer operations. ' +
+    'Only Gemini Pro / Gemini 2.x may compute probabilities. ' +
+    'Please use the /deepAssessV4 endpoint instead.',
+    'gpt-4o',
+    'generateDeepAssessmentInternal'
+  );
+  
+  // The code below is now unreachable but preserved for reference
+  // ═══════════════════════════════════════════════════════════════════════════
+  
   const question = market.question || '';
   const polyProb = Math.round((market.outcomes?.[0]?.price || market.probability || 0.5) * 100);
   const currentAssessment = market.assessment || {};
@@ -1149,6 +1194,31 @@ export const deepAssessMarket = onRequest({
       return;
     }
     
+    // ═══════════════════════════════════════════════════════════════════════
+    // TEMPORAL VALIDITY GUARD - MUST RUN BEFORE ANY LLM INVOCATION
+    // ═══════════════════════════════════════════════════════════════════════
+    const temporalCheck = checkTemporalValidity({
+      question: market.question,
+      endDate: market.endDate,
+      id: marketId,
+      slug: market.slug
+    });
+
+    if (!temporalCheck.canProceed) {
+      logger.warn(`[deepAssessMarket] Market ${marketId} failed temporal validity: ${temporalCheck.status}`);
+      res.status(400).json(createPastDatedMarketResponse(temporalCheck, {
+        id: marketId,
+        slug: market.slug,
+        question: market.question
+      }));
+      return;
+    }
+    // ═══════════════════════════════════════════════════════════════════════
+    
+    // DEPRECATION: This endpoint uses OpenAI which is now BLOCKED
+    // Redirect users to deep-assessment-v4 endpoint
+    logger.warn(`[DEPRECATED] deepAssessMarket endpoint called - OpenAI is blocked`);
+    
     logger.info(`Generating deep assessment for ${marketId} in ${region}`);
     
     const openai = getOpenAI();
@@ -1193,6 +1263,19 @@ export const deepAssessMarket = onRequest({
     });
     
   } catch (error: any) {
+    // Handle specific error types
+    if (error instanceof ModelEnforcementError) {
+      logger.error("[BLOCKED] OpenAI model usage blocked:", error.message);
+      res.status(403).json({
+        ok: false,
+        error: error.message,
+        code: error.code,
+        redirect: '/api/deepAssessV4',
+        message: 'This endpoint is deprecated. Please use /api/deepAssessV4 (Gemini-based) instead.'
+      });
+      return;
+    }
+    
     logger.error("Deep assessment error:", error);
     res.status(500).json({ error: error.message });
   }
@@ -1231,6 +1314,44 @@ export const getDeepAssessment = onRequest({
       res.status(404).json({ error: "Market not found" });
       return;
     }
+    
+    // ═══════════════════════════════════════════════════════════════════════
+    // TEMPORAL VALIDITY GUARD - Check before returning or generating
+    // ═══════════════════════════════════════════════════════════════════════
+    const temporalCheck = checkTemporalValidity({
+      question: market.question,
+      endDate: market.endDate,
+      id: marketId as string,
+      slug: market.slug
+    });
+
+    if (!temporalCheck.canProceed) {
+      // Market window closed - can still return cached assessment with warning
+      const existingDeep = market.deepAssessment;
+      if (existingDeep) {
+        logger.warn(`[getDeepAssessment] Market ${marketId} expired but has cached assessment`);
+        res.json({
+          ok: true,
+          cached: true,
+          expired: true,
+          temporalStatus: temporalCheck.status,
+          marketId,
+          region,
+          deepAssessment: existingDeep,
+          warning: temporalCheck.reason
+        });
+        return;
+      }
+      
+      // No cache and market expired
+      res.status(400).json(createPastDatedMarketResponse(temporalCheck, {
+        id: marketId as string,
+        slug: market.slug,
+        question: market.question
+      }));
+      return;
+    }
+    // ═══════════════════════════════════════════════════════════════════════
     
     // Check for existing assessment
     const existingDeep = market.deepAssessment;
@@ -1314,6 +1435,19 @@ export const getDeepAssessment = onRequest({
     });
     
   } catch (error: any) {
+    // Handle specific error types
+    if (error instanceof ModelEnforcementError) {
+      logger.error("[BLOCKED] OpenAI model usage blocked:", error.message);
+      res.status(403).json({
+        ok: false,
+        error: error.message,
+        code: error.code,
+        redirect: '/api/deepAssessV4',
+        message: 'This endpoint is deprecated for new assessments. Please use /api/deepAssessV4 (Gemini-based) instead.'
+      });
+      return;
+    }
+    
     logger.error("Get deep assessment error:", error);
     res.status(500).json({ error: error.message });
   }
@@ -1322,12 +1456,39 @@ export const getDeepAssessment = onRequest({
 // ============================================================
 // SCHEDULED: Auto-generate deep assessments daily
 // ============================================================
+// DEPRECATED: This scheduled job uses OpenAI which is now BLOCKED
+// Assessment generation should be done via deep-assessment-v4.ts (Gemini)
+// This job is kept for reference but will not process any markets
 export const autoGenerateDeepAssessments = onSchedule({
   schedule: "0 3 * * *",
   secrets: [OPENAI_API_KEY],
   timeoutSeconds: 3600,
   memory: "2GiB"
 }, async (event) => {
+  // ═══════════════════════════════════════════════════════════════════════════
+  // DEPRECATION: This scheduled job is BLOCKED
+  // OpenAI/GPT models cannot be used for belief-layer operations
+  // Use the V4 assessment pipeline with Gemini instead
+  // ═══════════════════════════════════════════════════════════════════════════
+  logger.error("[DEPRECATED] autoGenerateDeepAssessments is BLOCKED - OpenAI cannot be used for assessments");
+  logger.error("[DEPRECATED] Assessment generation should migrate to Gemini-based deep-assessment-v4");
+  
+  // Log deprecation stats but do not process any markets
+  const stats = {
+    message: 'DEPRECATED - OpenAI assessment path is blocked',
+    recommendation: 'Migrate to V4 assessment pipeline (Gemini)',
+    timestamp: Date.now(),
+    processed: 0,
+    skipped: 'all'
+  };
+  
+  logger.info("autoGenerateDeepAssessments SKIPPED (deprecated)", stats);
+  
+  return; // Exit without processing
+  
+  // The code below is preserved for reference but unreachable
+  // ═══════════════════════════════════════════════════════════════════════════
+  
   logger.info("Starting auto deep assessment generation (batched)");
   
   const db = getDb();
@@ -1335,13 +1496,14 @@ export const autoGenerateDeepAssessments = onSchedule({
   const MARKETS_PER_REGION = 5;
   const STALE_THRESHOLD = 24 * 60 * 60 * 1000;
   
-  const stats = { total: 0, generated: 0, skipped: 0, errors: 0, byRegion: {} as any };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const legacyStats = { total: 0, generated: 0, skipped: 0, errors: 0, byRegion: {} as any };
   
   // Collect all markets that need assessment
   const marketsToProcess: { market: any; region: string }[] = [];
   
   for (const region of ASSESSMENT_REGIONS) {
-    stats.byRegion[region] = { generated: 0, skipped: 0, errors: 0 };
+    legacyStats.byRegion[region] = { generated: 0, skipped: 0, errors: 0 };
     
     try {
       const marketsSnap = await db.ref(`polymarketMarkets/${region}`).once('value');
@@ -1354,15 +1516,15 @@ export const autoGenerateDeepAssessments = onSchedule({
         .slice(0, MARKETS_PER_REGION);
       
       for (const market of markets) {
-        stats.total++;
+        legacyStats.total++;
         
         const existingDeep = market.deepAssessment;
         const isFresh = existingDeep?.timestamp && 
                         (Date.now() - existingDeep.timestamp) < STALE_THRESHOLD;
         
         if (isFresh) {
-          stats.skipped++;
-          stats.byRegion[region].skipped++;
+          legacyStats.skipped++;
+          legacyStats.byRegion[region].skipped++;
           continue;
         }
         
@@ -1416,17 +1578,17 @@ export const autoGenerateDeepAssessments = onSchedule({
   // Count results
   for (const r of results) {
     if (r.error) {
-      stats.errors++;
+      legacyStats.errors++;
       const region = (r.item as any).region;
-      if (stats.byRegion[region]) stats.byRegion[region].errors++;
+      if (legacyStats.byRegion[region]) legacyStats.byRegion[region].errors++;
     } else {
-      stats.generated++;
+      legacyStats.generated++;
       const region = (r.item as any).region;
-      if (stats.byRegion[region]) stats.byRegion[region].generated++;
+      if (legacyStats.byRegion[region]) legacyStats.byRegion[region].generated++;
     }
   }
   
-  logger.info("Auto deep assessment complete", stats);
+  logger.info("Auto deep assessment complete", legacyStats);
 });
 
 // ============================================================

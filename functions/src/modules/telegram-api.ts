@@ -16,6 +16,7 @@ import { normalizeTelegramMessage, normalizeTitle, scoreTextQuality, logNormaliz
 import { classifyIntel, shouldFilterPacket, checkDuplicate } from './classification';
 import { recordIngestion } from './telemetry';
 import { writeCanonicalPacket } from './canonical-write';
+import { resolvePacketSource } from './precursor/types';
 
 // Local TgChannel interface with all fields we use
 interface TgChannel {
@@ -211,11 +212,18 @@ async function ingestTelegramMessages(channel: TgChannel, messages: TelegramMess
       // CROSS-REGION: Detect all relevant regions from message text
       const allRegions = detectCrossRegions(normalizedText, primaryRegion);
       
+      // DATA HYGIENE: Normalize source at write time
+      const normalizedSource = resolvePacketSource({
+        source: `Telegram: ${channel.name || channel.username}`,
+        channel: channel.username,
+        channelId: channel.id,
+      });
+      
       const packet: Partial<OSINTPacket> & { crossRegions?: string[]; classification?: any } = {
         id: packetId,
         title: normalizedTitle.substring(0, 100) + (normalizedTitle.length > 100 ? '...' : ''),
         summary: normalizedText.substring(0, 500),
-        source: `Telegram: ${channel.name || channel.username}`,
+        source: normalizedSource,
         sourceType: 'telegram',
         url: `https://t.me/${channel.username}/${msg.id}`,
         region: primaryRegion as Region,

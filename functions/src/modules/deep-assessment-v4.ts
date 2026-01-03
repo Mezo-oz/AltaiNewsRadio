@@ -57,6 +57,45 @@ import {
   PRICING_EPSILON 
 } from './pricing';
 
+import {
+  checkTemporalValidity,
+  createPastDatedMarketResponse,
+  TemporalGuardResult
+} from './temporal-validity-guard';
+
+import {
+  requireBeliefLayerModel,
+  logBeliefLayerUsage
+} from './belief-layer-model-enforcement';
+
+import {
+  HARD_ABSTENTION_THRESHOLDS,
+  checkHardAbstention,
+  logHardAbstention
+} from './hardening/assessment-outcome';
+import type { EvidenceStats, HardAbstentionResult } from './hardening/assessment-outcome';
+
+import {
+  evaluatePrecursorGate,
+  logPrecursorGateResult,
+  createPrecursorAbstentionResponse,
+  getPrecursorBounds,
+  enforcePrecursorConstraints,
+  validatePrecursorConstraints,
+  // Shadow statistics (observational only)
+  SHADOW_STATS_ENABLED,
+  writePrecursorSnapshot,
+  buildPrecursorSnapshot
+} from './precursor';
+import type {
+  EvidenceTier,
+  PrecursorGateResult,
+  PrecursorSignal,
+  PrecursorSummary,
+  PrecursorBounds,
+  PrecursorBlock
+} from './precursor';
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // MODULE IMPORTS
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -193,6 +232,9 @@ interface V4Assessment {
     reasoning?: string;
     reasoningVersion: string;
   };
+  // Evidence tier fields (added by precursor gate)
+  evidenceTier?: EvidenceTier;
+  precursor?: PrecursorBlock;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -262,6 +304,495 @@ const regionActorMap: Record<string, string> = {
 function inferActorFromRegion(region?: string): string | null {
   if (!region) return null;
   return regionActorMap[region.toLowerCase()] || null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// FIREBASE-SAFE SCRUBBING
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Recursively scrub an object to replace non-finite numbers (Infinity, NaN) with null.
+ * Firebase rejects writes containing Infinity or NaN.
+ * 
+ * CRITICAL: Call this before any Firebase .set() operation on assessment objects.
+ */
+function scrubNonFiniteNumbers<T>(obj: T): T {
+  if (obj === null || obj === undefined) return obj;
+  
+  if (typeof obj === 'number') {
+    return (Number.isFinite(obj) ? obj : null) as T;
+  }
+  
+  if (Array.isArray(obj)) {
+    return obj.map(item => scrubNonFiniteNumbers(item)) as T;
+  }
+  
+  if (typeof obj === 'object') {
+    const scrubbed: Record<string, any> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      scrubbed[key] = scrubNonFiniteNumbers(value);
+    }
+    return scrubbed as T;
+  }
+  
+  return obj;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PRE-ASSESSMENT ABSTENTION GATE
+// CRITICAL: This runs BEFORE any LLM invocation, archetype logic, or probability
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Keywords that identify kinetic/military event markets.
+ * These markets have STRICTER evidence requirements.
+ */
+const KINETIC_MARKET_KEYWORDS = [
+  'invasion', 'invade', 'invaded',
+  'attack', 'attacked', 'attacking',
+  'military', 'troops', 'soldiers',
+  'strike', 'strikes', 'struck',
+  'war', 'warfare',
+  'offensive', 'assault',
+  'bomb', 'bombing', 'bombardment',
+  'deploy', 'deployment',
+  'mobilize', 'mobilization'
+];
+
+/**
+ * Check if a market is kinetic/military based on question text.
+ */
+function isKineticMarket(question: string): boolean {
+  if (!question) return false;
+  const q = question.toLowerCase();
+  return KINETIC_MARKET_KEYWORDS.some(kw => q.includes(kw));
+}
+
+/**
+ * Known/credible source patterns.
+ * Sources NOT matching these are considered "unknown".
+ */
+const KNOWN_SOURCE_PATTERNS = [
+  // Wire services
+  'reuters', 'associated press', 'afp', 'ap news',
+  // Major newspapers
+  'new york times', 'washington post', 'wall street journal', 'guardian',
+  'bbc', 'cnn', 'nbc', 'abc', 'cbs', 'fox news',
+  // Quality international
+  'al jazeera', 'france 24', 'dw', 'the economist', 'financial times',
+  // Regional quality
+  'kyiv independent', 'ukraine pravda', 'meduza', 'novaya gazeta',
+  // Defense/intel
+  'institute for the study of war', 'isw', 'csis', 'rand', 'iiss',
+  'janes', 'defense one', 'war on the rocks',
+  // Government sources
+  'pentagon', 'state department', 'ministry of defence', 'mod',
+  'white house', 'kremlin', 'nato'
+];
+
+/**
+ * Check if a source is known/credible.
+ */
+function isKnownSource(source: string): boolean {
+  if (!source) return false;
+  const s = source.toLowerCase();
+  return KNOWN_SOURCE_PATTERNS.some(pattern => s.includes(pattern));
+}
+
+/**
+ * Kinetic indicator patterns in text.
+ */
+const KINETIC_INDICATOR_PATTERNS = [
+  'troop movement', 'troop buildup', 'troop concentration',
+  'mobilization', 'mobilizing', 'mobilized',
+  'deployed', 'deploying', 'deployment',
+  'military exercises', 'war games',
+  'strike preparation', 'offensive preparation',
+  'artillery', 'tanks', 'armored vehicles',
+  'air strikes', 'bombing runs', 'sorties',
+  'invasion force', 'amphibious', 'landing craft'
+];
+
+/**
+ * Count kinetic indicators in text.
+ */
+function countKineticIndicators(text: string): number {
+  if (!text) return 0;
+  const t = text.toLowerCase();
+  return KINETIC_INDICATOR_PATTERNS.filter(pattern => t.includes(pattern)).length;
+}
+
+/**
+ * Pre-assessment abstention result.
+ */
+interface PreAssessmentAbstentionResult {
+  decision: 'ASSESS' | 'ABSTAIN';
+  abstentionCode?: string;
+  reason?: string;
+  negativeIndicators?: string[];
+  contextStats?: {
+    articles: number;
+    words: number;
+    sourcesObserved: number;
+    knownSources: number;
+    credibleSources: number;
+    packets24h: number;
+    packets7d: number;
+    kineticIndicators: number;
+    isKineticMarket: boolean;
+  };
+}
+
+/**
+ * Pre-assessment abstention gate.
+ * 
+ * CRITICAL: This function MUST run BEFORE:
+ * - runV4Assessment()
+ * - callGemini()
+ * - Any archetype/prior logic
+ * - Any probability computation
+ * 
+ * If this returns decision: "ABSTAIN", the assessment MUST NOT proceed.
+ * 
+ * @param marketId - Market identifier
+ * @param region - Region code
+ * @param marketQuestion - Market question text
+ * @param context - Built assessment context
+ * @param hoursUntilResolution - Hours until market resolves (null if unknown)
+ * @returns PreAssessmentAbstentionResult
+ */
+function checkPreAssessmentAbstention(
+  marketId: string,
+  region: string,
+  marketQuestion: string,
+  context: AssessmentContext,
+  hoursUntilResolution: number | null
+): PreAssessmentAbstentionResult {
+  const T = HARD_ABSTENTION_THRESHOLDS;
+  const negativeIndicators: string[] = [];
+  
+  // ────────────────────────────────────────────────────────────
+  // COMPUTE EVIDENCE STATS FROM CONTEXT
+  // ────────────────────────────────────────────────────────────
+  
+  // Collect all articles
+  const allArticles = [
+    ...(context.tier1Articles || []),
+    ...(context.tier2Articles || []),
+    ...(context.tier3Articles || [])
+  ];
+  
+  const totalArticles = allArticles.length;
+  const totalWords = context.totalWords || 0;
+  
+  // Count distinct sources
+  const sourceSet = new Set<string>();
+  let knownSources = 0;
+  let credibleSources = 0;
+  
+  for (const article of allArticles) {
+    const source = article.source || 'unknown';
+    sourceSet.add(source.toLowerCase());
+    
+    if (isKnownSource(source)) {
+      knownSources++;
+      credibleSources++;  // Known sources are credible
+    }
+  }
+  
+  const sourcesObserved = sourceSet.size;
+  const allSourcesUnknown = knownSources === 0 && sourcesObserved > 0;
+  
+  // Calculate average reliability (estimate based on known sources ratio)
+  const avgSourceReliability = totalArticles > 0 
+    ? (knownSources / totalArticles) * 0.8 + 0.2  // Base 0.2, bonus for known sources
+    : 0;
+  
+  // Count packets in last 24h (estimate from article timestamps)
+  const now = Date.now();
+  const oneDayAgo = now - 24 * 60 * 60 * 1000;
+  const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
+  let packets24h = 0;
+  let packets7d = 0;
+  
+  for (const article of allArticles) {
+    const publishedAt = article.publishedAt || 0;
+    if (publishedAt > oneDayAgo) {
+      packets24h++;
+    }
+    if (publishedAt > sevenDaysAgo) {
+      packets7d++;
+    }
+  }
+  
+  // Count kinetic indicators in all article content
+  const allContent = allArticles.map(a => a.fullText || a.title || '').join(' ');
+  const kineticIndicators = countKineticIndicators(allContent);
+  
+  // Check if this is a kinetic market
+  const isKinetic = isKineticMarket(marketQuestion);
+  
+  const contextStats = {
+    articles: totalArticles,
+    words: totalWords,
+    sourcesObserved,
+    knownSources,
+    credibleSources,
+    packets24h,
+    packets7d,
+    kineticIndicators,
+    isKineticMarket: isKinetic
+  };
+  
+  logger.info('[PreAssessmentGate] Context stats computed', {
+    marketId,
+    ...contextStats
+  });
+  
+  // ────────────────────────────────────────────────────────────
+  // GLOBAL EVIDENCE THRESHOLDS
+  // ────────────────────────────────────────────────────────────
+  
+  // 1. Total articles
+  if (totalArticles < T.MIN_ARTICLES) {
+    negativeIndicators.push(`Only ${totalArticles} articles available (minimum ${T.MIN_ARTICLES} required)`);
+    
+    logger.warn('[PreAssessmentGate] ABSTAIN: Insufficient articles', {
+      marketId, region, required: T.MIN_ARTICLES, actual: totalArticles,
+      phase: 'PRE_ASSESSMENT'
+    });
+    
+    return {
+      decision: 'ABSTAIN',
+      abstentionCode: 'INSUFFICIENT_ARTICLES',
+      reason: `Only ${totalArticles} articles available; minimum ${T.MIN_ARTICLES} required for assessment.`,
+      negativeIndicators,
+      contextStats
+    };
+  }
+  
+  // 2. Total words
+  if (totalWords < T.MIN_WORDS) {
+    negativeIndicators.push(`Only ${totalWords} words of evidence (minimum ${T.MIN_WORDS} required)`);
+    
+    logger.warn('[PreAssessmentGate] ABSTAIN: Insufficient word count', {
+      marketId, region, required: T.MIN_WORDS, actual: totalWords,
+      phase: 'PRE_ASSESSMENT'
+    });
+    
+    return {
+      decision: 'ABSTAIN',
+      abstentionCode: 'INSUFFICIENT_WORDS',
+      reason: `Only ${totalWords} words of evidence; minimum ${T.MIN_WORDS} required for assessment.`,
+      negativeIndicators,
+      contextStats
+    };
+  }
+  
+  // 3. Sources observed
+  if (sourcesObserved < T.MIN_SOURCES_OBSERVED) {
+    negativeIndicators.push(`Only ${sourcesObserved} source(s) observed (minimum ${T.MIN_SOURCES_OBSERVED} required)`);
+    
+    logger.warn('[PreAssessmentGate] ABSTAIN: Insufficient sources', {
+      marketId, region, required: T.MIN_SOURCES_OBSERVED, actual: sourcesObserved,
+      phase: 'PRE_ASSESSMENT'
+    });
+    
+    return {
+      decision: 'ABSTAIN',
+      abstentionCode: 'INSUFFICIENT_SOURCES',
+      reason: `Only ${sourcesObserved} source(s) observed; minimum ${T.MIN_SOURCES_OBSERVED} required for assessment.`,
+      negativeIndicators,
+      contextStats
+    };
+  }
+  
+  // 4. Known sources
+  if (knownSources < T.MIN_KNOWN_SOURCES) {
+    negativeIndicators.push(`No known/credible sources (minimum ${T.MIN_KNOWN_SOURCES} required)`);
+    
+    logger.warn('[PreAssessmentGate] ABSTAIN: No known sources', {
+      marketId, region, required: T.MIN_KNOWN_SOURCES, actual: knownSources,
+      phase: 'PRE_ASSESSMENT'
+    });
+    
+    return {
+      decision: 'ABSTAIN',
+      abstentionCode: 'NO_KNOWN_SOURCES',
+      reason: `No known sources available; minimum ${T.MIN_KNOWN_SOURCES} required for assessment.`,
+      negativeIndicators,
+      contextStats
+    };
+  }
+  
+  // 5. All sources unknown
+  if (allSourcesUnknown) {
+    negativeIndicators.push('All sources are marked as "unknown" - no credible attribution');
+    
+    logger.warn('[PreAssessmentGate] ABSTAIN: All sources unknown', {
+      marketId, region, sourcesObserved, knownSources,
+      phase: 'PRE_ASSESSMENT'
+    });
+    
+    return {
+      decision: 'ABSTAIN',
+      abstentionCode: 'ALL_SOURCES_UNKNOWN',
+      reason: 'All sources are unknown; cannot assess without at least one credible source.',
+      negativeIndicators,
+      contextStats
+    };
+  }
+  
+  // 6. Average source reliability
+  if (avgSourceReliability < T.MIN_AVG_RELIABILITY) {
+    negativeIndicators.push(`Average source reliability ${(avgSourceReliability * 100).toFixed(0)}% (minimum ${T.MIN_AVG_RELIABILITY * 100}% required)`);
+    
+    logger.warn('[PreAssessmentGate] ABSTAIN: Source reliability too low', {
+      marketId, region, required: T.MIN_AVG_RELIABILITY, actual: avgSourceReliability,
+      phase: 'PRE_ASSESSMENT'
+    });
+    
+    return {
+      decision: 'ABSTAIN',
+      abstentionCode: 'SOURCE_QUALITY_TOO_LOW',
+      reason: `Average source reliability ${(avgSourceReliability * 100).toFixed(0)}%; minimum ${T.MIN_AVG_RELIABILITY * 100}% required.`,
+      negativeIndicators,
+      contextStats
+    };
+  }
+  
+  // ────────────────────────────────────────────────────────────
+  // RECENCY CHECK (with precursor-aware bypass)
+  // ────────────────────────────────────────────────────────────
+  
+  const isNearResolution = hoursUntilResolution !== null && 
+                           hoursUntilResolution < T.NEAR_RESOLUTION_HOURS;
+  
+  const hasRecentPackets = packets24h > 0;
+  
+  // Precursor baseline eligibility (deterministic, cheap checks only)
+  // Allows 7-day window for precursor assessments while keeping
+  // confirmatory assessments on 24h requirement
+  const precursorBaselineEligible =
+    packets7d >= 2 &&
+    totalArticles >= T.MIN_ARTICLES &&
+    (
+      sourcesObserved >= 2 ||
+      credibleSources >= 1
+    );
+  
+  // HARD ABSTAIN only if:
+  // - no recent packets (24h)
+  // - AND no precursor baseline eligibility (7d window)
+  // - AND not near resolution
+  if (!hasRecentPackets && !precursorBaselineEligible && !isNearResolution) {
+    negativeIndicators.push('No intelligence packets received in last 24 hours');
+    negativeIndicators.push('Insufficient 7-day evidence for precursor assessment');
+    
+    logger.warn('[PreAssessmentGate] ABSTAIN: No recent packets and no precursor baseline', {
+      marketId, region, packets24h, packets7d, precursorBaselineEligible,
+      isNearResolution, hoursUntilResolution,
+      phase: 'PRE_ASSESSMENT'
+    });
+    
+    return {
+      decision: 'ABSTAIN',
+      abstentionCode: 'NO_RECENT_PACKETS',
+      reason: 'No recent packets and insufficient precursor evidence; cannot support assessment.',
+      negativeIndicators,
+      contextStats
+    };
+  }
+  
+  // Log if precursor bypass was used (for debugging)
+  if (!hasRecentPackets && precursorBaselineEligible) {
+    logger.info('[PreAssessmentGate] Precursor bypass active - allowing 7-day window', {
+      marketId, region, packets24h, packets7d,
+      sourcesObserved, credibleSources, totalArticles,
+      phase: 'PRE_ASSESSMENT'
+    });
+  }
+  
+  // ────────────────────────────────────────────────────────────
+  // KINETIC / MILITARY MARKET STRICTER THRESHOLDS
+  // ────────────────────────────────────────────────────────────
+  
+  if (isKinetic) {
+    logger.info('[PreAssessmentGate] Kinetic market detected, applying stricter thresholds', {
+      marketId, marketQuestion: marketQuestion.substring(0, 100)
+    });
+    
+    // Kinetic markets require credible sources
+    if (credibleSources < T.KINETIC_MIN_CREDIBLE_SOURCES) {
+      negativeIndicators.push(`Kinetic event requires ${T.KINETIC_MIN_CREDIBLE_SOURCES} credible sources; only ${credibleSources} available`);
+      negativeIndicators.push('No credible reporting of military action planning');
+      
+      logger.warn('[PreAssessmentGate] ABSTAIN: Kinetic - insufficient credible sources', {
+        marketId, region, required: T.KINETIC_MIN_CREDIBLE_SOURCES, actual: credibleSources,
+        phase: 'PRE_ASSESSMENT'
+      });
+      
+      return {
+        decision: 'ABSTAIN',
+        abstentionCode: 'KINETIC_EVIDENCE_INSUFFICIENT',
+        reason: `Kinetic event market requires ${T.KINETIC_MIN_CREDIBLE_SOURCES} credible sources; only ${credibleSources} available.`,
+        negativeIndicators,
+        contextStats
+      };
+    }
+    
+    // Kinetic markets require kinetic indicators
+    if (kineticIndicators < T.KINETIC_MIN_INDICATORS) {
+      negativeIndicators.push('No troop mobilization indicators');
+      negativeIndicators.push('No strike preparation signals');
+      negativeIndicators.push('No official posture change announced');
+      
+      logger.warn('[PreAssessmentGate] ABSTAIN: Kinetic - no kinetic indicators', {
+        marketId, region, required: T.KINETIC_MIN_INDICATORS, actual: kineticIndicators,
+        phase: 'PRE_ASSESSMENT'
+      });
+      
+      return {
+        decision: 'ABSTAIN',
+        abstentionCode: 'KINETIC_EVIDENCE_INSUFFICIENT',
+        reason: `Kinetic event market requires at least ${T.KINETIC_MIN_INDICATORS} kinetic indicator(s); none detected.`,
+        negativeIndicators,
+        contextStats
+      };
+    }
+    
+    // Kinetic markets require more words
+    if (totalWords < T.KINETIC_MIN_WORDS) {
+      negativeIndicators.push(`Kinetic event requires ${T.KINETIC_MIN_WORDS} words of evidence; only ${totalWords} available`);
+      
+      logger.warn('[PreAssessmentGate] ABSTAIN: Kinetic - insufficient words', {
+        marketId, region, required: T.KINETIC_MIN_WORDS, actual: totalWords,
+        phase: 'PRE_ASSESSMENT'
+      });
+      
+      return {
+        decision: 'ABSTAIN',
+        abstentionCode: 'KINETIC_EVIDENCE_INSUFFICIENT',
+        reason: `Kinetic event market requires ${T.KINETIC_MIN_WORDS} words of evidence; only ${totalWords} available.`,
+        negativeIndicators,
+        contextStats
+      };
+    }
+  }
+  
+  // ────────────────────────────────────────────────────────────
+  // ALL CHECKS PASSED - PROCEED TO ASSESSMENT
+  // ────────────────────────────────────────────────────────────
+  
+  logger.info('[PreAssessmentGate] All checks passed, proceeding to assessment', {
+    marketId, region, ...contextStats,
+    phase: 'PRE_ASSESSMENT'
+  });
+  
+  return {
+    decision: 'ASSESS',
+    contextStats
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -534,16 +1065,37 @@ Write a senior intelligence brief that EXPLAINS (not justifies) why the probabil
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// GEMINI API CALL
+// GEMINI API CALL - With Model Enforcement
 // ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * MODEL TIER ENFORCEMENT:
+ * - BELIEF_LAYER (probability computation): gemini-2.0-pro-exp, gemini-2.5-pro, gemini-pro
+ * - SYNTHESIS_LAYER (narrative only): gemini-2.0-flash, gemini-2.5-flash, gemini-flash
+ * 
+ * Phase 1 (Analytical Core) MUST use BELIEF_LAYER model
+ * Phase 2 (Intelligence Brief) MAY use SYNTHESIS_LAYER model
+ */
+type GeminiModelTier = 'BELIEF_LAYER' | 'SYNTHESIS_LAYER';
+
+const MODEL_CONFIG = {
+  BELIEF_LAYER: 'gemini-2.5-pro',      // For probability computation
+  SYNTHESIS_LAYER: 'gemini-2.5-flash'      // For narrative synthesis
+} as const;
 
 async function callGemini(
   systemPrompt: string,
   userPrompt: string,
-  apiKey: string
+  apiKey: string,
+  tier: GeminiModelTier = 'SYNTHESIS_LAYER'
 ): Promise<string> {
+  const modelId = MODEL_CONFIG[tier];
+  
+  // Log model usage for audit
+  logger.info(`[Gemini] Invoking ${modelId} (tier: ${tier})`);
+  
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -561,10 +1113,17 @@ async function callGemini(
 
   if (!response.ok) {
     const error = await response.text();
-    throw new Error(`Gemini API error: ${error}`);
+    throw new Error(`Gemini API error (${modelId}): ${error}`);
   }
 
   const data = await response.json();
+  
+  // Log completion for audit trail
+  logBeliefLayerUsage(modelId, tier === 'BELIEF_LAYER' ? 'probability_computation' : 'narrative_synthesis', {
+    success: true,
+    probability: undefined // Will be set by caller if applicable
+  });
+  
   return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
 }
 
@@ -609,7 +1168,16 @@ async function runV4Assessment(
     archetypeInfo, prior, confidenceBand, conflictInfo, intelligence.promptText
   );
   
-  const phase1Raw = await callGemini(PHASE1_SYSTEM_PROMPT, phase1Prompt, apiKey);
+  // TEMP: Phase 4.2A controlled misroute test — REMOVE AFTER
+  const beliefModelId = marketId === 'putin-out-before-2027'
+    ? 'gemini-2.5-flash'  // INVALID for belief layer (SYNTHESIS_LAYER model)
+    : MODEL_CONFIG.BELIEF_LAYER;
+
+  requireBeliefLayerModel(beliefModelId, 'deep_assessment_v4_phase1');
+
+
+  // PHASE 1 uses BELIEF_LAYER model - this computes the probability
+  const phase1Raw = await callGemini(PHASE1_SYSTEM_PROMPT, phase1Prompt, apiKey, 'BELIEF_LAYER');
   
   // Parse Phase 1 JSON
   let parsed: any;
@@ -681,7 +1249,8 @@ async function runV4Assessment(
   const worldModelContext = getWorldModelContext(archetypeInfo.archetype, marketType);
   const phase2Prompt = buildPhase2Prompt(marketQuestion, phase1, intelligence, worldModelContext);
   
-  const phase2Raw = await callGemini(PHASE2_SYSTEM_PROMPT, phase2Prompt, apiKey);
+  // PHASE 2 uses SYNTHESIS_LAYER model - this writes the narrative (no probability changes)
+  const phase2Raw = await callGemini(PHASE2_SYSTEM_PROMPT, phase2Prompt, apiKey, 'SYNTHESIS_LAYER');
   const phase2Timestamp = Date.now();
   
   // Extract BLUF from phase 2
@@ -770,7 +1339,7 @@ async function runV4Assessment(
     },
     _polymarketProb: polymarketProb,
     _delta: pricingResult.deltaPP,
-    _model: 'gemini-2.0-flash',
+    _model: MODEL_CONFIG.BELIEF_LAYER,
     _version: 'v4.4-with-tpd',
     assessmentProof,
     _v4Audit: {
@@ -837,6 +1406,27 @@ export const deepAssessV4 = onRequest({
       return;
     }
 
+    // ═══════════════════════════════════════════════════════════════════════════
+    // TEMPORAL VALIDITY GUARD - MUST RUN BEFORE ANY LLM INVOCATION
+    // ═══════════════════════════════════════════════════════════════════════════
+    const temporalCheck = checkTemporalValidity({
+      question: market.question || market.title,
+      endDate: market.endDate,
+      id: marketId,
+      slug: market.slug
+    });
+
+    if (!temporalCheck.canProceed) {
+      logger.warn(`[V4] Market ${marketId} failed temporal validity: ${temporalCheck.status}`);
+      res.status(400).json(createPastDatedMarketResponse(temporalCheck, {
+        id: marketId,
+        slug: market.slug,
+        question: market.question
+      }));
+      return;
+    }
+    // ═══════════════════════════════════════════════════════════════════════════
+
     const marketQuestion = market.question || market.title;
     const normalizedQuestion = typeof marketQuestion === 'string' ? marketQuestion : '';
     const normalizedRegion = typeof region === 'string' ? region.toLowerCase().trim() : undefined;
@@ -863,6 +1453,98 @@ export const deepAssessV4 = onRequest({
     const intelligence = formatContextForBLUF(context);
     
     logger.info(`[V4] Context: ${context.totalArticles} articles, ${context.totalWords} words`);
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // PRE-ASSESSMENT ABSTENTION GATE - MUST RUN BEFORE ANY LLM INVOCATION
+    // CRITICAL: If this triggers, NO probability computation occurs
+    // ═══════════════════════════════════════════════════════════════════════════
+    const hoursUntilResolution = marketResolutionTime 
+      ? (marketResolutionTime - Date.now()) / (1000 * 60 * 60)
+      : null;
+    
+    const abstentionCheck = checkPreAssessmentAbstention(
+      marketId,
+      region,
+      normalizedQuestion,
+      context,
+      hoursUntilResolution
+    );
+    
+    if (abstentionCheck.decision === 'ABSTAIN') {
+      logger.warn('[V4] PRE-ASSESSMENT ABSTENTION TRIGGERED', {
+        marketId,
+        region,
+        abstentionCode: abstentionCheck.abstentionCode,
+        reason: abstentionCheck.reason
+      });
+      
+      // Return ABSTAINED response - NO probability computed
+      res.json({
+        success: false,
+        status: 'ABSTAINED',
+        marketId,
+        region,
+        abstentionCode: abstentionCheck.abstentionCode,
+        reason: abstentionCheck.reason,
+        negativeIndicators: abstentionCheck.negativeIndicators,
+        contextStats: abstentionCheck.contextStats,
+        _note: 'Assessment blocked before LLM invocation due to insufficient evidence'
+      });
+      return;
+    }
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // PRECURSOR EVIDENCE GATE - Determines evidence tier
+    // Flow: NONE → ABSTAIN, PRECURSOR_ONLY → bounded, CONFIRMATORY → normal
+    // ═══════════════════════════════════════════════════════════════════════════
+    const allArticlesForPrecursor = [
+      ...(context.tier1Articles || []),
+      ...(context.tier2Articles || []),
+      ...(context.tier3Articles || [])
+    ];
+    
+    const precursorGateResult = evaluatePrecursorGate({
+      marketId,
+      region,
+      marketQuestion: normalizedQuestion,
+      marketClass: marketType, // Use marketType as proxy for class
+      marketType,
+      marketResolutionTime, // For CPA horizon check
+      contextStats: abstentionCheck.contextStats!,
+      packets: allArticlesForPrecursor.map(a => ({
+        id: a.id,
+        source: a.source,
+        text: a.fullText || a.title,
+        url: a.url,
+        timestamp: a.publishedAt || undefined,
+        sourceType: a.sourceType,
+        reliability: a.reliability
+      })),
+      preAssessmentPassed: true
+    });
+    
+    // Log for audit
+    logPrecursorGateResult(marketId, region, precursorGateResult);
+    
+    // If tier=NONE, abstain
+    if (!precursorGateResult.canProceed) {
+      logger.warn('[V4] PRECURSOR GATE ABSTENTION', {
+        marketId,
+        region,
+        tier: precursorGateResult.tier,
+        reason: precursorGateResult.reason
+      });
+      
+      res.json(createPrecursorAbstentionResponse(marketId, region, precursorGateResult));
+      return;
+    }
+    
+    // Get bounds if precursor-only
+    const precursorBounds = precursorGateResult.tier === 'PRECURSOR_ONLY'
+      ? getPrecursorBounds(marketType)
+      : undefined;
+    // ═══════════════════════════════════════════════════════════════════════════
 
     // Run V4 two-phase assessment
     const rawAssessment = await runV4Assessment(
@@ -894,17 +1576,64 @@ export const deepAssessV4 = onRequest({
     
     const assessment = applyEpistemicGuardrails(guardrailsInput);
 
-    // Recalculate pricing with guardrail-adjusted probability
-    const finalPricing = classifyPricing(assessment.probability, polymarketProb / 100);
-    assessment.pricing = {
-      signal: finalPricing.signal,
-      explanation: finalPricing.explanation,
-      isMaterialDivergence: finalPricing.isMaterialDivergence
-    };
-    assessment._delta = finalPricing.deltaPP;
+    // ═══════════════════════════════════════════════════════════════════════════
+    // APPLY PRECURSOR CONSTRAINTS IF PRECURSOR_ONLY TIER
+    // ═══════════════════════════════════════════════════════════════════════════
+    if (precursorGateResult.tier === 'PRECURSOR_ONLY' && precursorBounds) {
+      logger.info('[V4] Applying precursor-only constraints', {
+        marketId,
+        originalProbability: assessment.probability,
+        bounds: precursorBounds
+      });
+      
+      // Enforce bounds and constraints
+      const constrainedAssessment = enforcePrecursorConstraints(
+        assessment,
+        precursorGateResult.tier,
+        precursorBounds,
+        precursorGateResult.signals,
+        precursorGateResult.summary!,
+        marketType  // Pass marketClass for deterministic templates
+      );
+      
+      // Copy constrained values back
+      assessment.probability = constrainedAssessment.probability;
+      assessment.confidence = constrainedAssessment.confidence;
+      assessment.evidenceTier = constrainedAssessment.evidenceTier;
+      assessment.precursor = constrainedAssessment.precursor;
+      if (constrainedAssessment.pricing) {
+        assessment.pricing = constrainedAssessment.pricing;
+      }
+      
+      // Validate constraints
+      const validation = validatePrecursorConstraints(assessment);
+      if (!validation.valid) {
+        logger.error('[V4] Precursor constraint validation failed', {
+          marketId,
+          errors: validation.errors
+        });
+      }
+    } else {
+      // Add evidence tier for confirmatory assessments
+      assessment.evidenceTier = precursorGateResult.tier;
+    }
+    // ═══════════════════════════════════════════════════════════════════════════
 
-    // Save to Firebase
-    await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(assessment);
+    // Recalculate pricing ONLY for non-precursor assessments
+    // INVARIANT: T1 assessments must keep SPECULATIVE pricing
+    if (assessment.evidenceTier !== 'PRECURSOR_ONLY') {
+      const finalPricing = classifyPricing(assessment.probability, polymarketProb / 100);
+      assessment.pricing = {
+        signal: finalPricing.signal,
+        explanation: finalPricing.explanation,
+        isMaterialDivergence: finalPricing.isMaterialDivergence
+      };
+    }
+    assessment._delta = (assessment.probability - polymarketProb);
+
+    // Save to Firebase (scrub non-finite numbers to prevent Firebase rejection)
+    const scrubbedAssessment = scrubNonFiniteNumbers(assessment);
+    await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(scrubbedAssessment);
 
     // Anchor with OpenTimestamps
     const assessmentId = `${region}_${marketId}`;
@@ -921,6 +1650,40 @@ export const deepAssessV4 = onRequest({
     }).catch(err => {
       logger.warn(`[V4] Anchor error: ${err.message}`);
     });
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // SHADOW STATISTICS (OBSERVATIONAL ONLY)
+    // Shadow statistics are observational only. Any code that reads from shadow
+    // namespaces during assessment execution is a critical bug.
+    // ═══════════════════════════════════════════════════════════════════════════
+    if (SHADOW_STATS_ENABLED) {
+      const shadowSnapshot = buildPrecursorSnapshot(
+        marketId,
+        region,
+        precursorGateResult.tier,
+        marketType,
+        precursorGateResult.signals,
+        precursorBounds,
+        {
+          probability: assessment.probability,
+          confidence: assessment.confidence,
+          pricingSignal: assessment.pricing.signal
+        },
+        precursorGateResult.extraction?.scoring,
+        assessment.precursor?.flags
+      );
+      
+      // Add bound pressure if available
+      if (shadowSnapshot.bounds && assessment.precursor?.boundPressure) {
+        shadowSnapshot.bounds.boundPressure = assessment.precursor.boundPressure;
+      }
+      
+      // Fire-and-forget - shadow stats failure must not affect response
+      writePrecursorSnapshot(shadowSnapshot).catch(err => {
+        logger.warn('[V4] Shadow stats write failed', { error: err.message });
+      });
+    }
+    // ═══════════════════════════════════════════════════════════════════════════
 
     res.json({
       success: true,
@@ -943,6 +1706,8 @@ export const deepAssessV4 = onRequest({
       },
       epistemics: assessment.epistemics,
       temporal: assessment.temporal,
+      evidenceTier: assessment.evidenceTier,
+      ...(assessment.precursor && { precursor: assessment.precursor }),
       _originalProbability: assessment._originalProbability,
       _guardrailsApplied: assessment._guardrailsApplied,
       _temporalDecayApplied: assessment._temporalDecayApplied,
@@ -1014,6 +1779,28 @@ export const batchDeepAssessV4 = onRequest({
           continue;
         }
 
+        // ═══════════════════════════════════════════════════════════════════
+        // TEMPORAL VALIDITY GUARD - Skip past-dated markets
+        // ═══════════════════════════════════════════════════════════════════
+        const temporalCheck = checkTemporalValidity({
+          question: market.question || market.title,
+          endDate: market.endDate,
+          id: marketId,
+          slug: market.slug
+        });
+
+        if (!temporalCheck.canProceed) {
+          logger.warn(`[V4 Batch] Skipping ${marketId}: ${temporalCheck.status}`);
+          results.push({ 
+            marketId, 
+            status: 'skipped', 
+            reason: 'temporal_expired',
+            temporalStatus: temporalCheck.status 
+          });
+          continue;
+        }
+        // ═══════════════════════════════════════════════════════════════════
+
         const marketQuestion = market.question || market.title;
         const normalizedQuestion = typeof marketQuestion === 'string' ? marketQuestion : '';
         
@@ -1038,6 +1825,87 @@ export const batchDeepAssessV4 = onRequest({
         const primaryActor = actorFromQuestion ?? inferActorFromRegion(region);
 
         logger.info(`[V4 Batch] ${marketId}: type=${marketType}, actor=${primaryActor || 'unknown'}`);
+
+        // ═══════════════════════════════════════════════════════════════════
+        // PRE-ASSESSMENT ABSTENTION GATE - MUST RUN BEFORE ANY LLM INVOCATION
+        // ═══════════════════════════════════════════════════════════════════
+        const hoursUntilResolution = marketResolutionTime 
+          ? (marketResolutionTime - Date.now()) / (1000 * 60 * 60)
+          : null;
+        
+        const abstentionCheck = checkPreAssessmentAbstention(
+          marketId,
+          region,
+          normalizedQuestion,
+          regionContext,
+          hoursUntilResolution
+        );
+        
+        if (abstentionCheck.decision === 'ABSTAIN') {
+          logger.warn('[V4 Batch] PRE-ASSESSMENT ABSTENTION TRIGGERED', {
+            marketId,
+            region,
+            abstentionCode: abstentionCheck.abstentionCode,
+            reason: abstentionCheck.reason
+          });
+          
+          results.push({
+            marketId,
+            status: 'abstained',
+            abstentionCode: abstentionCheck.abstentionCode,
+            reason: abstentionCheck.reason,
+            contextStats: abstentionCheck.contextStats
+          });
+          continue;
+        }
+        // ═══════════════════════════════════════════════════════════════════
+
+        // ═══════════════════════════════════════════════════════════════════
+        // PRECURSOR EVIDENCE GATE
+        // ═══════════════════════════════════════════════════════════════════
+        const allArticlesForPrecursor = [
+          ...(regionContext.tier1Articles || []),
+          ...(regionContext.tier2Articles || []),
+          ...(regionContext.tier3Articles || [])
+        ];
+        
+        const precursorGateResult = evaluatePrecursorGate({
+          marketId,
+          region,
+          marketQuestion: normalizedQuestion,
+          marketClass: marketType,
+          marketType,
+          marketResolutionTime, // For CPA horizon check
+          contextStats: abstentionCheck.contextStats!,
+          packets: allArticlesForPrecursor.map(a => ({
+            id: a.id,
+            source: a.source,
+            text: a.fullText || a.title,
+            url: a.url,
+            timestamp: a.publishedAt || undefined,
+            sourceType: a.sourceType,
+            reliability: a.reliability
+          })),
+          preAssessmentPassed: true
+        });
+        
+        logPrecursorGateResult(marketId, region, precursorGateResult);
+        
+        if (!precursorGateResult.canProceed) {
+          results.push({
+            marketId,
+            status: 'abstained',
+            abstentionCode: precursorGateResult.abstentionCode,
+            reason: precursorGateResult.reason,
+            evidenceTier: 'NONE'
+          });
+          continue;
+        }
+        
+        const precursorBounds = precursorGateResult.tier === 'PRECURSOR_ONLY'
+          ? getPrecursorBounds(marketType)
+          : undefined;
+        // ═══════════════════════════════════════════════════════════════════
 
         const rawAssessment = await runV4Assessment(
           marketId,
@@ -1068,16 +1936,44 @@ export const batchDeepAssessV4 = onRequest({
         
         const assessment = applyEpistemicGuardrails(guardrailsInput);
 
-        // Recalculate pricing
-        const finalPricing = classifyPricing(assessment.probability, polymarketProb / 100);
-        assessment.pricing = {
-          signal: finalPricing.signal,
-          explanation: finalPricing.explanation,
-          isMaterialDivergence: finalPricing.isMaterialDivergence
-        };
-        assessment._delta = finalPricing.deltaPP;
+        // Apply precursor constraints if PRECURSOR_ONLY tier
+        if (precursorGateResult.tier === 'PRECURSOR_ONLY' && precursorBounds) {
+          const constrainedAssessment = enforcePrecursorConstraints(
+            assessment,
+            precursorGateResult.tier,
+            precursorBounds,
+            precursorGateResult.signals,
+            precursorGateResult.summary!,
+            marketType  // Pass marketClass for deterministic templates
+          );
+          
+          assessment.probability = constrainedAssessment.probability;
+          assessment.confidence = constrainedAssessment.confidence;
+          assessment.evidenceTier = constrainedAssessment.evidenceTier;
+          assessment.precursor = constrainedAssessment.precursor;
+          // CRITICAL: Keep SPECULATIVE pricing for T1, don't overwrite
+          if (constrainedAssessment.pricing) {
+            assessment.pricing = constrainedAssessment.pricing;
+          }
+        } else {
+          assessment.evidenceTier = precursorGateResult.tier;
+        }
 
-        await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(assessment);
+        // Recalculate pricing ONLY for non-precursor assessments
+        // INVARIANT: T1 assessments must keep SPECULATIVE pricing
+        if (assessment.evidenceTier !== 'PRECURSOR_ONLY') {
+          const finalPricing = classifyPricing(assessment.probability, polymarketProb / 100);
+          assessment.pricing = {
+            signal: finalPricing.signal,
+            explanation: finalPricing.explanation,
+            isMaterialDivergence: finalPricing.isMaterialDivergence
+          };
+        }
+        assessment._delta = (assessment.probability - polymarketProb);
+
+        // Save to Firebase (scrub non-finite numbers to prevent Firebase rejection)
+        const scrubbedAssessment = scrubNonFiniteNumbers(assessment);
+        await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(scrubbedAssessment);
 
         const assessmentId = `${region}_${marketId}`;
         anchorAssessmentInternal(assessmentId, {
@@ -1094,6 +1990,33 @@ export const batchDeepAssessV4 = onRequest({
           logger.warn(`[V4 Batch] Anchor error for ${assessmentId}: ${err.message}`);
         });
 
+        // Shadow statistics (observational only)
+        if (SHADOW_STATS_ENABLED) {
+          const shadowSnapshot = buildPrecursorSnapshot(
+            marketId,
+            region,
+            precursorGateResult.tier,
+            marketType,
+            precursorGateResult.signals,
+            precursorBounds,
+            {
+              probability: assessment.probability,
+              confidence: assessment.confidence,
+              pricingSignal: assessment.pricing.signal
+            },
+            precursorGateResult.extraction?.scoring,
+            assessment.precursor?.flags
+          );
+          
+          if (shadowSnapshot.bounds && assessment.precursor?.boundPressure) {
+            shadowSnapshot.bounds.boundPressure = assessment.precursor.boundPressure;
+          }
+          
+          writePrecursorSnapshot(shadowSnapshot).catch(err => {
+            logger.warn('[V4 Batch] Shadow stats write failed', { error: err.message });
+          });
+        }
+
         results.push({
           marketId,
           status: 'success',
@@ -1104,6 +2027,7 @@ export const batchDeepAssessV4 = onRequest({
           temporalDecayApplied: assessment._temporalDecayApplied,
           delta: assessment._delta,
           pricing: assessment.pricing.signal,
+          evidenceTier: assessment.evidenceTier,
           epistemics: {
             eventClass: assessment.epistemics?.eventClass,
             gateDecision: assessment.epistemics?.gate.decision,

@@ -7,7 +7,7 @@
  * - REMOVED: articles_by_region/{region}/{id} write
  * - KEPT: All dedup logic, quarantine logic, cleanliness checks
  * 
- * @version 2.0.0 - Canonical sink migration
+ * @version 2.1.0 - Added source normalization at write time
  */
 
 import { logger, getDb } from "../context";
@@ -17,6 +17,7 @@ import { checkDuplicate } from "./dedup";
 import { checkContentCleanliness } from "../extraction/contentCleanliness";
 import { recordQuarantine } from "../circuitBreaker/sourceHealth";
 import { writeCanonicalPacket } from "../../canonical-write";
+import { resolvePacketSource } from "../../precursor/types";
 
 async function incrementTelegramIngestionStats(
   article: Article
@@ -37,6 +38,15 @@ async function incrementTelegramIngestionStats(
  * Convert Article to OSINT packet format for canonical storage
  */
 function articleToPacket(article: Article, region: string): Record<string, any> {
+  // DATA HYGIENE: Normalize source at write time
+  const normalizedSource = resolvePacketSource({
+    source: article.source,
+    publisher: (article as any).publisher,
+    channelId: (article as any).channelId,
+    channel: (article as any).channel,
+    sourceId: (article as any).sourceId,
+  });
+  
   return {
     // Identity
     id: article.id,
@@ -46,8 +56,9 @@ function articleToPacket(article: Article, region: string): Record<string, any> 
     summary: article.fullText?.substring(0, 500) || '',
     fullText: article.fullText,
     
-    // Source info
-    source: article.source,
+    // Source info (normalized at write time)
+    source: normalizedSource,
+    sourceRaw: article.source,  // Keep original for audit
     sourceType: article.sourceType,
     sourceDomain: article.sourceDomain,
     url: article.url,

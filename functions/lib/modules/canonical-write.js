@@ -10,7 +10,7 @@
  * - Versioning
  * - New indexes
  *
- * @version 1.0.0
+ * @version 1.1.0 - Added source normalization at write time
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.writeCanonicalPacket = writeCanonicalPacket;
@@ -18,6 +18,7 @@ exports.checkForBadPath = checkForBadPath;
 exports.warnIfBadPath = warnIfBadPath;
 const firebase_functions_1 = require("firebase-functions");
 const utils_1 = require("../utils");
+const types_1 = require("./precursor/types");
 // ════════════════════════════════════════════════════════════════════════════════
 // COUNTRY COERCION (not hard-fail)
 // ════════════════════════════════════════════════════════════════════════════════
@@ -66,10 +67,19 @@ async function writeCanonicalPacket(country, packetId, packet) {
     const safeCountry = coerceCountry(country);
     // Ensure timestamp exists
     const ts = (_d = (_c = (_b = (_a = packet.ts) !== null && _a !== void 0 ? _a : packet.ingested_at) !== null && _b !== void 0 ? _b : packet.timestamp) !== null && _c !== void 0 ? _c : packet.published_at) !== null && _d !== void 0 ? _d : Date.now();
+    // DATA HYGIENE: Normalize source at write time
+    const normalizedSource = (0, types_1.resolvePacketSource)({
+        sourceId: packet.sourceId,
+        publisher: packet.publisher,
+        channelId: packet.channelId,
+        channel: packet.channel,
+        source: packet.source,
+    });
     // Build canonical path
     const path = `osint_packets/${safeCountry}/${packetId}`;
     try {
-        await db.ref(path).set(Object.assign(Object.assign({}, packet), { ts, country: safeCountry // Store country in packet for aggregation
+        await db.ref(path).set(Object.assign(Object.assign({}, packet), { source: normalizedSource, // DATA HYGIENE: Always write normalized source
+            ts, country: safeCountry // Store country in packet for aggregation
          }));
         firebase_functions_1.logger.debug(`[CanonicalWrite] ✓ ${path}`);
         return { success: true, path };

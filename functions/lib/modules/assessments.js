@@ -4,6 +4,19 @@
  *
  * AI-powered market analysis and deep assessments.
  *
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * DEPRECATION NOTICE
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * This module's OpenAI/GPT-4o assessment path is DEPRECATED.
+ *
+ * All new assessments should use deep-assessment-v4.ts which uses Gemini.
+ *
+ * INVARIANT: Only Gemini Pro / Gemini 2.x may compute probabilities.
+ * OpenAI/GPT models are BLOCKED from belief-layer operations.
+ *
+ * The functions in this module that use OpenAI will throw ModelEnforcementError.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *
  * CRITICAL: Field names MUST match original JS:
  * - bluf (not executiveSummary)
  * - keyEvidence (not keyFactors)
@@ -61,6 +74,10 @@ const utils_1 = require("../utils");
 const military_balance_1 = require("./military-balance");
 const classifyIntel_1 = require("../ingestion/classifyIntel");
 const pricing_1 = require("./pricing");
+// Temporal validity guard - MUST run before any LLM invocation
+const temporal_validity_guard_1 = require("./temporal-validity-guard");
+// Model enforcement - blocks OpenAI for belief operations
+const belief_layer_model_enforcement_1 = require("./belief-layer-model-enforcement");
 // Optional imports - may not exist in all deployments
 let getRecentLongFormReports;
 let LongFormReport;
@@ -664,6 +681,17 @@ function formatLongFormIntelForPrompt(reports, question) {
  */
 async function generateDeepAssessmentInternal(market, region, openai, intelPackets = null, ragKeys) {
     var _a, _b, _c, _d, _e, _f, _g;
+    // ═══════════════════════════════════════════════════════════════════════════
+    // DEPRECATION WARNING: This function uses OpenAI which is BLOCKED
+    // ═══════════════════════════════════════════════════════════════════════════
+    firebase_functions_1.logger.error('[DEPRECATED] generateDeepAssessmentInternal uses OpenAI/GPT-4o which is BLOCKED');
+    firebase_functions_1.logger.error('[DEPRECATED] Use deep-assessment-v4.ts (Gemini-based) instead');
+    // MODEL ENFORCEMENT: Block OpenAI usage for belief-layer operations
+    throw new belief_layer_model_enforcement_1.ModelEnforcementError('BLOCKED: This legacy assessment function uses OpenAI/GPT-4o which is no longer permitted for belief-layer operations. ' +
+        'Only Gemini Pro / Gemini 2.x may compute probabilities. ' +
+        'Please use the /deepAssessV4 endpoint instead.', 'gpt-4o', 'generateDeepAssessmentInternal');
+    // The code below is now unreachable but preserved for reference
+    // ═══════════════════════════════════════════════════════════════════════════
     const question = market.question || '';
     const polyProb = Math.round((((_b = (_a = market.outcomes) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.price) || market.probability || 0.5) * 100);
     const currentAssessment = market.assessment || {};
@@ -1041,6 +1069,28 @@ exports.deepAssessMarket = (0, https_1.onRequest)({
             res.status(404).json({ error: "Market not found" });
             return;
         }
+        // ═══════════════════════════════════════════════════════════════════════
+        // TEMPORAL VALIDITY GUARD - MUST RUN BEFORE ANY LLM INVOCATION
+        // ═══════════════════════════════════════════════════════════════════════
+        const temporalCheck = (0, temporal_validity_guard_1.checkTemporalValidity)({
+            question: market.question,
+            endDate: market.endDate,
+            id: marketId,
+            slug: market.slug
+        });
+        if (!temporalCheck.canProceed) {
+            firebase_functions_1.logger.warn(`[deepAssessMarket] Market ${marketId} failed temporal validity: ${temporalCheck.status}`);
+            res.status(400).json((0, temporal_validity_guard_1.createPastDatedMarketResponse)(temporalCheck, {
+                id: marketId,
+                slug: market.slug,
+                question: market.question
+            }));
+            return;
+        }
+        // ═══════════════════════════════════════════════════════════════════════
+        // DEPRECATION: This endpoint uses OpenAI which is now BLOCKED
+        // Redirect users to deep-assessment-v4 endpoint
+        firebase_functions_1.logger.warn(`[DEPRECATED] deepAssessMarket endpoint called - OpenAI is blocked`);
         firebase_functions_1.logger.info(`Generating deep assessment for ${marketId} in ${region}`);
         const openai = (0, utils_1.getOpenAI)();
         const deepAssessment = await generateDeepAssessmentInternal(market, region, openai);
@@ -1077,6 +1127,18 @@ exports.deepAssessMarket = (0, https_1.onRequest)({
         });
     }
     catch (error) {
+        // Handle specific error types
+        if (error instanceof belief_layer_model_enforcement_1.ModelEnforcementError) {
+            firebase_functions_1.logger.error("[BLOCKED] OpenAI model usage blocked:", error.message);
+            res.status(403).json({
+                ok: false,
+                error: error.message,
+                code: error.code,
+                redirect: '/api/deepAssessV4',
+                message: 'This endpoint is deprecated. Please use /api/deepAssessV4 (Gemini-based) instead.'
+            });
+            return;
+        }
         firebase_functions_1.logger.error("Deep assessment error:", error);
         res.status(500).json({ error: error.message });
     }
@@ -1109,6 +1171,41 @@ exports.getDeepAssessment = (0, https_1.onRequest)({
             res.status(404).json({ error: "Market not found" });
             return;
         }
+        // ═══════════════════════════════════════════════════════════════════════
+        // TEMPORAL VALIDITY GUARD - Check before returning or generating
+        // ═══════════════════════════════════════════════════════════════════════
+        const temporalCheck = (0, temporal_validity_guard_1.checkTemporalValidity)({
+            question: market.question,
+            endDate: market.endDate,
+            id: marketId,
+            slug: market.slug
+        });
+        if (!temporalCheck.canProceed) {
+            // Market window closed - can still return cached assessment with warning
+            const existingDeep = market.deepAssessment;
+            if (existingDeep) {
+                firebase_functions_1.logger.warn(`[getDeepAssessment] Market ${marketId} expired but has cached assessment`);
+                res.json({
+                    ok: true,
+                    cached: true,
+                    expired: true,
+                    temporalStatus: temporalCheck.status,
+                    marketId,
+                    region,
+                    deepAssessment: existingDeep,
+                    warning: temporalCheck.reason
+                });
+                return;
+            }
+            // No cache and market expired
+            res.status(400).json((0, temporal_validity_guard_1.createPastDatedMarketResponse)(temporalCheck, {
+                id: marketId,
+                slug: market.slug,
+                question: market.question
+            }));
+            return;
+        }
+        // ═══════════════════════════════════════════════════════════════════════
         // Check for existing assessment
         const existingDeep = market.deepAssessment;
         const isFresh = (existingDeep === null || existingDeep === void 0 ? void 0 : existingDeep.timestamp) &&
@@ -1180,6 +1277,18 @@ exports.getDeepAssessment = (0, https_1.onRequest)({
         });
     }
     catch (error) {
+        // Handle specific error types
+        if (error instanceof belief_layer_model_enforcement_1.ModelEnforcementError) {
+            firebase_functions_1.logger.error("[BLOCKED] OpenAI model usage blocked:", error.message);
+            res.status(403).json({
+                ok: false,
+                error: error.message,
+                code: error.code,
+                redirect: '/api/deepAssessV4',
+                message: 'This endpoint is deprecated for new assessments. Please use /api/deepAssessV4 (Gemini-based) instead.'
+            });
+            return;
+        }
         firebase_functions_1.logger.error("Get deep assessment error:", error);
         res.status(500).json({ error: error.message });
     }
@@ -1187,22 +1296,45 @@ exports.getDeepAssessment = (0, https_1.onRequest)({
 // ============================================================
 // SCHEDULED: Auto-generate deep assessments daily
 // ============================================================
+// DEPRECATED: This scheduled job uses OpenAI which is now BLOCKED
+// Assessment generation should be done via deep-assessment-v4.ts (Gemini)
+// This job is kept for reference but will not process any markets
 exports.autoGenerateDeepAssessments = (0, scheduler_1.onSchedule)({
     schedule: "0 3 * * *",
     secrets: [OPENAI_API_KEY],
     timeoutSeconds: 3600,
     memory: "2GiB"
 }, async (event) => {
+    // ═══════════════════════════════════════════════════════════════════════════
+    // DEPRECATION: This scheduled job is BLOCKED
+    // OpenAI/GPT models cannot be used for belief-layer operations
+    // Use the V4 assessment pipeline with Gemini instead
+    // ═══════════════════════════════════════════════════════════════════════════
+    firebase_functions_1.logger.error("[DEPRECATED] autoGenerateDeepAssessments is BLOCKED - OpenAI cannot be used for assessments");
+    firebase_functions_1.logger.error("[DEPRECATED] Assessment generation should migrate to Gemini-based deep-assessment-v4");
+    // Log deprecation stats but do not process any markets
+    const stats = {
+        message: 'DEPRECATED - OpenAI assessment path is blocked',
+        recommendation: 'Migrate to V4 assessment pipeline (Gemini)',
+        timestamp: Date.now(),
+        processed: 0,
+        skipped: 'all'
+    };
+    firebase_functions_1.logger.info("autoGenerateDeepAssessments SKIPPED (deprecated)", stats);
+    return; // Exit without processing
+    // The code below is preserved for reference but unreachable
+    // ═══════════════════════════════════════════════════════════════════════════
     firebase_functions_1.logger.info("Starting auto deep assessment generation (batched)");
     const db = (0, utils_1.getDb)();
     const openai = (0, utils_1.getOpenAI)();
     const MARKETS_PER_REGION = 5;
     const STALE_THRESHOLD = 24 * 60 * 60 * 1000;
-    const stats = { total: 0, generated: 0, skipped: 0, errors: 0, byRegion: {} };
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const legacyStats = { total: 0, generated: 0, skipped: 0, errors: 0, byRegion: {} };
     // Collect all markets that need assessment
     const marketsToProcess = [];
     for (const region of ASSESSMENT_REGIONS) {
-        stats.byRegion[region] = { generated: 0, skipped: 0, errors: 0 };
+        legacyStats.byRegion[region] = { generated: 0, skipped: 0, errors: 0 };
         try {
             const marketsSnap = await db.ref(`polymarketMarkets/${region}`).once('value');
             const marketsData = marketsSnap.val() || {};
@@ -1212,13 +1344,13 @@ exports.autoGenerateDeepAssessments = (0, scheduler_1.onSchedule)({
                 .sort((a, b) => (b.volume || 0) - (a.volume || 0))
                 .slice(0, MARKETS_PER_REGION);
             for (const market of markets) {
-                stats.total++;
+                legacyStats.total++;
                 const existingDeep = market.deepAssessment;
                 const isFresh = (existingDeep === null || existingDeep === void 0 ? void 0 : existingDeep.timestamp) &&
                     (Date.now() - existingDeep.timestamp) < STALE_THRESHOLD;
                 if (isFresh) {
-                    stats.skipped++;
-                    stats.byRegion[region].skipped++;
+                    legacyStats.skipped++;
+                    legacyStats.byRegion[region].skipped++;
                     continue;
                 }
                 marketsToProcess.push({ market, region });
@@ -1258,19 +1390,19 @@ exports.autoGenerateDeepAssessments = (0, scheduler_1.onSchedule)({
     // Count results
     for (const r of results) {
         if (r.error) {
-            stats.errors++;
+            legacyStats.errors++;
             const region = r.item.region;
-            if (stats.byRegion[region])
-                stats.byRegion[region].errors++;
+            if (legacyStats.byRegion[region])
+                legacyStats.byRegion[region].errors++;
         }
         else {
-            stats.generated++;
+            legacyStats.generated++;
             const region = r.item.region;
-            if (stats.byRegion[region])
-                stats.byRegion[region].generated++;
+            if (legacyStats.byRegion[region])
+                legacyStats.byRegion[region].generated++;
         }
     }
-    firebase_functions_1.logger.info("Auto deep assessment complete", stats);
+    firebase_functions_1.logger.info("Auto deep assessment complete", legacyStats);
 });
 // ============================================================
 // HTTP: Manual trigger for assessments

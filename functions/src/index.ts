@@ -20,6 +20,11 @@ export {
 } from './modules/health';
 
 // ============================================================
+// TELEGRAM PARSE PROXY (thin proxy, no hardening imports)
+// ============================================================
+export { parseTelegramProxy } from './modules/parse-telegram-proxy';
+
+// ============================================================
 // SCRAPERS MODULE - Daily ISW/Intel Ingestion
 // ============================================================
 export {
@@ -70,6 +75,20 @@ export { getMarketAssessment } from './api/public/getMarketAssessment';
 // ═══════════════════════════════════════════════════════════════
 export { deepAssessV4, batchDeepAssessV4 } from './modules/deep-assessment-v4';
 
+// ═══════════════════════════════════════════════════════════════
+// PRECURSOR TIER DIAGNOSTIC (No LLM call, safe for testing)
+// ═══════════════════════════════════════════════════════════════
+export { diagPrecursorTier } from './modules/precursor/diag-precursor-tier';
+
+// ═══════════════════════════════════════════════════════════════
+// DATA HYGIENE ENDPOINTS (One-time maintenance tasks)
+// ═══════════════════════════════════════════════════════════════
+export { 
+  hygieneMarketTimestamps,
+  hygieneOsintSources,
+  runDataHygiene 
+} from './modules/precursor/hygiene-endpoint';
+
 // Timestamps / Verification
 export { getProofStatusFunction as getProofStatus } from './modules/timestamps';
 
@@ -92,6 +111,13 @@ export { scheduledBadSinkAlert } from './alerts/discordBadSinkAlert';
 
 export { injectBadSinkTest } from './alerts/nonCanonicalSinkDetector';
 
+// ============================================================
+// EXPIRED MARKET FINALIZATION (Temporal Gate)
+// ============================================================
+export {
+  finalizeExpiredMarketsHttp,
+  scheduledFinalizeExpiredMarkets
+} from './modules/finalize-expired-markets';
 
 // Re-export core functions
 export {

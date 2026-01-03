@@ -470,13 +470,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
         factors: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>>;
     economic: z.ZodRecord<z.ZodString, z.ZodObject<{
@@ -486,13 +486,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
         factors: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>>;
     military: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
@@ -502,13 +502,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
         factors: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>>>;
     security: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
@@ -518,13 +518,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
         factors: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>>>;
     composite: z.ZodRecord<z.ZodString, z.ZodObject<{
@@ -534,13 +534,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
         factors: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>>;
 }, "strip", z.ZodTypeAny, {
@@ -548,33 +548,33 @@ export declare const IndicatorsSchema: z.ZodObject<{
     lastUpdated?: string;
     military?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
     economic?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
     political?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
     security?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
     updateFrequency?: string;
     composite?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
 }, {
@@ -582,33 +582,33 @@ export declare const IndicatorsSchema: z.ZodObject<{
     lastUpdated?: string;
     military?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
     economic?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
     political?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
     security?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
     updateFrequency?: string;
     composite?: Record<string, {
         description?: string;
-        trend?: string;
         score?: number;
+        trend?: string;
         factors?: string[];
     }>;
 }>;

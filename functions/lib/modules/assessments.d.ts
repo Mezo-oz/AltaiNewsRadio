@@ -3,6 +3,19 @@
  *
  * AI-powered market analysis and deep assessments.
  *
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * DEPRECATION NOTICE
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * This module's OpenAI/GPT-4o assessment path is DEPRECATED.
+ *
+ * All new assessments should use deep-assessment-v4.ts which uses Gemini.
+ *
+ * INVARIANT: Only Gemini Pro / Gemini 2.x may compute probabilities.
+ * OpenAI/GPT models are BLOCKED from belief-layer operations.
+ *
+ * The functions in this module that use OpenAI will throw ModelEnforcementError.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ *
  * CRITICAL: Field names MUST match original JS:
  * - bluf (not executiveSummary)
  * - keyEvidence (not keyFactors)

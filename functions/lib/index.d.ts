@@ -10,6 +10,7 @@
  * RE-ENABLE EXPORTS POST-V1 ONCE DEPLOY IS STABLE.
  */
 export { getSystemHealth, getPipelineAudit, recordHeartbeat } from './modules/health';
+export { parseTelegramProxy } from './modules/parse-telegram-proxy';
 export { scheduledMtprotoIngestion } from './modules/unified-ingestion/schedulers/scheduledMtprotoIngestion';
 export { scheduledWireIngestion, scheduledNewsIngestion, scheduledAnalysisIngestion } from './modules/unified-ingestion/schedulers';
 export { ping, quickHealthCheck } from './modules/validation';
@@ -17,12 +18,15 @@ export { getNewApiKey, rotateApiKey } from './api/keys/apiKeyEndpoints';
 export { createCheckoutSession, stripeWebhook, checkSubscription, createPortalSession } from './modules/stripe';
 export { getMarketAssessment } from './api/public/getMarketAssessment';
 export { deepAssessV4, batchDeepAssessV4 } from './modules/deep-assessment-v4';
+export { diagPrecursorTier } from './modules/precursor/diag-precursor-tier';
+export { hygieneMarketTimestamps, hygieneOsintSources, runDataHygiene } from './modules/precursor/hygiene-endpoint';
 export { getProofStatusFunction as getProofStatus } from './modules/timestamps';
 export { dailyIngestionSummary, // Replaces dailyAttestationSummary
 sloFreshnessCheck, ingestionStats, triggerDailySummary } from './alerts/dailyIngestionSummary';
 export { nonCanonicalSinkDetector, checkBadSinks, migrationStatus } from './alerts/nonCanonicalSinkDetector';
 export { scheduledBadSinkAlert } from './alerts/discordBadSinkAlert';
 export { injectBadSinkTest } from './alerts/nonCanonicalSinkDetector';
+export { finalizeExpiredMarketsHttp, scheduledFinalizeExpiredMarkets } from './modules/finalize-expired-markets';
 export { runV4Assessment, inferMarketType, extractPrimaryActor, inferActorFromRegion, inferDominantOutcome, clampProbability } from './modules/deep-assessment-v4';
 export { applyEpistemicGuardrails, applyTemporalDecay, classifyEventClass, computeEpistemicStats, evaluateEpistemicGate, projectEpistemicProbability, EPISTEMIC_PRIORS, HIGH_IMPACT_EVENT_CLASSES, DECAY_EXPONENT_BY_CLASS, NEAR_EXPIRY_THRESHOLD_HOURS } from './modules/epistemic-guardrails';
 export type { EpistemicEventClass, EpistemicGateDecision, EpistemicPriors, EpistemicsBlock, TemporalBlock, GuardrailsInput, GuardrailsOutput, TemporalDecayInput, TemporalDecayResult, InternalMechanismAssessment } from './modules/epistemic-guardrails';

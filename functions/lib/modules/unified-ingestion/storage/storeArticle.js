@@ -8,7 +8,7 @@
  * - REMOVED: articles_by_region/{region}/{id} write
  * - KEPT: All dedup logic, quarantine logic, cleanliness checks
  *
- * @version 2.0.0 - Canonical sink migration
+ * @version 2.1.0 - Added source normalization at write time
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.storeArticle = storeArticle;
@@ -17,6 +17,7 @@ const dedup_1 = require("./dedup");
 const contentCleanliness_1 = require("../extraction/contentCleanliness");
 const sourceHealth_1 = require("../circuitBreaker/sourceHealth");
 const canonical_write_1 = require("../../canonical-write");
+const types_1 = require("../../precursor/types");
 async function incrementTelegramIngestionStats(article) {
     // Only count Telegram
     if (article.sourceType !== 'telegram')
@@ -33,6 +34,14 @@ async function incrementTelegramIngestionStats(article) {
  */
 function articleToPacket(article, region) {
     var _a;
+    // DATA HYGIENE: Normalize source at write time
+    const normalizedSource = (0, types_1.resolvePacketSource)({
+        source: article.source,
+        publisher: article.publisher,
+        channelId: article.channelId,
+        channel: article.channel,
+        sourceId: article.sourceId,
+    });
     return {
         // Identity
         id: article.id,
@@ -40,8 +49,9 @@ function articleToPacket(article, region) {
         title: article.title,
         summary: ((_a = article.fullText) === null || _a === void 0 ? void 0 : _a.substring(0, 500)) || '',
         fullText: article.fullText,
-        // Source info
-        source: article.source,
+        // Source info (normalized at write time)
+        source: normalizedSource,
+        sourceRaw: article.source, // Keep original for audit
         sourceType: article.sourceType,
         sourceDomain: article.sourceDomain,
         url: article.url,

@@ -13,6 +13,9 @@
  *   - Browser never calls Cloud Run directly
  *   - Future hosting changes don't break anything
  *
+ * IMPORTANT: This module has NO hardening imports.
+ * It is a thin proxy only.
+ *
  * Location: functions/src/modules/parse-telegram-proxy.ts
  */
 /**

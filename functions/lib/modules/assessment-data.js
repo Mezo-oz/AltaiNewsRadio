@@ -27,6 +27,7 @@ exports.extractKeywords = extractKeywords;
 exports.getRegionsToQuery = getRegionsToQuery;
 const firebase_functions_1 = require("firebase-functions");
 const utils_1 = require("../utils");
+const types_1 = require("./precursor/types");
 // ============================================================
 // CROSS-REGIONAL CONFIGURATION (v1 FIX)
 // ============================================================
@@ -182,10 +183,10 @@ async function loadPacketsFromOsint(region, options = {}) {
             articles.push({
                 id: packetId,
                 url: p.url || '',
-                source: p.source || 'unknown',
+                source: (0, types_1.resolvePacketSource)(p), // DATA HYGIENE: resolve from multiple fields
                 sourceType: mapSourceType(p.sourceType),
                 reliability: p.reliability || 0.5,
-                reliabilityTier: getReliabilityTier(p.reliability || 0.5, p.source),
+                reliabilityTier: getReliabilityTier(p.reliability || 0.5, (0, types_1.resolvePacketSource)(p)),
                 assessmentRole: p.assessmentRole,
                 title: p.title || 'Untitled',
                 fullText: textContent,
@@ -241,10 +242,10 @@ async function loadArticlesFromIndex(region, options = {}) {
                 articles.push({
                     id: data.id || articleId,
                     url: data.url || '',
-                    source: data.source || 'unknown',
+                    source: (0, types_1.resolvePacketSource)(data), // DATA HYGIENE: resolve from multiple fields
                     sourceType: mapSourceType(data.sourceType),
                     reliability: data.reliability || 0.5,
-                    reliabilityTier: data.reliabilityTier || getReliabilityTier(data.reliability || 0.5, data.source),
+                    reliabilityTier: data.reliabilityTier || getReliabilityTier(data.reliability || 0.5, (0, types_1.resolvePacketSource)(data)),
                     assessmentRole: data.assessmentRole,
                     title: data.title || 'Untitled',
                     fullText: textContent,

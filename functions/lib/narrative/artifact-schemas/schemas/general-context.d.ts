@@ -47,16 +47,16 @@ export declare const GeneralContextArtifact: z.ZodObject<{
         title?: string;
         url?: string;
         publishedAt?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "valyu" | "eia" | "imf" | "worldbank" | "un" | "academic" | "exa" | "direct_api" | "llm_fallback";
-        tier?: "A" | "B" | "C" | "D";
         publisher?: string;
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
+        tier?: "A" | "B" | "C" | "D";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "valyu" | "eia" | "imf" | "worldbank" | "un" | "academic" | "exa" | "direct_api" | "llm_fallback";
-        tier?: "A" | "B" | "C" | "D";
         publisher?: string;
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
+        tier?: "A" | "B" | "C" | "D";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -134,9 +134,9 @@ export declare const GeneralContextArtifact: z.ZodObject<{
         title?: string;
         url?: string;
         publishedAt?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "valyu" | "eia" | "imf" | "worldbank" | "un" | "academic" | "exa" | "direct_api" | "llm_fallback";
-        tier?: "A" | "B" | "C" | "D";
         publisher?: string;
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
+        tier?: "A" | "B" | "C" | "D";
     };
     artifactType?: "general_context";
     scope?: "region" | "global" | "market";
@@ -172,9 +172,9 @@ export declare const GeneralContextArtifact: z.ZodObject<{
         title?: string;
         url?: string;
         publishedAt?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "valyu" | "eia" | "imf" | "worldbank" | "un" | "academic" | "exa" | "direct_api" | "llm_fallback";
-        tier?: "A" | "B" | "C" | "D";
         publisher?: string;
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
+        tier?: "A" | "B" | "C" | "D";
     };
     artifactType?: "general_context";
     scope?: "region" | "global" | "market";

@@ -17,6 +17,7 @@ const normalization_1 = require("./normalization");
 const classification_1 = require("./classification");
 const telemetry_1 = require("./telemetry");
 const canonical_write_1 = require("./canonical-write");
+const types_1 = require("./precursor/types");
 const TELEGRAM_API_ID = (0, params_1.defineSecret)('TELEGRAM_API_ID');
 const TELEGRAM_API_HASH = (0, params_1.defineSecret)('TELEGRAM_API_HASH');
 const TELEGRAM_SESSION = (0, params_1.defineSecret)('TELEGRAM_SESSION');
@@ -164,7 +165,13 @@ async function ingestTelegramMessages(channel, messages) {
             }
             // CROSS-REGION: Detect all relevant regions from message text
             const allRegions = detectCrossRegions(normalizedText, primaryRegion);
-            const packet = Object.assign({ id: packetId, title: normalizedTitle.substring(0, 100) + (normalizedTitle.length > 100 ? '...' : ''), summary: normalizedText.substring(0, 500), source: `Telegram: ${channel.name || channel.username}`, sourceType: 'telegram', url: `https://t.me/${channel.username}/${msg.id}`, region: primaryRegion, timestamp: msg.timestamp, reliability: channel.reliability, quality: quality, normalized: true, classification: {
+            // DATA HYGIENE: Normalize source at write time
+            const normalizedSource = (0, types_1.resolvePacketSource)({
+                source: `Telegram: ${channel.name || channel.username}`,
+                channel: channel.username,
+                channelId: channel.id,
+            });
+            const packet = Object.assign({ id: packetId, title: normalizedTitle.substring(0, 100) + (normalizedTitle.length > 100 ? '...' : ''), summary: normalizedText.substring(0, 500), source: normalizedSource, sourceType: 'telegram', url: `https://t.me/${channel.username}/${msg.id}`, region: primaryRegion, timestamp: msg.timestamp, reliability: channel.reliability, quality: quality, normalized: true, classification: {
                     eventType: classification.eventType,
                     severity: classification.severity,
                     credibilityScore: classification.credibilityScore,

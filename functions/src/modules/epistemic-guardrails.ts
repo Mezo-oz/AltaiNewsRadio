@@ -67,7 +67,7 @@ export interface EpistemicsBlock {
 }
 
 export interface TemporalBlock {
-  timeRemainingHours: number;
+  timeRemainingHours: number | null;  // null when no resolution time specified; NEVER Infinity/NaN
   timeFraction: number;
   decayExponent: number;
   baseProb: number;
@@ -419,12 +419,12 @@ export interface TemporalDecayResult {
 export function applyTemporalDecay(input: TemporalDecayInput): TemporalDecayResult {
   const { baseProbYes, marketStartTime, marketResolutionTime, now, eventClass, recentIndicatorCount } = input;
   
-  // If no resolution time, no decay
+  // If no resolution time, no decay - use null for timeRemainingHours (NEVER Infinity)
   if (!marketResolutionTime) {
     return {
       decayedProbYes: baseProbYes,
       temporal: {
-        timeRemainingHours: Infinity,
+        timeRemainingHours: null,  // Firebase-safe: null instead of Infinity
         timeFraction: 1.0,
         decayExponent: 1.0,
         baseProb: baseProbYes,
@@ -436,23 +436,33 @@ export function applyTemporalDecay(input: TemporalDecayInput): TemporalDecayResu
     };
   }
   
-  // Compute time fraction
+  // Compute time fraction with defensive guards
   const startTime = marketStartTime || (marketResolutionTime - 30 * 24 * 60 * 60 * 1000); // Default 30 days
   const t_total = marketResolutionTime - startTime;
   const t_remaining = Math.max(marketResolutionTime - now, 0);
   const timeFrac = Math.min(t_remaining / t_total, 1);
-  const timeRemainingHours = t_remaining / (1000 * 60 * 60);
+  
+  // DEFENSIVE: Compute timeRemainingHours safely (NEVER Infinity/NaN)
+  let timeRemainingHours: number | null = null;
+  if (Number.isFinite(t_remaining)) {
+    const hours = t_remaining / (1000 * 60 * 60);
+    if (Number.isFinite(hours)) {
+      timeRemainingHours = Math.max(0, hours);
+    }
+  }
   
   // Get decay exponent for this event class
   const decayExponent = DECAY_EXPONENT_BY_CLASS[eventClass] || DECAY_EXPONENT_BY_CLASS.DEFAULT_GEOPOLITICS;
   
-  // Check near-expiry hard override
+  // Check near-expiry hard override (only if we have a valid timeRemainingHours)
   const nearExpiryThreshold = NEAR_EXPIRY_THRESHOLD_HOURS[eventClass] || 6;
-  const nearExpiryOverride = timeRemainingHours < nearExpiryThreshold && baseProbYes < 0.85;
+  const nearExpiryOverride = timeRemainingHours !== null && 
+                             timeRemainingHours < nearExpiryThreshold && 
+                             baseProbYes < 0.85;
   
   if (nearExpiryOverride) {
     logger.warn(
-      `[TemporalDecay] NEAR_EXPIRY_OVERRIDE: eventClass=${eventClass} timeRemaining=${timeRemainingHours.toFixed(1)}h < ${nearExpiryThreshold}h`
+      `[TemporalDecay] NEAR_EXPIRY_OVERRIDE: eventClass=${eventClass} timeRemaining=${timeRemainingHours!.toFixed(1)}h < ${nearExpiryThreshold}h`
     );
     
     return {
@@ -464,7 +474,7 @@ export function applyTemporalDecay(input: TemporalDecayInput): TemporalDecayResu
         baseProb: baseProbYes,
         finalProb: 0,
         nearExpiryOverride: true,
-        reason: `Near-expiry override: ${timeRemainingHours.toFixed(1)}h remaining < ${nearExpiryThreshold}h threshold`
+        reason: `Near-expiry override: ${timeRemainingHours!.toFixed(1)}h remaining < ${nearExpiryThreshold}h threshold`
       },
       nearExpiryOverride: true
     };

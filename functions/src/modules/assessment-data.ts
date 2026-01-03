@@ -15,6 +15,7 @@
 
 import { logger } from 'firebase-functions';
 import { getDb } from '../utils';
+import { resolvePacketSource } from './precursor/types';
 
 // ============================================================
 // TYPES
@@ -304,10 +305,10 @@ async function loadPacketsFromOsint(
       articles.push({
         id: packetId,
         url: p.url || '',
-        source: p.source || 'unknown',
+        source: resolvePacketSource(p),  // DATA HYGIENE: resolve from multiple fields
         sourceType: mapSourceType(p.sourceType),
         reliability: p.reliability || 0.5,
-        reliabilityTier: getReliabilityTier(p.reliability || 0.5, p.source),
+        reliabilityTier: getReliabilityTier(p.reliability || 0.5, resolvePacketSource(p)),
         assessmentRole: p.assessmentRole,
         title: p.title || 'Untitled',
         fullText: textContent,
@@ -387,10 +388,10 @@ async function loadArticlesFromIndex(
         articles.push({
           id: data.id || articleId,
           url: data.url || '',
-          source: data.source || 'unknown',
+          source: resolvePacketSource(data),  // DATA HYGIENE: resolve from multiple fields
           sourceType: mapSourceType(data.sourceType),
           reliability: data.reliability || 0.5,
-          reliabilityTier: data.reliabilityTier || getReliabilityTier(data.reliability || 0.5, data.source),
+          reliabilityTier: data.reliabilityTier || getReliabilityTier(data.reliability || 0.5, resolvePacketSource(data)),
           assessmentRole: data.assessmentRole,
           title: data.title || 'Untitled',
           fullText: textContent,

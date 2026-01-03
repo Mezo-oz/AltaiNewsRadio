@@ -9,11 +9,12 @@
  * - Versioning
  * - New indexes
  * 
- * @version 1.0.0
+ * @version 1.1.0 - Added source normalization at write time
  */
 
 import { logger } from 'firebase-functions';
 import { getDb } from '../utils';
+import { resolvePacketSource } from './precursor/types';
 
 // ════════════════════════════════════════════════════════════════════════════════
 // COUNTRY COERCION (not hard-fail)
@@ -86,12 +87,22 @@ export async function writeCanonicalPacket(
   // Ensure timestamp exists
   const ts = packet.ts ?? packet.ingested_at ?? packet.timestamp ?? packet.published_at ?? Date.now();
   
+  // DATA HYGIENE: Normalize source at write time
+  const normalizedSource = resolvePacketSource({
+    sourceId: packet.sourceId,
+    publisher: packet.publisher,
+    channelId: packet.channelId,
+    channel: packet.channel,
+    source: packet.source,
+  });
+  
   // Build canonical path
   const path = `osint_packets/${safeCountry}/${packetId}`;
   
   try {
     await db.ref(path).set({
       ...packet,
+      source: normalizedSource,  // DATA HYGIENE: Always write normalized source
       ts,  // Ensure ts is always present for time-based queries
       country: safeCountry  // Store country in packet for aggregation
     });

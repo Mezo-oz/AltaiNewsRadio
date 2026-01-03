@@ -9,7 +9,7 @@
  * - Versioning
  * - New indexes
  *
- * @version 1.0.0
+ * @version 1.1.0 - Added source normalization at write time
  */
 export interface WriteResult {
     success: boolean;

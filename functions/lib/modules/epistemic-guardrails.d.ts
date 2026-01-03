@@ -49,7 +49,7 @@ export interface EpistemicsBlock {
     facts: string[];
 }
 export interface TemporalBlock {
-    timeRemainingHours: number;
+    timeRemainingHours: number | null;
     timeFraction: number;
     decayExponent: number;
     baseProb: number;

@@ -7,7 +7,7 @@
  * - REMOVED: articles_by_region/{region}/{id} write
  * - KEPT: All dedup logic, quarantine logic, cleanliness checks
  *
- * @version 2.0.0 - Canonical sink migration
+ * @version 2.1.0 - Added source normalization at write time
  */
 import type { Article } from "../core/types";
 /**
