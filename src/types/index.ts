@@ -19,3 +19,14 @@ export type {
   WhyThisAssessmentProps,
   RelevantSourcesProps
 } from './ui';
+
+export type {
+  AttributionEvent,
+  HandoffConfig
+} from './attribution';
+
+export {
+  DEFAULT_HANDOFF_CONFIG,
+  deriveDirectionFromProbability,
+  formatAssessment
+} from './attribution';

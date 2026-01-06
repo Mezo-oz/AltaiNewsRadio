@@ -17,6 +17,9 @@ export { MarketCard } from './MarketCard';
 export { WhyThisAssessment } from './WhyThisAssessment';
 export { RelevantSourcesList } from './RelevantSources';
 
+// Attribution
+export { PolymarketHandoff, PolymarketHandoffCompact } from './PolymarketHandoff';
+
 // Pages
 export { FeedPage } from './FeedPage';
 export { MarketDetailPage } from './MarketDetailPage';

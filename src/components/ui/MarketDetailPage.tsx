@@ -14,6 +14,7 @@ import React from 'react';
 import { MarketDetailProps, AssessmentHistoryEntry } from '../../types/ui';
 import { ConfidenceBadge, ConfidenceBadgeCompact } from './ConfidenceBadge';
 import { WhyThisAssessment } from './WhyThisAssessment';
+import { PolymarketHandoff } from './PolymarketHandoff';
 import { 
   getAnswerLabel, 
   formatRelativeTime,
@@ -103,6 +104,21 @@ export const MarketDetailPage: React.FC<MarketDetailProps> = ({ market, onBack }
           sources={market.relevantSources}
           isExpanded={true}
         />
+        
+        {/* ═══════════════════════════════════════════════════════════════════════
+            V1 BUILDERS ATTRIBUTION: Polymarket Handoff
+            ═══════════════════════════════════════════════════════════════════════
+            Direction-only assessment with explicit handoff to Polymarket.
+            No trading advice. No execution. No sizing.
+            ═══════════════════════════════════════════════════════════════════════ */}
+        <div style={styles.handoffSection}>
+          <PolymarketHandoff
+            marketId={market.marketId}
+            probability={market.probability}
+            confidence={market.confidence}
+            showAssessment={true}
+          />
+        </div>
         
         {/* Assessment History (collapsed by default per Polish #3) */}
         {market.assessmentHistory && market.assessmentHistory.length > 1 && (
@@ -335,6 +351,11 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '13px',
     color: '#854d0e',
     marginBottom: '4px'
+  },
+  handoffSection: {
+    marginTop: '24px',
+    paddingTop: '24px',
+    borderTop: '1px solid #e2e8f0'
   }
 };
 

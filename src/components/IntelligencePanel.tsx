@@ -1,5 +1,6 @@
 import { TrendingUp, BarChart3, ExternalLink, Database, Zap, ChevronLeft, ChevronRight, Target, AlertCircle, ArrowUp, ArrowDown, ArrowRight, Info, Clock, DollarSign, AlertTriangle, Calendar } from 'lucide-react';
 import { Market } from '../hooks/useMarkets';
+import { useAttribution } from '../hooks/useAttribution';
 import { VerificationBadge } from './VerificationBadge';
 import { RelevantReporting } from './RelevantReporting';
 
@@ -81,6 +82,13 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
       </div>
     );
   }
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 BUILDERS ATTRIBUTION: Hook for Polymarket handoff
+  // ═══════════════════════════════════════════════════════════════════════════════
+  const { handleHandoff } = useAttribution({ 
+    debug: process.env.NODE_ENV === 'development' 
+  });
 
   const formatTime = (ts?: number | string): string => {
     if (!ts) return 'Recently';
@@ -605,16 +613,29 @@ export function IntelligencePanel({ market, isCollapsed = false, onToggleCollaps
               )}
             </div>
 
-            {/* View on Polymarket */}
-            <a 
-              href={market.polymarketUrl || `https://polymarket.com/event/${market.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 text-purple-300 py-3 px-4 rounded text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2"
-            >
-              <ExternalLink className="w-4 h-4" />
-              View on Polymarket
-            </a>
+            {/* ═══════════════════════════════════════════════════════════════════
+                V1 BUILDERS ATTRIBUTION: Polymarket Handoff
+                ═══════════════════════════════════════════════════════════════════
+                Direction-only. No trading advice. No execution. No sizing.
+                ═══════════════════════════════════════════════════════════════════ */}
+            <div className="space-y-2">
+              <button 
+                onClick={() => handleHandoff(
+                  market.id,
+                  market.probability,
+                  market.confidence || 'medium',
+                  market.polymarketUrl || `https://polymarket.com/event/${market.slug}`
+                )}
+                className="w-full bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 text-purple-300 py-3 px-4 rounded text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+              >
+                <ExternalLink className="w-4 h-4" />
+                View on Polymarket
+                <span className="text-purple-400/60 text-xs normal-case">(via Altai)</span>
+              </button>
+              <p className="text-[9px] text-gray-600 text-center">
+                Altai provides intelligence assessments, not trading advice.
+              </p>
+            </div>
           </div>
         ) : (
           <div className="flex-1 flex items-center justify-center p-8 h-full">

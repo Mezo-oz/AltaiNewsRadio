@@ -5,3 +5,4 @@
  */
 
 export { useFeed } from './useFeed';
+export { useAttribution } from './useAttribution';

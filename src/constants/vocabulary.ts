@@ -41,7 +41,17 @@ export const VOCABULARY = {
   
   // Explainer
   WHAT_ALTAI_IS: 'What Altai Is',
-  WHAT_ALTAI_IS_NOT: 'What Altai Is Not'
+  WHAT_ALTAI_IS_NOT: 'What Altai Is Not',
+  
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 BUILDERS ATTRIBUTION: Intelligence-first language
+  // ═══════════════════════════════════════════════════════════════════════════════
+  ALTAI_ASSESSMENT: 'Altai assessment',
+  VIEW_ON_POLYMARKET: 'View on Polymarket',
+  VIA_ALTAI: 'via Altai',
+  OSINT_BASED: 'Based on OSINT-driven analysis',
+  NOT_TRADING_ADVICE: 'Altai provides intelligence assessments, not trading advice',
+  LIKELIHOOD: 'likelihood'
 } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════════

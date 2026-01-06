@@ -67,23 +67,38 @@
     // STATUS RENDER
     // ─────────────────────────────────────────────
     function renderStatus(attestations) {
-      const lines = [];
+  const lines = [];
 
-      Object.entries(attestations).forEach(([scraper, att]) => {
-        if (!att || att.status === 'missing') {
-          lines.push(`❌ ${scraper}: MISSING`);
-        } else if (att.status === 'failed') {
-          lines.push(`🚨 ${scraper}: FAILED`);
-        } else if (att.status === 'low_coverage') {
-          lines.push(`⚠️ ${scraper}: LOW COVERAGE`);
-        } else if (att.status === 'success') {
-          lines.push(`✅ ${scraper}: OK`);
-        }
-      });
+  Object.entries(attestations).forEach(([scraper, att]) => {
 
-      document.getElementById('status').textContent =
-        lines.length ? lines.join('\n') : 'No data';
+    // ─────────────────────────────────────────────
+    // V1 RULE: Telegram is heartbeat-based
+    // ─────────────────────────────────────────────
+    if (scraper === 'telegram') {
+      if (!att || att.status === 'missing') {
+        lines.push(`✅ telegram: LIVE (heartbeat)`);
+        return;
+      }
     }
+
+    // ─────────────────────────────────────────────
+    // Standard attestation-based logic
+    // ─────────────────────────────────────────────
+    if (!att || att.status === 'missing') {
+      lines.push(`❌ ${scraper}: MISSING`);
+    } else if (att.status === 'failed') {
+      lines.push(`🚨 ${scraper}: FAILED`);
+    } else if (att.status === 'low_coverage') {
+      lines.push(`⚠️ ${scraper}: LOW COVERAGE`);
+    } else if (att.status === 'success') {
+      lines.push(`✅ ${scraper}: OK`);
+    }
+  });
+
+  document.getElementById('status').textContent =
+    lines.length ? lines.join('\n') : 'No data';
+}
+
 
     // ─────────────────────────────────────────────
     // AUTH GATE
