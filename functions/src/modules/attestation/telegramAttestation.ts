@@ -180,6 +180,16 @@ export async function writeTelegramDailyAttestation() {
   // ─────────────────────────────────────────────
   // 6. WRITE ATTESTATION
   // ─────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 DISABLED: Non-authoritative Telegram attestation writer
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // This Cloud Function is NOT authoritative for Telegram ingestion metrics.
+  // The RPi MTProto pipeline ingests Telegram data but writes to different paths.
+  // Writing zeros or inferred values here is misleading.
+  //
+  // Telegram health is visible via heartbeats only until a proper
+  // RPi-driven delta attestation is implemented.
+  // ═══════════════════════════════════════════════════════════════════════════════
   const attestation = {
     ...attestationInput,
     generatedAt: now,
@@ -187,23 +197,24 @@ export async function writeTelegramDailyAttestation() {
     status,
   };
 
-  await db
-  .ref(`system/attestations/telegram/${today}`)
-  .set(attestation);
+  // V1 DISABLED: Do not write non-authoritative attestation
+  // await db
+  //   .ref(`system/attestations/telegram/${today}`)
+  //   .set(attestation);
 
-    logger.info('[Attestation:Telegram] Written', {
-      date: today,
-      status,
-      articlesIngested,
-      channelsSeen,
-      channelsEnqueued,
-      hash: hash.slice(0, 12),
-    });
+  logger.info('[Attestation:Telegram] SKIPPED (V1: non-authoritative writer disabled)', {
+    date: today,
+    status,
+    articlesIngested,
+    channelsSeen,
+    channelsEnqueued,
+    hash: hash.slice(0, 12),
+  });
 
-    // 🚨 DISCORD ALERT (FAILURES ONLY)
-    await alertIfFailed('telegram', today, status);
+  // V1 DISABLED: Do not alert on non-authoritative data
+  // await alertIfFailed('telegram', today, status);
 
-    return attestation;
+  return attestation;
 
 }
 

@@ -3,7 +3,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.scheduledMtprotoIngestion = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const context_1 = require("../context");
-const telegramAttestation_1 = require("../../attestation/telegramAttestation");
 const mtproto_1 = require("../mtproto");
 // NOTE:
 // Telegram ingestion is handled via telegram-primary (MTProto relay).
@@ -35,7 +34,8 @@ exports.scheduledMtprotoIngestion = (0, scheduler_1.onSchedule)({ schedule: '*/1
             expectedIntervalHours: 0.17,
             staleAfterMs: 20 * 60 * 1000
         });
-        await (0, telegramAttestation_1.writeTelegramDailyAttestation)();
+        // V1 DISABLED: Non-authoritative attestation writer
+        // await writeTelegramDailyAttestation();
     }
     catch (error) {
         context_1.logger.error('[Scheduled:MTProto] Failed:', error.message);

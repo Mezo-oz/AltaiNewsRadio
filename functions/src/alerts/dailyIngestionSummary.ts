@@ -316,11 +316,14 @@ export const dailyIngestionSummary = onSchedule(
       });
       
       // Update attestations (backward compat)
-      await db.ref(`system/attestations/telegram/${date}`).set({
-        status: (counts.bySource.telegram || 0) > 0 ? 'OK' : 'MISSING',
-        articlesIngested: counts.bySource.telegram || 0,
-        timestamp: now
-      });
+      // V1 DISABLED: Non-authoritative Telegram attestation writer
+      // This Cloud Function counts canonical packets, not actual ingestion.
+      // The RPi MTProto pipeline is authoritative for Telegram ingestion.
+      // await db.ref(`system/attestations/telegram/${date}`).set({
+      //   status: (counts.bySource.telegram || 0) > 0 ? 'OK' : 'MISSING',
+      //   articlesIngested: counts.bySource.telegram || 0,
+      //   timestamp: now
+      // });
       await db.ref(`system/attestations/isw/${date}`).set({
         status: (counts.bySource.isw || 0) > 0 ? 'OK' : 'MISSING',
         articlesIngested: counts.bySource.isw || 0,

@@ -1,6 +1,7 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger, getDb, sleep } from "../context";
-import { writeTelegramDailyAttestation } from "../../attestation/telegramAttestation";
+// V1 DISABLED: Non-authoritative Telegram attestation writer
+// import { writeTelegramDailyAttestation } from "../../attestation/telegramAttestation";
 
 import {
   ingestFromRSS,
@@ -46,7 +47,8 @@ export const scheduledMtprotoIngestion = onSchedule(
         expectedIntervalHours: 0.17,
         staleAfterMs: 20 * 60 * 1000
       });
-      await writeTelegramDailyAttestation();
+      // V1 DISABLED: Non-authoritative attestation writer
+      // await writeTelegramDailyAttestation();
     } catch (error: any) {
       logger.error('[Scheduled:MTProto] Failed:', error.message);
       
