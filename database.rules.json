@@ -1,184 +1,111 @@
 {
   "rules": {
-    ".read": false,
-    ".write": false,
-
-    "features": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-
-    "users": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid"
+    
+    "_comment_fix1": "FIX #1: Split write paths - system generates, admin approves",
+    
+    "world_model_proposals_generated": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.ops === true)",
+      ".write": "auth != null && auth.token.system === true",
+      "$country": {
+        "$month": {
+          "$proposalId": {
+            ".validate": "newData.hasChildren(['proposalId', 'type', 'status', 'createdAt'])"
+          }
+        }
       }
     },
 
-    "stripeCustomers": {
-      "$customerId": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "auth != null && auth.token.admin === true"
+    "world_model_proposals_admin": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.ops === true)",
+      ".write": "auth != null && auth.token.admin === true",
+      "$proposalId": {
+        ".validate": "newData.hasChildren(['status']) && newData.child('status').val().matches(/^(pending|approved|rejected|promoted)$/)"
       }
     },
 
-
-    "articles": {
+    "world_model": {
       ".read": "auth != null",
       ".write": "auth != null && auth.token.admin === true"
     },
 
-    "articles_by_region": {
-      ".read": "auth != null",
+    "world_model_snapshots": {
+      ".read": "auth != null && auth.token.admin === true",
       ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "world_model_audit_log": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.ops === true)",
+      ".write": "auth != null && (auth.token.system === true || auth.token.admin === true)"
+    },
+
+    "assessment_skips": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.ops === true)",
+      ".write": "auth != null && auth.token.system === true"
     },
 
     "assessments": {
       ".read": "auth != null",
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-    "assessment_proofs": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
-    },
-
-
-    "polymarketMarkets": {
-      ".read": true,
-      ".write": "auth != null && auth.token.admin === true"
+      ".write": "auth != null && auth.token.system === true"
     },
 
     "osint_packets": {
+      ".read": "auth != null",
       "$country": {
-        ".indexOn": ["ts"],
         "packets": {
-          ".indexOn": ["ts"]
-        }
-      },
-      "telegram": {
-        ".indexOn": ["ts"]
-      }
-    },
-
-
-    "fallback_requests": {
-      "telegram": {
-        ".read": true,
-        ".write": "auth != null && auth.token.admin === true",
-        "$channel": {
-          "$requestId": {
-            ".read": true,
-            "status": {
-              ".write": "auth != null && auth.token.admin === true"
-            },
-            "expiredAt": {
-              ".write": "auth != null && auth.token.admin === true"
-            }
-          }
+          ".write": "auth != null && auth.token.system === true",
+          ".indexOn": ["timestamp", "source"]
         }
       }
     },
 
-
-    "mtproto_snapshots": {
-      "telegram": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "newData.child('_secret').val() === root.child('system/mtproto/secret').val()",
-        "_secret": {
-          ".validate": false
-        },
-        "$channel": {
-          "$requestId": {
-            ".write": "newData.child('_secret').val() === root.child('system/mtproto/secret').val()",
-            "ingestedAt": {
-              ".write": "auth != null && auth.token.admin === true"
-            }
-          }
-        }
-      }
+    "integrity_snapshots": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.ops === true)",
+      ".write": "auth != null && auth.token.system === true"
     },
 
-  
-    "system": {
-      ".read": false,
-      ".write": false,
-
-      "attestations": {
-        "isw": {
-          ".read": true,
-          ".write": true
-        }
-      },
-
-      "ingestion": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "auth != null && auth.token.admin === true",
-
-        "lastRunByCategory": {
-          "isw": {
-            ".read": true,
-            ".write": true
-          }
-        }
-      },
-
-      "mtproto": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "auth != null && auth.token.admin === true",
-
-        "secret": {
-          ".read": false,
-          ".write": "auth != null && auth.token.admin === true"
-        },
-
-        "enabled": {
-          ".read": true,
-          ".write": "auth != null && auth.token.admin === true"
-        },
-
-        "lastHeartbeat": {
-          ".write": "auth != null && auth.token.admin === true"
-        },
-
-        "usage": {
-          ".read": "auth != null && auth.token.admin === true",
-          ".write": "auth != null && auth.token.admin === true"
-        },
-
-        "lastRequestByChannel": {
-          ".write": "auth != null && auth.token.admin === true"
-        }
-      },
-
-      "auditor": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "auth != null && auth.token.admin === true"
-      },
-
-      "lastPolymarketRefresh": {
-        ".read": true,
-        ".write": "auth != null && auth.token.admin === true"
-      },
-
-      "proofVerification": {
-        ".read": true,
-        ".write": "auth != null && auth.token.admin === true"
-      }
+    "fallback_counts": {
+      ".read": "auth != null && auth.token.system === true",
+      ".write": "auth != null && auth.token.system === true"
     },
 
-
- 
-    "audit_summaries": {
-      ".read": "auth != null && auth.token.admin === true",
+    "config": {
+      ".read": "auth != null",
       ".write": "auth != null && auth.token.admin === true"
     },
 
- 
-    "quarantine": {
-      ".read": "auth != null && auth.token.admin === true",
-      ".write": "auth != null && auth.token.admin === true"
+    "prompts": {
+      ".read": "auth != null && auth.token.system === true",
+      ".write": "auth != null && auth.token.admin === true",
+      "$type": {
+        "$versionId": {
+          ".validate": "!data.exists() || data.val() == newData.val()",
+          "_comment": "FIX #5: Prompts are immutable once written"
+        }
+      }
+    },
+
+    "alerts": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.ops === true)",
+      ".write": "auth != null && auth.token.system === true"
+    },
+
+    "_comment_fix3": "FIX #3: Debounce locks for skip retries",
+    
+    "skip_retry_locks": {
+      ".read": "auth != null && auth.token.system === true",
+      ".write": "auth != null && auth.token.system === true"
+    },
+
+    "_comment_fix6": "FIX #6: Scheduler cursor for cost ceiling",
+    
+    "assessment_scheduler_cursor": {
+      ".read": "auth != null && auth.token.system === true",
+      ".write": "auth != null && auth.token.system === true"
+    },
+
+    "assessment_retry_queue": {
+      ".read": "auth != null && auth.token.system === true",
+      ".write": "auth != null && auth.token.system === true"
     }
   }
 }

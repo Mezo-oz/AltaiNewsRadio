@@ -139,6 +139,117 @@ export declare const NEGATIVE_EVIDENCE_RULES: {
     readonly MAX_SCORE_CONTRIBUTION: 0.3;
 };
 /**
+ * Evidence Mass calculation replaces simple signal-count gating.
+ *
+ * EvidenceMass = Σ(signal_weight × source_reliability × signal_strength × recency_factor × diversity_factor)
+ *
+ * INVARIANTS:
+ * - MIN_EVIDENCE_MASS is fixed (does not depend on volume/time/region)
+ * - Quality outweighs quantity
+ * - Strong sparse evidence can unblock assessments
+ * - Firehose spam does not inflate confidence
+ * - Adaptation happens via inputs, not thresholds
+ */
+export declare const EVIDENCE_MASS_RULES: {
+    /** Fixed threshold - does not change based on conditions */
+    readonly MIN_EVIDENCE_MASS: 1;
+    /** Base weight per signal type (before modifiers) */
+    readonly SIGNAL_BASE_WEIGHT: {
+        readonly RHETORIC_SHIFT: 0.25;
+        readonly INFO_OPS: 0.2;
+        readonly DIPLOMATIC_POSTURE: 0.35;
+        readonly FORCE_POSTURE_HINT: 0.3;
+        readonly ECONOMIC_PRESSURE: 0.25;
+        readonly ELITE_SIGNAL: 0.35;
+        readonly PUBLIC_OPINION: 0.2;
+        readonly THIRD_PARTY_SIGNAL: 0.3;
+        readonly NEGATIVE_EVIDENCE: 0.25;
+        readonly STRUCTURAL_DIPLOMATIC_CONTEXT: 0.2;
+    };
+    /** Strength multipliers */
+    readonly STRENGTH_MULTIPLIER: {
+        readonly WEAK: 0.5;
+        readonly MODERATE: 1;
+        readonly STRONG: 1.5;
+    };
+    /** Recency factor by age bucket */
+    readonly RECENCY_FACTOR: {
+        /** ≤24h → full weight */
+        readonly FRESH_HOURS: 24;
+        readonly FRESH_FACTOR: 1;
+        /** ≤72h → reduced weight */
+        readonly RECENT_HOURS: 72;
+        readonly RECENT_FACTOR: 0.7;
+        /** ≤7d (168h) → low weight */
+        readonly MODERATE_HOURS: 168;
+        readonly MODERATE_FACTOR: 0.4;
+        /** >7d → minimal weight */
+        readonly STALE_FACTOR: 0.2;
+    };
+    /** Diversity factor by distinct sources */
+    readonly DIVERSITY_FACTOR: {
+        /** Single source → heavy penalty (echo chamber risk) */
+        readonly SINGLE_SOURCE: 0.4;
+        /** Two sources → moderate penalty */
+        readonly TWO_SOURCES: 0.7;
+        /** Three+ sources → full weight */
+        readonly THREE_PLUS_SOURCES: 1;
+    };
+    /** Default source reliability if unknown */
+    readonly DEFAULT_SOURCE_RELIABILITY: 0.4;
+};
+/**
+ * Calculate recency factor for a signal based on age.
+ */
+export declare function calculateRecencyFactor(timestamp: number): number;
+/**
+ * Calculate diversity factor based on distinct source count.
+ */
+export declare function calculateDiversityFactor(distinctSources: number): number;
+/**
+ * Evidence mass calculation result.
+ */
+export interface EvidenceMassResult {
+    /** Total evidence mass */
+    totalMass: number;
+    /** Whether mass meets threshold */
+    meetsThreshold: boolean;
+    /** Threshold used */
+    threshold: number;
+    /** Breakdown by signal */
+    breakdown: {
+        type: string;
+        direction: 'UP' | 'DOWN';
+        baseMass: number;
+        finalMass: number;
+        factors: {
+            baseWeight: number;
+            reliability: number;
+            strength: number;
+            recency: number;
+            diversity: number;
+        };
+    }[];
+    /** UP vs DOWN mass split */
+    upMass: number;
+    downMass: number;
+    netDirection: 'UP' | 'DOWN' | 'NEUTRAL';
+    /** Distinct sources counted */
+    distinctSources: number;
+    /** Assessment mode based on mass */
+    assessmentMode: 'deep' | 'fallback' | 'abstain';
+}
+/**
+ * Calculate evidence mass for a set of precursor signals.
+ *
+ * REPLACES signal-count gating with quality-weighted evaluation.
+ *
+ * @param signals - Array of precursor signals
+ * @param baseRateExists - Whether a base rate is available for fallback
+ * @returns Evidence mass result with breakdown
+ */
+export declare function calculateEvidenceMass(signals: PrecursorSignal[], baseRateExists?: boolean): EvidenceMassResult;
+/**
  * Rules for STRUCTURAL_DIPLOMATIC_CONTEXT derived signal.
  *
  * This is a context summarization bridge for long-horizon structural markets.

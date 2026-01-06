@@ -1,65 +1,91 @@
 /**
- * TELEGRAM SOURCE REGISTRY
+ * TELEGRAM SOURCE REGISTRY - VERIFIED IDENTIFIERS
  *
- * Tiered trust system with explicit bias labeling.
- * This is NOT about neutrality - it's about transparency.
- *
- * Tiers:
- *   1 = High-signal, reliable, bypass quarantine, weight 1.2-1.3
- *   2 = High-volume, bias flagged, bypass quarantine, weight 0.8-1.0
- *   3 = State/official signaling, bypass quarantine, weight 0.6-0.7
+ * CRITICAL: Each entry MUST have a valid Telegram identifier.
  *
  * Rules:
- *   - Tier 1 can anchor assessments
- *   - Tier 2 can support assessments (requires corroboration)
- *   - Tier 3 can inform claims only, never conclusions
+ * - telegramUsername: The EXACT Telegram channel username (without @)
+ * - telegramId: Numeric channel ID (preferred, more stable)
+ * - Object key: Internal reference only, NEVER used for fetching
  *
- * Weight caps in assessments:
- *   - Tier 1 max contribution: ~50%
- *   - Tier 2 max contribution: ~35%
- *   - Tier 3 max contribution: ~15%
+ * MTProto will fetch using: telegramId ?? telegramUsername
+ *
+ * Tiers:
+ *   1 = High-signal, reliable, weight 1.2-1.3
+ *   2 = High-volume, bias flagged, weight 0.8-1.0
+ *   3 = State/official signaling, weight 0.6-0.7
+ *
+ * @version 3.0 - Explicit telegramUsername/telegramId separation
  */
 export type SourceBias = 'independent' | 'independent_osint' | 'western_public' | 'russian_milblog' | 'ukrainian_official' | 'russian_official' | 'state_media' | 'nationalist' | 'aggregator' | 'tabloid' | 'unknown';
 export type SourceTier = 1 | 2 | 3;
 export interface TelegramSourceConfig {
+    /**
+     * REQUIRED: Exact Telegram username (without @)
+     * This is what MTProto uses to fetch if telegramId not set.
+     */
+    telegramUsername: string;
+    /**
+     * PREFERRED: Numeric channel ID (-100...)
+     * More stable than username. Used for fetching if available.
+     */
+    telegramId?: number;
     tier: SourceTier;
     bias: SourceBias;
     languages: string[];
     description?: string;
-    /** Skip letter-ratio check entirely */
     bypassQuarantine: boolean;
-    /** Weight multiplier for evidence scoring */
     weight: number;
+    region?: string;
 }
+/**
+ * Get the MTProto fetch target for a source config
+ * Prefers telegramId, falls back to telegramUsername
+ */
+export declare function getTelegramTarget(config: TelegramSourceConfig): string | number;
+/**
+ * VERIFIED TELEGRAM SOURCES
+ *
+ * Each telegramUsername has been verified to exist on Telegram.
+ * Object keys are INTERNAL ONLY and must NEVER be sent to MTProto.
+ */
 export declare const TELEGRAM_SOURCES: Record<string, TelegramSourceConfig>;
 /**
- * Get source config by channel name (handles variations)
+ * Get source config by internal key OR by telegramUsername
  */
-export declare function getTelegramSourceConfig(channelName: string): TelegramSourceConfig | null;
+export declare function getTelegramSourceConfig(keyOrUsername: string): TelegramSourceConfig | null;
 /**
- * Check if a channel should bypass quarantine
+ * Get all Telegram usernames for MTProto fetching
  */
-export declare function shouldBypassQuarantine(channelName: string): boolean;
+export declare function getAllTelegramUsernames(): string[];
 /**
- * Get evidence weight for a source
+ * Check if a username is in our registry
  */
-export declare function getSourceWeight(channelName: string): number;
+export declare function isRegisteredChannel(username: string): boolean;
 /**
  * Get source tier
  */
-export declare function getSourceTier(channelName: string): SourceTier | null;
+export declare function getSourceTier(username: string): SourceTier | null;
 /**
- * Get bias label for display
+ * Get source weight
  */
-export declare function getBiasLabel(channelName: string): string | null;
+export declare function getSourceWeight(username: string): number;
 /**
- * Get all sources by tier
+ * Check if should bypass quarantine
+ */
+export declare function shouldBypassQuarantine(username: string): boolean;
+/**
+ * Get sources by tier (returns telegramUsernames)
  */
 export declare function getSourcesByTier(tier: SourceTier): string[];
 /**
- * Get tier 1 sources (for assessment anchoring)
+ * Get tier 1 sources
  */
 export declare function getTier1Sources(): string[];
+/**
+ * Get bias label for display
+ */
+export declare function getBiasLabel(username: string): string | null;
 /**
  * Check if sources include at least one Tier 1
  */
@@ -70,7 +96,6 @@ export declare function hasTier1Source(sources: string[]): boolean;
 export declare function getBiasDistribution(sources: string[]): Record<SourceBias, number>;
 /**
  * Check if claim is corroborated across bias lines
- * (e.g., both Rybar AND DeepStateUA report same thing)
  */
 export declare function checkCrossBiasCorroboration(sources: string[]): {
     corroborated: boolean;
@@ -79,19 +104,10 @@ export declare function checkCrossBiasCorroboration(sources: string[]): {
 };
 /**
  * Calculate weighted evidence score from sources
- * Respects tier contribution caps
  */
 export declare function calculateWeightedScore(sources: string[]): {
     totalWeight: number;
     tierContributions: Record<SourceTier, number>;
     cappedScore: number;
 };
-/**
- * Get all registered channel names
- */
-export declare function getAllChannelNames(): string[];
-/**
- * Check if a channel is registered
- */
-export declare function isRegisteredChannel(channelName: string): boolean;
 //# sourceMappingURL=telegram-sources.d.ts.map

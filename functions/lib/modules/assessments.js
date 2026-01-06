@@ -76,6 +76,9 @@ const classifyIntel_1 = require("../ingestion/classifyIntel");
 const pricing_1 = require("./pricing");
 // Temporal validity guard - MUST run before any LLM invocation
 const temporal_validity_guard_1 = require("./temporal-validity-guard");
+// V1 Hardening: Eligibility and skip logic
+const eligibility_checker_1 = require("./assessments/eligibility/eligibility-checker");
+const skip_writer_1 = require("./assessments/eligibility/skip-writer");
 // Model enforcement - blocks OpenAI for belief operations
 const belief_layer_model_enforcement_1 = require("./belief-layer-model-enforcement");
 // Optional imports - may not exist in all deployments
@@ -1563,7 +1566,9 @@ exports.testAssessment = (0, https_1.onRequest)({
     try {
         const db = (0, utils_1.getDb)();
         const openai = (0, utils_1.getOpenAI)();
-        // Rate limit check
+        // ═══════════════════════════════════════════════════════════════════════════
+        // RATE LIMIT CHECK (unchanged)
+        // ═══════════════════════════════════════════════════════════════════════════
         const rateRef = db.ref('system/rateLimit/testAssessment');
         const rateSnap = await rateRef.once('value');
         const lastRun = ((_a = rateSnap.val()) === null || _a === void 0 ? void 0 : _a.lastRun) || 0;
@@ -1579,48 +1584,110 @@ exports.testAssessment = (0, https_1.onRequest)({
         await rateRef.set({ lastRun: Date.now() });
         // Get region from query
         const region = req.query.region || 'ukraine';
-        // Find first market without deep assessment
-        const marketsSnap = await db.ref(`polymarketMarkets/${region}`).once('value');
-        const marketsData = marketsSnap.val() || {};
-        const markets = Object.entries(marketsData)
+        // ═══════════════════════════════════════════════════════════════════════════
+        // V1 HARDENING: Use internal markets/ collection
+        // ═══════════════════════════════════════════════════════════════════════════
+        // 1. Load all markets from internal collection
+        const marketsSnap = await db.ref('markets').once('value');
+        const allMarkets = marketsSnap.val() || {};
+        // 2. Filter to active markets in requested region
+        const candidateMarkets = Object.entries(allMarkets)
             .map(([id, m]) => (Object.assign({ id }, m)))
-            .filter(m => !m.resolution && !m.deepAssessment)
-            .sort((a, b) => (b.volume || 0) - (a.volume || 0));
-        if (markets.length === 0) {
-            res.json({ ok: true, message: 'All markets already have assessments', region });
+            .filter(m => m.status === 'active' && m.region === region);
+        if (candidateMarkets.length === 0) {
+            res.json({
+                ok: true,
+                message: `No active markets found for region: ${region}`,
+                region,
+                marketsChecked: 0
+            });
             return;
         }
-        const market = markets[0];
-        firebase_functions_1.logger.info(`Test assessment for: ${market.question || market.title}`);
+        firebase_functions_1.logger.info(`[testAssessment] Found ${candidateMarkets.length} active markets in ${region}`);
+        // 3. Find first unassessed market
+        let selectedMarket = null;
+        for (const market of candidateMarkets) {
+            const assessmentSnap = await db.ref(`assessments/${region}/${market.id}`).once('value');
+            if (!assessmentSnap.exists()) {
+                selectedMarket = market;
+                break;
+            }
+        }
+        if (!selectedMarket) {
+            res.json({
+                ok: true,
+                message: 'All markets already have assessments',
+                region,
+                marketsChecked: candidateMarkets.length
+            });
+            return;
+        }
+        firebase_functions_1.logger.info(`[testAssessment] Selected unassessed market: ${selectedMarket.id}`);
+        // ═══════════════════════════════════════════════════════════════════════════
+        // V1 HARDENING: Run eligibility check
+        // ═══════════════════════════════════════════════════════════════════════════
+        const eligibility = await (0, eligibility_checker_1.checkAssessmentEligibility)(selectedMarket.id, region);
+        firebase_functions_1.logger.info(`[testAssessment] Eligibility check: ${eligibility.eligibleForAssessment ? 'PASS' : 'FAIL'}`, {
+            marketId: selectedMarket.id,
+            reason: eligibility.eligibilityReason,
+            level: eligibility.allowedAssessmentLevel
+        });
+        if (!eligibility.eligibleForAssessment) {
+            // Write skip record
+            await (0, skip_writer_1.writeSkipRecord)(selectedMarket.id, region, eligibility);
+            res.json({
+                ok: true,
+                status: 'skipped',
+                region,
+                marketId: selectedMarket.id,
+                question: selectedMarket.question || selectedMarket.title,
+                skipReason: eligibility.eligibilityReason,
+                retryAfter: eligibility.retryAfter,
+                message: `Market skipped due to ${eligibility.eligibilityReason}`,
+                marketsChecked: candidateMarkets.length
+            });
+            return;
+        }
+        // ═══════════════════════════════════════════════════════════════════════════
+        // PROCEED WITH ASSESSMENT (original logic, updated paths)
+        // ═══════════════════════════════════════════════════════════════════════════
+        firebase_functions_1.logger.info(`[testAssessment] Generating assessment for: ${selectedMarket.question || selectedMarket.title}`);
         // Generate assessment
-        const deepAssessment = await generateDeepAssessmentInternal(market, region, openai);
+        const deepAssessment = await generateDeepAssessmentInternal(selectedMarket, region, openai);
         // Remove internal fields
         delete deepAssessment._contributingPackets;
         delete deepAssessment._contributingSources;
         delete deepAssessment._avgSourceReliability;
         delete deepAssessment._intelCount;
-        // Save
-        await db.ref(`polymarketMarkets/${region}/${market.id}/deepAssessment`).set(deepAssessment);
-        // Sync to assessment node for frontend compatibility
-        await db.ref(`polymarketMarkets/${region}/${market.id}/assessment/probability`).set(deepAssessment.probability);
-        await db.ref(`polymarketMarkets/${region}/${market.id}/assessment/confidence`).set(deepAssessment.confidence);
-        await db.ref(`polymarketMarkets/${region}/${market.id}/assessment/summary`).set(deepAssessment.bluf || deepAssessment.summary);
-        await db.ref(`polymarketMarkets/${region}/${market.id}/assessment/generatedAt`).set(deepAssessment.timestamp || Date.now());
-        // Store in assessment history for trend visualization
-        await db.ref(`assessmentHistory/${region}/${market.id}`).push({
+        // Save to new assessments path
+        await db.ref(`assessments/${region}/${selectedMarket.id}`).set(Object.assign(Object.assign({}, deepAssessment), { marketId: selectedMarket.id, region, createdAt: Date.now() }));
+        // Also save to legacy path for backward compatibility
+        if (selectedMarket.polymarketId) {
+            await db.ref(`polymarketMarkets/${region}/${selectedMarket.polymarketId}/deepAssessment`).set(deepAssessment);
+            await db.ref(`polymarketMarkets/${region}/${selectedMarket.polymarketId}/assessment`).set({
+                probability: deepAssessment.probability,
+                confidence: deepAssessment.confidence,
+                summary: deepAssessment.bluf || deepAssessment.summary,
+                generatedAt: deepAssessment.timestamp || Date.now()
+            });
+        }
+        // Store in assessment history
+        await db.ref(`assessmentHistory/${region}/${selectedMarket.id}`).push({
             probability: deepAssessment.probability,
             confidence: deepAssessment.confidence,
             stance: deepAssessment.stance,
             timestamp: deepAssessment.timestamp || Date.now()
         });
         // Auto-timestamp
-        autoTimestampAssessment(deepAssessment, region, market.id).catch(() => { });
+        autoTimestampAssessment(deepAssessment, region, selectedMarket.id).catch(() => { });
         res.json({
             ok: true,
+            status: 'assessed',
             region,
-            marketId: market.id,
-            question: market.question || market.title,
-            deepAssessment
+            marketId: selectedMarket.id,
+            question: selectedMarket.question || selectedMarket.title,
+            deepAssessment,
+            marketsChecked: candidateMarkets.length
         });
     }
     catch (error) {

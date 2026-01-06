@@ -2,8 +2,8 @@ import { logger, getDb } from "../context";
 import * as crypto from "crypto";
 
 import type { Article } from "../core/types";
-import { TELEGRAM_CHANNELS } from "../sources/telegramRegistry";
-import { getTelegramSourceConfig } from "../sources/telegramRegistry";
+// Use the VERIFIED telegram sources registry
+import { TELEGRAM_SOURCES, getTelegramSourceConfig } from "../../telegram-sources";
 
 import { detectRegions } from "../core/constants";
 import { storeArticle } from "../storage/storeArticle";
@@ -114,7 +114,7 @@ export async function ingestMtprotoSnapshots(): Promise<{
       // Skip already ingested or failed
       if (snapshot.ingestedAt || snapshot.status !== 'ok') continue;
 
-      const channelConfig = TELEGRAM_CHANNELS[channel];
+      // Get source config from verified registry
       const sourceConfig = getTelegramSourceConfig(channel);
       
       for (const msg of snapshot.messages || []) {
@@ -132,19 +132,14 @@ export async function ingestMtprotoSnapshots(): Promise<{
           
           const contentHash = crypto.createHash('sha256').update(processedText).digest('hex').slice(0, 16);
           
-          // Effective values
-          const effectiveReliability = channelConfig?.reliability || 0.8;
-          
-          const effectiveTierNum =
-            sourceConfig?.tier === 'tier1' ? 1 :
-            sourceConfig?.tier === 'tier2' ? 2 :
-            sourceConfig?.tier === 'tier3' ? 3 :
-            (snapshot.tier || 2);
+          // Effective values from VERIFIED source config
+          const effectiveReliability = sourceConfig?.weight || 0.8;
+          const effectiveTierNum = sourceConfig?.tier || 2;
           
           let effectiveRegions = detectRegions(processedText);
           
           if (effectiveRegions.length === 0) {
-            effectiveRegions = [channelConfig?.region || 'global'];
+            effectiveRegions = [sourceConfig?.region || 'global'];
           }
           
           const effectiveTitle = curatedHeadline || processedText.slice(0, 120);
@@ -156,7 +151,7 @@ export async function ingestMtprotoSnapshots(): Promise<{
             url: `https://t.me/${channel}/${msg.id}`,
             canonicalUrl: `https://t.me/${channel}/${msg.id}`,
 
-            source: `Telegram: ${channelConfig?.name || channel}`,
+            source: `Telegram: ${sourceConfig?.description || channel}`,
             sourceDomain: `t.me/${channel}`,
             sourceType: 'telegram',
 
@@ -172,18 +167,9 @@ export async function ingestMtprotoSnapshots(): Promise<{
             media: msg.hasMedia ? { type: 'photo' } : undefined,
             
             _sourceMetadata: sourceConfig ? {
-              tier:
-                sourceConfig.tier === 'tier1' ? 1 :
-                sourceConfig.tier === 'tier2' ? 2 :
-                sourceConfig.tier === 'tier3' ? 3 :
-                2,
+              tier: sourceConfig.tier,
               bias: sourceConfig.bias,
               weight: sourceConfig.weight,
-            } : channelConfig ? {
-              tier: effectiveTierNum as 1 | 2 | 3,
-              bias: channelConfig.bias || 'unknown',
-              weight: channelConfig.reliability || 0.8,
-              bypassQuarantine: false
             } : undefined,
 
             regions: effectiveRegions,

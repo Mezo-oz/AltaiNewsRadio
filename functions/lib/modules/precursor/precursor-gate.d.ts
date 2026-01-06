@@ -17,7 +17,7 @@
  *
  * @version 1.0
  */
-import { EvidenceTier, PrecursorSignal, PrecursorSummary } from './types';
+import { EvidenceTier, PrecursorSignal, PrecursorSummary, EvidenceMassResult } from './types';
 import { ExtractionResult } from './extract-precursor-signals';
 export interface PrecursorGateInput {
     marketId: string;
@@ -62,6 +62,8 @@ export interface PrecursorGateResult {
     summary?: PrecursorSummary;
     /** Extraction result for audit */
     extraction?: ExtractionResult;
+    /** Evidence mass calculation result (for audit/debug) */
+    evidenceMass?: EvidenceMassResult;
 }
 /**
  * Compute summary from signals.

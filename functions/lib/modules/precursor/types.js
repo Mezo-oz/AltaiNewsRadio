@@ -32,7 +32,10 @@
  * @version 1.1 - Added critical invariants
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SOURCE_REGISTRY = exports.DEFAULT_PRECURSOR_BOUNDS = exports.PRECURSOR_PATTERNS = exports.CONFIRMATORY_PATTERNS = exports.INVALIDATION_CONDITION_TEMPLATES = exports.UPGRADE_CONDITION_TEMPLATES = exports.PRECURSOR_SIGNAL_DESCRIPTIONS = exports.CONTEXTUAL_AGGREGATION_RULES = exports.NEGATIVE_EVIDENCE_RULES = exports.CONFLICT_HANDLING_RULES = exports.SIGNAL_SCORING = exports.SOURCE_DIVERSITY_RULES = exports.RECENCY_WINDOWS = exports.TIER_PRECEDENCE = void 0;
+exports.SOURCE_REGISTRY = exports.DEFAULT_PRECURSOR_BOUNDS = exports.PRECURSOR_PATTERNS = exports.CONFIRMATORY_PATTERNS = exports.INVALIDATION_CONDITION_TEMPLATES = exports.UPGRADE_CONDITION_TEMPLATES = exports.PRECURSOR_SIGNAL_DESCRIPTIONS = exports.CONTEXTUAL_AGGREGATION_RULES = exports.EVIDENCE_MASS_RULES = exports.NEGATIVE_EVIDENCE_RULES = exports.CONFLICT_HANDLING_RULES = exports.SIGNAL_SCORING = exports.SOURCE_DIVERSITY_RULES = exports.RECENCY_WINDOWS = exports.TIER_PRECEDENCE = void 0;
+exports.calculateRecencyFactor = calculateRecencyFactor;
+exports.calculateDiversityFactor = calculateDiversityFactor;
+exports.calculateEvidenceMass = calculateEvidenceMass;
 exports.resolvePacketSource = resolvePacketSource;
 // ============================================================
 // TIER PRECEDENCE (DETERMINISTIC ORDER)
@@ -144,6 +147,200 @@ exports.NEGATIVE_EVIDENCE_RULES = {
     /** Maximum contribution to net score from negative evidence */
     MAX_SCORE_CONTRIBUTION: 0.3
 };
+// ============================================================
+// EVIDENCE MASS GATING (DYNAMIC QUALITY-WEIGHTED THRESHOLD)
+// ============================================================
+/**
+ * Evidence Mass calculation replaces simple signal-count gating.
+ *
+ * EvidenceMass = Σ(signal_weight × source_reliability × signal_strength × recency_factor × diversity_factor)
+ *
+ * INVARIANTS:
+ * - MIN_EVIDENCE_MASS is fixed (does not depend on volume/time/region)
+ * - Quality outweighs quantity
+ * - Strong sparse evidence can unblock assessments
+ * - Firehose spam does not inflate confidence
+ * - Adaptation happens via inputs, not thresholds
+ */
+exports.EVIDENCE_MASS_RULES = {
+    /** Fixed threshold - does not change based on conditions */
+    MIN_EVIDENCE_MASS: 1.0,
+    /** Base weight per signal type (before modifiers) */
+    SIGNAL_BASE_WEIGHT: {
+        RHETORIC_SHIFT: 0.25,
+        INFO_OPS: 0.20,
+        DIPLOMATIC_POSTURE: 0.35,
+        FORCE_POSTURE_HINT: 0.30,
+        ECONOMIC_PRESSURE: 0.25,
+        ELITE_SIGNAL: 0.35,
+        PUBLIC_OPINION: 0.20,
+        THIRD_PARTY_SIGNAL: 0.30,
+        NEGATIVE_EVIDENCE: 0.25, // DOWN direction weight
+        STRUCTURAL_DIPLOMATIC_CONTEXT: 0.20 // Derived signal (lower weight)
+    },
+    /** Strength multipliers */
+    STRENGTH_MULTIPLIER: {
+        WEAK: 0.5,
+        MODERATE: 1.0,
+        STRONG: 1.5
+    },
+    /** Recency factor by age bucket */
+    RECENCY_FACTOR: {
+        /** ≤24h → full weight */
+        FRESH_HOURS: 24,
+        FRESH_FACTOR: 1.0,
+        /** ≤72h → reduced weight */
+        RECENT_HOURS: 72,
+        RECENT_FACTOR: 0.7,
+        /** ≤7d (168h) → low weight */
+        MODERATE_HOURS: 168,
+        MODERATE_FACTOR: 0.4,
+        /** >7d → minimal weight */
+        STALE_FACTOR: 0.2
+    },
+    /** Diversity factor by distinct sources */
+    DIVERSITY_FACTOR: {
+        /** Single source → heavy penalty (echo chamber risk) */
+        SINGLE_SOURCE: 0.4,
+        /** Two sources → moderate penalty */
+        TWO_SOURCES: 0.7,
+        /** Three+ sources → full weight */
+        THREE_PLUS_SOURCES: 1.0
+    },
+    /** Default source reliability if unknown */
+    DEFAULT_SOURCE_RELIABILITY: 0.4
+};
+/**
+ * Calculate recency factor for a signal based on age.
+ */
+function calculateRecencyFactor(timestamp) {
+    const now = Date.now();
+    const ageHours = (now - timestamp) / (1000 * 60 * 60);
+    const { RECENCY_FACTOR } = exports.EVIDENCE_MASS_RULES;
+    if (ageHours <= RECENCY_FACTOR.FRESH_HOURS) {
+        return RECENCY_FACTOR.FRESH_FACTOR;
+    }
+    else if (ageHours <= RECENCY_FACTOR.RECENT_HOURS) {
+        return RECENCY_FACTOR.RECENT_FACTOR;
+    }
+    else if (ageHours <= RECENCY_FACTOR.MODERATE_HOURS) {
+        return RECENCY_FACTOR.MODERATE_FACTOR;
+    }
+    else {
+        return RECENCY_FACTOR.STALE_FACTOR;
+    }
+}
+/**
+ * Calculate diversity factor based on distinct source count.
+ */
+function calculateDiversityFactor(distinctSources) {
+    const { DIVERSITY_FACTOR } = exports.EVIDENCE_MASS_RULES;
+    if (distinctSources <= 1) {
+        return DIVERSITY_FACTOR.SINGLE_SOURCE;
+    }
+    else if (distinctSources === 2) {
+        return DIVERSITY_FACTOR.TWO_SOURCES;
+    }
+    else {
+        return DIVERSITY_FACTOR.THREE_PLUS_SOURCES;
+    }
+}
+/**
+ * Calculate evidence mass for a set of precursor signals.
+ *
+ * REPLACES signal-count gating with quality-weighted evaluation.
+ *
+ * @param signals - Array of precursor signals
+ * @param baseRateExists - Whether a base rate is available for fallback
+ * @returns Evidence mass result with breakdown
+ */
+function calculateEvidenceMass(signals, baseRateExists = true) {
+    var _a, _b;
+    const { MIN_EVIDENCE_MASS, SIGNAL_BASE_WEIGHT, STRENGTH_MULTIPLIER, DEFAULT_SOURCE_RELIABILITY } = exports.EVIDENCE_MASS_RULES;
+    // Count distinct sources across all signals
+    const allSourceIds = new Set();
+    for (const signal of signals) {
+        for (const sourceId of signal.sourceIds) {
+            allSourceIds.add(sourceId);
+        }
+    }
+    const distinctSources = allSourceIds.size;
+    // Global diversity factor (applies to all signals)
+    const diversityFactor = calculateDiversityFactor(distinctSources);
+    // Calculate mass for each signal
+    const breakdown = [];
+    let upMass = 0;
+    let downMass = 0;
+    for (const signal of signals) {
+        // Get base weight for signal type
+        const baseWeight = (_a = SIGNAL_BASE_WEIGHT[signal.type]) !== null && _a !== void 0 ? _a : 0.2;
+        // Get source reliability (use signal credibility as proxy)
+        const reliability = signal.credibility || DEFAULT_SOURCE_RELIABILITY;
+        // Get strength multiplier
+        const strengthMult = (_b = STRENGTH_MULTIPLIER[signal.strength]) !== null && _b !== void 0 ? _b : 1.0;
+        // Get recency factor
+        const recencyFactor = calculateRecencyFactor(signal.timestamp);
+        // Calculate base mass (before diversity)
+        const baseMass = baseWeight * reliability * strengthMult * recencyFactor;
+        // Apply diversity factor
+        const finalMass = baseMass * diversityFactor;
+        // Track UP vs DOWN
+        if (signal.direction === 'UP') {
+            upMass += finalMass;
+        }
+        else {
+            downMass += finalMass;
+        }
+        breakdown.push({
+            type: signal.type,
+            direction: signal.direction,
+            baseMass,
+            finalMass,
+            factors: {
+                baseWeight,
+                reliability,
+                strength: strengthMult,
+                recency: recencyFactor,
+                diversity: diversityFactor
+            }
+        });
+    }
+    // Total mass is absolute sum (both UP and DOWN contribute to "evidence exists")
+    const totalMass = upMass + downMass;
+    // Determine net direction
+    let netDirection;
+    if (upMass > downMass * 1.2) {
+        netDirection = 'UP';
+    }
+    else if (downMass > upMass * 1.2) {
+        netDirection = 'DOWN';
+    }
+    else {
+        netDirection = 'NEUTRAL';
+    }
+    // Determine assessment mode
+    let assessmentMode;
+    if (totalMass >= MIN_EVIDENCE_MASS) {
+        assessmentMode = 'deep';
+    }
+    else if (baseRateExists) {
+        assessmentMode = 'fallback';
+    }
+    else {
+        assessmentMode = 'abstain';
+    }
+    return {
+        totalMass,
+        meetsThreshold: totalMass >= MIN_EVIDENCE_MASS,
+        threshold: MIN_EVIDENCE_MASS,
+        breakdown,
+        upMass,
+        downMass,
+        netDirection,
+        distinctSources,
+        assessmentMode
+    };
+}
 // ============================================================
 // CONTEXTUAL PRECURSOR AGGREGATION (CPA) RULES
 // ============================================================
@@ -402,8 +599,25 @@ exports.PRECURSOR_PATTERNS = {
         THIRD_PARTY_SIGNAL: [
             'UN proposal', 'OSCE mission', 'mediation offer', 'China peace plan', 'Turkey mediation'
         ],
+        // ════════════════════════════════════════════════════════════════════════
+        // NEGATIVE_EVIDENCE — Extended with rejection & continuation indicators
+        // INVARIANT: All patterns here produce DOWN direction only (weight ~0.25-0.35)
+        // ════════════════════════════════════════════════════════════════════════
         NEGATIVE_EVIDENCE: [
-            'no progress', 'talks stalled', 'negotiations failed', 'rejected proposal'
+            // Original patterns
+            'no progress', 'talks stalled', 'negotiations failed', 'rejected proposal',
+            // Ceasefire rejection language
+            'will not negotiate', 'refuses to negotiate', 'refuses talks', 'no negotiations',
+            'no ceasefire', 'ceasefire rejected', 'ceasefire impossible',
+            'war will continue', 'fighting continues', 'conflict continues',
+            'military operation continues', 'special military operation ongoing',
+            'until objectives achieved', 'until victory', 'no compromise',
+            'unacceptable terms', 'preconditions not met', 'maximalist demands',
+            // Offensive continuation language
+            'offensive continues', 'assault continues', 'combat operations continue',
+            'advancing forces', 'military advance', 'escalation', 'intensified fighting',
+            'new offensive', 'expanded operations', 'increased shelling',
+            'bombardment continues', 'strikes continue', 'no withdrawal'
         ]
     },
     military_escalation: {
@@ -433,8 +647,16 @@ exports.PRECURSOR_PATTERNS = {
         THIRD_PARTY_SIGNAL: [
             'alliance consultation', 'NATO article 4', 'security guarantee invoked'
         ],
+        // ════════════════════════════════════════════════════════════════════════
+        // NEGATIVE_EVIDENCE — Patterns indicating NO escalation
+        // INVARIANT: All patterns here produce DOWN direction only
+        // ════════════════════════════════════════════════════════════════════════
         NEGATIVE_EVIDENCE: [
-            'no mobilization', 'exercises concluded', 'troops returned to barracks'
+            // De-escalation indicators (DOWN for escalation markets)
+            'no mobilization', 'exercises concluded', 'troops returned to barracks',
+            'de-escalation', 'reduced tensions', 'diplomatic resolution',
+            'talks resume', 'ceasefire holds', 'withdrawal complete',
+            'no new deployments', 'forces stood down', 'crisis averted'
         ]
     },
     leadership_change: {
@@ -463,8 +685,24 @@ exports.PRECURSOR_PATTERNS = {
         THIRD_PARTY_SIGNAL: [
             'exile government', 'international pressure', 'sanctions on individuals'
         ],
+        // ════════════════════════════════════════════════════════════════════════
+        // NEGATIVE_EVIDENCE — Extended with entrenchment indicators
+        // INVARIANT: All patterns here produce DOWN direction only (weight ~0.25-0.35)
+        // ════════════════════════════════════════════════════════════════════════
         NEGATIVE_EVIDENCE: [
-            'leader appeared healthy', 'normal schedule', 'no unusual activity'
+            // Original patterns (indicate NO change coming)
+            'leader appeared healthy', 'normal schedule', 'no unusual activity',
+            // Leadership entrenchment language
+            'will remain in office', 'remains in power', 'staying in power',
+            'no succession', 'no succession planned', 'succession unlikely',
+            'mandate extended', 'mandate reaffirmed', 'term extended',
+            're-elected', 'reelected', 'won election', 'election victory',
+            'constitutional amendment', 'constitutional authority',
+            'elite loyalty', 'elite support', 'inner circle intact',
+            'power consolidated', 'grip on power', 'firmly in control',
+            'no challenger', 'opposition crushed', 'opposition suppressed',
+            'purge completed', 'stability restored', 'regime stable',
+            'approval rating high', 'popular support'
         ]
     }
 };

@@ -1,0 +1,21 @@
+/**
+ * WORLD MODEL PROPOSALS MODULE
+ *
+ * @version 1.0.0
+ */
+export { WorldModelProposalType, ProposalStatus, ProposalConfidence, AutoReviewFlag, PROPOSAL_EMISSION_RELIABILITY_THRESHOLD, VALID_PROPOSAL_TYPES, isValidProposalType, isValidStatusTransition } from './types-enums';
+export { PreparedActionType, PreparedActionBase, PreparedAction, AddActorAction, UpdateActorAction, RemoveActorAction, AssignRoleAction, RevokeRoleAction, UpdateInstitutionAction, UpdateFactionAction } from './types-actions';
+export { ProposalActorRef, ProposalOrganizationRef, WorldModelProposal, ProposalEmissionContext, ProposalAuditLogEntry } from './types-proposal';
+export { detectProposalType, isProvisionalAppointment, hasAppointmentIndicator, hasRemovalIndicator, APPOINTMENT_INDICATORS, REMOVAL_INDICATORS, REGIME_CHANGE_INDICATORS, TERRITORIAL_INDICATORS, PROVISIONAL_INDICATORS } from './change-indicators';
+export { tryGenerateProposal, generateProposalId, generateContentHash, assessConfidence } from './proposal-generator';
+export { writeProposal, getProposal, updateProposalStatus, getProposalsByCountry, getPendingProposals, checkDuplicateProposal, getProposalStoragePath } from './proposal-storage';
+export { writeAuditLog, getProposalAuditLog, getRecentAuditEntries } from './audit-log';
+export { executePromotion, promoteProposal, PromotionResult } from './promotion-executor';
+export { validateProposalForPromotion, validatePreparedAction } from './promotion-validation';
+export { executeAction, ActionExecutionResult } from './action-executors';
+export { PromotionState, PromotionRecord, ClaimResult, ApplyResult, claimPromotion, markPromotionApplied, markPromotionFailed, getPromotionState, findStaleClaims } from './promotion-state-machine';
+export { generateProposalReference, generateProposalContextBlock, PROPOSAL_LANGUAGE, PROPOSAL_TYPE_DESCRIPTIONS } from './qualified-language';
+export { getRelevantProposals, hasRoleChangeProposal, getEffectiveLeadership, formatLeadershipForNarrative, getProposalsForAssessmentContext, EffectiveLeadership } from './assessment-integration';
+export * as phase24 from './phase-2-4-osint';
+export { Phase24OsintPacket, Phase24Proposal, Phase24GenerationResult, Phase24WriteResult, PHASE_24_STORAGE_PATH, generateWorldModelProposalFromOsint, writePhase24Proposal, runTestInjection, createTestPacket } from './phase-2-4-osint';
+//# sourceMappingURL=index.d.ts.map

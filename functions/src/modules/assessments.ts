@@ -48,6 +48,10 @@ import {
   isMarketTemporallyValid
 } from './temporal-validity-guard';
 
+// V1 Hardening: Eligibility and skip logic
+import { checkAssessmentEligibility } from './assessments/eligibility/eligibility-checker';
+import { writeSkipRecord } from './assessments/eligibility/skip-writer';
+
 // Model enforcement - blocks OpenAI for belief operations
 import {
   ModelEnforcementError,
@@ -1779,7 +1783,9 @@ export const testAssessment = onRequest({
     const db = getDb();
     const openai = getOpenAI();
     
-    // Rate limit check
+    // ═══════════════════════════════════════════════════════════════════════════
+    // RATE LIMIT CHECK (unchanged)
+    // ═══════════════════════════════════════════════════════════════════════════
     const rateRef = db.ref('system/rateLimit/testAssessment');
     const rateSnap = await rateRef.once('value');
     const lastRun = rateSnap.val()?.lastRun || 0;
@@ -1799,26 +1805,94 @@ export const testAssessment = onRequest({
     // Get region from query
     const region = (req.query.region as string) || 'ukraine';
     
-    // Find first market without deep assessment
-    const marketsSnap = await db.ref(`polymarketMarkets/${region}`).once('value');
-    const marketsData = marketsSnap.val() || {};
+    // ═══════════════════════════════════════════════════════════════════════════
+    // V1 HARDENING: Use internal markets/ collection
+    // ═══════════════════════════════════════════════════════════════════════════
     
-    const markets = Object.entries(marketsData)
+    // 1. Load all markets from internal collection
+    const marketsSnap = await db.ref('markets').once('value');
+    const allMarkets = marketsSnap.val() || {};
+    
+    // 2. Filter to active markets in requested region
+    const candidateMarkets = Object.entries(allMarkets)
       .map(([id, m]: [string, any]) => ({ id, ...m }))
-      .filter(m => !m.resolution && !m.deepAssessment)
-      .sort((a, b) => (b.volume || 0) - (a.volume || 0));
+      .filter(m => m.status === 'active' && m.region === region);
     
-    if (markets.length === 0) {
-      res.json({ ok: true, message: 'All markets already have assessments', region });
+    if (candidateMarkets.length === 0) {
+      res.json({ 
+        ok: true, 
+        message: `No active markets found for region: ${region}`,
+        region,
+        marketsChecked: 0
+      });
       return;
     }
     
-    const market = markets[0];
-    logger.info(`Test assessment for: ${market.question || market.title}`);
+    logger.info(`[testAssessment] Found ${candidateMarkets.length} active markets in ${region}`);
+    
+    // 3. Find first unassessed market
+    let selectedMarket: any = null;
+    
+    for (const market of candidateMarkets) {
+      const assessmentSnap = await db.ref(`assessments/${region}/${market.id}`).once('value');
+      
+      if (!assessmentSnap.exists()) {
+        selectedMarket = market;
+        break;
+      }
+    }
+    
+    if (!selectedMarket) {
+      res.json({ 
+        ok: true, 
+        message: 'All markets already have assessments',
+        region,
+        marketsChecked: candidateMarkets.length
+      });
+      return;
+    }
+    
+    logger.info(`[testAssessment] Selected unassessed market: ${selectedMarket.id}`);
+    
+    // ═══════════════════════════════════════════════════════════════════════════
+    // V1 HARDENING: Run eligibility check
+    // ═══════════════════════════════════════════════════════════════════════════
+    
+    const eligibility = await checkAssessmentEligibility(selectedMarket.id, region);
+    
+    logger.info(`[testAssessment] Eligibility check: ${eligibility.eligibleForAssessment ? 'PASS' : 'FAIL'}`, {
+      marketId: selectedMarket.id,
+      reason: eligibility.eligibilityReason,
+      level: eligibility.allowedAssessmentLevel
+    });
+    
+    if (!eligibility.eligibleForAssessment) {
+      // Write skip record
+      await writeSkipRecord(selectedMarket.id, region, eligibility);
+      
+      res.json({
+        ok: true,
+        status: 'skipped',
+        region,
+        marketId: selectedMarket.id,
+        question: selectedMarket.question || selectedMarket.title,
+        skipReason: eligibility.eligibilityReason,
+        retryAfter: eligibility.retryAfter,
+        message: `Market skipped due to ${eligibility.eligibilityReason}`,
+        marketsChecked: candidateMarkets.length
+      });
+      return;
+    }
+    
+    // ═══════════════════════════════════════════════════════════════════════════
+    // PROCEED WITH ASSESSMENT (original logic, updated paths)
+    // ═══════════════════════════════════════════════════════════════════════════
+    
+    logger.info(`[testAssessment] Generating assessment for: ${selectedMarket.question || selectedMarket.title}`);
     
     // Generate assessment
     const deepAssessment = await generateDeepAssessmentInternal(
-      market, region, openai
+      selectedMarket, region, openai
     );
     
     // Remove internal fields
@@ -1827,17 +1901,27 @@ export const testAssessment = onRequest({
     delete (deepAssessment as any)._avgSourceReliability;
     delete (deepAssessment as any)._intelCount;
     
-    // Save
-    await db.ref(`polymarketMarkets/${region}/${market.id}/deepAssessment`).set(deepAssessment);
+    // Save to new assessments path
+    await db.ref(`assessments/${region}/${selectedMarket.id}`).set({
+      ...deepAssessment,
+      marketId: selectedMarket.id,
+      region,
+      createdAt: Date.now()
+    });
     
-    // Sync to assessment node for frontend compatibility
-    await db.ref(`polymarketMarkets/${region}/${market.id}/assessment/probability`).set(deepAssessment.probability);
-    await db.ref(`polymarketMarkets/${region}/${market.id}/assessment/confidence`).set(deepAssessment.confidence);
-    await db.ref(`polymarketMarkets/${region}/${market.id}/assessment/summary`).set(deepAssessment.bluf || deepAssessment.summary);
-    await db.ref(`polymarketMarkets/${region}/${market.id}/assessment/generatedAt`).set(deepAssessment.timestamp || Date.now());
+    // Also save to legacy path for backward compatibility
+    if (selectedMarket.polymarketId) {
+      await db.ref(`polymarketMarkets/${region}/${selectedMarket.polymarketId}/deepAssessment`).set(deepAssessment);
+      await db.ref(`polymarketMarkets/${region}/${selectedMarket.polymarketId}/assessment`).set({
+        probability: deepAssessment.probability,
+        confidence: deepAssessment.confidence,
+        summary: deepAssessment.bluf || deepAssessment.summary,
+        generatedAt: deepAssessment.timestamp || Date.now()
+      });
+    }
     
-    // Store in assessment history for trend visualization
-    await db.ref(`assessmentHistory/${region}/${market.id}`).push({
+    // Store in assessment history
+    await db.ref(`assessmentHistory/${region}/${selectedMarket.id}`).push({
       probability: deepAssessment.probability,
       confidence: deepAssessment.confidence,
       stance: deepAssessment.stance,
@@ -1845,14 +1929,16 @@ export const testAssessment = onRequest({
     });
     
     // Auto-timestamp
-    autoTimestampAssessment(deepAssessment, region, market.id).catch(() => {});
+    autoTimestampAssessment(deepAssessment, region, selectedMarket.id).catch(() => {});
     
     res.json({
       ok: true,
+      status: 'assessed',
       region,
-      marketId: market.id,
-      question: market.question || market.title,
-      deepAssessment
+      marketId: selectedMarket.id,
+      question: selectedMarket.question || selectedMarket.title,
+      deepAssessment,
+      marketsChecked: candidateMarkets.length
     });
     
   } catch (error: any) {

@@ -7,21 +7,35 @@ import { logger, getDb } from "../context";
  * This is now the PRIMARY ingestion path, not a fallback.
  * Called by scheduler for ALL channels.
  * Rate limited: 1 request per channel per 30 minutes
+ * 
+ * @param sourceKey - Internal registry key (for tracking/logging)
+ * @param target - REAL Telegram identifier (username or ID) - what MTProto fetches
+ * @param tier - Source tier (1, 2, or 3)
+ * @param reason - Why this request was made
  */
-export async function requestMtprotoIngestion(channel: string, tier: number, reason: string): Promise<void> {
+export async function requestMtprotoIngestion(
+  sourceKey: string, 
+  target: string, 
+  tier: number, 
+  reason: string
+): Promise<void> {
   const db = getDb();
   const now = Date.now();
   const key = `${now}`;
 
-  // Rate limit: 1 request per channel per 30 minutes
-  const last = await db.ref(`system/mtproto/lastRequestByChannel/${channel}`).once('value');
+  // Rate limit: 1 request per target per 30 minutes
+  const last = await db.ref(`system/mtproto/lastRequestByChannel/${target}`).once('value');
   if (last.exists() && now - last.val() < 30 * 60 * 1000) {
-    logger.debug(`[MTProto] Rate limited for ${channel}`);
+    logger.debug(`[MTProto] Rate limited for ${target} (source: ${sourceKey})`);
     return;
   }
 
-  await db.ref(`mtproto_requests/telegram/${channel}/${key}`).set({
-    channel,
+  // Store request with BOTH sourceKey (internal) and target (Telegram identifier)
+  // Pi worker MUST use 'target' field to fetch, NOT 'channel' or 'sourceKey'
+  await db.ref(`mtproto_requests/telegram/${target}/${key}`).set({
+    sourceKey,          // Internal registry key (for tracking)
+    target,             // ← THIS IS WHAT PI MUST FETCH
+    channel: target,    // Backward compatibility (deprecated, Pi should use 'target')
     tier,
     reason,
     requestedAt: now,
@@ -30,8 +44,8 @@ export async function requestMtprotoIngestion(channel: string, tier: number, rea
     windowMinutes: 240
   });
 
-  await db.ref(`system/mtproto/lastRequestByChannel/${channel}`).set(now);
-  logger.info(`[MTProto] Request enqueued for ${channel}: ${reason}`);
+  await db.ref(`system/mtproto/lastRequestByChannel/${target}`).set(now);
+  logger.info(`[MTProto] Request enqueued: sourceKey=${sourceKey}, target=${target}`);
 }
 
 /**

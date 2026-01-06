@@ -19,18 +19,18 @@ export declare const ActorsSchema: z.ZodObject<{
         status?: string;
         name?: string;
         country?: string;
+        since?: string;
         notes?: string;
         role?: string;
-        since?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }, {
         status?: string;
         name?: string;
         country?: string;
+        since?: string;
         notes?: string;
         role?: string;
-        since?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }>, "many">;
@@ -87,15 +87,15 @@ export declare const ActorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         name?: string;
         role?: string;
+        head?: string;
         influence?: string;
         fullName?: string;
-        head?: string;
     }, {
         name?: string;
         role?: string;
+        head?: string;
         influence?: string;
         fullName?: string;
-        head?: string;
     }>, "many">;
     externalActors: z.ZodArray<z.ZodObject<{
         name: z.ZodString;
@@ -139,9 +139,9 @@ export declare const ActorsSchema: z.ZodObject<{
         status?: string;
         name?: string;
         country?: string;
+        since?: string;
         notes?: string;
         role?: string;
-        since?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }[];
@@ -164,9 +164,9 @@ export declare const ActorsSchema: z.ZodObject<{
     institutions?: {
         name?: string;
         role?: string;
+        head?: string;
         influence?: string;
         fullName?: string;
-        head?: string;
     }[];
     externalActors?: {
         name?: string;
@@ -188,9 +188,9 @@ export declare const ActorsSchema: z.ZodObject<{
         status?: string;
         name?: string;
         country?: string;
+        since?: string;
         notes?: string;
         role?: string;
-        since?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }[];
@@ -213,9 +213,9 @@ export declare const ActorsSchema: z.ZodObject<{
     institutions?: {
         name?: string;
         role?: string;
+        head?: string;
         influence?: string;
         fullName?: string;
-        head?: string;
     }[];
     externalActors?: {
         name?: string;
@@ -247,18 +247,18 @@ export declare const BilateralActorsSchema: z.ZodObject<{
         status?: string;
         name?: string;
         country?: string;
+        since?: string;
         notes?: string;
         role?: string;
-        since?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }, {
         status?: string;
         name?: string;
         country?: string;
+        since?: string;
         notes?: string;
         role?: string;
-        since?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }>, "many">>;
@@ -315,15 +315,15 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         name?: string;
         role?: string;
+        head?: string;
         influence?: string;
         fullName?: string;
-        head?: string;
     }, {
         name?: string;
         role?: string;
+        head?: string;
         influence?: string;
         fullName?: string;
-        head?: string;
     }>, "many">>;
     externalActors: z.ZodArray<z.ZodObject<{
         name: z.ZodString;
@@ -367,9 +367,9 @@ export declare const BilateralActorsSchema: z.ZodObject<{
         status?: string;
         name?: string;
         country?: string;
+        since?: string;
         notes?: string;
         role?: string;
-        since?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }[]>;
@@ -392,9 +392,9 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     institutions?: Record<string, {
         name?: string;
         role?: string;
+        head?: string;
         influence?: string;
         fullName?: string;
-        head?: string;
     }[]>;
     externalActors?: {
         name?: string;
@@ -416,9 +416,9 @@ export declare const BilateralActorsSchema: z.ZodObject<{
         status?: string;
         name?: string;
         country?: string;
+        since?: string;
         notes?: string;
         role?: string;
-        since?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }[]>;
@@ -441,9 +441,9 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     institutions?: Record<string, {
         name?: string;
         role?: string;
+        head?: string;
         influence?: string;
         fullName?: string;
-        head?: string;
     }[]>;
     externalActors?: {
         name?: string;
@@ -471,13 +471,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>>;
     economic: z.ZodRecord<z.ZodString, z.ZodObject<{
         score: z.ZodNumber;
@@ -487,13 +487,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>>;
     military: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
         score: z.ZodNumber;
@@ -503,13 +503,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>>>;
     security: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
         score: z.ZodNumber;
@@ -519,13 +519,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>>>;
     composite: z.ZodRecord<z.ZodString, z.ZodObject<{
         score: z.ZodNumber;
@@ -535,13 +535,13 @@ export declare const IndicatorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>>;
 }, "strip", z.ZodTypeAny, {
     region?: string;
@@ -549,33 +549,33 @@ export declare const IndicatorsSchema: z.ZodObject<{
     military?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
     economic?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
     political?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
     security?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
     updateFrequency?: string;
     composite?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
 }, {
     region?: string;
@@ -583,33 +583,33 @@ export declare const IndicatorsSchema: z.ZodObject<{
     military?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
     economic?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
     political?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
     security?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
     updateFrequency?: string;
     composite?: Record<string, {
         description?: string;
         score?: number;
-        trend?: string;
         factors?: string[];
+        trend?: string;
     }>;
 }>;
 export declare const TimelinesSchema: z.ZodObject<{
@@ -629,16 +629,16 @@ export declare const TimelinesSchema: z.ZodObject<{
         impact?: "high" | "medium" | "low" | "critical" | "medium_high";
         category?: string;
         event?: string;
-        outcome?: string;
         ongoing?: boolean;
+        outcome?: string;
     }, {
         tags?: string[];
         date?: string;
         impact?: "high" | "medium" | "low" | "critical" | "medium_high";
         category?: string;
         event?: string;
-        outcome?: string;
         ongoing?: boolean;
+        outcome?: string;
     }>, "many">;
     upcomingEvents: z.ZodArray<z.ZodObject<{
         date: z.ZodString;
@@ -684,8 +684,8 @@ export declare const TimelinesSchema: z.ZodObject<{
         impact?: "high" | "medium" | "low" | "critical" | "medium_high";
         category?: string;
         event?: string;
-        outcome?: string;
         ongoing?: boolean;
+        outcome?: string;
     }[];
     upcomingEvents?: {
         tags?: string[];
@@ -709,8 +709,8 @@ export declare const TimelinesSchema: z.ZodObject<{
         impact?: "high" | "medium" | "low" | "critical" | "medium_high";
         category?: string;
         event?: string;
-        outcome?: string;
         ongoing?: boolean;
+        outcome?: string;
     }[];
     upcomingEvents?: {
         tags?: string[];
@@ -870,12 +870,12 @@ export declare const ScenariosSchema: z.ZodObject<{
         explanation: z.ZodString;
     }, "strip", z.ZodTypeAny, {
         result?: number | Record<string, number>;
-        calculation?: string;
         explanation?: string;
+        calculation?: string;
     }, {
         result?: number | Record<string, number>;
-        calculation?: string;
         explanation?: string;
+        calculation?: string;
     }>>;
     weightedStabilityScore: z.ZodOptional<z.ZodObject<{
         calculation: z.ZodString;
@@ -883,12 +883,12 @@ export declare const ScenariosSchema: z.ZodObject<{
         explanation: z.ZodString;
     }, "strip", z.ZodTypeAny, {
         result?: number;
-        calculation?: string;
         explanation?: string;
+        calculation?: string;
     }, {
         result?: number;
-        calculation?: string;
         explanation?: string;
+        calculation?: string;
     }>>;
 }, "strip", z.ZodTypeAny, {
     region?: string;
@@ -934,13 +934,13 @@ export declare const ScenariosSchema: z.ZodObject<{
     }[];
     weightedProbability?: {
         result?: number | Record<string, number>;
-        calculation?: string;
         explanation?: string;
+        calculation?: string;
     };
     weightedStabilityScore?: {
         result?: number;
-        calculation?: string;
         explanation?: string;
+        calculation?: string;
     };
 }, {
     region?: string;
@@ -986,13 +986,13 @@ export declare const ScenariosSchema: z.ZodObject<{
     }[];
     weightedProbability?: {
         result?: number | Record<string, number>;
-        calculation?: string;
         explanation?: string;
+        calculation?: string;
     };
     weightedStabilityScore?: {
         result?: number;
-        calculation?: string;
         explanation?: string;
+        calculation?: string;
     };
 }>;
 export declare const OrganizationSchema: z.ZodObject<{

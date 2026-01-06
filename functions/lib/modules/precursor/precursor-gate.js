@@ -173,39 +173,72 @@ function evaluatePrecursorGate(input) {
         }
     }
     // ═══════════════════════════════════════════════════════════════════════════
-    // Determine final tier
+    // EVIDENCE MASS GATING (Replaces signal-count based gating)
+    // Quality-weighted evaluation: EvidenceMass = Σ(weight × reliability × strength × recency × diversity)
+    // ═══════════════════════════════════════════════════════════════════════════
+    // Calculate evidence mass for all signals
+    const evidenceMass = (0, types_1.calculateEvidenceMass)(signals, true); // baseRateExists=true for now
+    firebase_functions_1.logger.info('[PrecursorGate] Evidence mass calculated', {
+        marketId,
+        totalMass: evidenceMass.totalMass.toFixed(3),
+        threshold: evidenceMass.threshold,
+        meetsThreshold: evidenceMass.meetsThreshold,
+        upMass: evidenceMass.upMass.toFixed(3),
+        downMass: evidenceMass.downMass.toFixed(3),
+        netDirection: evidenceMass.netDirection,
+        distinctSources: evidenceMass.distinctSources,
+        assessmentMode: evidenceMass.assessmentMode
+    });
+    // ═══════════════════════════════════════════════════════════════════════════
+    // Determine final tier using evidence mass
     let tier;
     let reason;
     let canProceed;
     let abstentionCode;
     switch (evidenceTierCandidate) {
         case 'CONFIRMATORY':
+            // Confirmatory evidence always proceeds (overrides precursor constraints)
             tier = 'CONFIRMATORY';
             reason = `Confirmatory evidence found: ${confirmatoryMatches.slice(0, 3).join(', ')}`;
             canProceed = true;
             firebase_functions_1.logger.info('[PrecursorGate] CONFIRMATORY tier', {
                 marketId,
-                confirmatoryMatches: confirmatoryMatches.length
+                confirmatoryMatches: confirmatoryMatches.length,
+                evidenceMass: evidenceMass.totalMass.toFixed(3)
             });
             break;
         case 'PRECURSOR_ONLY':
-            // Check if we have at least one credible precursor signal
-            const credibleSignals = signals.filter(s => s.credibility >= 0.4);
-            if (credibleSignals.length === 0) {
-                tier = 'NONE';
-                reason = 'Precursor signals found but none meet credibility threshold';
-                canProceed = false;
-                abstentionCode = 'LOW_CREDIBILITY_SIGNALS';
+            // ════════════════════════════════════════════════════════════════════════
+            // EVIDENCE MASS GATING: Replace simple signal count with quality weighting
+            // If evidence mass meets threshold → proceed to deep assessment
+            // If below threshold → fallback (handled by caller)
+            // ════════════════════════════════════════════════════════════════════════
+            if (evidenceMass.meetsThreshold) {
+                tier = 'PRECURSOR_ONLY';
+                reason = `Evidence mass ${evidenceMass.totalMass.toFixed(2)} meets threshold ${evidenceMass.threshold}`;
+                canProceed = true;
+                firebase_functions_1.logger.info('[PrecursorGate] PRECURSOR_ONLY tier (evidence mass OK)', {
+                    marketId,
+                    evidenceMass: evidenceMass.totalMass.toFixed(3),
+                    threshold: evidenceMass.threshold,
+                    signalCount: signals.length,
+                    distinctSources: evidenceMass.distinctSources,
+                    topSignalTypes: signals.slice(0, 3).map(s => s.type),
+                    hasDerivedSignal: signals.some(s => s.derived)
+                });
             }
             else {
-                tier = 'PRECURSOR_ONLY';
-                reason = `${credibleSignals.length} credible precursor signal(s) found`;
-                canProceed = true;
-                firebase_functions_1.logger.info('[PrecursorGate] PRECURSOR_ONLY tier', {
+                // Below threshold - caller will handle fallback
+                tier = 'NONE';
+                reason = `Evidence mass ${evidenceMass.totalMass.toFixed(2)} below threshold ${evidenceMass.threshold}`;
+                canProceed = false;
+                abstentionCode = 'INSUFFICIENT_EVIDENCE_MASS';
+                firebase_functions_1.logger.info('[PrecursorGate] Evidence mass below threshold - fallback candidate', {
                     marketId,
-                    credibleSignals: credibleSignals.length,
-                    topSignalTypes: credibleSignals.slice(0, 3).map(s => s.type),
-                    hasDerivedSignal: signals.some(s => s.derived)
+                    evidenceMass: evidenceMass.totalMass.toFixed(3),
+                    threshold: evidenceMass.threshold,
+                    signalCount: signals.length,
+                    assessmentMode: evidenceMass.assessmentMode
                 });
             }
             break;
@@ -215,7 +248,10 @@ function evaluatePrecursorGate(input) {
             reason = 'No relevant precursor or confirmatory signals found';
             canProceed = false;
             abstentionCode = 'NO_RELEVANT_SIGNALS';
-            firebase_functions_1.logger.warn('[PrecursorGate] NONE tier - abstaining', { marketId });
+            firebase_functions_1.logger.warn('[PrecursorGate] NONE tier - no signals', {
+                marketId,
+                evidenceMass: evidenceMass.totalMass.toFixed(3)
+            });
             break;
     }
     // Compute summary if we have signals
@@ -227,7 +263,8 @@ function evaluatePrecursorGate(input) {
         abstentionCode,
         signals,
         summary,
-        extraction
+        extraction,
+        evidenceMass // Include for audit/debug
     };
 }
 /**

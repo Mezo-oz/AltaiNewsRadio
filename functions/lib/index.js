@@ -10,11 +10,47 @@
  *
  * RE-ENABLE EXPORTS POST-V1 ONCE DEPLOY IS STABLE.
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.DECAY_EXPONENT_BY_CLASS = exports.HIGH_IMPACT_EVENT_CLASSES = exports.EPISTEMIC_PRIORS = exports.projectEpistemicProbability = exports.evaluateEpistemicGate = exports.computeEpistemicStats = exports.classifyEventClass = exports.applyTemporalDecay = exports.applyEpistemicGuardrails = exports.clampProbability = exports.inferDominantOutcome = exports.inferActorFromRegion = exports.extractPrimaryActor = exports.inferMarketType = exports.runV4Assessment = exports.scheduledFinalizeExpiredMarkets = exports.finalizeExpiredMarketsHttp = exports.injectBadSinkTest = exports.scheduledBadSinkAlert = exports.migrationStatus = exports.checkBadSinks = exports.nonCanonicalSinkDetector = exports.triggerDailySummary = exports.ingestionStats = exports.sloFreshnessCheck = exports.dailyIngestionSummary = exports.getProofStatus = exports.runDataHygiene = exports.hygieneOsintSources = exports.hygieneMarketTimestamps = exports.diagPrecursorTier = exports.batchDeepAssessV4 = exports.deepAssessV4 = exports.getMarketAssessment = exports.createPortalSession = exports.checkSubscription = exports.stripeWebhook = exports.createCheckoutSession = exports.rotateApiKey = exports.getNewApiKey = exports.quickHealthCheck = exports.ping = exports.scheduledAnalysisIngestion = exports.scheduledNewsIngestion = exports.scheduledWireIngestion = exports.scheduledMtprotoIngestion = exports.parseTelegramProxy = exports.recordHeartbeat = exports.getPipelineAudit = exports.getSystemHealth = void 0;
-exports.isArtifactStale = exports.validateArtifact = exports.GlobalFullSetArtifactType = exports.ARTIFACT_SCHEMAS = exports.BaseRateDataArtifact = exports.AnalogTimelineStatsArtifact = exports.HistoricalPrecedentSummaryArtifact = exports.CivilianHarmReportsSummaryArtifact = exports.HumanitarianAccessStatusArtifact = exports.RefugeeFlowSnapshotArtifact = exports.LegislativeActionsArtifact = exports.ElectionCalendarArtifact = exports.EliteFractureSignalsArtifact = exports.DomesticUnrestSignalsArtifact = exports.StrikeCampaignSummaryArtifact = exports.WeaponsTransferStatusArtifact = exports.ForceGenerationSignalsArtifact = exports.FrontlineSnapshotArtifact = exports.BattlefieldTrendSummaryArtifact = exports.DiplomaticEventsTimelineArtifact = exports.TreatyTextReferenceArtifact = exports.OfficialStatementsArtifact = exports.MediatorActivityArtifact = exports.PeaceProcessStatusArtifact = exports.EconomicPressureIndicatorsArtifact = exports.TradeFlowSnapshotArtifact = exports.SanctionsPolicyUpdateArtifact = exports.GlobalRiskEventsTimelineArtifact = exports.ShippingRatesArtifact = exports.FxRatesArtifact = exports.CommodityPricesArtifact = exports.GasPricesEuropeArtifact = exports.OilPricesArtifact = exports.MissingArtifact = exports.ExtractionMetadata = exports.SourceMetadata = exports.ArtifactEnvelope = exports.KnowledgeState = exports.ExtractionMethod = exports.SourceTier = exports.SourceProvider = exports.ArtifactScope = exports.mapEpistemicToNarrativeClass = exports.classifyMarketEvent = exports.getApplicablePrior = exports.getActorArchetype = exports.ACTOR_ARCHETYPE_MAP = exports.NON_STATE_ARCHETYPES = exports.STATE_ARCHETYPES = exports.NEAR_EXPIRY_THRESHOLD_HOURS = void 0;
-exports.generateContextualNarrative = exports.logValidationResult = exports.sanitizeText = exports.containsForbiddenContent = exports.validateNarrative = exports.validateTextField = exports.getDomainIndicatorMap = exports.runFullGapCheck = exports.detectContradictions = exports.analyzeGapsDeterministic = exports.checkRedFlags = exports.validateMissingDataEntry = exports.validateQueryNoPrediction = exports.MISSINGDATA_RULES = exports.ARTIFACT_VALUE_RULES = exports.ARTIFACT_CAREFUL_FIELDS = exports.ARTIFACT_FACTUAL_FIELDS = exports.QUERY_TEMPLATE_RULES = exports.QUERY_FORBIDDEN_WORDS = exports.NARRATOR_FACT_GROUNDING_RULES = exports.FRESHNESS_LANGUAGE = exports.ManualDataProvider = exports.ValyuRetrievalProvider = exports.LLMRetrievalProvider = exports.getProvider = exports.getCachedArtifact = exports.storeArtifact = exports.executeAllTasks = exports.executeTask = exports.clearMarketArtifacts = exports.getMarketArtifacts = exports.formatMissingDataForNarrative = exports.getGlobalArtifactHistory = exports.getLatestGlobalArtifact = exports.getGlobalArtifact = exports.checkGlobalBuckets = exports.checkAllArtifacts = exports.checkArtifactAvailability = exports.createMarketContext = exports.getAllTasks = exports.getRequiredTasks = exports.getBlueprint = exports.INFORMATION_BLUEPRINTS = exports.getRecommendedTemplatesForEventClass = exports.getTemplatesForArtifact = exports.compileQuery = exports.getQueryTemplate = exports.QUERY_TEMPLATES = exports.createBlankEnvelope = exports.getArtifactKey = void 0;
-exports.generateNarrativesForRegion = exports.generateNarrative = exports.generateNarrativePipeline = exports.getNarrative = exports.storeNarrative = void 0;
+exports.EPISTEMIC_PRIORS = exports.projectEpistemicProbability = exports.evaluateEpistemicGate = exports.computeEpistemicStats = exports.classifyEventClass = exports.applyTemporalDecay = exports.applyEpistemicGuardrails = exports.clampProbability = exports.inferDominantOutcome = exports.inferActorFromRegion = exports.extractPrimaryActor = exports.inferMarketType = exports.runV4Assessment = exports.scheduledFinalizeExpiredMarkets = exports.finalizeExpiredMarketsHttp = exports.getOsintIngestionStats = exports.injectBadSinkTest = exports.scheduledBadSinkAlert = exports.migrationStatus = exports.checkBadSinks = exports.nonCanonicalSinkDetector = exports.triggerDailySummary = exports.ingestionStats = exports.sloFreshnessCheck = exports.dailyIngestionSummary = exports.getProofStatus = exports.runDataHygiene = exports.hygieneOsintSources = exports.hygieneMarketTimestamps = exports.diagPrecursorTier = exports.batchDeepAssessV4 = exports.deepAssessV4 = exports.getMarketAssessment = exports.createPortalSession = exports.checkSubscription = exports.stripeWebhook = exports.createCheckoutSession = exports.rotateApiKey = exports.getNewApiKey = exports.quickHealthCheck = exports.ping = exports.scheduledAnalysisIngestion = exports.scheduledNewsIngestion = exports.scheduledWireIngestion = exports.scheduledTelegramIngestion = exports.scheduledMtprotoIngestion = exports.parseTelegramProxy = exports.recordHeartbeat = exports.getPipelineAudit = exports.getSystemHealth = void 0;
+exports.OfficialStatementsArtifact = exports.MediatorActivityArtifact = exports.PeaceProcessStatusArtifact = exports.EconomicPressureIndicatorsArtifact = exports.TradeFlowSnapshotArtifact = exports.SanctionsPolicyUpdateArtifact = exports.GlobalRiskEventsTimelineArtifact = exports.ShippingRatesArtifact = exports.FxRatesArtifact = exports.CommodityPricesArtifact = exports.GasPricesEuropeArtifact = exports.OilPricesArtifact = exports.MissingArtifact = exports.ExtractionMetadata = exports.SourceMetadata = exports.ArtifactEnvelope = exports.KnowledgeState = exports.ExtractionMethod = exports.SourceTier = exports.SourceProvider = exports.ArtifactScope = exports.mapEpistemicToNarrativeClass = exports.classifyMarketEvent = exports.updateRuntimeConfigHttp = exports.updateRuntimeConfig = exports.getApplicablePrior = exports.getActorArchetype = exports.ACTOR_ARCHETYPE_MAP = exports.NON_STATE_ARCHETYPES = exports.STATE_ARCHETYPES = exports.runGateTests = exports.runTestInjection = exports.createKeywordTestPackets = exports.createTestPacket = exports.listPhase24Proposals = exports.getPhase24Proposal = exports.writePhase24Proposal = exports.detectRoleType = exports.getMatchedKeyword = exports.containsStructuralKeyword = exports.validatePacket = exports.generateProposalId = exports.generateWorldModelProposalFromOsint = exports.STRUCTURAL_KEYWORDS = exports.PHASE_24_VERSION = exports.PHASE_24_STORAGE_PATH = exports.phase24 = exports.NEAR_EXPIRY_THRESHOLD_HOURS = exports.DECAY_EXPONENT_BY_CLASS = exports.HIGH_IMPACT_EVENT_CLASSES = void 0;
+exports.ManualDataProvider = exports.ValyuRetrievalProvider = exports.LLMRetrievalProvider = exports.getProvider = exports.getCachedArtifact = exports.storeArtifact = exports.executeAllTasks = exports.executeTask = exports.clearMarketArtifacts = exports.getMarketArtifacts = exports.formatMissingDataForNarrative = exports.getGlobalArtifactHistory = exports.getLatestGlobalArtifact = exports.getGlobalArtifact = exports.checkGlobalBuckets = exports.checkAllArtifacts = exports.checkArtifactAvailability = exports.createMarketContext = exports.getAllTasks = exports.getRequiredTasks = exports.getBlueprint = exports.INFORMATION_BLUEPRINTS = exports.getRecommendedTemplatesForEventClass = exports.getTemplatesForArtifact = exports.compileQuery = exports.getQueryTemplate = exports.QUERY_TEMPLATES = exports.createBlankEnvelope = exports.getArtifactKey = exports.isArtifactStale = exports.validateArtifact = exports.GlobalFullSetArtifactType = exports.ARTIFACT_SCHEMAS = exports.BaseRateDataArtifact = exports.AnalogTimelineStatsArtifact = exports.HistoricalPrecedentSummaryArtifact = exports.CivilianHarmReportsSummaryArtifact = exports.HumanitarianAccessStatusArtifact = exports.RefugeeFlowSnapshotArtifact = exports.LegislativeActionsArtifact = exports.ElectionCalendarArtifact = exports.EliteFractureSignalsArtifact = exports.DomesticUnrestSignalsArtifact = exports.StrikeCampaignSummaryArtifact = exports.WeaponsTransferStatusArtifact = exports.ForceGenerationSignalsArtifact = exports.FrontlineSnapshotArtifact = exports.BattlefieldTrendSummaryArtifact = exports.DiplomaticEventsTimelineArtifact = exports.TreatyTextReferenceArtifact = void 0;
+exports.generateNarrativesForRegion = exports.generateNarrative = exports.generateNarrativePipeline = exports.getNarrative = exports.storeNarrative = exports.generateContextualNarrative = exports.logValidationResult = exports.sanitizeText = exports.containsForbiddenContent = exports.validateNarrative = exports.validateTextField = exports.getDomainIndicatorMap = exports.runFullGapCheck = exports.detectContradictions = exports.analyzeGapsDeterministic = exports.checkRedFlags = exports.validateMissingDataEntry = exports.validateQueryNoPrediction = exports.MISSINGDATA_RULES = exports.ARTIFACT_VALUE_RULES = exports.ARTIFACT_CAREFUL_FIELDS = exports.ARTIFACT_FACTUAL_FIELDS = exports.QUERY_TEMPLATE_RULES = exports.QUERY_FORBIDDEN_WORDS = exports.NARRATOR_FACT_GROUNDING_RULES = exports.FRESHNESS_LANGUAGE = void 0;
 // ============================================================
 // HEALTH MODULE (SAFE - lightweight, read-only)
 // ============================================================
@@ -32,6 +68,12 @@ Object.defineProperty(exports, "parseTelegramProxy", { enumerable: true, get: fu
 // ============================================================
 var scheduledMtprotoIngestion_1 = require("./modules/unified-ingestion/schedulers/scheduledMtprotoIngestion");
 Object.defineProperty(exports, "scheduledMtprotoIngestion", { enumerable: true, get: function () { return scheduledMtprotoIngestion_1.scheduledMtprotoIngestion; } });
+// ============================================================
+// TELEGRAM REQUEST SCHEDULER — CRITICAL FOR MTPROTO INGESTION
+// This enqueues requests for Pi to fetch. Without this, MTProto has no work.
+// ============================================================
+var scheduledTelegramIngestion_1 = require("./modules/unified-ingestion/schedulers/scheduledTelegramIngestion");
+Object.defineProperty(exports, "scheduledTelegramIngestion", { enumerable: true, get: function () { return scheduledTelegramIngestion_1.scheduledTelegramIngestion; } });
 // ============================================================
 // UNIFIED INGESTION SCHEDULERS — CANONICAL WRITE PATH
 // These MUST be exported to ensure deployed functions use current code
@@ -84,6 +126,8 @@ Object.defineProperty(exports, "runDataHygiene", { enumerable: true, get: functi
 // Timestamps / Verification
 var timestamps_1 = require("./modules/timestamps");
 Object.defineProperty(exports, "getProofStatus", { enumerable: true, get: function () { return timestamps_1.getProofStatusFunction; } });
+//skips
+__exportStar(require("./modules/assessments"), exports);
 var dailyIngestionSummary_1 = require("./alerts/dailyIngestionSummary");
 Object.defineProperty(exports, "dailyIngestionSummary", { enumerable: true, get: function () { return dailyIngestionSummary_1.dailyIngestionSummary; } });
 Object.defineProperty(exports, "sloFreshnessCheck", { enumerable: true, get: function () { return dailyIngestionSummary_1.sloFreshnessCheck; } });
@@ -99,6 +143,11 @@ var discordBadSinkAlert_1 = require("./alerts/discordBadSinkAlert");
 Object.defineProperty(exports, "scheduledBadSinkAlert", { enumerable: true, get: function () { return discordBadSinkAlert_1.scheduledBadSinkAlert; } });
 var nonCanonicalSinkDetector_2 = require("./alerts/nonCanonicalSinkDetector");
 Object.defineProperty(exports, "injectBadSinkTest", { enumerable: true, get: function () { return nonCanonicalSinkDetector_2.injectBadSinkTest; } });
+// ============================================================
+// OSINT INGESTION STATS (Observability endpoint)
+// ============================================================
+var getOsintIngestionStats_1 = require("./ops/getOsintIngestionStats");
+Object.defineProperty(exports, "getOsintIngestionStats", { enumerable: true, get: function () { return getOsintIngestionStats_1.getOsintIngestionStats; } });
 // ============================================================
 // EXPIRED MARKET FINALIZATION (Temporal Gate)
 // ============================================================
@@ -125,6 +174,31 @@ Object.defineProperty(exports, "EPISTEMIC_PRIORS", { enumerable: true, get: func
 Object.defineProperty(exports, "HIGH_IMPACT_EVENT_CLASSES", { enumerable: true, get: function () { return epistemic_guardrails_1.HIGH_IMPACT_EVENT_CLASSES; } });
 Object.defineProperty(exports, "DECAY_EXPONENT_BY_CLASS", { enumerable: true, get: function () { return epistemic_guardrails_1.DECAY_EXPONENT_BY_CLASS; } });
 Object.defineProperty(exports, "NEAR_EXPIRY_THRESHOLD_HOURS", { enumerable: true, get: function () { return epistemic_guardrails_1.NEAR_EXPIRY_THRESHOLD_HOURS; } });
+// Namespace export (recommended)
+exports.phase24 = __importStar(require("./modules/world-model-proposals/phase-2-4-osint"));
+// Direct exports
+var phase_2_4_osint_1 = require("./modules/world-model-proposals/phase-2-4-osint");
+// Constants
+Object.defineProperty(exports, "PHASE_24_STORAGE_PATH", { enumerable: true, get: function () { return phase_2_4_osint_1.PHASE_24_STORAGE_PATH; } });
+Object.defineProperty(exports, "PHASE_24_VERSION", { enumerable: true, get: function () { return phase_2_4_osint_1.PHASE_24_VERSION; } });
+Object.defineProperty(exports, "STRUCTURAL_KEYWORDS", { enumerable: true, get: function () { return phase_2_4_osint_1.STRUCTURAL_KEYWORDS; } });
+// Generator
+Object.defineProperty(exports, "generateWorldModelProposalFromOsint", { enumerable: true, get: function () { return phase_2_4_osint_1.generateWorldModelProposalFromOsint; } });
+Object.defineProperty(exports, "generateProposalId", { enumerable: true, get: function () { return phase_2_4_osint_1.generateProposalId; } });
+Object.defineProperty(exports, "validatePacket", { enumerable: true, get: function () { return phase_2_4_osint_1.validatePacket; } });
+// Keyword matching
+Object.defineProperty(exports, "containsStructuralKeyword", { enumerable: true, get: function () { return phase_2_4_osint_1.containsStructuralKeyword; } });
+Object.defineProperty(exports, "getMatchedKeyword", { enumerable: true, get: function () { return phase_2_4_osint_1.getMatchedKeyword; } });
+Object.defineProperty(exports, "detectRoleType", { enumerable: true, get: function () { return phase_2_4_osint_1.detectRoleType; } });
+// Storage
+Object.defineProperty(exports, "writePhase24Proposal", { enumerable: true, get: function () { return phase_2_4_osint_1.writePhase24Proposal; } });
+Object.defineProperty(exports, "getPhase24Proposal", { enumerable: true, get: function () { return phase_2_4_osint_1.getPhase24Proposal; } });
+Object.defineProperty(exports, "listPhase24Proposals", { enumerable: true, get: function () { return phase_2_4_osint_1.listPhase24Proposals; } });
+// Testing
+Object.defineProperty(exports, "createTestPacket", { enumerable: true, get: function () { return phase_2_4_osint_1.createTestPacket; } });
+Object.defineProperty(exports, "createKeywordTestPackets", { enumerable: true, get: function () { return phase_2_4_osint_1.createKeywordTestPackets; } });
+Object.defineProperty(exports, "runTestInjection", { enumerable: true, get: function () { return phase_2_4_osint_1.runTestInjection; } });
+Object.defineProperty(exports, "runGateTests", { enumerable: true, get: function () { return phase_2_4_osint_1.runGateTests; } });
 // Re-export archetype priors
 var archetype_priors_1 = require("./modules/archetype-priors");
 Object.defineProperty(exports, "STATE_ARCHETYPES", { enumerable: true, get: function () { return archetype_priors_1.STATE_ARCHETYPES; } });
@@ -132,6 +206,10 @@ Object.defineProperty(exports, "NON_STATE_ARCHETYPES", { enumerable: true, get: 
 Object.defineProperty(exports, "ACTOR_ARCHETYPE_MAP", { enumerable: true, get: function () { return archetype_priors_1.ACTOR_ARCHETYPE_MAP; } });
 Object.defineProperty(exports, "getActorArchetype", { enumerable: true, get: function () { return archetype_priors_1.getActorArchetype; } });
 Object.defineProperty(exports, "getApplicablePrior", { enumerable: true, get: function () { return archetype_priors_1.getApplicablePrior; } });
+var updateRuntimeConfig_1 = require("./api/updateRuntimeConfig");
+Object.defineProperty(exports, "updateRuntimeConfig", { enumerable: true, get: function () { return updateRuntimeConfig_1.updateRuntimeConfig; } });
+var updateRuntimeConfigHttp_1 = require("./api/updateRuntimeConfigHttp");
+Object.defineProperty(exports, "updateRuntimeConfigHttp", { enumerable: true, get: function () { return updateRuntimeConfigHttp_1.updateRuntimeConfigHttp; } });
 var event_classifier_1 = require("./narrative/event-classifier");
 Object.defineProperty(exports, "classifyMarketEvent", { enumerable: true, get: function () { return event_classifier_1.classifyMarketEvent; } });
 Object.defineProperty(exports, "mapEpistemicToNarrativeClass", { enumerable: true, get: function () { return event_classifier_1.mapEpistemicToNarrativeClass; } });

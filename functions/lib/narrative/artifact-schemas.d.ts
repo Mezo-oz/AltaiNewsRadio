@@ -43,15 +43,15 @@ export declare const SourceMetadata: z.ZodObject<{
     url?: string;
     publishedAt?: string;
     publisher?: string;
-    provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     tier?: "A" | "B" | "C" | "D";
+    provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
 }, {
     title?: string;
     url?: string;
     publishedAt?: string;
     publisher?: string;
-    provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     tier?: "A" | "B" | "C" | "D";
+    provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
 }>;
 export type SourceMetadataType = z.infer<typeof SourceMetadata>;
 /**
@@ -66,15 +66,15 @@ export declare const ExtractionMetadata: z.ZodObject<{
     warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
 }, "strip", z.ZodTypeAny, {
     method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-    extractorModel?: string;
     hash?: string;
+    extractorModel?: string;
     dedupeKey?: string;
     notes?: string;
     warnings?: string[];
 }, {
     method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-    extractorModel?: string;
     hash?: string;
+    extractorModel?: string;
     dedupeKey?: string;
     notes?: string;
     warnings?: string[];
@@ -92,15 +92,15 @@ export declare const UIBadge: z.ZodObject<{
     tooltip: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     type?: "error" | "warning" | "info";
+    text?: string;
     show?: boolean;
     icon?: string;
-    text?: string;
     tooltip?: string;
 }, {
     type?: "error" | "warning" | "info";
+    text?: string;
     show?: boolean;
     icon?: string;
-    text?: string;
     tooltip?: string;
 }>;
 export type UIBadgeType = z.infer<typeof UIBadge>;
@@ -127,15 +127,15 @@ export declare const ArtifactEnvelope: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -146,15 +146,15 @@ export declare const ArtifactEnvelope: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -167,15 +167,15 @@ export declare const ArtifactEnvelope: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
     value: z.ZodUnknown;
@@ -188,8 +188,8 @@ export declare const ArtifactEnvelope: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: string;
     scope?: "region" | "global" | "market";
@@ -198,17 +198,17 @@ export declare const ArtifactEnvelope: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -220,8 +220,8 @@ export declare const ArtifactEnvelope: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: string;
     scope?: "region" | "global" | "market";
@@ -230,17 +230,17 @@ export declare const ArtifactEnvelope: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -275,15 +275,15 @@ export declare const MissingArtifact: z.ZodObject<{
             url?: string;
             publishedAt?: string;
             publisher?: string;
-            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
             tier?: "A" | "B" | "C" | "D";
+            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         }, {
             title?: string;
             url?: string;
             publishedAt?: string;
             publisher?: string;
-            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
             tier?: "A" | "B" | "C" | "D";
+            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         }>;
         extraction: z.ZodObject<{
             method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -294,15 +294,15 @@ export declare const MissingArtifact: z.ZodObject<{
             warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         }, "strip", z.ZodTypeAny, {
             method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-            extractorModel?: string;
             hash?: string;
+            extractorModel?: string;
             dedupeKey?: string;
             notes?: string;
             warnings?: string[];
         }, {
             method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-            extractorModel?: string;
             hash?: string;
+            extractorModel?: string;
             dedupeKey?: string;
             notes?: string;
             warnings?: string[];
@@ -315,15 +315,15 @@ export declare const MissingArtifact: z.ZodObject<{
             tooltip: z.ZodOptional<z.ZodString>;
         }, "strip", z.ZodTypeAny, {
             type?: "error" | "warning" | "info";
+            text?: string;
             show?: boolean;
             icon?: string;
-            text?: string;
             tooltip?: string;
         }, {
             type?: "error" | "warning" | "info";
+            text?: string;
             show?: boolean;
             icon?: string;
-            text?: string;
             tooltip?: string;
         }>>;
         value: z.ZodUnknown;
@@ -336,8 +336,8 @@ export declare const MissingArtifact: z.ZodObject<{
             url?: string;
             publishedAt?: string;
             publisher?: string;
-            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
             tier?: "A" | "B" | "C" | "D";
+            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         };
         artifactType?: string;
         scope?: "region" | "global" | "market";
@@ -346,17 +346,17 @@ export declare const MissingArtifact: z.ZodObject<{
         ttlDays?: number;
         extraction?: {
             method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-            extractorModel?: string;
             hash?: string;
+            extractorModel?: string;
             dedupeKey?: string;
             notes?: string;
             warnings?: string[];
         };
         uiBadge?: {
             type?: "error" | "warning" | "info";
+            text?: string;
             show?: boolean;
             icon?: string;
-            text?: string;
             tooltip?: string;
         };
     }, {
@@ -368,8 +368,8 @@ export declare const MissingArtifact: z.ZodObject<{
             url?: string;
             publishedAt?: string;
             publisher?: string;
-            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
             tier?: "A" | "B" | "C" | "D";
+            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         };
         artifactType?: string;
         scope?: "region" | "global" | "market";
@@ -378,17 +378,17 @@ export declare const MissingArtifact: z.ZodObject<{
         ttlDays?: number;
         extraction?: {
             method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-            extractorModel?: string;
             hash?: string;
+            extractorModel?: string;
             dedupeKey?: string;
             notes?: string;
             warnings?: string[];
         };
         uiBadge?: {
             type?: "error" | "warning" | "info";
+            text?: string;
             show?: boolean;
             icon?: string;
-            text?: string;
             tooltip?: string;
         };
     }>>;
@@ -411,8 +411,8 @@ export declare const MissingArtifact: z.ZodObject<{
             url?: string;
             publishedAt?: string;
             publisher?: string;
-            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
             tier?: "A" | "B" | "C" | "D";
+            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         };
         artifactType?: string;
         scope?: "region" | "global" | "market";
@@ -421,17 +421,17 @@ export declare const MissingArtifact: z.ZodObject<{
         ttlDays?: number;
         extraction?: {
             method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-            extractorModel?: string;
             hash?: string;
+            extractorModel?: string;
             dedupeKey?: string;
             notes?: string;
             warnings?: string[];
         };
         uiBadge?: {
             type?: "error" | "warning" | "info";
+            text?: string;
             show?: boolean;
             icon?: string;
-            text?: string;
             tooltip?: string;
         };
     };
@@ -454,8 +454,8 @@ export declare const MissingArtifact: z.ZodObject<{
             url?: string;
             publishedAt?: string;
             publisher?: string;
-            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
             tier?: "A" | "B" | "C" | "D";
+            provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         };
         artifactType?: string;
         scope?: "region" | "global" | "market";
@@ -464,17 +464,17 @@ export declare const MissingArtifact: z.ZodObject<{
         ttlDays?: number;
         extraction?: {
             method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-            extractorModel?: string;
             hash?: string;
+            extractorModel?: string;
             dedupeKey?: string;
             notes?: string;
             warnings?: string[];
         };
         uiBadge?: {
             type?: "error" | "warning" | "info";
+            text?: string;
             show?: boolean;
             icon?: string;
-            text?: string;
             tooltip?: string;
         };
     };
@@ -546,15 +546,15 @@ export declare const OilPricesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -565,15 +565,15 @@ export declare const OilPricesArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -586,15 +586,15 @@ export declare const OilPricesArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -668,8 +668,8 @@ export declare const OilPricesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "oil_prices";
     scope?: "global";
@@ -678,17 +678,17 @@ export declare const OilPricesArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -711,8 +711,8 @@ export declare const OilPricesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "oil_prices";
     scope?: "global";
@@ -721,17 +721,17 @@ export declare const OilPricesArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -778,15 +778,15 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -797,15 +797,15 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -818,15 +818,15 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -874,8 +874,8 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "gas_prices_europe";
     scope?: "global";
@@ -884,17 +884,17 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -914,8 +914,8 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "gas_prices_europe";
     scope?: "global";
@@ -924,17 +924,17 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -1001,15 +1001,15 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -1020,15 +1020,15 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -1041,15 +1041,15 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -1119,8 +1119,8 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "commodity_prices";
     scope?: "global";
@@ -1129,17 +1129,17 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -1161,8 +1161,8 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "commodity_prices";
     scope?: "global";
@@ -1171,17 +1171,17 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -1228,15 +1228,15 @@ export declare const FxRatesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -1247,15 +1247,15 @@ export declare const FxRatesArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -1268,15 +1268,15 @@ export declare const FxRatesArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -1324,8 +1324,8 @@ export declare const FxRatesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "fx_rates";
     scope?: "global";
@@ -1334,17 +1334,17 @@ export declare const FxRatesArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -1364,8 +1364,8 @@ export declare const FxRatesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "fx_rates";
     scope?: "global";
@@ -1374,17 +1374,17 @@ export declare const FxRatesArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -1441,15 +1441,15 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -1460,15 +1460,15 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -1481,15 +1481,15 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -1547,8 +1547,8 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "shipping_rates";
     scope?: "global";
@@ -1557,17 +1557,17 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -1587,8 +1587,8 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "shipping_rates";
     scope?: "global";
@@ -1597,17 +1597,17 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -1669,15 +1669,15 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -1688,15 +1688,15 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -1709,15 +1709,15 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -1781,8 +1781,8 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "global_risk_events_timeline";
     scope?: "global";
@@ -1791,17 +1791,17 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -1822,8 +1822,8 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "global_risk_events_timeline";
     scope?: "global";
@@ -1832,17 +1832,17 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -1910,15 +1910,15 @@ export declare const SanctionsPolicyUpdateArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -1929,15 +1929,15 @@ export declare const SanctionsPolicyUpdateArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -1950,15 +1950,15 @@ export declare const SanctionsPolicyUpdateArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -2027,8 +2027,8 @@ export declare const SanctionsPolicyUpdateArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "sanctions_policy_update";
     scope?: "region" | "global" | "market";
@@ -2037,17 +2037,17 @@ export declare const SanctionsPolicyUpdateArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -2069,8 +2069,8 @@ export declare const SanctionsPolicyUpdateArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "sanctions_policy_update";
     scope?: "region" | "global" | "market";
@@ -2079,17 +2079,17 @@ export declare const SanctionsPolicyUpdateArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -2223,15 +2223,15 @@ export declare const TradeFlowSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -2242,15 +2242,15 @@ export declare const TradeFlowSnapshotArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -2263,15 +2263,15 @@ export declare const TradeFlowSnapshotArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -2418,8 +2418,8 @@ export declare const TradeFlowSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "trade_flow_snapshot";
     scope?: "region" | "global" | "market";
@@ -2428,17 +2428,17 @@ export declare const TradeFlowSnapshotArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -2472,8 +2472,8 @@ export declare const TradeFlowSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "trade_flow_snapshot";
     scope?: "region" | "global" | "market";
@@ -2482,17 +2482,17 @@ export declare const TradeFlowSnapshotArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -2556,15 +2556,15 @@ export declare const EconomicPressureIndicatorsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -2575,15 +2575,15 @@ export declare const EconomicPressureIndicatorsArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -2596,15 +2596,15 @@ export declare const EconomicPressureIndicatorsArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -2669,8 +2669,8 @@ export declare const EconomicPressureIndicatorsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "economic_pressure_indicators";
     scope?: "region" | "global" | "market";
@@ -2679,17 +2679,17 @@ export declare const EconomicPressureIndicatorsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -2711,8 +2711,8 @@ export declare const EconomicPressureIndicatorsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "economic_pressure_indicators";
     scope?: "region" | "global" | "market";
@@ -2721,17 +2721,17 @@ export declare const EconomicPressureIndicatorsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -2801,15 +2801,15 @@ export declare const PeaceProcessStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -2820,15 +2820,15 @@ export declare const PeaceProcessStatusArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -2841,15 +2841,15 @@ export declare const PeaceProcessStatusArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -2922,8 +2922,8 @@ export declare const PeaceProcessStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "peace_process_status";
     scope?: "region" | "global" | "market";
@@ -2932,17 +2932,17 @@ export declare const PeaceProcessStatusArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -2966,8 +2966,8 @@ export declare const PeaceProcessStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "peace_process_status";
     scope?: "region" | "global" | "market";
@@ -2976,17 +2976,17 @@ export declare const PeaceProcessStatusArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -3052,15 +3052,15 @@ export declare const MediatorActivityArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -3071,15 +3071,15 @@ export declare const MediatorActivityArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -3092,15 +3092,15 @@ export declare const MediatorActivityArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -3167,8 +3167,8 @@ export declare const MediatorActivityArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "mediator_activity";
     scope?: "region" | "global" | "market";
@@ -3177,17 +3177,17 @@ export declare const MediatorActivityArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -3209,8 +3209,8 @@ export declare const MediatorActivityArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "mediator_activity";
     scope?: "region" | "global" | "market";
@@ -3219,17 +3219,17 @@ export declare const MediatorActivityArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -3305,15 +3305,15 @@ export declare const OfficialStatementsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -3324,15 +3324,15 @@ export declare const OfficialStatementsArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -3345,15 +3345,15 @@ export declare const OfficialStatementsArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -3432,8 +3432,8 @@ export declare const OfficialStatementsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "official_statements";
     scope?: "region" | "global" | "market";
@@ -3442,17 +3442,17 @@ export declare const OfficialStatementsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -3476,8 +3476,8 @@ export declare const OfficialStatementsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "official_statements";
     scope?: "region" | "global" | "market";
@@ -3486,17 +3486,17 @@ export declare const OfficialStatementsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -3561,15 +3561,15 @@ export declare const TreatyTextReferenceArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -3580,15 +3580,15 @@ export declare const TreatyTextReferenceArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -3601,15 +3601,15 @@ export declare const TreatyTextReferenceArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -3674,8 +3674,8 @@ export declare const TreatyTextReferenceArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "treaty_text_reference";
     scope?: "region" | "global" | "market";
@@ -3684,17 +3684,17 @@ export declare const TreatyTextReferenceArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -3715,8 +3715,8 @@ export declare const TreatyTextReferenceArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "treaty_text_reference";
     scope?: "region" | "global" | "market";
@@ -3725,17 +3725,17 @@ export declare const TreatyTextReferenceArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -3801,15 +3801,15 @@ export declare const DiplomaticEventsTimelineArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -3820,15 +3820,15 @@ export declare const DiplomaticEventsTimelineArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -3841,15 +3841,15 @@ export declare const DiplomaticEventsTimelineArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -3916,8 +3916,8 @@ export declare const DiplomaticEventsTimelineArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "diplomatic_events_timeline";
     scope?: "region" | "global" | "market";
@@ -3926,17 +3926,17 @@ export declare const DiplomaticEventsTimelineArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -3958,8 +3958,8 @@ export declare const DiplomaticEventsTimelineArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "diplomatic_events_timeline";
     scope?: "region" | "global" | "market";
@@ -3968,17 +3968,17 @@ export declare const DiplomaticEventsTimelineArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -4049,15 +4049,15 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -4068,15 +4068,15 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -4089,15 +4089,15 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -4172,8 +4172,8 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "battlefield_trend_summary";
     scope?: "region" | "global" | "market";
@@ -4182,17 +4182,17 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -4217,8 +4217,8 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "battlefield_trend_summary";
     scope?: "region" | "global" | "market";
@@ -4227,17 +4227,17 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -4299,15 +4299,15 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -4318,15 +4318,15 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -4339,15 +4339,15 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -4410,8 +4410,8 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "frontline_snapshot";
     scope?: "region" | "global" | "market";
@@ -4420,17 +4420,17 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -4452,8 +4452,8 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "frontline_snapshot";
     scope?: "region" | "global" | "market";
@@ -4462,17 +4462,17 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -4536,15 +4536,15 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -4555,15 +4555,15 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -4576,15 +4576,15 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -4649,8 +4649,8 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "force_generation_signals";
     scope?: "region" | "global" | "market";
@@ -4659,17 +4659,17 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -4691,8 +4691,8 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "force_generation_signals";
     scope?: "region" | "global" | "market";
@@ -4701,17 +4701,17 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -4782,15 +4782,15 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -4801,15 +4801,15 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -4822,15 +4822,15 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -4903,8 +4903,8 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "weapons_transfer_status";
     scope?: "region" | "global" | "market";
@@ -4913,17 +4913,17 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -4946,8 +4946,8 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "weapons_transfer_status";
     scope?: "region" | "global" | "market";
@@ -4956,17 +4956,17 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -5028,15 +5028,15 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -5047,15 +5047,15 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -5068,15 +5068,15 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -5139,8 +5139,8 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "strike_campaign_summary";
     scope?: "region" | "global" | "market";
@@ -5149,17 +5149,17 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -5181,8 +5181,8 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "strike_campaign_summary";
     scope?: "region" | "global" | "market";
@@ -5191,17 +5191,17 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -5272,15 +5272,15 @@ export declare const DomesticUnrestSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -5291,15 +5291,15 @@ export declare const DomesticUnrestSignalsArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -5312,15 +5312,15 @@ export declare const DomesticUnrestSignalsArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -5393,8 +5393,8 @@ export declare const DomesticUnrestSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "domestic_unrest_signals";
     scope?: "region" | "global" | "market";
@@ -5403,17 +5403,17 @@ export declare const DomesticUnrestSignalsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -5436,8 +5436,8 @@ export declare const DomesticUnrestSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "domestic_unrest_signals";
     scope?: "region" | "global" | "market";
@@ -5446,17 +5446,17 @@ export declare const DomesticUnrestSignalsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -5530,15 +5530,15 @@ export declare const EliteFractureSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -5549,15 +5549,15 @@ export declare const EliteFractureSignalsArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -5570,15 +5570,15 @@ export declare const EliteFractureSignalsArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -5655,8 +5655,8 @@ export declare const EliteFractureSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "elite_fracture_signals";
     scope?: "region" | "global" | "market";
@@ -5665,17 +5665,17 @@ export declare const EliteFractureSignalsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -5699,8 +5699,8 @@ export declare const EliteFractureSignalsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "elite_fracture_signals";
     scope?: "region" | "global" | "market";
@@ -5709,17 +5709,17 @@ export declare const EliteFractureSignalsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -5798,15 +5798,15 @@ export declare const ElectionCalendarArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -5817,15 +5817,15 @@ export declare const ElectionCalendarArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -5838,15 +5838,15 @@ export declare const ElectionCalendarArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -5927,8 +5927,8 @@ export declare const ElectionCalendarArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "election_calendar";
     scope?: "region" | "global" | "market";
@@ -5937,17 +5937,17 @@ export declare const ElectionCalendarArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -5970,8 +5970,8 @@ export declare const ElectionCalendarArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "election_calendar";
     scope?: "region" | "global" | "market";
@@ -5980,17 +5980,17 @@ export declare const ElectionCalendarArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -6061,15 +6061,15 @@ export declare const LegislativeActionsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -6080,15 +6080,15 @@ export declare const LegislativeActionsArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -6101,15 +6101,15 @@ export declare const LegislativeActionsArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -6182,8 +6182,8 @@ export declare const LegislativeActionsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "legislative_actions";
     scope?: "region" | "global" | "market";
@@ -6192,17 +6192,17 @@ export declare const LegislativeActionsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -6225,8 +6225,8 @@ export declare const LegislativeActionsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "legislative_actions";
     scope?: "region" | "global" | "market";
@@ -6235,17 +6235,17 @@ export declare const LegislativeActionsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -6307,15 +6307,15 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -6326,15 +6326,15 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -6347,15 +6347,15 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -6418,8 +6418,8 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "refugee_flow_snapshot";
     scope?: "region" | "global" | "market";
@@ -6428,17 +6428,17 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -6460,8 +6460,8 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "refugee_flow_snapshot";
     scope?: "region" | "global" | "market";
@@ -6470,17 +6470,17 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -6545,15 +6545,15 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -6564,15 +6564,15 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -6585,15 +6585,15 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -6660,8 +6660,8 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "humanitarian_access_status";
     scope?: "region" | "global" | "market";
@@ -6670,17 +6670,17 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -6703,8 +6703,8 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "humanitarian_access_status";
     scope?: "region" | "global" | "market";
@@ -6713,17 +6713,17 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -6795,15 +6795,15 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -6814,15 +6814,15 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -6835,15 +6835,15 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -6918,8 +6918,8 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "civilian_harm_reports_summary";
     scope?: "region" | "global" | "market";
@@ -6928,17 +6928,17 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -6962,8 +6962,8 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "civilian_harm_reports_summary";
     scope?: "region" | "global" | "market";
@@ -6972,17 +6972,17 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -6996,17 +6996,17 @@ export declare const HistoricalPrecedentSummaryValue: z.ZodObject<{
         duration: z.ZodOptional<z.ZodString>;
         citation: z.ZodString;
     }, "strip", z.ZodTypeAny, {
+        year?: string;
         event?: string;
         outcome?: string;
         context?: string;
-        year?: string;
         duration?: string;
         citation?: string;
     }, {
+        year?: string;
         event?: string;
         outcome?: string;
         context?: string;
-        year?: string;
         duration?: string;
         citation?: string;
     }>, "many">;
@@ -7014,10 +7014,10 @@ export declare const HistoricalPrecedentSummaryValue: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     eventType?: string;
     precedents?: {
+        year?: string;
         event?: string;
         outcome?: string;
         context?: string;
-        year?: string;
         duration?: string;
         citation?: string;
     }[];
@@ -7025,10 +7025,10 @@ export declare const HistoricalPrecedentSummaryValue: z.ZodObject<{
 }, {
     eventType?: string;
     precedents?: {
+        year?: string;
         event?: string;
         outcome?: string;
         context?: string;
-        year?: string;
         duration?: string;
         citation?: string;
     }[];
@@ -7053,15 +7053,15 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -7072,15 +7072,15 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -7093,15 +7093,15 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -7116,17 +7116,17 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
             duration: z.ZodOptional<z.ZodString>;
             citation: z.ZodString;
         }, "strip", z.ZodTypeAny, {
+            year?: string;
             event?: string;
             outcome?: string;
             context?: string;
-            year?: string;
             duration?: string;
             citation?: string;
         }, {
+            year?: string;
             event?: string;
             outcome?: string;
             context?: string;
-            year?: string;
             duration?: string;
             citation?: string;
         }>, "many">;
@@ -7134,10 +7134,10 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         eventType?: string;
         precedents?: {
+            year?: string;
             event?: string;
             outcome?: string;
             context?: string;
-            year?: string;
             duration?: string;
             citation?: string;
         }[];
@@ -7145,10 +7145,10 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
     }, {
         eventType?: string;
         precedents?: {
+            year?: string;
             event?: string;
             outcome?: string;
             context?: string;
-            year?: string;
             duration?: string;
             citation?: string;
         }[];
@@ -7158,10 +7158,10 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
     value?: {
         eventType?: string;
         precedents?: {
+            year?: string;
             event?: string;
             outcome?: string;
             context?: string;
-            year?: string;
             duration?: string;
             citation?: string;
         }[];
@@ -7174,8 +7174,8 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "historical_precedent_summary";
     scope?: "region" | "global" | "market";
@@ -7184,27 +7184,27 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
     value?: {
         eventType?: string;
         precedents?: {
+            year?: string;
             event?: string;
             outcome?: string;
             context?: string;
-            year?: string;
             duration?: string;
             citation?: string;
         }[];
@@ -7217,8 +7217,8 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "historical_precedent_summary";
     scope?: "region" | "global" | "market";
@@ -7227,17 +7227,17 @@ export declare const HistoricalPrecedentSummaryArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -7328,15 +7328,15 @@ export declare const AnalogTimelineStatsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -7347,15 +7347,15 @@ export declare const AnalogTimelineStatsArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -7368,15 +7368,15 @@ export declare const AnalogTimelineStatsArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -7473,8 +7473,8 @@ export declare const AnalogTimelineStatsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "analog_timeline_stats";
     scope?: "region" | "global" | "market";
@@ -7483,17 +7483,17 @@ export declare const AnalogTimelineStatsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -7520,8 +7520,8 @@ export declare const AnalogTimelineStatsArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "analog_timeline_stats";
     scope?: "region" | "global" | "market";
@@ -7530,17 +7530,17 @@ export declare const AnalogTimelineStatsArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -7556,21 +7556,21 @@ export declare const BaseRateDataValue: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     source?: string;
     eventType?: string;
+    baseRate?: string;
     caveat?: string;
     observationPeriod?: string;
     populationDescription?: string;
     totalCases?: number;
     outcomeCount?: number;
-    baseRate?: string;
 }, {
     source?: string;
     eventType?: string;
+    baseRate?: string;
     caveat?: string;
     observationPeriod?: string;
     populationDescription?: string;
     totalCases?: number;
     outcomeCount?: number;
-    baseRate?: string;
 }>;
 export declare const BaseRateDataArtifact: z.ZodObject<{
     scope: z.ZodEnum<["global", "region", "market"]>;
@@ -7591,15 +7591,15 @@ export declare const BaseRateDataArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -7610,15 +7610,15 @@ export declare const BaseRateDataArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -7631,15 +7631,15 @@ export declare const BaseRateDataArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -7656,32 +7656,32 @@ export declare const BaseRateDataArtifact: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         source?: string;
         eventType?: string;
+        baseRate?: string;
         caveat?: string;
         observationPeriod?: string;
         populationDescription?: string;
         totalCases?: number;
         outcomeCount?: number;
-        baseRate?: string;
     }, {
         source?: string;
         eventType?: string;
+        baseRate?: string;
         caveat?: string;
         observationPeriod?: string;
         populationDescription?: string;
         totalCases?: number;
         outcomeCount?: number;
-        baseRate?: string;
     }>;
 }, "strip", z.ZodTypeAny, {
     value?: {
         source?: string;
         eventType?: string;
+        baseRate?: string;
         caveat?: string;
         observationPeriod?: string;
         populationDescription?: string;
         totalCases?: number;
         outcomeCount?: number;
-        baseRate?: string;
     };
     region?: string;
     marketId?: string;
@@ -7690,8 +7690,8 @@ export declare const BaseRateDataArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "base_rate_data";
     scope?: "region" | "global" | "market";
@@ -7700,29 +7700,29 @@ export declare const BaseRateDataArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
     value?: {
         source?: string;
         eventType?: string;
+        baseRate?: string;
         caveat?: string;
         observationPeriod?: string;
         populationDescription?: string;
         totalCases?: number;
         outcomeCount?: number;
-        baseRate?: string;
     };
     region?: string;
     marketId?: string;
@@ -7731,8 +7731,8 @@ export declare const BaseRateDataArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "base_rate_data";
     scope?: "region" | "global" | "market";
@@ -7741,17 +7741,17 @@ export declare const BaseRateDataArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;
@@ -7797,15 +7797,15 @@ export declare const GeneralContextArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }, {
         title?: string;
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     }>;
     extraction: z.ZodObject<{
         method: z.ZodOptional<z.ZodEnum<["structured_parse", "llm_extract", "llm_generate", "direct_quote", "manual_entry"]>>;
@@ -7816,15 +7816,15 @@ export declare const GeneralContextArtifact: z.ZodObject<{
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     }, {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
@@ -7837,15 +7837,15 @@ export declare const GeneralContextArtifact: z.ZodObject<{
         tooltip: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }, {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     }>>;
 } & {
@@ -7884,8 +7884,8 @@ export declare const GeneralContextArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "general_context";
     scope?: "region" | "global" | "market";
@@ -7894,17 +7894,17 @@ export declare const GeneralContextArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }, {
@@ -7922,8 +7922,8 @@ export declare const GeneralContextArtifact: z.ZodObject<{
         url?: string;
         publishedAt?: string;
         publisher?: string;
-        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
         tier?: "A" | "B" | "C" | "D";
+        provider?: "llm" | "telegram" | "news" | "government" | "other" | "rss" | "isw" | "manual" | "un" | "valyu" | "eia" | "imf" | "worldbank" | "academic" | "exa" | "direct_api" | "llm_fallback";
     };
     artifactType?: "general_context";
     scope?: "region" | "global" | "market";
@@ -7932,17 +7932,17 @@ export declare const GeneralContextArtifact: z.ZodObject<{
     ttlDays?: number;
     extraction?: {
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
-        extractorModel?: string;
         hash?: string;
+        extractorModel?: string;
         dedupeKey?: string;
         notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
         type?: "error" | "warning" | "info";
+        text?: string;
         show?: boolean;
         icon?: string;
-        text?: string;
         tooltip?: string;
     };
 }>;

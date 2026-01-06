@@ -158,7 +158,14 @@ function checkPrecursorPatterns(text, marketClass, source, timestamp, url, packe
                 for (const pattern of patterns) {
                     if (t.includes(pattern)) {
                         // Determine direction based on signal type and pattern
-                        const direction = determineDirection(signalType, pattern);
+                        // Pass full text for quote-negation context check
+                        const directionResult = determineDirection(signalType, pattern, text);
+                        // Skip if signal is suppressed (in quoted/negated context)
+                        if (directionResult === 'SUPPRESS') {
+                            continue;
+                        }
+                        // Safe to cast now - we know it's UP or DOWN
+                        const direction = directionResult;
                         matches.push({
                             type: signalType,
                             pattern,
@@ -180,7 +187,14 @@ function checkPrecursorPatterns(text, marketClass, source, timestamp, url, packe
     for (const [signalType, patterns] of Object.entries(classPatterns)) {
         for (const pattern of patterns) {
             if (t.includes(pattern)) {
-                const direction = determineDirection(signalType, pattern);
+                // Pass full text for quote-negation context check
+                const directionResult = determineDirection(signalType, pattern, text);
+                // Skip if signal is suppressed (in quoted/negated context)
+                if (directionResult === 'SUPPRESS') {
+                    continue;
+                }
+                // Safe to cast now - we know it's UP or DOWN
+                const direction = directionResult;
                 matches.push({
                     type: signalType,
                     pattern,
@@ -198,21 +212,135 @@ function checkPrecursorPatterns(text, marketClass, source, timestamp, url, packe
     return matches;
 }
 /**
- * Determine signal direction based on type and pattern.
+ * Check if a keyword appears in a quoted or negated context.
+ *
+ * Returns true if the keyword should be SUPPRESSED (not counted as signal)
+ * because it appears within:
+ * - Quotation marks (someone denying/refuting)
+ * - Negation phrases (denied, refuted, rejected claims)
+ *
+ * This prevents propaganda rebuttals from counting as evidence.
+ *
+ * @param fullText - The full text to search
+ * @param keyword - The keyword that matched
+ * @returns true if keyword should be suppressed
  */
-function determineDirection(type, pattern) {
+function isInQuotedOrNegatedContext(fullText, keyword) {
+    const text = fullText.toLowerCase();
+    const keywordLower = keyword.toLowerCase();
+    // Find the position of the keyword
+    const keywordPos = text.indexOf(keywordLower);
+    if (keywordPos === -1)
+        return false;
+    // Check for quotation marks around the keyword
+    // Look for opening quote before keyword and closing quote after
+    const beforeKeyword = text.substring(Math.max(0, keywordPos - 100), keywordPos);
+    const afterKeyword = text.substring(keywordPos, Math.min(text.length, keywordPos + keyword.length + 100));
+    // Check for quotes: standard and curly variants
+    const quoteChars = ['"', "'", '«', '»', '\u201C', '\u201D', '\u2018', '\u2019'];
+    let openQuoteFound = false;
+    let closeQuoteFound = false;
+    for (const q of quoteChars) {
+        if (beforeKeyword.includes(q))
+            openQuoteFound = true;
+        if (afterKeyword.includes(q))
+            closeQuoteFound = true;
+    }
+    // If keyword is between quotes, likely quoted speech
+    if (openQuoteFound && closeQuoteFound) {
+        return true;
+    }
+    // Check for negation phrases in the ~50 chars before keyword
+    const negationWindow = text.substring(Math.max(0, keywordPos - 50), keywordPos);
+    const negationPhrases = [
+        'denied that',
+        'denied claims',
+        'refuted',
+        'rejected claims',
+        'dismissed claims',
+        'denied reports',
+        'denied saying',
+        'false that',
+        'untrue that',
+        'not true that',
+        'disputed',
+        'contradicted'
+    ];
+    for (const phrase of negationPhrases) {
+        if (negationWindow.includes(phrase)) {
+            return true;
+        }
+    }
+    return false;
+}
+/**
+ * Determine signal direction based on type and pattern.
+ *
+ * INVARIANT: DOWN patterns must only contribute DOWN pressure.
+ * They must never trigger UP signals indirectly or count as
+ * "activity" that unblocks optimistic reasoning.
+ *
+ * @param type - The precursor signal type
+ * @param pattern - The pattern that matched
+ * @param fullText - The full text for context checking (optional)
+ * @returns 'UP', 'DOWN', or 'SUPPRESS' if in quoted/negated context
+ */
+function determineDirection(type, pattern, fullText) {
     // NEGATIVE_EVIDENCE always indicates DOWN
     if (type === 'NEGATIVE_EVIDENCE') {
         return 'DOWN';
     }
-    // Patterns that typically indicate DOWN direction
+    // Normalize pattern for matching
+    const normalizedPattern = pattern.toLowerCase();
+    // ════════════════════════════════════════════════════════════════════════
+    // DOWN PATTERNS - Comprehensive list for ceasefire, military, leadership
+    // DESIGN: All patterns here ONLY produce DOWN direction (never dual-use)
+    // ════════════════════════════════════════════════════════════════════════
     const downPatterns = [
+        // === GENERAL NEGATION ===
         'no ', 'stalled', 'failed', 'rejected', 'refused',
         'breakdown', 'collapsed', 'withdrew', 'cancelled',
-        'de-escalation', 'reduced', 'lower', 'returned to barracks'
+        'de-escalation', 'reduced', 'lower', 'returned to barracks',
+        // === CEASEFIRE REJECTION (FIX 2) ===
+        'will not negotiate', 'won\'t negotiate', 'refuses to negotiate',
+        'refuses talks', 'rejected talks', 'no negotiations',
+        'no ceasefire', 'ceasefire rejected', 'ceasefire impossible',
+        'war will continue', 'conflict will continue', 'fighting continues',
+        'military operation continues', 'special military operation ongoing',
+        'until objectives achieved', 'until victory', 'no compromise',
+        'unacceptable terms', 'preconditions not met', 'talks precluded',
+        'diplomacy exhausted', 'no diplomatic solution', 'peace impossible',
+        'maximalist demands', 'unconditional surrender',
+        // === OFFENSIVE CONTINUATION (FIX 2) ===
+        'offensive continues', 'offensive ongoing', 'assault continues',
+        'advancing forces', 'troops advancing', 'military advance',
+        'assault operations', 'combat operations continue',
+        'escalation', 'escalated', 'intensified fighting', 'intensification',
+        'new front opened', 'new offensive', 'expanded operations',
+        'increased shelling', 'bombardment continues', 'strikes continue',
+        'no withdrawal', 'holding positions', 'consolidating gains',
+        // === LEADERSHIP ENTRENCHMENT (FIX 2) ===
+        'will remain in office', 'remains in power', 'staying in power',
+        'no succession', 'no succession planned', 'succession unlikely',
+        'mandate extended', 'mandate reaffirmed', 'term extended',
+        're-elected', 'reelected', 'won election', 'election victory',
+        'constitutional amendment', 'constitutional authority',
+        'elite loyalty', 'elite support', 'inner circle intact',
+        'power consolidated', 'grip on power', 'firmly in control',
+        'no challenger', 'opposition crushed', 'opposition suppressed',
+        'purge completed', 'stability restored', 'regime stable',
+        'approval rating high', 'popular support', 'rally around flag'
     ];
     for (const dp of downPatterns) {
-        if (pattern.includes(dp)) {
+        if (normalizedPattern.includes(dp)) {
+            // ════════════════════════════════════════════════════════════════════
+            // QUOTE-NEGATION CHECK (Edge Risk 1 mitigation)
+            // If keyword appears in quoted/negated context, suppress the signal
+            // to prevent propaganda rebuttals from counting as evidence
+            // ════════════════════════════════════════════════════════════════════
+            if (fullText && isInQuotedOrNegatedContext(fullText, dp)) {
+                return 'SUPPRESS';
+            }
             return 'DOWN';
         }
     }

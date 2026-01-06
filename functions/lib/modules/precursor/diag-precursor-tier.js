@@ -278,6 +278,35 @@ exports.diagPrecursorTier = (0, https_1.onRequest)({
             reason: precursorResult.reason,
             abstentionCode: precursorResult.abstentionCode,
             bounds,
+            // ════════════════════════════════════════════════════════════════════════
+            // EVIDENCE MASS (Quality-weighted threshold gating)
+            // ════════════════════════════════════════════════════════════════════════
+            evidenceMass: precursorResult.evidenceMass ? {
+                totalMass: parseFloat(precursorResult.evidenceMass.totalMass.toFixed(3)),
+                threshold: precursorResult.evidenceMass.threshold,
+                meetsThreshold: precursorResult.evidenceMass.meetsThreshold,
+                upMass: parseFloat(precursorResult.evidenceMass.upMass.toFixed(3)),
+                downMass: parseFloat(precursorResult.evidenceMass.downMass.toFixed(3)),
+                netDirection: precursorResult.evidenceMass.netDirection,
+                distinctSources: precursorResult.evidenceMass.distinctSources,
+                assessmentMode: precursorResult.evidenceMass.assessmentMode,
+                // Top signal breakdown (audit)
+                topContributors: precursorResult.evidenceMass.breakdown
+                    .sort((a, b) => b.finalMass - a.finalMass)
+                    .slice(0, 5)
+                    .map(b => ({
+                    type: b.type,
+                    direction: b.direction,
+                    mass: parseFloat(b.finalMass.toFixed(3)),
+                    factors: {
+                        weight: b.factors.baseWeight,
+                        reliability: parseFloat(b.factors.reliability.toFixed(2)),
+                        strength: b.factors.strength,
+                        recency: b.factors.recency,
+                        diversity: b.factors.diversity
+                    }
+                }))
+            } : undefined,
             // Signal summary
             signalCount: precursorResult.signals.length,
             derivedSignalCount: precursorResult.signals.filter(s => s.derived).length,

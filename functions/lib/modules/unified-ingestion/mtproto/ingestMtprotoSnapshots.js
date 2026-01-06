@@ -37,8 +37,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ingestMtprotoSnapshots = ingestMtprotoSnapshots;
 const context_1 = require("../context");
 const crypto = __importStar(require("crypto"));
-const telegramRegistry_1 = require("../sources/telegramRegistry");
-const telegramRegistry_2 = require("../sources/telegramRegistry");
+// Use the VERIFIED telegram sources registry
+const telegram_sources_1 = require("../../telegram-sources");
 const constants_1 = require("../core/constants");
 const storeArticle_1 = require("../storage/storeArticle");
 const contentCleanliness_1 = require("../extraction/contentCleanliness");
@@ -127,8 +127,8 @@ async function ingestMtprotoSnapshots() {
             // Skip already ingested or failed
             if (snapshot.ingestedAt || snapshot.status !== 'ok')
                 continue;
-            const channelConfig = telegramRegistry_1.TELEGRAM_CHANNELS[channel];
-            const sourceConfig = (0, telegramRegistry_2.getTelegramSourceConfig)(channel);
+            // Get source config from verified registry
+            const sourceConfig = (0, telegram_sources_1.getTelegramSourceConfig)(channel);
             for (const msg of snapshot.messages || []) {
                 // Skip very short messages (unless they have media)
                 if (!msg.text || msg.text.trim().length < 20) {
@@ -141,15 +141,12 @@ async function ingestMtprotoSnapshots() {
                     const processedText = messageText;
                     const curatedHeadline = '';
                     const contentHash = crypto.createHash('sha256').update(processedText).digest('hex').slice(0, 16);
-                    // Effective values
-                    const effectiveReliability = (channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.reliability) || 0.8;
-                    const effectiveTierNum = (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) === 'tier1' ? 1 :
-                        (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) === 'tier2' ? 2 :
-                            (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) === 'tier3' ? 3 :
-                                (snapshot.tier || 2);
+                    // Effective values from VERIFIED source config
+                    const effectiveReliability = (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.weight) || 0.8;
+                    const effectiveTierNum = (sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.tier) || 2;
                     let effectiveRegions = (0, constants_1.detectRegions)(processedText);
                     if (effectiveRegions.length === 0) {
-                        effectiveRegions = [(channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.region) || 'global'];
+                        effectiveRegions = [(sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.region) || 'global'];
                     }
                     const effectiveTitle = curatedHeadline || processedText.slice(0, 120);
                     const articleId = `mtproto-${channel}-${msg.id}`;
@@ -157,7 +154,7 @@ async function ingestMtprotoSnapshots() {
                         id: articleId,
                         url: `https://t.me/${channel}/${msg.id}`,
                         canonicalUrl: `https://t.me/${channel}/${msg.id}`,
-                        source: `Telegram: ${(channelConfig === null || channelConfig === void 0 ? void 0 : channelConfig.name) || channel}`,
+                        source: `Telegram: ${(sourceConfig === null || sourceConfig === void 0 ? void 0 : sourceConfig.description) || channel}`,
                         sourceDomain: `t.me/${channel}`,
                         sourceType: 'telegram',
                         reliability: effectiveReliability,
@@ -169,17 +166,9 @@ async function ingestMtprotoSnapshots() {
                         wordCount: processedText.split(/\s+/).filter((w) => w.length > 0).length,
                         media: msg.hasMedia ? { type: 'photo' } : undefined,
                         _sourceMetadata: sourceConfig ? {
-                            tier: sourceConfig.tier === 'tier1' ? 1 :
-                                sourceConfig.tier === 'tier2' ? 2 :
-                                    sourceConfig.tier === 'tier3' ? 3 :
-                                        2,
+                            tier: sourceConfig.tier,
                             bias: sourceConfig.bias,
                             weight: sourceConfig.weight,
-                        } : channelConfig ? {
-                            tier: effectiveTierNum,
-                            bias: channelConfig.bias || 'unknown',
-                            weight: channelConfig.reliability || 0.8,
-                            bypassQuarantine: false
                         } : undefined,
                         regions: effectiveRegions,
                         extractionStatus: 'ok',

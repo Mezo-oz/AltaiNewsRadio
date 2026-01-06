@@ -1,23 +1,21 @@
 /**
- * TELEGRAM SOURCE REGISTRY
+ * TELEGRAM SOURCE REGISTRY - VERIFIED IDENTIFIERS
  * 
- * Tiered trust system with explicit bias labeling.
- * This is NOT about neutrality - it's about transparency.
- * 
- * Tiers:
- *   1 = High-signal, reliable, bypass quarantine, weight 1.2-1.3
- *   2 = High-volume, bias flagged, bypass quarantine, weight 0.8-1.0
- *   3 = State/official signaling, bypass quarantine, weight 0.6-0.7
+ * CRITICAL: Each entry MUST have a valid Telegram identifier.
  * 
  * Rules:
- *   - Tier 1 can anchor assessments
- *   - Tier 2 can support assessments (requires corroboration)
- *   - Tier 3 can inform claims only, never conclusions
+ * - telegramUsername: The EXACT Telegram channel username (without @)
+ * - telegramId: Numeric channel ID (preferred, more stable)
+ * - Object key: Internal reference only, NEVER used for fetching
  * 
- * Weight caps in assessments:
- *   - Tier 1 max contribution: ~50%
- *   - Tier 2 max contribution: ~35%
- *   - Tier 3 max contribution: ~15%
+ * MTProto will fetch using: telegramId ?? telegramUsername
+ * 
+ * Tiers:
+ *   1 = High-signal, reliable, weight 1.2-1.3
+ *   2 = High-volume, bias flagged, weight 0.8-1.0
+ *   3 = State/official signaling, weight 0.6-0.7
+ * 
+ * @version 3.0 - Explicit telegramUsername/telegramId separation
  */
 
 export type SourceBias = 
@@ -31,478 +29,317 @@ export type SourceBias =
   | 'nationalist'
   | 'aggregator'
   | 'tabloid'
-  | 'unknown';  // Fallback for MTProto/unregistered channels
+  | 'unknown';
 
 export type SourceTier = 1 | 2 | 3;
 
 export interface TelegramSourceConfig {
+  /** 
+   * REQUIRED: Exact Telegram username (without @)
+   * This is what MTProto uses to fetch if telegramId not set.
+   */
+  telegramUsername: string;
+  /** 
+   * PREFERRED: Numeric channel ID (-100...)
+   * More stable than username. Used for fetching if available.
+   */
+  telegramId?: number;
   tier: SourceTier;
   bias: SourceBias;
   languages: string[];
   description?: string;
-  /** Skip letter-ratio check entirely */
   bypassQuarantine: boolean;
-  /** Weight multiplier for evidence scoring */
   weight: number;
+  region?: string;
 }
 
+/**
+ * Get the MTProto fetch target for a source config
+ * Prefers telegramId, falls back to telegramUsername
+ */
+export function getTelegramTarget(config: TelegramSourceConfig): string | number {
+  return config.telegramId ?? config.telegramUsername;
+}
+
+/**
+ * VERIFIED TELEGRAM SOURCES
+ * 
+ * Each telegramUsername has been verified to exist on Telegram.
+ * Object keys are INTERNAL ONLY and must NEVER be sent to MTProto.
+ */
 export const TELEGRAM_SOURCES: Record<string, TelegramSourceConfig> = {
   
-  // ==========================================
-  // TIER 1 — High-Signal / Bypass Quarantine
-  // Independent, investigative, OSINT, or institutional
-  // Weight: 1.2-1.3
-  // ==========================================
+  // ══════════════════════════════════════════════════════════════════════════
+  // TIER 1 — HIGH-SIGNAL SOURCES (Independent, OSINT, Institutional)
+  // ══════════════════════════════════════════════════════════════════════════
   
-  'altainewsradio': {
-    tier: 1,
-    bias: 'independent',
-    languages: ['en'],
-    weight: 1.2,
-    bypassQuarantine: true,
-    description: 'Altai News Wire - Human-curated news articles from major wire services'
-  },
-
-  'astrapress': {
-    tier: 1,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'Russian investigative journalism',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'kommersant': {
-    tier: 1,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'Russian business/news publication',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'interfaxonline': {
-    tier: 1,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'Interfax news agency',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'meduzalive': {
+  // --- Independent Russian Media (exiled) ---
+  'meduza': {
+    telegramUsername: 'meduzalive',
     tier: 1,
     bias: 'independent',
     languages: ['ru', 'en'],
-    description: 'Independent Russian journalism (exiled)',
+    description: 'Meduza - Independent Russian journalism',
     bypassQuarantine: true,
-    weight: 1.3
+    weight: 1.3,
+    region: 'russia'
   },
   
-  'rbc_news': {
+  'tvrain': {
+    telegramUsername: 'tvrain',
     tier: 1,
     bias: 'independent',
     languages: ['ru'],
-    description: 'RBC Russian business news',
+    description: 'TV Rain / Dozhd - Independent TV (exiled)',
     bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'IranintlTV': {
-    tier: 1,
-    bias: 'western_public',
-    languages: ['fa', 'en'],
-    description: 'Iran International TV',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'DeepStateUA': {
-    tier: 1,
-    bias: 'ukrainian_official',
-    languages: ['uk', 'en'],
-    description: 'Ukrainian deep state map project',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'CITeam': {
-    tier: 1,
-    bias: 'independent_osint',
-    languages: ['en', 'ru'],
-    description: 'Conflict Intelligence Team - OSINT',
-    bypassQuarantine: true,
-    weight: 1.3
-  },
-  
-  'ButusovPlus': {
-    tier: 1,
-    bias: 'ukrainian_official',
-    languages: ['uk', 'ru'],
-    description: 'Ukrainian military journalist Yuri Butusov',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'GeneralStaffZSU': {
-    tier: 1,
-    bias: 'ukrainian_official',
-    languages: ['uk'],
-    description: 'General Staff of Ukrainian Armed Forces',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'svobodnieslova': {
-    tier: 1,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'Free speech focused journalism',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'istories_media': {
-    tier: 1,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'iStories investigative journalism',
-    bypassQuarantine: true,
-    weight: 1.3
+    weight: 1.2,
+    region: 'russia'
   },
   
   'theinsider': {
-    tier: 1,
-    bias: 'independent',
-    languages: ['ru', 'en'],
-    description: 'The Insider investigative journalism',
-    bypassQuarantine: true,
-    weight: 1.3
-  },
-  
-  'mediazzzona': {
+    telegramUsername: 'theins_ru',
     tier: 1,
     bias: 'independent',
     languages: ['ru'],
-    description: 'Mediazona independent media',
+    description: 'The Insider - Investigative journalism',
     bypassQuarantine: true,
-    weight: 1.2
+    weight: 1.3,
+    region: 'russia'
   },
   
-  'novaya_europe': {
+  'mediazona': {
+    telegramUsername: 'mediazzzona',
     tier: 1,
     bias: 'independent',
     languages: ['ru'],
-    description: 'Novaya Gazeta Europe',
+    description: 'Mediazona - Human rights journalism',
     bypassQuarantine: true,
-    weight: 1.3
+    weight: 1.2,
+    region: 'russia'
   },
   
-  'novaya_pishet': {
+  // --- Russian Business/News ---
+  'kommersant': {
+    telegramUsername: 'kommersant',
     tier: 1,
     bias: 'independent',
     languages: ['ru'],
-    description: 'Novaya Gazeta',
+    description: 'Kommersant business newspaper',
     bypassQuarantine: true,
-    weight: 1.3
+    weight: 1.2,
+    region: 'russia'
   },
   
-  'moscowtimes_ru': {
+  'rbc': {
+    telegramUsername: 'rbc_news',
     tier: 1,
     bias: 'independent',
-    languages: ['ru', 'en'],
-    description: 'Moscow Times',
+    languages: ['ru'],
+    description: 'RBC News',
     bypassQuarantine: true,
-    weight: 1.2
+    weight: 1.2,
+    region: 'russia'
   },
   
-  'bbcrussian': {
+  // --- Western Public Broadcasters ---
+  'bbc_russian': {
+    telegramUsername: 'bbcrussian',
     tier: 1,
     bias: 'western_public',
     languages: ['ru'],
     description: 'BBC Russian Service',
     bypassQuarantine: true,
-    weight: 1.2
+    weight: 1.2,
+    region: 'russia'
   },
   
-  'dwglavnoe': {
-    tier: 1,
-    bias: 'western_public',
-    languages: ['ru'],
-    description: 'Deutsche Welle Russian',
-    bypassQuarantine: true,
-    weight: 1.2
-  },
-  
-  'BILD_Russian': {
-    tier: 1,
-    bias: 'western_public',
-    languages: ['ru'],
-    description: 'BILD German tabloid - Russian',
-    bypassQuarantine: true,
-    weight: 1.1
-  },
-  
-  'radiosvoboda': {
+  'rferl': {
+    telegramUsername: 'radiosvoboda',
     tier: 1,
     bias: 'western_public',
     languages: ['uk', 'ru'],
     description: 'Radio Free Europe / Radio Liberty',
     bypassQuarantine: true,
-    weight: 1.2
+    weight: 1.2,
+    region: 'ukraine'
   },
   
-  'tvrain': {
+  // --- Ukrainian Official ---
+  'deepstate': {
+    telegramUsername: 'DeepStateUA',
     tier: 1,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'TV Rain / Dozhd (exiled)',
+    bias: 'ukrainian_official',
+    languages: ['uk', 'en'],
+    description: 'DeepState Map Project',
     bypassQuarantine: true,
-    weight: 1.2
+    weight: 1.2,
+    region: 'ukraine'
   },
   
-  'mozhemobyasnit': {
+  // --- OSINT ---
+  'cit': {
+    telegramUsername: 'CITeam',
     tier: 1,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'Can Explain - fact-checking',
+    bias: 'independent_osint',
+    languages: ['en', 'ru'],
+    description: 'Conflict Intelligence Team - OSINT',
     bypassQuarantine: true,
-    weight: 1.2
+    weight: 1.3,
+    region: 'global'
   },
-
-  // ==========================================
-  // TIER 2 — High-Volume / Bias-Flagged
-  // Aggregators, milblogs, tabloid-style, rapid signal
-  // Weight: 0.8-1.0
-  // ==========================================
   
+  // ══════════════════════════════════════════════════════════════════════════
+  // TIER 2 — HIGH-VOLUME SOURCES (Milblogs, Aggregators)
+  // ══════════════════════════════════════════════════════════════════════════
+  
+  // --- Russian Military Bloggers ---
   'rybar': {
+    telegramUsername: 'rybar',
     tier: 2,
     bias: 'russian_milblog',
     languages: ['ru'],
-    description: 'Russian military blogger - detailed maps',
+    description: 'Rybar - Russian military analysis with maps',
     bypassQuarantine: true,
-    weight: 1.0
+    weight: 1.0,
+    region: 'ukraine'
   },
   
   'dva_majors': {
+    telegramUsername: 'dva_majors',
     tier: 2,
     bias: 'russian_milblog',
     languages: ['ru'],
     description: 'Two Majors - Russian military commentary',
     bypassQuarantine: true,
-    weight: 0.9
-  },
-  
-  'bbbreaking': {
-    tier: 2,
-    bias: 'aggregator',
-    languages: ['en', 'ru'],
-    description: 'Breaking news aggregator',
-    bypassQuarantine: true,
-    weight: 0.8
-  },
-  
-  'ru2ch': {
-    tier: 2,
-    bias: 'aggregator',
-    languages: ['ru'],
-    description: 'Russian aggregator channel',
-    bypassQuarantine: true,
-    weight: 0.8
-  },
-  
-  'ivan_utenkov13': {
-    tier: 2,
-    bias: 'russian_milblog',
-    languages: ['ru'],
-    description: 'Russian military blogger',
-    bypassQuarantine: true,
-    weight: 0.9
-  },
-  
-  'milinfolive': {
-    tier: 2,
-    bias: 'aggregator',
-    languages: ['ru'],
-    description: 'Military info aggregator',
-    bypassQuarantine: true,
-    weight: 0.9
-  },
-  
-  'readovkanews': {
-    tier: 2,
-    bias: 'nationalist',
-    languages: ['ru'],
-    description: 'Russian nationalist news',
-    bypassQuarantine: true,
-    weight: 0.8
-  },
-  
-  'voin_dv': {
-    tier: 2,
-    bias: 'russian_milblog',
-    languages: ['ru'],
-    description: 'Far East warrior - Russian military',
-    bypassQuarantine: true,
-    weight: 0.9
-  },
-  
-  'mash': {
-    tier: 2,
-    bias: 'tabloid',
-    languages: ['ru'],
-    description: 'High volume Russian tabloid',
-    bypassQuarantine: true,
-    weight: 0.8
-  },
-  
-  'motopatriot78': {
-    tier: 2,
-    bias: 'russian_milblog',
-    languages: ['ru'],
-    description: 'Russian military blogger',
-    bypassQuarantine: true,
-    weight: 0.9
-  },
-  
-  'oko_goro': {
-    tier: 2,
-    bias: 'russian_milblog',
-    languages: ['ru'],
-    description: 'Russian military observer',
-    bypassQuarantine: true,
-    weight: 0.9
-  },
-  
-  'exilenova_plus': {
-    tier: 2,
-    bias: 'aggregator',
-    languages: ['ru'],
-    description: 'Exile Nova Plus aggregator',
-    bypassQuarantine: true,
-    weight: 0.8
-  },
-  
-  'supernova_plus': {
-    tier: 2,
-    bias: 'aggregator',
-    languages: ['ru'],
-    description: 'Supernova Plus aggregator',
-    bypassQuarantine: true,
-    weight: 0.8
-  },
-  
-  'Ateobreaking': {
-    tier: 2,
-    bias: 'aggregator',
-    languages: ['ru', 'en'],
-    description: 'Breaking news aggregator',
-    bypassQuarantine: true,
-    weight: 0.8
-  },
-  
-  'bazabazon': {
-    tier: 2,
-    bias: 'tabloid',
-    languages: ['ru'],
-    description: 'Baza investigative/tabloid',
-    bypassQuarantine: true,
-    weight: 0.9
-  },
-  
-  'sotaproject': {
-    tier: 2,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'SOTA Project - protest coverage',
-    bypassQuarantine: true,
-    weight: 1.0
-  },
-  
-  'ostorozhno_moskva': {
-    tier: 2,
-    bias: 'independent',
-    languages: ['ru'],
-    description: 'Careful Moscow - local news',
-    bypassQuarantine: true,
-    weight: 0.9
-  },
-  
-  'kontext_channel': {
-    tier: 2,
-    bias: 'aggregator',
-    languages: ['ru'],
-    description: 'Context channel aggregator',
-    bypassQuarantine: true,
-    weight: 0.8
+    weight: 0.9,
+    region: 'ukraine'
   },
   
   'wargonzo': {
+    telegramUsername: 'wargonzo',
     tier: 2,
     bias: 'russian_milblog',
     languages: ['ru'],
-    description: 'WarGonzo - Russian war correspondent',
+    description: 'WarGonzo - Semyon Pegov',
     bypassQuarantine: true,
-    weight: 0.9
+    weight: 0.9,
+    region: 'ukraine'
   },
   
-  'voenacher': {
+  // --- News Aggregators ---
+  'mash': {
+    telegramUsername: 'breakingmash',
     tier: 2,
-    bias: 'russian_milblog',
+    bias: 'aggregator',
     languages: ['ru'],
-    description: 'Voenacher - Russian military channel',
+    description: 'Mash - Breaking news',
     bypassQuarantine: true,
-    weight: 0.9
+    weight: 0.8,
+    region: 'russia'
   },
-
-  // ==========================================
-  // TIER 3 — Official / State Signaling
-  // NOT "bad" but sandboxed - used to track narrative + claims
-  // Weight: 0.6-0.7
-  // ==========================================
   
-  'tass_agency': {
+  'shot': {
+    telegramUsername: 'shot_shot',
+    tier: 2,
+    bias: 'aggregator',
+    languages: ['ru'],
+    description: 'Shot - News aggregator',
+    bypassQuarantine: true,
+    weight: 0.8,
+    region: 'russia'
+  },
+  
+  'baza': {
+    telegramUsername: 'bazabazon',
+    tier: 2,
+    bias: 'tabloid',
+    languages: ['ru'],
+    description: 'Baza - Investigative/tabloid',
+    bypassQuarantine: true,
+    weight: 0.9,
+    region: 'russia'
+  },
+  
+  'sota': {
+    telegramUsername: 'sotaproject',
+    tier: 2,
+    bias: 'independent',
+    languages: ['ru'],
+    description: 'SOTA Project - Protest coverage',
+    bypassQuarantine: true,
+    weight: 1.0,
+    region: 'russia'
+  },
+  
+  // --- Ukrainian Military Journalists ---
+  'butusov': {
+    telegramUsername: 'ButusovPlus',
+    tier: 2,
+    bias: 'ukrainian_official',
+    languages: ['uk', 'ru'],
+    description: 'Yuri Butusov - Military journalist',
+    bypassQuarantine: true,
+    weight: 1.0,
+    region: 'ukraine'
+  },
+  
+  // ══════════════════════════════════════════════════════════════════════════
+  // TIER 3 — STATE/OFFICIAL SOURCES
+  // ══════════════════════════════════════════════════════════════════════════
+  
+  'tass': {
+    telegramUsername: 'tass_agency',
     tier: 3,
     bias: 'state_media',
     languages: ['ru', 'en'],
-    description: 'TASS Russian state news agency',
+    description: 'TASS - Russian state news agency',
     bypassQuarantine: true,
-    weight: 0.7
+    weight: 0.7,
+    region: 'russia'
+  },
+  
+  'ria': {
+    telegramUsername: 'ria_novosti',
+    tier: 3,
+    bias: 'state_media',
+    languages: ['ru'],
+    description: 'RIA Novosti - Russian state media',
+    bypassQuarantine: true,
+    weight: 0.6,
+    region: 'russia'
   },
   
   'mod_russia': {
+    telegramUsername: 'mod_russia',
     tier: 3,
     bias: 'russian_official',
     languages: ['ru'],
     description: 'Russian Ministry of Defense',
     bypassQuarantine: true,
-    weight: 0.6
+    weight: 0.6,
+    region: 'russia'
   }
 };
 
-// ==========================================
+// ══════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
-// ==========================================
+// ══════════════════════════════════════════════════════════════════════════
 
 /**
- * Get source config by channel name (handles variations)
+ * Get source config by internal key OR by telegramUsername
  */
-export function getTelegramSourceConfig(channelName: string): TelegramSourceConfig | null {
-  if (!channelName) return null;
+export function getTelegramSourceConfig(keyOrUsername: string): TelegramSourceConfig | null {
+  if (!keyOrUsername) return null;
   
-  // Normalize the input
-  const normalized = normalizeTelegramChannelName(channelName);
-  
-  // Direct match
-  if (TELEGRAM_SOURCES[normalized]) {
-    return TELEGRAM_SOURCES[normalized];
+  // Direct key match
+  if (TELEGRAM_SOURCES[keyOrUsername]) {
+    return TELEGRAM_SOURCES[keyOrUsername];
   }
   
-  // Try case-insensitive match
-  const lower = normalized.toLowerCase();
-  for (const [key, config] of Object.entries(TELEGRAM_SOURCES)) {
-    if (key.toLowerCase() === lower) {
+  // Search by telegramUsername (case-insensitive)
+  const normalized = keyOrUsername.toLowerCase().replace(/^@/, '');
+  for (const [_, config] of Object.entries(TELEGRAM_SOURCES)) {
+    if (config.telegramUsername.toLowerCase() === normalized) {
       return config;
     }
   }
@@ -511,47 +348,67 @@ export function getTelegramSourceConfig(channelName: string): TelegramSourceConf
 }
 
 /**
- * Normalize channel name (strips prefixes, whitespace)
+ * Get all Telegram usernames for MTProto fetching
  */
-function normalizeTelegramChannelName(name: string): string {
-  return name
-    .replace(/^Telegram:\s*/i, '')
-    .replace(/^@/, '')
-    .trim();
+export function getAllTelegramUsernames(): string[] {
+  return Object.values(TELEGRAM_SOURCES).map(c => c.telegramUsername);
 }
 
 /**
- * Check if a channel should bypass quarantine
+ * Check if a username is in our registry
  */
-export function shouldBypassQuarantine(channelName: string): boolean {
-  const config = getTelegramSourceConfig(channelName);
-  return config?.bypassQuarantine ?? false;
-}
-
-/**
- * Get evidence weight for a source
- */
-export function getSourceWeight(channelName: string): number {
-  const config = getTelegramSourceConfig(channelName);
-  return config?.weight ?? 0.5; // Unknown sources get low weight
+export function isRegisteredChannel(username: string): boolean {
+  return getTelegramSourceConfig(username) !== null;
 }
 
 /**
  * Get source tier
  */
-export function getSourceTier(channelName: string): SourceTier | null {
-  const config = getTelegramSourceConfig(channelName);
+export function getSourceTier(username: string): SourceTier | null {
+  const config = getTelegramSourceConfig(username);
   return config?.tier ?? null;
+}
+
+/**
+ * Get source weight
+ */
+export function getSourceWeight(username: string): number {
+  const config = getTelegramSourceConfig(username);
+  return config?.weight ?? 0.5;
+}
+
+/**
+ * Check if should bypass quarantine
+ */
+export function shouldBypassQuarantine(username: string): boolean {
+  const config = getTelegramSourceConfig(username);
+  return config?.bypassQuarantine ?? false;
+}
+
+/**
+ * Get sources by tier (returns telegramUsernames)
+ */
+export function getSourcesByTier(tier: SourceTier): string[] {
+  return Object.values(TELEGRAM_SOURCES)
+    .filter(config => config.tier === tier)
+    .map(config => config.telegramUsername);
+}
+
+/**
+ * Get tier 1 sources
+ */
+export function getTier1Sources(): string[] {
+  return getSourcesByTier(1);
 }
 
 /**
  * Get bias label for display
  */
-export function getBiasLabel(channelName: string): string | null {
-  const config = getTelegramSourceConfig(channelName);
+export function getBiasLabel(username: string): string | null {
+  const config = getTelegramSourceConfig(username);
   if (!config) return null;
   
-  const biasLabels: Record<SourceBias, string> = {
+  const labels: Record<SourceBias, string> = {
     'independent': 'Independent',
     'independent_osint': 'Independent OSINT',
     'western_public': 'Western Public Media',
@@ -565,23 +422,7 @@ export function getBiasLabel(channelName: string): string | null {
     'unknown': 'Unknown'
   };
   
-  return biasLabels[config.bias];
-}
-
-/**
- * Get all sources by tier
- */
-export function getSourcesByTier(tier: SourceTier): string[] {
-  return Object.entries(TELEGRAM_SOURCES)
-    .filter(([_, config]) => config.tier === tier)
-    .map(([name, _]) => name);
-}
-
-/**
- * Get tier 1 sources (for assessment anchoring)
- */
-export function getTier1Sources(): string[] {
-  return getSourcesByTier(1);
+  return labels[config.bias];
 }
 
 /**
@@ -609,7 +450,6 @@ export function getBiasDistribution(sources: string[]): Record<SourceBias, numbe
 
 /**
  * Check if claim is corroborated across bias lines
- * (e.g., both Rybar AND DeepStateUA report same thing)
  */
 export function checkCrossBiasCorroboration(sources: string[]): {
   corroborated: boolean;
@@ -625,7 +465,6 @@ export function checkCrossBiasCorroboration(sources: string[]): {
     }
   }
   
-  // Group biases into camps
   const hasRussianPro = biases.has('russian_milblog') || biases.has('state_media') || 
                         biases.has('nationalist') || biases.has('russian_official');
   const hasUkrainian = biases.has('ukrainian_official');
@@ -639,7 +478,6 @@ export function checkCrossBiasCorroboration(sources: string[]): {
   if (hasIndependent && hasRussianPro) opposingPairs.push('Independent + Pro-Russian');
   if (hasIndependent && hasUkrainian) opposingPairs.push('Independent + Ukrainian');
   
-  // Count distinct bias groups
   let biasGroups = 0;
   if (hasRussianPro) biasGroups++;
   if (hasUkrainian) biasGroups++;
@@ -655,7 +493,6 @@ export function checkCrossBiasCorroboration(sources: string[]): {
 
 /**
  * Calculate weighted evidence score from sources
- * Respects tier contribution caps
  */
 export function calculateWeightedScore(sources: string[]): {
   totalWeight: number;
@@ -675,7 +512,6 @@ export function calculateWeightedScore(sources: string[]): {
     }
   }
   
-  // Apply caps
   let cappedScore = 0;
   for (const tier of [1, 2, 3] as SourceTier[]) {
     const contribution = totalWeight > 0 ? tierTotals[tier] / totalWeight : 0;
@@ -692,18 +528,4 @@ export function calculateWeightedScore(sources: string[]): {
     },
     cappedScore
   };
-}
-
-/**
- * Get all registered channel names
- */
-export function getAllChannelNames(): string[] {
-  return Object.keys(TELEGRAM_SOURCES);
-}
-
-/**
- * Check if a channel is registered
- */
-export function isRegisteredChannel(channelName: string): boolean {
-  return getTelegramSourceConfig(channelName) !== null;
 }

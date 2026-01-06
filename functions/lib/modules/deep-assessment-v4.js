@@ -94,6 +94,99 @@ Object.defineProperty(exports, "NON_STATE_ARCHETYPES", { enumerable: true, get: 
 Object.defineProperty(exports, "ACTOR_ARCHETYPE_MAP", { enumerable: true, get: function () { return archetype_priors_1.ACTOR_ARCHETYPE_MAP; } });
 const geminiApiKey = (0, params_1.defineSecret)('GEMINI_API_KEY');
 const API_KEYS_FIRESTORE_DB_ID = (0, params_1.defineSecret)("API_KEYS_FIRESTORE_DB_ID");
+/**
+ * Generate a bounded low-evidence fallback forecast when tier=NONE.
+ *
+ * INVARIANTS:
+ * - confidence is ALWAYS "low"
+ * - evidenceTier is ALWAYS "WEAK"
+ * - fallbackUsed is ALWAYS true
+ * - probability is clamped to [0.05, 0.95]
+ * - delta from base rate is at most ±5%
+ */
+function generateFallbackForecast(marketId, region, marketQuestion, weakSignalCount = 0, weakNetDirection = 'NEUTRAL') {
+    // Classify the event to get base rate
+    const eventClass = (0, epistemic_guardrails_1.classifyEventClass)(marketQuestion);
+    const priors = epistemic_guardrails_1.EPISTEMIC_PRIORS[eventClass];
+    if (!priors || priors.baseRatePrior === undefined) {
+        // No base rate available - must abstain
+        firebase_functions_1.logger.warn('[V4 Fallback] No base rate available, abstaining', {
+            marketId, region, eventClass
+        });
+        return {
+            success: false,
+            status: 'ABSTAINED',
+            marketId,
+            region,
+            reason: `No base rate available for event class: ${eventClass}`,
+            _note: 'Fallback requires base rate. Abstention preserved.'
+        };
+    }
+    const baseRate = priors.baseRatePrior;
+    // Calculate probability adjustment (±5% max)
+    // Only adjust if weak signals exist, otherwise use exact base rate
+    let delta = 0;
+    if (weakSignalCount > 0 && weakNetDirection !== 'NEUTRAL') {
+        // Small adjustment based on weak signal direction
+        // Max ±5% (0.05 in 0-1 scale)
+        const signalFactor = Math.min(weakSignalCount, 3) / 3; // 0-1 scale
+        delta = 0.05 * signalFactor * (weakNetDirection === 'UP' ? 1 : -1);
+    }
+    // Calculate and clamp probability
+    let probability = baseRate + delta;
+    probability = Math.max(0.05, Math.min(0.95, probability));
+    // Round to 2 decimal places
+    probability = Math.round(probability * 100) / 100;
+    // Generate explanation text (required for trust preservation)
+    const explanation = generateFallbackExplanation(eventClass, baseRate, probability, weakSignalCount, weakNetDirection);
+    firebase_functions_1.logger.info('[V4 Fallback] Generated low-evidence forecast', {
+        marketId,
+        region,
+        eventClass,
+        baseRate,
+        delta,
+        probability,
+        weakSignalCount,
+        weakNetDirection
+    });
+    return {
+        success: true,
+        marketId,
+        region,
+        probability,
+        confidence: 'low',
+        evidenceTier: 'WEAK',
+        fallbackUsed: true,
+        fallbackReason: 'NO_RELEVANT_SIGNALS',
+        baseRate,
+        eventClass,
+        explanation,
+        timestamp: Date.now(),
+        _note: 'Low-evidence fallback forecast anchored to historical base rate. No direct precursor or confirmatory signals detected.'
+    };
+}
+/**
+ * Generate explicit explanation text for fallback forecasts.
+ * This is NOT cosmetic - it is trust-preserving.
+ */
+function generateFallbackExplanation(eventClass, baseRate, probability, weakSignalCount, weakNetDirection) {
+    var _a;
+    const baseRatePercent = Math.round(baseRate * 100);
+    const probPercent = Math.round(probability * 100);
+    const priors = epistemic_guardrails_1.EPISTEMIC_PRIORS[eventClass];
+    const factContext = ((_a = priors === null || priors === void 0 ? void 0 : priors.facts) === null || _a === void 0 ? void 0 : _a[0]) || 'Historical precedent informs this estimate.';
+    let explanation = `No direct precursor or confirmatory signals were detected. ` +
+        `Given the absence of relevant indicators, this assessment issues a low-confidence forecast ` +
+        `anchored to the historical base rate of ${baseRatePercent}% for ${eventClass.replace(/_/g, ' ').toLowerCase()} events.`;
+    if (weakSignalCount > 0 && weakNetDirection !== 'NEUTRAL') {
+        const direction = weakNetDirection === 'UP' ? 'upward' : 'downward';
+        explanation += ` ${weakSignalCount} weak contextual signal(s) with net ${direction} direction ` +
+            `produced a modest adjustment to ${probPercent}%.`;
+    }
+    explanation += ` ${factContext}`;
+    explanation += ` This forecast should be treated with appropriate skepticism pending concrete evidence.`;
+    return explanation;
+}
 // ═══════════════════════════════════════════════════════════════════════════════
 // MARKET TYPE & ACTOR DETECTION
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -989,7 +1082,7 @@ exports.deepAssessV4 = (0, https_1.onRequest)({
     timeoutSeconds: 180,
     secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID]
 }, async (req, res) => {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     (0, utils_1.setCorsHeaders)(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -1112,16 +1205,142 @@ exports.deepAssessV4 = (0, https_1.onRequest)({
         });
         // Log for audit
         (0, precursor_1.logPrecursorGateResult)(marketId, region, precursorGateResult);
-        // If tier=NONE, abstain
+        // ═══════════════════════════════════════════════════════════════════════════
+        // TIER=NONE HANDLING: Fallback to base-rate forecast instead of hard abstain
+        // FIX 3: Low-Evidence Fallback Path
+        // ═══════════════════════════════════════════════════════════════════════════
         if (!precursorGateResult.canProceed) {
-            firebase_functions_1.logger.warn('[V4] PRECURSOR GATE ABSTENTION', {
+            firebase_functions_1.logger.info('[V4] PRECURSOR GATE TIER=NONE - Checking fallback cache', {
                 marketId,
                 region,
                 tier: precursorGateResult.tier,
+                signalCount: ((_c = precursorGateResult.signals) === null || _c === void 0 ? void 0 : _c.length) || 0,
                 reason: precursorGateResult.reason
             });
-            res.json((0, precursor_1.createPrecursorAbstentionResponse)(marketId, region, precursorGateResult));
-            return;
+            // ════════════════════════════════════════════════════════════════════════
+            // FALLBACK CACHE CHECK (Edge Risk 2 mitigation)
+            // Do not regenerate fallback unless:
+            // 1. No existing fallback exists
+            // 2. New precursor signals appeared (signal count changed)
+            // 3. Time-to-deadline crossed a decay threshold (7d → 3d → 1d)
+            // 4. Existing fallback is older than 24 hours
+            // ════════════════════════════════════════════════════════════════════════
+            const db = (0, utils_1.getDb)();
+            const existingAssessment = await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).once('value');
+            const existing = existingAssessment.val();
+            if (existing && existing.fallbackUsed === true) {
+                const existingTimestamp = existing.timestamp || existing.storedAt || 0;
+                const existingSignalCount = (_e = (_d = existing._fallbackMeta) === null || _d === void 0 ? void 0 : _d.signalCount) !== null && _e !== void 0 ? _e : -1;
+                const currentSignalCount = ((_f = precursorGateResult.signals) === null || _f === void 0 ? void 0 : _f.length) || 0;
+                // Calculate time-to-deadline thresholds
+                const now = Date.now();
+                const hoursToDeadline = marketResolutionTime ? (marketResolutionTime - now) / (1000 * 60 * 60) : Infinity;
+                const existingHoursToDeadline = (_h = (_g = existing._fallbackMeta) === null || _g === void 0 ? void 0 : _g.hoursToDeadline) !== null && _h !== void 0 ? _h : Infinity;
+                // Define decay threshold crossings
+                const decayThresholds = [168, 72, 24, 6]; // 7d, 3d, 1d, 6h
+                const currentThreshold = decayThresholds.find(t => hoursToDeadline <= t) || Infinity;
+                const existingThreshold = decayThresholds.find(t => existingHoursToDeadline <= t) || Infinity;
+                const crossedDecayThreshold = currentThreshold !== existingThreshold;
+                // Check if we should regenerate
+                const ageHours = (now - existingTimestamp) / (1000 * 60 * 60);
+                const signalCountChanged = currentSignalCount !== existingSignalCount;
+                const tooOld = ageHours > 24;
+                const shouldRegenerate = signalCountChanged || crossedDecayThreshold || tooOld;
+                if (!shouldRegenerate) {
+                    firebase_functions_1.logger.info('[V4] FALLBACK CACHE HIT - Returning existing fallback', {
+                        marketId,
+                        region,
+                        existingTimestamp,
+                        ageHours: Math.round(ageHours * 10) / 10,
+                        signalCountChanged,
+                        crossedDecayThreshold,
+                        currentThreshold,
+                        existingThreshold
+                    });
+                    // Return cached fallback
+                    res.json(Object.assign(Object.assign({}, existing), { _cached: true, _cacheReason: 'No new signals or threshold crossings' }));
+                    return;
+                }
+                firebase_functions_1.logger.info('[V4] FALLBACK CACHE MISS - Regenerating', {
+                    marketId,
+                    region,
+                    signalCountChanged,
+                    crossedDecayThreshold,
+                    tooOld,
+                    ageHours: Math.round(ageHours * 10) / 10
+                });
+            }
+            // ════════════════════════════════════════════════════════════════════════
+            // Use evidence mass info from precursor gate for fallback adjustment
+            // Evidence mass already calculated quality-weighted signals
+            // ════════════════════════════════════════════════════════════════════════
+            const evidenceMass = precursorGateResult.evidenceMass;
+            const signals = precursorGateResult.signals || [];
+            // Use evidence mass net direction (quality-weighted) if available
+            const weakNetDirection = (evidenceMass === null || evidenceMass === void 0 ? void 0 : evidenceMass.netDirection) || 'NEUTRAL';
+            // Signal count for cache key
+            const weakSignalCount = signals.length;
+            firebase_functions_1.logger.info('[V4] Evidence mass for fallback', {
+                marketId,
+                totalMass: ((_j = evidenceMass === null || evidenceMass === void 0 ? void 0 : evidenceMass.totalMass) === null || _j === void 0 ? void 0 : _j.toFixed(3)) || '0',
+                threshold: (evidenceMass === null || evidenceMass === void 0 ? void 0 : evidenceMass.threshold) || 1.0,
+                netDirection: weakNetDirection,
+                signalCount: weakSignalCount,
+                distinctSources: (evidenceMass === null || evidenceMass === void 0 ? void 0 : evidenceMass.distinctSources) || 0
+            });
+            // Attempt fallback forecast
+            const fallbackResult = generateFallbackForecast(marketId, region, normalizedQuestion, weakSignalCount, weakNetDirection);
+            if (fallbackResult.success) {
+                // Fallback successful - return low-confidence forecast
+                firebase_functions_1.logger.info('[V4] FALLBACK FORECAST GENERATED', {
+                    marketId,
+                    region,
+                    probability: fallbackResult.probability,
+                    baseRate: fallbackResult.baseRate,
+                    eventClass: fallbackResult.eventClass,
+                    weakSignalCount,
+                    weakNetDirection,
+                    evidenceMass: ((_k = evidenceMass === null || evidenceMass === void 0 ? void 0 : evidenceMass.totalMass) === null || _k === void 0 ? void 0 : _k.toFixed(3)) || '0'
+                });
+                // Calculate hours to deadline for cache metadata
+                const hoursToDeadline = marketResolutionTime ?
+                    (marketResolutionTime - Date.now()) / (1000 * 60 * 60) : Infinity;
+                // Store fallback assessment in database with cache metadata + evidence mass
+                const assessmentData = Object.assign(Object.assign({}, fallbackResult), { marketQuestion: normalizedQuestion, polymarketProbability: polymarketProb, storedAt: Date.now(), _fallbackMeta: {
+                        signalCount: weakSignalCount,
+                        hoursToDeadline: Math.round(hoursToDeadline * 10) / 10,
+                        generatedAt: Date.now(),
+                        // Evidence mass audit info
+                        evidenceMass: evidenceMass ? {
+                            totalMass: parseFloat(evidenceMass.totalMass.toFixed(3)),
+                            threshold: evidenceMass.threshold,
+                            upMass: parseFloat(evidenceMass.upMass.toFixed(3)),
+                            downMass: parseFloat(evidenceMass.downMass.toFixed(3)),
+                            distinctSources: evidenceMass.distinctSources
+                        } : undefined
+                    } });
+                await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(assessmentData);
+                await db.ref(`polymarketMarkets/${region}/${marketId}/assessment`).set({
+                    probability: Math.round(fallbackResult.probability * 100),
+                    confidence: 'low',
+                    summary: fallbackResult.explanation.substring(0, 200) + '...',
+                    generatedAt: Date.now()
+                });
+                res.json(fallbackResult);
+                return;
+            }
+            else {
+                // No base rate available - fall through to original abstention
+                // TypeScript narrowing: success=false means FallbackAbstentionResult
+                const abstentionResult = fallbackResult;
+                firebase_functions_1.logger.warn('[V4] FALLBACK FAILED - No base rate, abstaining', {
+                    marketId,
+                    region,
+                    reason: abstentionResult.reason
+                });
+                res.json((0, precursor_1.createPrecursorAbstentionResponse)(marketId, region, precursorGateResult));
+                return;
+            }
         }
         // Get bounds if precursor-only
         const precursorBounds = precursorGateResult.tier === 'PRECURSOR_ONLY'
@@ -1219,9 +1438,9 @@ exports.deepAssessV4 = (0, https_1.onRequest)({
                 probability: assessment.probability,
                 confidence: assessment.confidence,
                 pricingSignal: assessment.pricing.signal
-            }, (_c = precursorGateResult.extraction) === null || _c === void 0 ? void 0 : _c.scoring, (_d = assessment.precursor) === null || _d === void 0 ? void 0 : _d.flags);
+            }, (_l = precursorGateResult.extraction) === null || _l === void 0 ? void 0 : _l.scoring, (_m = assessment.precursor) === null || _m === void 0 ? void 0 : _m.flags);
             // Add bound pressure if available
-            if (shadowSnapshot.bounds && ((_e = assessment.precursor) === null || _e === void 0 ? void 0 : _e.boundPressure)) {
+            if (shadowSnapshot.bounds && ((_o = assessment.precursor) === null || _o === void 0 ? void 0 : _o.boundPressure)) {
                 shadowSnapshot.bounds.boundPressure = assessment.precursor.boundPressure;
             }
             // Fire-and-forget - shadow stats failure must not affect response
@@ -1272,7 +1491,7 @@ exports.batchDeepAssessV4 = (0, https_1.onRequest)({
     timeoutSeconds: 540,
     secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID]
 }, async (req, res) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     (0, utils_1.setCorsHeaders)(req, res);
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
@@ -1393,15 +1612,70 @@ exports.batchDeepAssessV4 = (0, https_1.onRequest)({
                     preAssessmentPassed: true
                 });
                 (0, precursor_1.logPrecursorGateResult)(marketId, region, precursorGateResult);
+                // ═════════════════════════════════════════════════════════════════
+                // TIER=NONE HANDLING: Fallback to base-rate forecast (FIX 3)
+                // With caching to prevent flooding (Edge Risk 2)
+                // ═════════════════════════════════════════════════════════════════
                 if (!precursorGateResult.canProceed) {
-                    results.push({
-                        marketId,
-                        status: 'abstained',
-                        abstentionCode: precursorGateResult.abstentionCode,
-                        reason: precursorGateResult.reason,
-                        evidenceTier: 'NONE'
-                    });
-                    continue;
+                    // Check for cached fallback first
+                    const db = (0, utils_1.getDb)();
+                    const existingSnap = await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).once('value');
+                    const existing = existingSnap.val();
+                    const signals = precursorGateResult.signals || [];
+                    const weakSignalCount = signals.length;
+                    // Use evidence mass for quality-weighted direction
+                    const evidenceMass = precursorGateResult.evidenceMass;
+                    const weakNetDirection = (evidenceMass === null || evidenceMass === void 0 ? void 0 : evidenceMass.netDirection) || 'NEUTRAL';
+                    // Check if we can use cached fallback
+                    if (existing && existing.fallbackUsed === true) {
+                        const existingTimestamp = existing.timestamp || existing.storedAt || 0;
+                        const existingSignalCount = (_d = (_c = existing._fallbackMeta) === null || _c === void 0 ? void 0 : _c.signalCount) !== null && _d !== void 0 ? _d : -1;
+                        const ageHours = (Date.now() - existingTimestamp) / (1000 * 60 * 60);
+                        // Use cache if: same signal count AND less than 24h old
+                        if (existingSignalCount === weakSignalCount && ageHours < 24) {
+                            results.push({
+                                marketId,
+                                status: 'fallback_cached',
+                                probability: existing.probability,
+                                confidence: 'low',
+                                evidenceTier: 'WEAK',
+                                fallbackUsed: true,
+                                _cached: true
+                            });
+                            continue;
+                        }
+                    }
+                    // Attempt fallback forecast
+                    const fallbackResult = generateFallbackForecast(marketId, region, normalizedQuestion, weakSignalCount, weakNetDirection);
+                    if (fallbackResult.success) {
+                        // Store fallback assessment with cache metadata
+                        await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(Object.assign(Object.assign({}, fallbackResult), { marketQuestion: normalizedQuestion, polymarketProbability: polymarketProb, storedAt: Date.now(), _fallbackMeta: {
+                                signalCount: weakSignalCount,
+                                generatedAt: Date.now()
+                            } }));
+                        results.push({
+                            marketId,
+                            status: 'fallback',
+                            probability: fallbackResult.probability,
+                            confidence: 'low',
+                            evidenceTier: 'WEAK',
+                            fallbackUsed: true,
+                            baseRate: fallbackResult.baseRate,
+                            eventClass: fallbackResult.eventClass
+                        });
+                        continue;
+                    }
+                    else {
+                        // No base rate - abstain
+                        results.push({
+                            marketId,
+                            status: 'abstained',
+                            abstentionCode: precursorGateResult.abstentionCode,
+                            reason: precursorGateResult.reason,
+                            evidenceTier: 'NONE'
+                        });
+                        continue;
+                    }
                 }
                 const precursorBounds = precursorGateResult.tier === 'PRECURSOR_ONLY'
                     ? (0, precursor_1.getPrecursorBounds)(marketType)
@@ -1474,8 +1748,8 @@ exports.batchDeepAssessV4 = (0, https_1.onRequest)({
                         probability: assessment.probability,
                         confidence: assessment.confidence,
                         pricingSignal: assessment.pricing.signal
-                    }, (_c = precursorGateResult.extraction) === null || _c === void 0 ? void 0 : _c.scoring, (_d = assessment.precursor) === null || _d === void 0 ? void 0 : _d.flags);
-                    if (shadowSnapshot.bounds && ((_e = assessment.precursor) === null || _e === void 0 ? void 0 : _e.boundPressure)) {
+                    }, (_e = precursorGateResult.extraction) === null || _e === void 0 ? void 0 : _e.scoring, (_f = assessment.precursor) === null || _f === void 0 ? void 0 : _f.flags);
+                    if (shadowSnapshot.bounds && ((_g = assessment.precursor) === null || _g === void 0 ? void 0 : _g.boundPressure)) {
                         shadowSnapshot.bounds.boundPressure = assessment.precursor.boundPressure;
                     }
                     (0, precursor_1.writePrecursorSnapshot)(shadowSnapshot).catch(err => {
@@ -1494,9 +1768,9 @@ exports.batchDeepAssessV4 = (0, https_1.onRequest)({
                     pricing: assessment.pricing.signal,
                     evidenceTier: assessment.evidenceTier,
                     epistemics: {
-                        eventClass: (_f = assessment.epistemics) === null || _f === void 0 ? void 0 : _f.eventClass,
-                        gateDecision: (_g = assessment.epistemics) === null || _g === void 0 ? void 0 : _g.gate.decision,
-                        capApplied: (_h = assessment.epistemics) === null || _h === void 0 ? void 0 : _h.projection.capApplied
+                        eventClass: (_h = assessment.epistemics) === null || _h === void 0 ? void 0 : _h.eventClass,
+                        gateDecision: (_j = assessment.epistemics) === null || _j === void 0 ? void 0 : _j.gate.decision,
+                        capApplied: (_k = assessment.epistemics) === null || _k === void 0 ? void 0 : _k.projection.capApplied
                     },
                     marketType,
                     primaryActor

@@ -10,6 +10,8 @@
  * RE-ENABLE EXPORTS POST-V1 ONCE DEPLOY IS STABLE.
  */
 
+import { updateRuntimeConfig } from './api/updateRuntimeConfig';
+
 // ============================================================
 // HEALTH MODULE (SAFE - lightweight, read-only)
 // ============================================================
@@ -30,6 +32,14 @@ export { parseTelegramProxy } from './modules/parse-telegram-proxy';
 export {
   scheduledMtprotoIngestion
 } from './modules/unified-ingestion/schedulers/scheduledMtprotoIngestion';
+
+// ============================================================
+// TELEGRAM REQUEST SCHEDULER — CRITICAL FOR MTPROTO INGESTION
+// This enqueues requests for Pi to fetch. Without this, MTProto has no work.
+// ============================================================
+export {
+  scheduledTelegramIngestion
+} from './modules/unified-ingestion/schedulers/scheduledTelegramIngestion';
 
 // ============================================================
 // UNIFIED INGESTION SCHEDULERS — CANONICAL WRITE PATH
@@ -92,6 +102,10 @@ export {
 // Timestamps / Verification
 export { getProofStatusFunction as getProofStatus } from './modules/timestamps';
 
+//skips
+export * from "./modules/assessments";
+
+
 export {
   dailyIngestionSummary,  // Replaces dailyAttestationSummary
   sloFreshnessCheck,
@@ -110,6 +124,11 @@ export {
 export { scheduledBadSinkAlert } from './alerts/discordBadSinkAlert';
 
 export { injectBadSinkTest } from './alerts/nonCanonicalSinkDetector';
+
+// ============================================================
+// OSINT INGESTION STATS (Observability endpoint)
+// ============================================================
+export { getOsintIngestionStats } from './ops/getOsintIngestionStats';
 
 // ============================================================
 // EXPIRED MARKET FINALIZATION (Temporal Gate)
@@ -157,6 +176,33 @@ export type {
   InternalMechanismAssessment
 } from './modules/epistemic-guardrails';
 
+// Namespace export (recommended)
+export * as phase24 from './modules/world-model-proposals/phase-2-4-osint';
+
+// Direct exports
+export {
+  // Types
+  Phase24OsintPacket, Phase24Proposal, Phase24PreparedAction,
+  Phase24AutoReviewFlags, Phase24GenerationResult, Phase24WriteResult,
+  
+  // Constants
+  PHASE_24_STORAGE_PATH, PHASE_24_VERSION, STRUCTURAL_KEYWORDS,
+  
+  // Generator
+  generateWorldModelProposalFromOsint, generateProposalId, validatePacket,
+  
+  // Keyword matching
+  containsStructuralKeyword, getMatchedKeyword, detectRoleType,
+  
+  // Storage
+  writePhase24Proposal, getPhase24Proposal, listPhase24Proposals,
+  
+  // Testing
+  createTestPacket, createKeywordTestPackets, runTestInjection, runGateTests
+} from './modules/world-model-proposals/phase-2-4-osint';
+
+export type { OsintClassification, TestInjectionResult } from './modules/world-model-proposals/phase-2-4-osint';
+
 // Re-export archetype priors
 export {
   STATE_ARCHETYPES,
@@ -172,6 +218,13 @@ export type {
   ConfidenceBand
 } from './modules/archetype-priors';
 
+export { 
+  updateRuntimeConfig 
+} from './api/updateRuntimeConfig';
+
+export {
+  updateRuntimeConfigHttp
+} from './api/updateRuntimeConfigHttp'
 
 export {
   classifyMarketEvent,

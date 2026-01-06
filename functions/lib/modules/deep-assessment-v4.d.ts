@@ -120,6 +120,8 @@ interface V4Assessment {
     };
     evidenceTier?: EvidenceTier;
     precursor?: PrecursorBlock;
+    fallbackUsed?: boolean;
+    fallbackReason?: string;
 }
 declare function inferMarketType(question?: string): MarketType;
 declare function extractPrimaryActor(question: string, region?: string): string | null;
