@@ -85,11 +85,18 @@ export interface MarkerFeature {
     icon: string;
     createdAt: number;
     sourceUrl?: string;
-    // Media fields
-    mediaUrl?: string;       // Video URL (inline or external)
-    mediaType?: string;      // 'video' | 'image'
-    thumbnailUrl?: string;   // Thumbnail/preview image
-    videoExternal?: boolean; // True if video is >20MB (external link)
+    // ═══════════════════════════════════════════════════════════
+    // V1 STABILITY: Media fields are INTENTIONALLY UNUSED
+    // ═══════════════════════════════════════════════════════════
+    // Telegram media causes CORS blocking in browsers.
+    // These fields exist for schema compatibility but are always null.
+    // Users view media at source via sourceUrl.
+    // Media support may be reintroduced via backend proxy.
+    // ═══════════════════════════════════════════════════════════
+    mediaUrl?: string | null;       // ALWAYS null in V1
+    mediaType?: string;             // UNUSED in V1
+    thumbnailUrl?: string | null;   // ALWAYS null in V1
+    videoExternal?: boolean;        // ALWAYS false in V1
     // Legacy fields
     linkedOsint?: string[];
     polygonCoords?: [number, number][];

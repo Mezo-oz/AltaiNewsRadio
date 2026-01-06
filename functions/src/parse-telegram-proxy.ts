@@ -13,10 +13,15 @@
  *   - Browser never calls Cloud Run directly
  *   - Future hosting changes don't break anything
  * 
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * V1 NOTE: Media is intentionally disabled upstream in Cloud Run parser.
+ * This proxy passes through text-only responses. See parse-post.ts for details.
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * 
  * IMPORTANT: This module has NO hardening imports.
  * It is a thin proxy only.
  * 
- * Location: functions/src/modules/parse-telegram-proxy.ts
+ * Location: functions/src/parse-telegram-proxy.ts
  */
 
 import { onRequest } from 'firebase-functions/v2/https';

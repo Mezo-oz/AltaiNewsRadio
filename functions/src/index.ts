@@ -10,8 +10,6 @@
  * RE-ENABLE EXPORTS POST-V1 ONCE DEPLOY IS STABLE.
  */
 
-import { updateRuntimeConfig } from './api/updateRuntimeConfig';
-
 // ============================================================
 // HEALTH MODULE (SAFE - lightweight, read-only)
 // ============================================================
@@ -24,7 +22,7 @@ export {
 // ============================================================
 // TELEGRAM PARSE PROXY (thin proxy, no hardening imports)
 // ============================================================
-export { parseTelegramProxy } from './modules/parse-telegram-proxy';
+export { parseTelegramProxy } from './parse-telegram-proxy';
 
 // ============================================================
 // SCRAPERS MODULE - Daily ISW/Intel Ingestion
@@ -189,7 +187,9 @@ export {
   PHASE_24_STORAGE_PATH, PHASE_24_VERSION, STRUCTURAL_KEYWORDS,
   
   // Generator
-  generateWorldModelProposalFromOsint, generateProposalId, validatePacket,
+  generateWorldModelProposalFromOsint, 
+  generateProposalId as generatePhase24ProposalId,  // Renamed to avoid collision with proposal-generator
+  validatePacket,
   
   // Keyword matching
   containsStructuralKeyword, getMatchedKeyword, detectRoleType,
@@ -488,6 +488,187 @@ export type {
   PipelineResult,
   AuditRecord
 } from './narrative/generateNarrativePipeline';
+
+export {
+  WorldModelProposalType,
+  ProposalStatus,
+  ProposalConfidence,
+  AutoReviewFlag,
+  PROPOSAL_EMISSION_RELIABILITY_THRESHOLD,
+  VALID_PROPOSAL_TYPES,
+  isValidProposalType,
+  isValidStatusTransition
+} from './modules/world-model-proposals/types-enums';
+
+// Types - Actions
+export {
+  PreparedActionType,
+  PreparedActionBase,
+  PreparedAction,
+  AddActorAction,
+  UpdateActorAction,
+  RemoveActorAction,
+  AssignRoleAction,
+  RevokeRoleAction,
+  UpdateInstitutionAction,
+  UpdateFactionAction
+} from './modules/world-model-proposals/types-actions';
+
+// Types - Proposal
+export {
+  ProposalActorRef,
+  ProposalOrganizationRef,
+  WorldModelProposal,
+  ProposalEmissionContext,
+  ProposalAuditLogEntry
+} from './modules/world-model-proposals/types-proposal';
+
+// Change Indicators
+export {
+  detectProposalType,
+  isProvisionalAppointment,
+  hasAppointmentIndicator,
+  hasRemovalIndicator,
+  APPOINTMENT_INDICATORS,
+  REMOVAL_INDICATORS,
+  REGIME_CHANGE_INDICATORS,
+  TERRITORIAL_INDICATORS,
+  PROVISIONAL_INDICATORS
+} from './modules/world-model-proposals/change-indicators';
+
+// Proposal Generator
+export {
+  tryGenerateProposal,
+  generateProposalId,
+  generateContentHash,
+  assessConfidence
+} from './modules/world-model-proposals/proposal-generator';
+
+// Proposal Storage
+export {
+  writeProposal,
+  getProposal,
+  updateProposalStatus,
+  getProposalsByCountry,
+  getPendingProposals,
+  checkDuplicateProposal,
+  getProposalStoragePath
+} from './modules/world-model-proposals/proposal-storage';
+
+// Audit Log
+export {
+  writeAuditLog,
+  getProposalAuditLog,
+  getRecentAuditEntries
+} from './modules/world-model-proposals/audit-log';
+
+// Promotion
+export {
+  executePromotion,
+  promoteProposal,
+  PromotionResult
+} from './modules/world-model-proposals/promotion-executor';
+
+export {
+  validateProposalForPromotion,
+  validatePreparedAction
+} from './modules/world-model-proposals/promotion-validation';
+
+export {
+  executeAction,
+  ActionExecutionResult
+} from './modules/world-model-proposals/action-executors';
+
+// FIX #2: Promotion State Machine
+export {
+  PromotionState,
+  PromotionRecord,
+  ClaimResult,
+  ApplyResult,
+  claimPromotion,
+  markPromotionApplied,
+  markPromotionFailed,
+  getPromotionState,
+  findStaleClaims
+} from './modules/world-model-proposals/promotion-state-machine';
+
+// Qualified Language
+export {
+  generateProposalReference,
+  generateProposalContextBlock,
+  PROPOSAL_LANGUAGE,
+  PROPOSAL_TYPE_DESCRIPTIONS
+} from './modules/world-model-proposals/qualified-language';
+
+// Assessment Integration
+export {
+  getRelevantProposals,
+  hasRoleChangeProposal,
+  getEffectiveLeadership,
+  formatLeadershipForNarrative,
+  getProposalsForAssessmentContext,
+  EffectiveLeadership
+} from './modules/world-model-proposals/assessment-integration';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PHASE 2.5 - MANUAL PROMOTION (SINGLE AUTHORIZED MUTATION PATH)
+// ═══════════════════════════════════════════════════════════════════════════════
+// 
+// ⚠️ AFTER PHASE 2.5, IT IS IMPOSSIBLE TO MUTATE /world_model/* WITHOUT
+//    GOING THROUGH promoteWorldModelProposal()
+//
+// This is the ONLY legal writer to /world_model/*.
+// Proposal generation describes change. Promotion authorizes change.
+// Mutation is illegal anywhere else.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export * as phase25 from './modules/world-model-proposals/phase-2-5-promotion';
+
+// Main entry point - THE CHOKE POINT
+export {
+  promoteWorldModelProposal,
+  PromoterIdentity,
+  Phase25PromotionResult
+} from './modules/world-model-proposals/phase-2-5-promotion';
+
+// Audit & Verification
+export {
+  getPromotionLog,
+  getPromotionHistoryForProposal,
+  listRecentPromotions,
+  hasProposalBeenPromoted,
+  PHASE_25_PROMOTION_LOG_PATH
+} from './modules/world-model-proposals/phase-2-5-promotion';
+
+// Guard (for runtime verification)
+export {
+  isInPromotionContext,
+  guardedWorldModelWrite,
+  assertGuardActive
+} from './modules/world-model-proposals/phase-2-5-promotion';
+
+// Testing (manual only)
+export {
+  runPhase25IntegrationTest,
+  testGuardBlocking,
+  Phase25TestResult
+} from './modules/world-model-proposals/phase-2-5-promotion';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MARKET ATTRIBUTION (Polymarket Builders Program)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export * as marketAttribution from './modules/market-attribution';
+
+export {
+  createAssessment,
+  formatAssessment,
+  recordHandoff,
+  generatePolymarketUrl,
+  validateRationale,
+  BUILDER_TAG,
+  DISCLAIMER_TEXT
+} from './modules/market-attribution';
 
 // ============================================================
 // ██████  COMMENTED OUT FOR V1 DEPLOY  ██████

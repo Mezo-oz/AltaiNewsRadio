@@ -721,46 +721,42 @@ body {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   MEDIA PREVIEW
+   SOURCE LINK (V1 - replaces media preview)
    ═══════════════════════════════════════════════════════════════ */
-.media-preview-section {
+.source-link-section {
   margin-bottom: 20px;
 }
 
-.media-preview-section > label {
-  display: block;
-  color: #666;
-  font-size: 11px;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-}
-
-.thumbnail-preview {
+.source-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: rgba(0, 136, 204, 0.1);
+  border: 1px solid rgba(0, 136, 204, 0.3);
   border-radius: 8px;
-  overflow: hidden;
-  margin-bottom: 10px;
-}
-
-.thumbnail-preview img {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.video-info {
-  padding: 10px;
-  background: #0f1729;
-  border-radius: 6px;
+  color: #00aaff;
+  text-decoration: none;
   font-size: 13px;
+  transition: all 0.2s;
 }
 
-.video-inline {
-  color: #22c55e;
+.source-link:hover {
+  background: rgba(0, 136, 204, 0.2);
+  border-color: rgba(0, 136, 204, 0.5);
 }
 
-.video-external {
-  color: #eab308;
-}
+/* ═══════════════════════════════════════════════════════════════
+   MEDIA PREVIEW (V1: INTENTIONALLY UNUSED)
+   Kept for schema compatibility but not rendered.
+   ═══════════════════════════════════════════════════════════════ */
+/* 
+.media-preview-section { ... }
+.thumbnail-preview { ... }
+.video-info { ... }
+V1 STABILITY: These styles are intentionally commented out.
+Media causes CORS blocking. View at source via sourceUrl.
+*/
 
 /* ═══════════════════════════════════════════════════════════════
    MAP SEARCH BAR

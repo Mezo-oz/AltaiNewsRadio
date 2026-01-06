@@ -1065,6 +1065,7 @@ export declare const OrganizationSchema: z.ZodObject<{
     capabilities: z.ZodRecord<z.ZodString, z.ZodAny>;
 }, "strip", z.ZodTypeAny, {
     lastUpdated?: string;
+    organization?: string;
     leadership?: Record<string, {
         status?: string;
         name?: string;
@@ -1072,7 +1073,6 @@ export declare const OrganizationSchema: z.ZodObject<{
         role?: string;
         influence?: string;
     }[]>;
-    organization?: string;
     identity?: {
         type?: string;
         notes?: string;
@@ -1093,6 +1093,7 @@ export declare const OrganizationSchema: z.ZodObject<{
     capabilities?: Record<string, any>;
 }, {
     lastUpdated?: string;
+    organization?: string;
     leadership?: Record<string, {
         status?: string;
         name?: string;
@@ -1100,7 +1101,6 @@ export declare const OrganizationSchema: z.ZodObject<{
         role?: string;
         influence?: string;
     }[]>;
-    organization?: string;
     identity?: {
         type?: string;
         notes?: string;
@@ -1135,7 +1135,7 @@ export declare const PatchOperationSchema: z.ZodObject<{
     path?: string;
     confidence?: "high" | "medium" | "low";
     sources?: string[];
-    operation?: "append" | "remove" | "update" | "append_event" | "update_indicator";
+    operation?: "append" | "update" | "remove" | "append_event" | "update_indicator";
     file?: string;
     oldValue?: any;
     newValue?: any;
@@ -1145,7 +1145,7 @@ export declare const PatchOperationSchema: z.ZodObject<{
     path?: string;
     confidence?: "high" | "medium" | "low";
     sources?: string[];
-    operation?: "append" | "remove" | "update" | "append_event" | "update_indicator";
+    operation?: "append" | "update" | "remove" | "append_event" | "update_indicator";
     file?: string;
     oldValue?: any;
     newValue?: any;
@@ -1169,7 +1169,7 @@ export declare const PatchBatchSchema: z.ZodObject<{
         path?: string;
         confidence?: "high" | "medium" | "low";
         sources?: string[];
-        operation?: "append" | "remove" | "update" | "append_event" | "update_indicator";
+        operation?: "append" | "update" | "remove" | "append_event" | "update_indicator";
         file?: string;
         oldValue?: any;
         newValue?: any;
@@ -1179,7 +1179,7 @@ export declare const PatchBatchSchema: z.ZodObject<{
         path?: string;
         confidence?: "high" | "medium" | "low";
         sources?: string[];
-        operation?: "append" | "remove" | "update" | "append_event" | "update_indicator";
+        operation?: "append" | "update" | "remove" | "append_event" | "update_indicator";
         file?: string;
         oldValue?: any;
         newValue?: any;
@@ -1194,7 +1194,7 @@ export declare const PatchBatchSchema: z.ZodObject<{
         path?: string;
         confidence?: "high" | "medium" | "low";
         sources?: string[];
-        operation?: "append" | "remove" | "update" | "append_event" | "update_indicator";
+        operation?: "append" | "update" | "remove" | "append_event" | "update_indicator";
         file?: string;
         oldValue?: any;
         newValue?: any;
@@ -1209,7 +1209,7 @@ export declare const PatchBatchSchema: z.ZodObject<{
         path?: string;
         confidence?: "high" | "medium" | "low";
         sources?: string[];
-        operation?: "append" | "remove" | "update" | "append_event" | "update_indicator";
+        operation?: "append" | "update" | "remove" | "append_event" | "update_indicator";
         file?: string;
         oldValue?: any;
         newValue?: any;

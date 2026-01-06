@@ -3,6 +3,17 @@
  *
  * Side panel for creating/editing markers.
  * Includes Telegram auto-populate functionality.
+ * 
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * ⚠️ V1 STABILITY: MEDIA INGESTION DISABLED
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * 
+ * Telegram media (images/MP4s) is intentionally NOT ingested or displayed.
+ * This avoids CORS issues from cross-origin blocking of Telegram file URLs.
+ * 
+ * Markers are text-only with a link to view original post on Telegram.
+ * Media support may be reintroduced via backend proxy in a future phase.
+ * ═══════════════════════════════════════════════════════════════════════════════
  */
 
 import { useState, useEffect, FormEvent } from 'react';
@@ -28,9 +39,10 @@ interface TelegramPost {
   text?: string;
   url?: string;
   channel?: string;
-  thumbnailUrl?: string;
-  videoUrl?: string;
-  videoExternal?: boolean;
+  // V1 STABILITY: Media fields ignored (CORS blocking)
+  // thumbnailUrl?: string;   // NOT USED
+  // videoUrl?: string;       // NOT USED
+  // videoExternal?: boolean; // NOT USED
   location?: {
     name: string;
     lat: number;
@@ -66,10 +78,8 @@ export function MarkerEditor({
   const [tgStatus, setTgStatus] = useState<{ type: 'info' | 'success' | 'error'; message: string } | null>(null);
   const [suggestedLocation, setSuggestedLocation] = useState<TelegramPost['location'] | null>(null);
 
-  // Media state (from Telegram import)
-  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [videoExternal, setVideoExternal] = useState(false);
+  // V1 STABILITY: Media state removed - causes CORS blocking
+  // Media support may be reintroduced via backend proxy in future phase
 
   // Initialize from feature or click location
   useEffect(() => {
@@ -82,9 +92,7 @@ export function MarkerEditor({
       setSelectedIcon(props.icon || 'marker');
       setLat(feature.geometry.coordinates[1]);
       setLng(feature.geometry.coordinates[0]);
-      setThumbnailUrl(props.thumbnailUrl || null);
-      setVideoUrl(props.mediaUrl || null);
-      setVideoExternal(props.videoExternal || false);
+      // V1 STABILITY: Media fields ignored
 
       // Determine category from tags
       const eventType = props.tags?.find((t) => !t.includes(':'));
@@ -105,9 +113,6 @@ export function MarkerEditor({
       setSelectedIcon('marker');
       setLat(lngLat.lat);
       setLng(lngLat.lng);
-      setThumbnailUrl(null);
-      setVideoUrl(null);
-      setVideoExternal(false);
       setTgUrl('');
       setTgStatus(null);
       setSuggestedLocation(null);
@@ -155,20 +160,10 @@ export function MarkerEditor({
       setDescription(post.description || post.text || '');
       setSourceUrl(post.url || url);
 
-      // Handle thumbnail
-      if (post.thumbnailUrl) {
-        setThumbnailUrl(post.thumbnailUrl);
-      }
-
-      // Handle video
-      if (post.videoUrl) {
-        setVideoUrl(post.videoUrl);
-        setVideoExternal(post.videoExternal || false);
-        console.log('[TG Import] Video:', post.videoUrl, 'External:', post.videoExternal);
-      } else {
-        setVideoUrl(null);
-        setVideoExternal(false);
-      }
+      // V1 STABILITY: Media ingestion disabled
+      // Telegram-hosted images/MP4s cause CORS blocking in browsers.
+      // Users view media at source via sourceUrl link.
+      // Media support may be reintroduced via backend proxy.
 
       // Handle location suggestion
       if (post.location?.lat && post.location?.lng) {
@@ -252,9 +247,10 @@ export function MarkerEditor({
         tags,
         icon: selectedIcon,
         createdAt: feature?.properties.createdAt || Date.now(),
-        thumbnailUrl: thumbnailUrl || undefined,
-        mediaUrl: videoUrl || undefined,
-        videoExternal: videoExternal || undefined,
+        // V1 STABILITY: Media fields intentionally omitted
+        // thumbnailUrl: undefined,  // NOT STORED
+        // mediaUrl: undefined,      // NOT STORED
+        // videoExternal: undefined, // NOT STORED
         lat,
         lng,
       });
@@ -398,25 +394,19 @@ export function MarkerEditor({
         </div>
 
         {/* ═══════════════════════════════════════════
-            MEDIA PREVIEW
+            SOURCE LINK (V1 - replaces media preview)
+            View original post on Telegram
             ═══════════════════════════════════════════ */}
-        {(thumbnailUrl || videoUrl) && (
-          <div className="media-preview-section">
-            <label>Media</label>
-            {thumbnailUrl && (
-              <div className="thumbnail-preview">
-                <img src={thumbnailUrl} alt="Preview" />
-              </div>
-            )}
-            {videoUrl && (
-              <div className="video-info">
-                {videoExternal ? (
-                  <span className="video-external">🎬 External video (view on Telegram)</span>
-                ) : (
-                  <span className="video-inline">🎬 Video attached</span>
-                )}
-              </div>
-            )}
+        {sourceUrl && (
+          <div className="source-link-section">
+            <a
+              href={sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="source-link"
+            >
+              📎 View original post on Telegram
+            </a>
           </div>
         )}
 

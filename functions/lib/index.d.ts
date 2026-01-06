@@ -10,7 +10,7 @@
  * RE-ENABLE EXPORTS POST-V1 ONCE DEPLOY IS STABLE.
  */
 export { getSystemHealth, getPipelineAudit, recordHeartbeat } from './modules/health';
-export { parseTelegramProxy } from './modules/parse-telegram-proxy';
+export { parseTelegramProxy } from './parse-telegram-proxy';
 export { scheduledMtprotoIngestion } from './modules/unified-ingestion/schedulers/scheduledMtprotoIngestion';
 export { scheduledTelegramIngestion } from './modules/unified-ingestion/schedulers/scheduledTelegramIngestion';
 export { scheduledWireIngestion, scheduledNewsIngestion, scheduledAnalysisIngestion } from './modules/unified-ingestion/schedulers';
@@ -34,7 +34,8 @@ export { runV4Assessment, inferMarketType, extractPrimaryActor, inferActorFromRe
 export { applyEpistemicGuardrails, applyTemporalDecay, classifyEventClass, computeEpistemicStats, evaluateEpistemicGate, projectEpistemicProbability, EPISTEMIC_PRIORS, HIGH_IMPACT_EVENT_CLASSES, DECAY_EXPONENT_BY_CLASS, NEAR_EXPIRY_THRESHOLD_HOURS } from './modules/epistemic-guardrails';
 export type { EpistemicEventClass, EpistemicGateDecision, EpistemicPriors, EpistemicsBlock, TemporalBlock, GuardrailsInput, GuardrailsOutput, TemporalDecayInput, TemporalDecayResult, InternalMechanismAssessment } from './modules/epistemic-guardrails';
 export * as phase24 from './modules/world-model-proposals/phase-2-4-osint';
-export { Phase24OsintPacket, Phase24Proposal, Phase24PreparedAction, Phase24AutoReviewFlags, Phase24GenerationResult, Phase24WriteResult, PHASE_24_STORAGE_PATH, PHASE_24_VERSION, STRUCTURAL_KEYWORDS, generateWorldModelProposalFromOsint, generateProposalId, validatePacket, containsStructuralKeyword, getMatchedKeyword, detectRoleType, writePhase24Proposal, getPhase24Proposal, listPhase24Proposals, createTestPacket, createKeywordTestPackets, runTestInjection, runGateTests } from './modules/world-model-proposals/phase-2-4-osint';
+export { Phase24OsintPacket, Phase24Proposal, Phase24PreparedAction, Phase24AutoReviewFlags, Phase24GenerationResult, Phase24WriteResult, PHASE_24_STORAGE_PATH, PHASE_24_VERSION, STRUCTURAL_KEYWORDS, generateWorldModelProposalFromOsint, generateProposalId as generatePhase24ProposalId, // Renamed to avoid collision with proposal-generator
+validatePacket, containsStructuralKeyword, getMatchedKeyword, detectRoleType, writePhase24Proposal, getPhase24Proposal, listPhase24Proposals, createTestPacket, createKeywordTestPackets, runTestInjection, runGateTests } from './modules/world-model-proposals/phase-2-4-osint';
 export type { OsintClassification, TestInjectionResult } from './modules/world-model-proposals/phase-2-4-osint';
 export { STATE_ARCHETYPES, NON_STATE_ARCHETYPES, ACTOR_ARCHETYPE_MAP, getActorArchetype, getApplicablePrior } from './modules/archetype-priors';
 export type { StateArchetype, NonStateArchetype, ConfidenceBand } from './modules/archetype-priors';
@@ -62,4 +63,24 @@ export { generateContextualNarrative, storeNarrative, getNarrative } from './nar
 export type { NarratorInput, ContextualNarrative, NarratorResult } from './narrative/contextual-narrator';
 export { generateNarrativePipeline, generateNarrative, generateNarrativesForRegion } from './narrative/generateNarrativePipeline';
 export type { PipelineInput, PipelineResult, AuditRecord } from './narrative/generateNarrativePipeline';
+export { WorldModelProposalType, ProposalStatus, ProposalConfidence, AutoReviewFlag, PROPOSAL_EMISSION_RELIABILITY_THRESHOLD, VALID_PROPOSAL_TYPES, isValidProposalType, isValidStatusTransition } from './modules/world-model-proposals/types-enums';
+export { PreparedActionType, PreparedActionBase, PreparedAction, AddActorAction, UpdateActorAction, RemoveActorAction, AssignRoleAction, RevokeRoleAction, UpdateInstitutionAction, UpdateFactionAction } from './modules/world-model-proposals/types-actions';
+export { ProposalActorRef, ProposalOrganizationRef, WorldModelProposal, ProposalEmissionContext, ProposalAuditLogEntry } from './modules/world-model-proposals/types-proposal';
+export { detectProposalType, isProvisionalAppointment, hasAppointmentIndicator, hasRemovalIndicator, APPOINTMENT_INDICATORS, REMOVAL_INDICATORS, REGIME_CHANGE_INDICATORS, TERRITORIAL_INDICATORS, PROVISIONAL_INDICATORS } from './modules/world-model-proposals/change-indicators';
+export { tryGenerateProposal, generateProposalId, generateContentHash, assessConfidence } from './modules/world-model-proposals/proposal-generator';
+export { writeProposal, getProposal, updateProposalStatus, getProposalsByCountry, getPendingProposals, checkDuplicateProposal, getProposalStoragePath } from './modules/world-model-proposals/proposal-storage';
+export { writeAuditLog, getProposalAuditLog, getRecentAuditEntries } from './modules/world-model-proposals/audit-log';
+export { executePromotion, promoteProposal, PromotionResult } from './modules/world-model-proposals/promotion-executor';
+export { validateProposalForPromotion, validatePreparedAction } from './modules/world-model-proposals/promotion-validation';
+export { executeAction, ActionExecutionResult } from './modules/world-model-proposals/action-executors';
+export { PromotionState, PromotionRecord, ClaimResult, ApplyResult, claimPromotion, markPromotionApplied, markPromotionFailed, getPromotionState, findStaleClaims } from './modules/world-model-proposals/promotion-state-machine';
+export { generateProposalReference, generateProposalContextBlock, PROPOSAL_LANGUAGE, PROPOSAL_TYPE_DESCRIPTIONS } from './modules/world-model-proposals/qualified-language';
+export { getRelevantProposals, hasRoleChangeProposal, getEffectiveLeadership, formatLeadershipForNarrative, getProposalsForAssessmentContext, EffectiveLeadership } from './modules/world-model-proposals/assessment-integration';
+export * as phase25 from './modules/world-model-proposals/phase-2-5-promotion';
+export { promoteWorldModelProposal, PromoterIdentity, Phase25PromotionResult } from './modules/world-model-proposals/phase-2-5-promotion';
+export { getPromotionLog, getPromotionHistoryForProposal, listRecentPromotions, hasProposalBeenPromoted, PHASE_25_PROMOTION_LOG_PATH } from './modules/world-model-proposals/phase-2-5-promotion';
+export { isInPromotionContext, guardedWorldModelWrite, assertGuardActive } from './modules/world-model-proposals/phase-2-5-promotion';
+export { runPhase25IntegrationTest, testGuardBlocking, Phase25TestResult } from './modules/world-model-proposals/phase-2-5-promotion';
+export * as marketAttribution from './modules/market-attribution';
+export { createAssessment, formatAssessment, recordHandoff, generatePolymarketUrl, validateRationale, BUILDER_TAG, DISCLAIMER_TEXT } from './modules/market-attribution';
 //# sourceMappingURL=index.d.ts.map

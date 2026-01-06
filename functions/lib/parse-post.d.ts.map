@@ -1,1 +1,1 @@
-{"version":3,"file":"parse-post.d.ts","sourceRoot":"","sources":["../src/parse-post.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;;;;;GAgBG;AA4gCH,eAAO,MAAM,SAAS,qDAiFpB,CAAC;AAGH,eAAO,MAAM,iBAAiB,qDAAY,CAAC;AAO3C,eAAO,MAAM,eAAe,qDAyJ1B,CAAC"}
+{"version":3,"file":"parse-post.d.ts","sourceRoot":"","sources":["../src/parse-post.ts"],"names":[],"mappings":"AAAA;;;;;;;GAOG;AAcH,eAAO,MAAM,gBAAgB,qDA2C3B,CAAC;AAGH,OAAO,EAAE,gBAAgB,IAAI,SAAS,EAAE,CAAC;AACzC,OAAO,EAAE,gBAAgB,IAAI,iBAAiB,EAAE,CAAC"}

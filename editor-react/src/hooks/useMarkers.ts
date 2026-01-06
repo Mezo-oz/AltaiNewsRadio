@@ -4,6 +4,17 @@
  * READ and WRITE to /features (the canonical data store)
  * Uses human-readable slug keys, NOT push() auto-IDs
  * Matches exact production schema
+ * 
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * ⚠️ V1 STABILITY: MEDIA INGESTION DISABLED
+ * ═══════════════════════════════════════════════════════════════════════════════
+ * 
+ * Telegram media (images/MP4s) is intentionally NOT ingested in V1.
+ * This avoids CORS issues and broken interactions from cross-origin blocking.
+ * 
+ * Markers are text-only. Primary media remains at source (Telegram).
+ * Media support may be reintroduced via backend proxy in a future phase.
+ * ═══════════════════════════════════════════════════════════════════════════════
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -106,10 +117,13 @@ export function useMarkers() {
                 f.updatedAt ||
                 Date.now(),
               sourceUrl: f.properties?.sourceUrl,
-              // Media fields
-              mediaUrl: f.properties?.video,
-              thumbnailUrl: f.properties?.image,
-              videoExternal: f.properties?.videoExternal || false,
+              // ═══════════════════════════════════════════════════════════
+              // V1 STABILITY: Media fields intentionally set to null
+              // Telegram media causes CORS blocking. Use sourceUrl instead.
+              // ═══════════════════════════════════════════════════════════
+              mediaUrl: null,           // ALWAYS null in V1
+              thumbnailUrl: null,       // ALWAYS null in V1
+              videoExternal: false,     // Unused in V1
               tags: f.properties?.tags || [],
             },
           });
@@ -147,9 +161,10 @@ export function useMarkers() {
         title, 
         description, 
         sourceUrl, 
-        mediaUrl,      // This is the video URL
-        thumbnailUrl,  // This is the image URL
-        videoExternal,
+        // V1: Media fields accepted but NOT stored
+        // mediaUrl,      // Intentionally ignored
+        // thumbnailUrl,  // Intentionally ignored
+        // videoExternal, // Intentionally ignored
       } = marker;
 
       const now = Date.now();
@@ -159,7 +174,11 @@ export function useMarkers() {
       const slug = id || generateSlug(title || 'event');
 
       // ═══════════════════════════════════════════════════════════
-      // CANONICAL SCHEMA — DO NOT MODIFY
+      // CANONICAL SCHEMA — V1 STABILITY VERSION
+      // ═══════════════════════════════════════════════════════════
+      // Media fields are intentionally set to null.
+      // Telegram media causes CORS blocking in browsers.
+      // Users should view media at source via sourceUrl.
       // ═══════════════════════════════════════════════════════════
       const featureData = {
         createdBy: userId,
@@ -177,9 +196,10 @@ export function useMarkers() {
           description: description || null,
           sourceUrl: sourceUrl || null,
 
-          image: thumbnailUrl || null,
-          video: mediaUrl || null,
-          videoExternal: videoExternal || false,
+          // V1 STABILITY: Media ALWAYS null
+          image: null,          // ALWAYS null in V1
+          video: null,          // ALWAYS null in V1
+          videoExternal: false, // ALWAYS false in V1
         },
 
         updatedAt: now,

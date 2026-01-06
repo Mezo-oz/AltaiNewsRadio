@@ -48,9 +48,10 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EPISTEMIC_PRIORS = exports.projectEpistemicProbability = exports.evaluateEpistemicGate = exports.computeEpistemicStats = exports.classifyEventClass = exports.applyTemporalDecay = exports.applyEpistemicGuardrails = exports.clampProbability = exports.inferDominantOutcome = exports.inferActorFromRegion = exports.extractPrimaryActor = exports.inferMarketType = exports.runV4Assessment = exports.scheduledFinalizeExpiredMarkets = exports.finalizeExpiredMarketsHttp = exports.getOsintIngestionStats = exports.injectBadSinkTest = exports.scheduledBadSinkAlert = exports.migrationStatus = exports.checkBadSinks = exports.nonCanonicalSinkDetector = exports.triggerDailySummary = exports.ingestionStats = exports.sloFreshnessCheck = exports.dailyIngestionSummary = exports.getProofStatus = exports.runDataHygiene = exports.hygieneOsintSources = exports.hygieneMarketTimestamps = exports.diagPrecursorTier = exports.batchDeepAssessV4 = exports.deepAssessV4 = exports.getMarketAssessment = exports.createPortalSession = exports.checkSubscription = exports.stripeWebhook = exports.createCheckoutSession = exports.rotateApiKey = exports.getNewApiKey = exports.quickHealthCheck = exports.ping = exports.scheduledAnalysisIngestion = exports.scheduledNewsIngestion = exports.scheduledWireIngestion = exports.scheduledTelegramIngestion = exports.scheduledMtprotoIngestion = exports.parseTelegramProxy = exports.recordHeartbeat = exports.getPipelineAudit = exports.getSystemHealth = void 0;
-exports.OfficialStatementsArtifact = exports.MediatorActivityArtifact = exports.PeaceProcessStatusArtifact = exports.EconomicPressureIndicatorsArtifact = exports.TradeFlowSnapshotArtifact = exports.SanctionsPolicyUpdateArtifact = exports.GlobalRiskEventsTimelineArtifact = exports.ShippingRatesArtifact = exports.FxRatesArtifact = exports.CommodityPricesArtifact = exports.GasPricesEuropeArtifact = exports.OilPricesArtifact = exports.MissingArtifact = exports.ExtractionMetadata = exports.SourceMetadata = exports.ArtifactEnvelope = exports.KnowledgeState = exports.ExtractionMethod = exports.SourceTier = exports.SourceProvider = exports.ArtifactScope = exports.mapEpistemicToNarrativeClass = exports.classifyMarketEvent = exports.updateRuntimeConfigHttp = exports.updateRuntimeConfig = exports.getApplicablePrior = exports.getActorArchetype = exports.ACTOR_ARCHETYPE_MAP = exports.NON_STATE_ARCHETYPES = exports.STATE_ARCHETYPES = exports.runGateTests = exports.runTestInjection = exports.createKeywordTestPackets = exports.createTestPacket = exports.listPhase24Proposals = exports.getPhase24Proposal = exports.writePhase24Proposal = exports.detectRoleType = exports.getMatchedKeyword = exports.containsStructuralKeyword = exports.validatePacket = exports.generateProposalId = exports.generateWorldModelProposalFromOsint = exports.STRUCTURAL_KEYWORDS = exports.PHASE_24_VERSION = exports.PHASE_24_STORAGE_PATH = exports.phase24 = exports.NEAR_EXPIRY_THRESHOLD_HOURS = exports.DECAY_EXPONENT_BY_CLASS = exports.HIGH_IMPACT_EVENT_CLASSES = void 0;
+exports.OfficialStatementsArtifact = exports.MediatorActivityArtifact = exports.PeaceProcessStatusArtifact = exports.EconomicPressureIndicatorsArtifact = exports.TradeFlowSnapshotArtifact = exports.SanctionsPolicyUpdateArtifact = exports.GlobalRiskEventsTimelineArtifact = exports.ShippingRatesArtifact = exports.FxRatesArtifact = exports.CommodityPricesArtifact = exports.GasPricesEuropeArtifact = exports.OilPricesArtifact = exports.MissingArtifact = exports.ExtractionMetadata = exports.SourceMetadata = exports.ArtifactEnvelope = exports.KnowledgeState = exports.ExtractionMethod = exports.SourceTier = exports.SourceProvider = exports.ArtifactScope = exports.mapEpistemicToNarrativeClass = exports.classifyMarketEvent = exports.updateRuntimeConfigHttp = exports.updateRuntimeConfig = exports.getApplicablePrior = exports.getActorArchetype = exports.ACTOR_ARCHETYPE_MAP = exports.NON_STATE_ARCHETYPES = exports.STATE_ARCHETYPES = exports.runGateTests = exports.runTestInjection = exports.createKeywordTestPackets = exports.createTestPacket = exports.listPhase24Proposals = exports.getPhase24Proposal = exports.writePhase24Proposal = exports.detectRoleType = exports.getMatchedKeyword = exports.containsStructuralKeyword = exports.validatePacket = exports.generatePhase24ProposalId = exports.generateWorldModelProposalFromOsint = exports.STRUCTURAL_KEYWORDS = exports.PHASE_24_VERSION = exports.PHASE_24_STORAGE_PATH = exports.phase24 = exports.NEAR_EXPIRY_THRESHOLD_HOURS = exports.DECAY_EXPONENT_BY_CLASS = exports.HIGH_IMPACT_EVENT_CLASSES = void 0;
 exports.ManualDataProvider = exports.ValyuRetrievalProvider = exports.LLMRetrievalProvider = exports.getProvider = exports.getCachedArtifact = exports.storeArtifact = exports.executeAllTasks = exports.executeTask = exports.clearMarketArtifacts = exports.getMarketArtifacts = exports.formatMissingDataForNarrative = exports.getGlobalArtifactHistory = exports.getLatestGlobalArtifact = exports.getGlobalArtifact = exports.checkGlobalBuckets = exports.checkAllArtifacts = exports.checkArtifactAvailability = exports.createMarketContext = exports.getAllTasks = exports.getRequiredTasks = exports.getBlueprint = exports.INFORMATION_BLUEPRINTS = exports.getRecommendedTemplatesForEventClass = exports.getTemplatesForArtifact = exports.compileQuery = exports.getQueryTemplate = exports.QUERY_TEMPLATES = exports.createBlankEnvelope = exports.getArtifactKey = exports.isArtifactStale = exports.validateArtifact = exports.GlobalFullSetArtifactType = exports.ARTIFACT_SCHEMAS = exports.BaseRateDataArtifact = exports.AnalogTimelineStatsArtifact = exports.HistoricalPrecedentSummaryArtifact = exports.CivilianHarmReportsSummaryArtifact = exports.HumanitarianAccessStatusArtifact = exports.RefugeeFlowSnapshotArtifact = exports.LegislativeActionsArtifact = exports.ElectionCalendarArtifact = exports.EliteFractureSignalsArtifact = exports.DomesticUnrestSignalsArtifact = exports.StrikeCampaignSummaryArtifact = exports.WeaponsTransferStatusArtifact = exports.ForceGenerationSignalsArtifact = exports.FrontlineSnapshotArtifact = exports.BattlefieldTrendSummaryArtifact = exports.DiplomaticEventsTimelineArtifact = exports.TreatyTextReferenceArtifact = void 0;
-exports.generateNarrativesForRegion = exports.generateNarrative = exports.generateNarrativePipeline = exports.getNarrative = exports.storeNarrative = exports.generateContextualNarrative = exports.logValidationResult = exports.sanitizeText = exports.containsForbiddenContent = exports.validateNarrative = exports.validateTextField = exports.getDomainIndicatorMap = exports.runFullGapCheck = exports.detectContradictions = exports.analyzeGapsDeterministic = exports.checkRedFlags = exports.validateMissingDataEntry = exports.validateQueryNoPrediction = exports.MISSINGDATA_RULES = exports.ARTIFACT_VALUE_RULES = exports.ARTIFACT_CAREFUL_FIELDS = exports.ARTIFACT_FACTUAL_FIELDS = exports.QUERY_TEMPLATE_RULES = exports.QUERY_FORBIDDEN_WORDS = exports.NARRATOR_FACT_GROUNDING_RULES = exports.FRESHNESS_LANGUAGE = void 0;
+exports.getProposalStoragePath = exports.checkDuplicateProposal = exports.getPendingProposals = exports.getProposalsByCountry = exports.updateProposalStatus = exports.getProposal = exports.writeProposal = exports.assessConfidence = exports.generateContentHash = exports.generateProposalId = exports.tryGenerateProposal = exports.PROVISIONAL_INDICATORS = exports.TERRITORIAL_INDICATORS = exports.REGIME_CHANGE_INDICATORS = exports.REMOVAL_INDICATORS = exports.APPOINTMENT_INDICATORS = exports.hasRemovalIndicator = exports.hasAppointmentIndicator = exports.isProvisionalAppointment = exports.detectProposalType = exports.isValidStatusTransition = exports.isValidProposalType = exports.VALID_PROPOSAL_TYPES = exports.PROPOSAL_EMISSION_RELIABILITY_THRESHOLD = exports.generateNarrativesForRegion = exports.generateNarrative = exports.generateNarrativePipeline = exports.getNarrative = exports.storeNarrative = exports.generateContextualNarrative = exports.logValidationResult = exports.sanitizeText = exports.containsForbiddenContent = exports.validateNarrative = exports.validateTextField = exports.getDomainIndicatorMap = exports.runFullGapCheck = exports.detectContradictions = exports.analyzeGapsDeterministic = exports.checkRedFlags = exports.validateMissingDataEntry = exports.validateQueryNoPrediction = exports.MISSINGDATA_RULES = exports.ARTIFACT_VALUE_RULES = exports.ARTIFACT_CAREFUL_FIELDS = exports.ARTIFACT_FACTUAL_FIELDS = exports.QUERY_TEMPLATE_RULES = exports.QUERY_FORBIDDEN_WORDS = exports.NARRATOR_FACT_GROUNDING_RULES = exports.FRESHNESS_LANGUAGE = void 0;
+exports.DISCLAIMER_TEXT = exports.BUILDER_TAG = exports.validateRationale = exports.generatePolymarketUrl = exports.recordHandoff = exports.formatAssessment = exports.createAssessment = exports.marketAttribution = exports.testGuardBlocking = exports.runPhase25IntegrationTest = exports.assertGuardActive = exports.guardedWorldModelWrite = exports.isInPromotionContext = exports.PHASE_25_PROMOTION_LOG_PATH = exports.hasProposalBeenPromoted = exports.listRecentPromotions = exports.getPromotionHistoryForProposal = exports.getPromotionLog = exports.promoteWorldModelProposal = exports.phase25 = exports.getProposalsForAssessmentContext = exports.formatLeadershipForNarrative = exports.getEffectiveLeadership = exports.hasRoleChangeProposal = exports.getRelevantProposals = exports.PROPOSAL_TYPE_DESCRIPTIONS = exports.PROPOSAL_LANGUAGE = exports.generateProposalContextBlock = exports.generateProposalReference = exports.findStaleClaims = exports.getPromotionState = exports.markPromotionFailed = exports.markPromotionApplied = exports.claimPromotion = exports.executeAction = exports.validatePreparedAction = exports.validateProposalForPromotion = exports.promoteProposal = exports.executePromotion = exports.getRecentAuditEntries = exports.getProposalAuditLog = exports.writeAuditLog = void 0;
 // ============================================================
 // HEALTH MODULE (SAFE - lightweight, read-only)
 // ============================================================
@@ -61,7 +62,7 @@ Object.defineProperty(exports, "recordHeartbeat", { enumerable: true, get: funct
 // ============================================================
 // TELEGRAM PARSE PROXY (thin proxy, no hardening imports)
 // ============================================================
-var parse_telegram_proxy_1 = require("./modules/parse-telegram-proxy");
+var parse_telegram_proxy_1 = require("./parse-telegram-proxy");
 Object.defineProperty(exports, "parseTelegramProxy", { enumerable: true, get: function () { return parse_telegram_proxy_1.parseTelegramProxy; } });
 // ============================================================
 // SCRAPERS MODULE - Daily ISW/Intel Ingestion
@@ -184,7 +185,7 @@ Object.defineProperty(exports, "PHASE_24_VERSION", { enumerable: true, get: func
 Object.defineProperty(exports, "STRUCTURAL_KEYWORDS", { enumerable: true, get: function () { return phase_2_4_osint_1.STRUCTURAL_KEYWORDS; } });
 // Generator
 Object.defineProperty(exports, "generateWorldModelProposalFromOsint", { enumerable: true, get: function () { return phase_2_4_osint_1.generateWorldModelProposalFromOsint; } });
-Object.defineProperty(exports, "generateProposalId", { enumerable: true, get: function () { return phase_2_4_osint_1.generateProposalId; } });
+Object.defineProperty(exports, "generatePhase24ProposalId", { enumerable: true, get: function () { return phase_2_4_osint_1.generateProposalId; } });
 Object.defineProperty(exports, "validatePacket", { enumerable: true, get: function () { return phase_2_4_osint_1.validatePacket; } });
 // Keyword matching
 Object.defineProperty(exports, "containsStructuralKeyword", { enumerable: true, get: function () { return phase_2_4_osint_1.containsStructuralKeyword; } });
@@ -360,6 +361,114 @@ var generateNarrativePipeline_1 = require("./narrative/generateNarrativePipeline
 Object.defineProperty(exports, "generateNarrativePipeline", { enumerable: true, get: function () { return generateNarrativePipeline_1.generateNarrativePipeline; } });
 Object.defineProperty(exports, "generateNarrative", { enumerable: true, get: function () { return generateNarrativePipeline_1.generateNarrative; } });
 Object.defineProperty(exports, "generateNarrativesForRegion", { enumerable: true, get: function () { return generateNarrativePipeline_1.generateNarrativesForRegion; } });
+var types_enums_1 = require("./modules/world-model-proposals/types-enums");
+Object.defineProperty(exports, "PROPOSAL_EMISSION_RELIABILITY_THRESHOLD", { enumerable: true, get: function () { return types_enums_1.PROPOSAL_EMISSION_RELIABILITY_THRESHOLD; } });
+Object.defineProperty(exports, "VALID_PROPOSAL_TYPES", { enumerable: true, get: function () { return types_enums_1.VALID_PROPOSAL_TYPES; } });
+Object.defineProperty(exports, "isValidProposalType", { enumerable: true, get: function () { return types_enums_1.isValidProposalType; } });
+Object.defineProperty(exports, "isValidStatusTransition", { enumerable: true, get: function () { return types_enums_1.isValidStatusTransition; } });
+// Change Indicators
+var change_indicators_1 = require("./modules/world-model-proposals/change-indicators");
+Object.defineProperty(exports, "detectProposalType", { enumerable: true, get: function () { return change_indicators_1.detectProposalType; } });
+Object.defineProperty(exports, "isProvisionalAppointment", { enumerable: true, get: function () { return change_indicators_1.isProvisionalAppointment; } });
+Object.defineProperty(exports, "hasAppointmentIndicator", { enumerable: true, get: function () { return change_indicators_1.hasAppointmentIndicator; } });
+Object.defineProperty(exports, "hasRemovalIndicator", { enumerable: true, get: function () { return change_indicators_1.hasRemovalIndicator; } });
+Object.defineProperty(exports, "APPOINTMENT_INDICATORS", { enumerable: true, get: function () { return change_indicators_1.APPOINTMENT_INDICATORS; } });
+Object.defineProperty(exports, "REMOVAL_INDICATORS", { enumerable: true, get: function () { return change_indicators_1.REMOVAL_INDICATORS; } });
+Object.defineProperty(exports, "REGIME_CHANGE_INDICATORS", { enumerable: true, get: function () { return change_indicators_1.REGIME_CHANGE_INDICATORS; } });
+Object.defineProperty(exports, "TERRITORIAL_INDICATORS", { enumerable: true, get: function () { return change_indicators_1.TERRITORIAL_INDICATORS; } });
+Object.defineProperty(exports, "PROVISIONAL_INDICATORS", { enumerable: true, get: function () { return change_indicators_1.PROVISIONAL_INDICATORS; } });
+// Proposal Generator
+var proposal_generator_1 = require("./modules/world-model-proposals/proposal-generator");
+Object.defineProperty(exports, "tryGenerateProposal", { enumerable: true, get: function () { return proposal_generator_1.tryGenerateProposal; } });
+Object.defineProperty(exports, "generateProposalId", { enumerable: true, get: function () { return proposal_generator_1.generateProposalId; } });
+Object.defineProperty(exports, "generateContentHash", { enumerable: true, get: function () { return proposal_generator_1.generateContentHash; } });
+Object.defineProperty(exports, "assessConfidence", { enumerable: true, get: function () { return proposal_generator_1.assessConfidence; } });
+// Proposal Storage
+var proposal_storage_1 = require("./modules/world-model-proposals/proposal-storage");
+Object.defineProperty(exports, "writeProposal", { enumerable: true, get: function () { return proposal_storage_1.writeProposal; } });
+Object.defineProperty(exports, "getProposal", { enumerable: true, get: function () { return proposal_storage_1.getProposal; } });
+Object.defineProperty(exports, "updateProposalStatus", { enumerable: true, get: function () { return proposal_storage_1.updateProposalStatus; } });
+Object.defineProperty(exports, "getProposalsByCountry", { enumerable: true, get: function () { return proposal_storage_1.getProposalsByCountry; } });
+Object.defineProperty(exports, "getPendingProposals", { enumerable: true, get: function () { return proposal_storage_1.getPendingProposals; } });
+Object.defineProperty(exports, "checkDuplicateProposal", { enumerable: true, get: function () { return proposal_storage_1.checkDuplicateProposal; } });
+Object.defineProperty(exports, "getProposalStoragePath", { enumerable: true, get: function () { return proposal_storage_1.getProposalStoragePath; } });
+// Audit Log
+var audit_log_1 = require("./modules/world-model-proposals/audit-log");
+Object.defineProperty(exports, "writeAuditLog", { enumerable: true, get: function () { return audit_log_1.writeAuditLog; } });
+Object.defineProperty(exports, "getProposalAuditLog", { enumerable: true, get: function () { return audit_log_1.getProposalAuditLog; } });
+Object.defineProperty(exports, "getRecentAuditEntries", { enumerable: true, get: function () { return audit_log_1.getRecentAuditEntries; } });
+// Promotion
+var promotion_executor_1 = require("./modules/world-model-proposals/promotion-executor");
+Object.defineProperty(exports, "executePromotion", { enumerable: true, get: function () { return promotion_executor_1.executePromotion; } });
+Object.defineProperty(exports, "promoteProposal", { enumerable: true, get: function () { return promotion_executor_1.promoteProposal; } });
+var promotion_validation_1 = require("./modules/world-model-proposals/promotion-validation");
+Object.defineProperty(exports, "validateProposalForPromotion", { enumerable: true, get: function () { return promotion_validation_1.validateProposalForPromotion; } });
+Object.defineProperty(exports, "validatePreparedAction", { enumerable: true, get: function () { return promotion_validation_1.validatePreparedAction; } });
+var action_executors_1 = require("./modules/world-model-proposals/action-executors");
+Object.defineProperty(exports, "executeAction", { enumerable: true, get: function () { return action_executors_1.executeAction; } });
+// FIX #2: Promotion State Machine
+var promotion_state_machine_1 = require("./modules/world-model-proposals/promotion-state-machine");
+Object.defineProperty(exports, "claimPromotion", { enumerable: true, get: function () { return promotion_state_machine_1.claimPromotion; } });
+Object.defineProperty(exports, "markPromotionApplied", { enumerable: true, get: function () { return promotion_state_machine_1.markPromotionApplied; } });
+Object.defineProperty(exports, "markPromotionFailed", { enumerable: true, get: function () { return promotion_state_machine_1.markPromotionFailed; } });
+Object.defineProperty(exports, "getPromotionState", { enumerable: true, get: function () { return promotion_state_machine_1.getPromotionState; } });
+Object.defineProperty(exports, "findStaleClaims", { enumerable: true, get: function () { return promotion_state_machine_1.findStaleClaims; } });
+// Qualified Language
+var qualified_language_1 = require("./modules/world-model-proposals/qualified-language");
+Object.defineProperty(exports, "generateProposalReference", { enumerable: true, get: function () { return qualified_language_1.generateProposalReference; } });
+Object.defineProperty(exports, "generateProposalContextBlock", { enumerable: true, get: function () { return qualified_language_1.generateProposalContextBlock; } });
+Object.defineProperty(exports, "PROPOSAL_LANGUAGE", { enumerable: true, get: function () { return qualified_language_1.PROPOSAL_LANGUAGE; } });
+Object.defineProperty(exports, "PROPOSAL_TYPE_DESCRIPTIONS", { enumerable: true, get: function () { return qualified_language_1.PROPOSAL_TYPE_DESCRIPTIONS; } });
+// Assessment Integration
+var assessment_integration_1 = require("./modules/world-model-proposals/assessment-integration");
+Object.defineProperty(exports, "getRelevantProposals", { enumerable: true, get: function () { return assessment_integration_1.getRelevantProposals; } });
+Object.defineProperty(exports, "hasRoleChangeProposal", { enumerable: true, get: function () { return assessment_integration_1.hasRoleChangeProposal; } });
+Object.defineProperty(exports, "getEffectiveLeadership", { enumerable: true, get: function () { return assessment_integration_1.getEffectiveLeadership; } });
+Object.defineProperty(exports, "formatLeadershipForNarrative", { enumerable: true, get: function () { return assessment_integration_1.formatLeadershipForNarrative; } });
+Object.defineProperty(exports, "getProposalsForAssessmentContext", { enumerable: true, get: function () { return assessment_integration_1.getProposalsForAssessmentContext; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// PHASE 2.5 - MANUAL PROMOTION (SINGLE AUTHORIZED MUTATION PATH)
+// ═══════════════════════════════════════════════════════════════════════════════
+// 
+// ⚠️ AFTER PHASE 2.5, IT IS IMPOSSIBLE TO MUTATE /world_model/* WITHOUT
+//    GOING THROUGH promoteWorldModelProposal()
+//
+// This is the ONLY legal writer to /world_model/*.
+// Proposal generation describes change. Promotion authorizes change.
+// Mutation is illegal anywhere else.
+// ═══════════════════════════════════════════════════════════════════════════════
+exports.phase25 = __importStar(require("./modules/world-model-proposals/phase-2-5-promotion"));
+// Main entry point - THE CHOKE POINT
+var phase_2_5_promotion_1 = require("./modules/world-model-proposals/phase-2-5-promotion");
+Object.defineProperty(exports, "promoteWorldModelProposal", { enumerable: true, get: function () { return phase_2_5_promotion_1.promoteWorldModelProposal; } });
+// Audit & Verification
+var phase_2_5_promotion_2 = require("./modules/world-model-proposals/phase-2-5-promotion");
+Object.defineProperty(exports, "getPromotionLog", { enumerable: true, get: function () { return phase_2_5_promotion_2.getPromotionLog; } });
+Object.defineProperty(exports, "getPromotionHistoryForProposal", { enumerable: true, get: function () { return phase_2_5_promotion_2.getPromotionHistoryForProposal; } });
+Object.defineProperty(exports, "listRecentPromotions", { enumerable: true, get: function () { return phase_2_5_promotion_2.listRecentPromotions; } });
+Object.defineProperty(exports, "hasProposalBeenPromoted", { enumerable: true, get: function () { return phase_2_5_promotion_2.hasProposalBeenPromoted; } });
+Object.defineProperty(exports, "PHASE_25_PROMOTION_LOG_PATH", { enumerable: true, get: function () { return phase_2_5_promotion_2.PHASE_25_PROMOTION_LOG_PATH; } });
+// Guard (for runtime verification)
+var phase_2_5_promotion_3 = require("./modules/world-model-proposals/phase-2-5-promotion");
+Object.defineProperty(exports, "isInPromotionContext", { enumerable: true, get: function () { return phase_2_5_promotion_3.isInPromotionContext; } });
+Object.defineProperty(exports, "guardedWorldModelWrite", { enumerable: true, get: function () { return phase_2_5_promotion_3.guardedWorldModelWrite; } });
+Object.defineProperty(exports, "assertGuardActive", { enumerable: true, get: function () { return phase_2_5_promotion_3.assertGuardActive; } });
+// Testing (manual only)
+var phase_2_5_promotion_4 = require("./modules/world-model-proposals/phase-2-5-promotion");
+Object.defineProperty(exports, "runPhase25IntegrationTest", { enumerable: true, get: function () { return phase_2_5_promotion_4.runPhase25IntegrationTest; } });
+Object.defineProperty(exports, "testGuardBlocking", { enumerable: true, get: function () { return phase_2_5_promotion_4.testGuardBlocking; } });
+// ═══════════════════════════════════════════════════════════════════════════════
+// MARKET ATTRIBUTION (Polymarket Builders Program)
+// ═══════════════════════════════════════════════════════════════════════════════
+exports.marketAttribution = __importStar(require("./modules/market-attribution"));
+var market_attribution_1 = require("./modules/market-attribution");
+Object.defineProperty(exports, "createAssessment", { enumerable: true, get: function () { return market_attribution_1.createAssessment; } });
+Object.defineProperty(exports, "formatAssessment", { enumerable: true, get: function () { return market_attribution_1.formatAssessment; } });
+Object.defineProperty(exports, "recordHandoff", { enumerable: true, get: function () { return market_attribution_1.recordHandoff; } });
+Object.defineProperty(exports, "generatePolymarketUrl", { enumerable: true, get: function () { return market_attribution_1.generatePolymarketUrl; } });
+Object.defineProperty(exports, "validateRationale", { enumerable: true, get: function () { return market_attribution_1.validateRationale; } });
+Object.defineProperty(exports, "BUILDER_TAG", { enumerable: true, get: function () { return market_attribution_1.BUILDER_TAG; } });
+Object.defineProperty(exports, "DISCLAIMER_TEXT", { enumerable: true, get: function () { return market_attribution_1.DISCLAIMER_TEXT; } });
 // ============================================================
 // ██████  COMMENTED OUT FOR V1 DEPLOY  ██████
 // RE-ENABLE POST-V1 ONCE DEPLOY IS STABLE
