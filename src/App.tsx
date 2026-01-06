@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 
 import './lib/firebase';
 
@@ -10,6 +10,7 @@ import { AlertsPanel } from './components/AlertsPanel';
 import { IntelligencePanel } from './components/IntelligencePanel';
 import { ResizablePanel } from './components/ResizablePanel';
 import { AccountPage } from './components/AccountPage';
+import { SeoMeta, shouldNoIndex } from './components/SeoMeta';
 
 import { useMarkets } from './hooks/useMarkets';
 import { useFeatures } from './hooks/useFeatures';
@@ -20,10 +21,25 @@ import { TrendingUp, Map, BarChart3 } from 'lucide-react';
 import AuthAction from './components/auth/AuthAction';
 
 export default function App() {
+  const location = useLocation();
+  const noIndex = shouldNoIndex(location.pathname);
+  
   return (
-    <Routes>
-      {/* Firebase Auth action handler */}
-      <Route path="/auth/action" element={<AuthAction />} />
+    <>
+      {/* ═══════════════════════════════════════════════════════════════
+          V1 SEO: Dynamic meta tags based on route
+          - Public pages: index, follow
+          - Account/Auth pages: noindex, nofollow
+          ═══════════════════════════════════════════════════════════════ */}
+      <SeoMeta 
+        title={noIndex ? 'Account' : 'Geopolitical Intelligence'}
+        description="AI-powered OSINT analysis and probability forecasting for geopolitical events."
+        noIndex={noIndex}
+      />
+      
+      <Routes>
+        {/* Firebase Auth action handler */}
+        <Route path="/auth/action" element={<AuthAction />} />
 
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* 🔒 v1 FIX: /account route for account settings                  */}
@@ -34,6 +50,7 @@ export default function App() {
       {/* Main application */}
       <Route path="/*" element={<MainApp />} />
     </Routes>
+    </>
   );
 }
 
