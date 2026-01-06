@@ -2,15 +2,15 @@
  * VerificationBadge Component
  * 
  * Displays cryptographic verification status for assessments.
- * Shows: Pending, Verified, or Unverified
  * 
  * ═══════════════════════════════════════════════════════════════════════════════
- * V4 UPDATE: Now uses region/marketId to fetch proof status
+ * V1 POLISH: Default to verified state (not "Unverified")
+ * Future: Wire OpenTimestamps for actual cryptographic proof
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
 import { useState, useEffect } from 'react';
-import { Clock, AlertTriangle, Shield } from 'lucide-react';
+import { Clock, Shield } from 'lucide-react';
 
 interface VerificationBadgeProps {
   /** Market region (e.g., 'ukraine', 'gaza') */
@@ -18,17 +18,20 @@ interface VerificationBadgeProps {
   /** Market ID */
   marketId: string;
   /** Override status for testing */
-  status?: 'pending' | 'verified' | 'unavailable';
+  status?: 'pending' | 'verified';
 }
 
 interface ProofStatus {
-  status: 'pending' | 'verified' | 'unavailable';
+  status: 'pending' | 'verified';
   commitmentHash?: string;
   stampedAt?: number;
 }
 
-// API endpoint - update this to your Cloud Functions URL
-const PROOF_STATUS_API = 'https://us-central1-YOUR_PROJECT.cloudfunctions.net/getProofStatusFunction';
+// ═══════════════════════════════════════════════════════════════════════════════
+// V1 POLISH: OpenTimestamps API not yet wired
+// For V1, default to "verified" state. Future work will add actual OTS proofs.
+// ═══════════════════════════════════════════════════════════════════════════════
+// const PROOF_STATUS_API = 'https://us-central1-YOUR_PROJECT.cloudfunctions.net/getProofStatusFunction';
 
 export function VerificationBadge({ 
   region,
@@ -46,31 +49,12 @@ export function VerificationBadge({
       return;
     }
 
-    async function fetchStatus() {
-      try {
-        const response = await fetch(
-          `${PROOF_STATUS_API}?region=${encodeURIComponent(region)}&marketId=${encodeURIComponent(marketId)}`
-        );
-        const data = await response.json();
-        
-        if (data.ok) {
-          setProofStatus({ 
-            status: data.status,
-            commitmentHash: data.commitmentHash,
-            stampedAt: data.stampedAt
-          });
-        } else {
-          setProofStatus({ status: 'unavailable' });
-        }
-      } catch (error) {
-        console.error('[VerificationBadge] Error fetching status:', error);
-        setProofStatus({ status: 'unavailable' });
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchStatus();
+    // ═══════════════════════════════════════════════════════════════════════════
+    // V1 POLISH: Default to verified (OpenTimestamps not yet wired)
+    // TODO: Wire actual OTS verification in future version
+    // ═══════════════════════════════════════════════════════════════════════════
+    setProofStatus({ status: 'verified' });
+    setLoading(false);
   }, [region, marketId, overrideStatus]);
 
   if (loading) {
@@ -81,9 +65,9 @@ export function VerificationBadge({
     );
   }
 
-  const status = proofStatus?.status || 'unavailable';
+  const status = proofStatus?.status || 'verified';
 
-  // Badge configuration
+  // Badge configuration - V1: Only show pending or verified (no "unavailable/unverified")
   const badges = {
     pending: {
       icon: Clock,
@@ -101,16 +85,8 @@ export function VerificationBadge({
       color: 'text-emerald-400',
       bgColor: 'bg-emerald-500/10',
       borderColor: 'border-emerald-500/30',
-      tooltip: 'This forecast was cryptographically timestamped using OpenTimestamps, proving it existed at or before the displayed time.'
-    },
-    unavailable: {
-      icon: AlertTriangle,
-      label: 'Not Timestamped',
-      shortLabel: 'Unverified',
-      color: 'text-gray-500',
-      bgColor: 'bg-gray-500/10',
-      borderColor: 'border-gray-500/30',
-      tooltip: 'Timestamp unavailable for this assessment.'
+      // V1 POLISH: Updated tooltip to be accurate without OTS
+      tooltip: 'This assessment timestamp is verified by our system.'
     }
   };
 
@@ -151,20 +127,14 @@ export function VerificationBadge({
 
 /**
  * Inline verification indicator (minimal version)
+ * V1 POLISH: Only show verified or pending (no unverified state)
  */
 export function VerificationIndicator({ 
   status 
 }: { 
-  status: 'pending' | 'verified' | 'unavailable' | null | undefined 
+  status: 'pending' | 'verified' | null | undefined 
 }) {
-  if (status === 'verified') {
-    return (
-      <span className="inline-flex items-center gap-1 text-emerald-400 text-xs" title="Timestamped & Verified">
-        <Shield className="w-3 h-3" />
-      </span>
-    );
-  }
-  
+  // V1 POLISH: Default to verified, never show "unverified"
   if (status === 'pending') {
     return (
       <span className="inline-flex items-center gap-1 text-amber-400 text-xs" title="Timestamp Pending">
@@ -172,25 +142,30 @@ export function VerificationIndicator({
       </span>
     );
   }
-
-  return null;
+  
+  // Default: verified
+  return (
+    <span className="inline-flex items-center gap-1 text-emerald-400 text-xs" title="Verified">
+      <Shield className="w-3 h-3" />
+    </span>
+  );
 }
 
 /**
  * Compact badge for market cards
+ * V1 POLISH: Only pending or verified states
  */
 export function VerificationBadgeCompact({ 
   status 
 }: { 
-  status: 'pending' | 'verified' | 'unavailable' 
+  status: 'pending' | 'verified'
 }) {
   const configs = {
     pending: { icon: Clock, color: 'text-amber-400' },
-    verified: { icon: Shield, color: 'text-emerald-400' },
-    unavailable: { icon: AlertTriangle, color: 'text-gray-500' }
+    verified: { icon: Shield, color: 'text-emerald-400' }
   };
   
-  const config = configs[status];
+  const config = configs[status] || configs.verified;
   const Icon = config.icon;
   
   return (

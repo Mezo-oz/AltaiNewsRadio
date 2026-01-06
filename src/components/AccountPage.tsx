@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Loader2, Crown, CreditCard, Mail, LogOut, ArrowLeft, Shield } from 'lucide-react';
+import { Loader2, Crown, CreditCard, LogOut, ArrowLeft, Shield, User, Check, X, Edit2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { usePayments } from '../hooks/usePayments';
 import { Link } from 'react-router-dom';
 import { UpgradeModal } from './UpgradeModal';
+import { updateUsername } from '../lib/userService';
+import { validateUsernameFormat } from '../lib/username';
 
 export function AccountPage() {
   const { user, profile, isSubscribed, signOut, loading: authLoading } = useAuth();
@@ -13,6 +15,15 @@ export function AccountPage() {
   // 🔒 v1 FIX: Use UpgradeModal instead of navigating to /pricing
   // ═══════════════════════════════════════════════════════════════
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 IDENTITY FIX: Username editing state
+  // ═══════════════════════════════════════════════════════════════════════════════
+  const [isEditingUsername, setIsEditingUsername] = useState(false);
+  const [newUsername, setNewUsername] = useState('');
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [usernameLoading, setUsernameLoading] = useState(false);
+  const [usernameSuccess, setUsernameSuccess] = useState(false);
 
   if (authLoading) {
     return (
@@ -37,6 +48,66 @@ export function AccountPage() {
       </div>
     );
   }
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 IDENTITY FIX: Username editing handlers
+  // ═══════════════════════════════════════════════════════════════════════════════
+  const startEditingUsername = () => {
+    setNewUsername(profile?.username || '');
+    setUsernameError(null);
+    setUsernameSuccess(false);
+    setIsEditingUsername(true);
+  };
+  
+  const cancelEditingUsername = () => {
+    setIsEditingUsername(false);
+    setNewUsername('');
+    setUsernameError(null);
+  };
+  
+  const handleUsernameChange = (value: string) => {
+    setNewUsername(value);
+    setUsernameError(null);
+    setUsernameSuccess(false);
+    
+    // Real-time format validation
+    if (value) {
+      const validation = validateUsernameFormat(value);
+      if (!validation.valid) {
+        setUsernameError(validation.error || 'Invalid username');
+      }
+    }
+  };
+  
+  const saveUsername = async () => {
+    if (!user || !newUsername) return;
+    
+    // Validate format first
+    const validation = validateUsernameFormat(newUsername);
+    if (!validation.valid) {
+      setUsernameError(validation.error || 'Invalid username');
+      return;
+    }
+    
+    setUsernameLoading(true);
+    setUsernameError(null);
+    
+    try {
+      const result = await updateUsername(user.uid, newUsername);
+      
+      if (result.success) {
+        setUsernameSuccess(true);
+        setIsEditingUsername(false);
+        // Profile will auto-update via Firebase listener
+      } else {
+        setUsernameError(result.error || 'Failed to update username');
+      }
+    } catch (err: any) {
+      setUsernameError(err.message || 'Failed to update username');
+    } finally {
+      setUsernameLoading(false);
+    }
+  };
 
   const handleManageBilling = async () => {
     await openCustomerPortal();
@@ -68,14 +139,68 @@ export function AccountPage() {
         {/* Profile Section */}
         <div className="bg-[#0f1420] border border-gray-800/50 rounded-xl p-6 mb-6">
           <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <Mail className="w-5 h-5 text-blue-400" />
+            <User className="w-5 h-5 text-blue-400" />
             Profile
           </h2>
           
           <div className="space-y-4">
+            {/* ═══════════════════════════════════════════════════════════════════════ */}
+            {/* V1 IDENTITY FIX: Username field with edit capability                    */}
+            {/* ═══════════════════════════════════════════════════════════════════════ */}
             <div>
-              <label className="text-xs text-gray-500 uppercase tracking-wider">Display Name</label>
-              <p className="text-gray-200 mt-1">{profile?.displayName || 'Not set'}</p>
+              <label className="text-xs text-gray-500 uppercase tracking-wider">Username</label>
+              
+              {isEditingUsername ? (
+                <div className="mt-1">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newUsername}
+                      onChange={(e) => handleUsernameChange(e.target.value)}
+                      placeholder="Enter username"
+                      className="flex-1 bg-[#0a0e1a] border border-gray-700 rounded px-3 py-2 text-gray-200 text-sm focus:outline-none focus:border-blue-500"
+                      autoFocus
+                    />
+                    <button
+                      onClick={saveUsername}
+                      disabled={usernameLoading || !!usernameError}
+                      className="p-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-700 disabled:cursor-not-allowed rounded transition-colors"
+                    >
+                      {usernameLoading ? (
+                        <Loader2 className="w-4 h-4 text-white animate-spin" />
+                      ) : (
+                        <Check className="w-4 h-4 text-white" />
+                      )}
+                    </button>
+                    <button
+                      onClick={cancelEditingUsername}
+                      className="p-2 bg-gray-700 hover:bg-gray-600 rounded transition-colors"
+                    >
+                      <X className="w-4 h-4 text-gray-300" />
+                    </button>
+                  </div>
+                  {usernameError && (
+                    <p className="text-xs text-red-400 mt-1">{usernameError}</p>
+                  )}
+                  <p className="text-xs text-gray-600 mt-1">
+                    3-20 characters, letters, numbers, and underscores only
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-gray-200">{profile?.username || 'Not set'}</p>
+                  <button
+                    onClick={startEditingUsername}
+                    className="p-1 text-gray-500 hover:text-gray-300 transition-colors"
+                    title="Edit username"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  {usernameSuccess && (
+                    <span className="text-xs text-green-400">Updated!</span>
+                  )}
+                </div>
+              )}
             </div>
             
             <div>

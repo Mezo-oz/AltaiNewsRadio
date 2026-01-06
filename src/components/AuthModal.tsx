@@ -30,7 +30,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const [mode, setMode] = useState<'signin' | 'signup' | 'upgrade' | 'reset'>(defaultMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [usernameInput, setUsernameInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('annual');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -41,8 +41,10 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const showPasswordHint = mode === 'signup' && password.length > 0;
   
   // Username validation
-  const isUsernameValid = useMemo(() => displayName.length >= 3 && !containsDangerousChars(displayName), [displayName]);
-  const showUsernameHint = mode === 'signup' && displayName.length > 0;
+  // V1 CANONICAL: This is a LOCAL form field for username input during signup
+  // NOT related to Auth displayName or profile.displayName
+  const isUsernameValid = useMemo(() => usernameInput.length >= 3 && !containsDangerousChars(usernameInput), [usernameInput]);
+  const showUsernameHint = mode === 'signup' && usernameInput.length > 0;
   const [loading, setLoading] = useState(false);
 
   const { signIn, signUp, resetPassword, error: authError } = useAuth();
@@ -62,10 +64,10 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
         onClose();
       } else if (mode === 'signup') {
         // Validate username
-        if (!displayName || displayName.length < 3) {
+        if (!usernameInput || usernameInput.length < 3) {
           throw new Error('Username must be at least 3 characters');
         }
-        if (containsDangerousChars(displayName)) {
+        if (containsDangerousChars(usernameInput)) {
           throw new Error('Username contains invalid characters');
         }
         // Validate password
@@ -75,7 +77,14 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
         // Sanitize and submit
         
         await signUp(email, password);
-        onClose();
+        
+        // ═══════════════════════════════════════════════════════════════════════════
+        // V1 EMAIL VERIFICATION: Show success message instead of closing modal
+        // User will be blocked by verification gate until they verify
+        // ═══════════════════════════════════════════════════════════════════════════
+        setSuccessMessage('Account created! Please check your email to verify your account.');
+        // Don't close modal - let user see the message
+        // The verification gate will handle blocking until verified
       } else if (mode === 'reset') {
         await resetPassword(email);
         setSuccessMessage('Password reset email sent! Check your inbox.');
@@ -132,8 +141,8 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
                   <input
                     type="text"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
+                    value={usernameInput}
+                    onChange={(e) => setUsernameInput(e.target.value)}
                     placeholder="Choose a username"
                     className="w-full bg-[#0f1420] border border-gray-800/50 rounded pl-10 pr-4 py-2.5 text-sm text-gray-200 placeholder:text-gray-600 focus:outline-none focus:border-blue-500/50"
                   />

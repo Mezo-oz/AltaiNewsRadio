@@ -38,8 +38,9 @@ export function Header({ marketCount, alertCount }: HeaderProps) {
         <div className="flex items-center justify-between">
           {/* Left - Logo */}
           <div className="flex items-center gap-2 md:gap-3">
-            <div className="w-8 h-8 md:w-10 md:h-10 rounded overflow-hidden">
-              <img src="/icons/anr.png" alt="Altai" className="w-full h-full object-cover" />
+            <div className="w-8 h-8 md:w-10 md:h-10 rounded overflow-hidden flex items-center justify-center">
+              {/* V1 POLISH: Use 512px version for crisp rendering on all displays */}
+              <img src="/web-app-manifest-512x512.png" alt="Altai" className="w-full h-full object-contain" />
             </div>
             <div>
               <h1 className="text-xs md:text-sm tracking-wide text-gray-100">ALTAI INTELLIGENCE</h1>
@@ -79,13 +80,17 @@ export function Header({ marketCount, alertCount }: HeaderProps) {
                       Pro
                     </span>
                   ) : (
+                    // ═══════════════════════════════════════════════════════════════
+                    // V1 IDENTITY FIX: Show username from canonical record
+                    // ═══════════════════════════════════════════════════════════════
                     <span className="hidden sm:block text-[11px] text-gray-500 truncate max-w-[100px]">
-                      {user.email}
+                      {profile?.username || 'User'}
                     </span>
                   )}
                   <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center">
+                    {/* V1 CANONICAL: Avatar initial from username only, NOT email */}
                     <span className="text-sm text-white font-medium">
-                      {profile?.displayName?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || 'U'}
+                      {profile?.username?.[0]?.toUpperCase() || 'U'}
                     </span>
                   </div>
                 </button>
@@ -101,8 +106,11 @@ export function Header({ marketCount, alertCount }: HeaderProps) {
                     
                     <div className="absolute right-0 top-full mt-2 w-56 bg-[#0f1420] border border-gray-800/50 rounded-lg shadow-xl z-50 overflow-hidden">
                       <div className="p-3 border-b border-gray-800/50 bg-gray-800/20">
-                        <p className="text-sm text-gray-200 truncate">{profile?.displayName || 'User'}</p>
-                        <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                        {/* ═══════════════════════════════════════════════════════════ */}
+                        {/* V1 IDENTITY FIX: Show username from canonical record        */}
+                        {/* ═══════════════════════════════════════════════════════════ */}
+                        <p className="text-sm text-gray-200 truncate">{profile?.username || 'User'}</p>
+                        <p className="text-xs text-gray-600 truncate">@{(profile?.username || 'user').toLowerCase().replace(/\s+/g, '')}</p>
                         {isSubscribed && (
                           <span className="inline-flex items-center gap-1 mt-2 px-2 py-0.5 bg-amber-600/20 border border-amber-500/30 rounded text-[10px] text-amber-400">
                             <Crown className="w-3 h-3" />

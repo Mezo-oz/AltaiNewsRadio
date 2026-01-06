@@ -6,23 +6,59 @@ import './lib/firebase';
 import { Header } from './components/Header';
 import { MarketsPanel } from './components/MarketsPanel';
 import { MapView } from './components/MapView';
-import { AlertsPanel } from './components/AlertsPanel';
+import { LiveOsintFeed } from './components/LiveOsintFeed';
 import { IntelligencePanel } from './components/IntelligencePanel';
 import { ResizablePanel } from './components/ResizablePanel';
 import { AccountPage } from './components/AccountPage';
 import { SeoMeta, shouldNoIndex } from './components/SeoMeta';
+import { EmailVerificationGate } from './components/EmailVerificationGate';
 
 import { useMarkets } from './hooks/useMarkets';
 import { useFeatures } from './hooks/useFeatures';
-import { useAlerts } from './hooks/useAlerts';
+import { useAuth } from './hooks/useAuth';
 
-import { TrendingUp, Map, BarChart3 } from 'lucide-react';
+import { TrendingUp, Map, BarChart3, Loader2 } from 'lucide-react';
 
 import AuthAction from './components/auth/AuthAction';
 
 export default function App() {
   const location = useLocation();
   const noIndex = shouldNoIndex(location.pathname);
+  
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 EMAIL VERIFICATION: Check auth state for verification gate
+  // ═══════════════════════════════════════════════════════════════════════════════
+  const { user, emailVerified, loading: authLoading } = useAuth();
+  
+  // Auth action route must ALWAYS be accessible (handles verification links!)
+  const isAuthActionRoute = location.pathname.startsWith('/auth/');
+  
+  // Show loading spinner while checking auth state
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#0a0e1a] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-blue-400 animate-spin" />
+      </div>
+    );
+  }
+  
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 EMAIL VERIFICATION GATE:
+  // If user is authenticated but NOT verified, block access to app.
+  // Exception: /auth/* routes must remain accessible for verification links.
+  // ═══════════════════════════════════════════════════════════════════════════════
+  if (user && !emailVerified && !isAuthActionRoute) {
+    return (
+      <>
+        <SeoMeta 
+          title="Verify Email"
+          description="Please verify your email to continue."
+          noIndex={true}
+        />
+        <EmailVerificationGate />
+      </>
+    );
+  }
   
   return (
     <>
@@ -81,7 +117,10 @@ function MainApp() {
   // ═══════════════════════════════════════════════════════════════
   const { markets, loading: marketsLoading, totalCount } = useMarkets();
   const { features, total: featureCount } = useFeatures();
-  const { alerts, formatTime } = useAlerts(markets);
+  
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 POLISH: Removed useAlerts - replaced with LiveOsintFeed component
+  // ═══════════════════════════════════════════════════════════════════════════════
 
   // Selected market
   const selectedMarket = useMemo(() => {
@@ -94,7 +133,7 @@ function MainApp() {
   const highPriorityCount = useMemo(() => {
     return markets.filter(m => Math.abs(m.delta) >= 10).length;
   }, [markets]);
-  const alertCount = highPriorityCount || alerts.length || 50;
+  const alertCount = highPriorityCount || 50;
 
   return (
     <div className="h-screen flex flex-col bg-[#0a0e1a] text-gray-200">
@@ -177,8 +216,12 @@ function MainApp() {
             featureCount={featureCount}
           />
 
+          {/* ═══════════════════════════════════════════════════════════════════════ */}
+          {/* V1 POLISH: Replaced "Active Alerts" with Live OSINT feed                */}
+          {/* Shows recent Telegram/OSINT packets chronologically                     */}
+          {/* ═══════════════════════════════════════════════════════════════════════ */}
           <div className="hidden lg:block">
-            <AlertsPanel alerts={alerts} formatTime={formatTime} />
+            <LiveOsintFeed maxItems={12} />
           </div>
         </div>
 

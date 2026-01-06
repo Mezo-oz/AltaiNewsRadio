@@ -92,6 +92,48 @@ function extractDeadlineFromSlug(slug: string): string | null {
   return null;
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// V1 POLISH: Parse deadline string back to Date for expiry filtering
+// Handles formats like "Dec 31, 2025", "Before Jan 1, 2026", "In 2025", "By 2026"
+// ═══════════════════════════════════════════════════════════════════════════════
+function parseDeadlineToDate(deadline: string | undefined): Date | null {
+  if (!deadline) return null;
+  
+  // Try standard format: "Dec 31, 2025" or "Jan 1, 2026"
+  const standardMatch = deadline.match(/^(?:Before\s+)?([A-Z][a-z]{2})\s+(\d{1,2}),\s+(\d{4})$/);
+  if (standardMatch) {
+    const [, monthAbbr, day, year] = standardMatch;
+    const monthIndex = MONTH_ABBR.indexOf(monthAbbr);
+    if (monthIndex !== -1) {
+      return new Date(parseInt(year), monthIndex, parseInt(day), 23, 59, 59);
+    }
+  }
+  
+  // Try "In YYYY" format - use Dec 31 of that year
+  const inYearMatch = deadline.match(/^In\s+(\d{4})$/);
+  if (inYearMatch) {
+    return new Date(parseInt(inYearMatch[1]), 11, 31, 23, 59, 59);
+  }
+  
+  // Try "By YYYY" format - use Dec 31 of that year
+  const byYearMatch = deadline.match(/^By\s+(\d{4})$/);
+  if (byYearMatch) {
+    return new Date(parseInt(byYearMatch[1]), 11, 31, 23, 59, 59);
+  }
+  
+  return null;
+}
+
+/**
+ * Check if a market is expired based on its deadline
+ */
+function isMarketExpired(market: Market): boolean {
+  const deadlineDate = parseDeadlineToDate(market.deadline);
+  if (!deadlineDate) return false; // Can't determine, assume not expired
+  
+  return deadlineDate < new Date();
+}
+
 export interface Market {
   id: string;
   slug: string;
@@ -451,10 +493,17 @@ export function useMarkets(regionId?: RegionId) {
         // Once all listeners have fired at least once, merge and update
         if (listenersReady >= regionsToFetch.length) {
           const allMarkets = Object.values(regionData).flat();
-          allMarkets.sort((a, b) => b.volumeNum - a.volumeNum);
           
-          setTotalCount(allMarkets.length);
-          setMarkets(allMarkets);
+          // ═══════════════════════════════════════════════════════════════
+          // V1 POLISH: Filter out expired markets (deadline < today)
+          // Historical data remains in Firebase, just hidden from active UI
+          // ═══════════════════════════════════════════════════════════════
+          const activeMarkets = allMarkets.filter(m => !isMarketExpired(m));
+          
+          activeMarkets.sort((a, b) => b.volumeNum - a.volumeNum);
+          
+          setTotalCount(activeMarkets.length);
+          setMarkets(activeMarkets);
           setLoading(false);
         }
       };
