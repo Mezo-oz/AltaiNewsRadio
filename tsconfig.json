@@ -21,5 +21,6 @@
     }
   },
   "include": ["src"],
+  "exclude": ["src/legacy", "src/future"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
