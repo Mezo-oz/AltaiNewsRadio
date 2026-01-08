@@ -1,0 +1,24 @@
+site_name: Altai Intelligence Engine API
+site_description: Altai v1 API Documentation
+site_url: https://docs.altainewsrad.io
+
+theme:
+  name: material
+  palette:
+    scheme: slate
+    primary: blue
+    accent: amber
+
+nav:
+  - Overview: index.md
+  - Authentication: authentication.md
+  - Markets API: markets.md
+  - Assessments API: assessments.md
+  - Subscriptions: subscriptions.md
+  - Errors: errors.md
+  - Examples: examples.md
+
+markdown_extensions:
+  - admonition
+  - codehilite
+  - tables

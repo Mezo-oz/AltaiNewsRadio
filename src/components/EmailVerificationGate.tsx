@@ -5,6 +5,11 @@
  * 
  * ═══════════════════════════════════════════════════════════════════════════════
  * V1 AUTH FIX: Email verification is REQUIRED
+ * 
+ * CRITICAL BEHAVIOR:
+ * - IF user.emailVerified === true → immediately redirect to "/"
+ * - No waiting. No polling. No user click required.
+ * - Uses window.location.replace() to avoid back-button loops
  * ═══════════════════════════════════════════════════════════════════════════════
  * 
  * This component is shown when:
@@ -14,21 +19,22 @@
  * User can:
  * - Request a new verification email
  * - Sign out and try again
- * - Check if they've verified (refresh)
+ * - Check if they've verified (manual refresh)
  * 
  * @module components/EmailVerificationGate
  */
 
 import { useState, useEffect } from 'react';
+import { getAuth } from 'firebase/auth';
 import { Mail, RefreshCw, LogOut, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 
 export function EmailVerificationGate() {
+  const auth = getAuth();
   const { 
     user, 
     signOut, 
     resendVerificationEmail, 
-    refreshEmailVerification,
     error 
   } = useAuth();
   
@@ -37,20 +43,36 @@ export function EmailVerificationGate() {
   const [resendSuccess, setResendSuccess] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   
-  // Auto-check verification status every 5 seconds
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 FIX: Hard redirect if already verified
+  // 
+  // This catches the case where user is verified but gate is still showing.
+  // Uses replace() to prevent back-button loops.
+  // ═══════════════════════════════════════════════════════════════════════════════
+  useEffect(() => {
+    if (user && user.emailVerified) {
+      console.log('[EmailVerificationGate] User already verified, redirecting...');
+      window.location.replace('/');
+    }
+  }, [user?.emailVerified]);
+  
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 FIX: Poll for verification status every 5 seconds
   // User may have clicked the link in another tab
+  // ═══════════════════════════════════════════════════════════════════════════════
   useEffect(() => {
     const interval = setInterval(async () => {
-      const verified = await refreshEmailVerification();
-      if (verified) {
-        // Verification complete - parent component will unmount this
-        console.log('[EmailVerificationGate] User verified, reloading...');
-        window.location.reload();
+      if (auth.currentUser) {
+        await auth.currentUser.reload();
+        if (auth.currentUser.emailVerified) {
+          console.log('[EmailVerificationGate] Polling detected verification, redirecting...');
+          window.location.replace('/');
+        }
       }
     }, 5000);
     
     return () => clearInterval(interval);
-  }, [refreshEmailVerification]);
+  }, [auth]);
   
   const handleResend = async () => {
     setResendLoading(true);
@@ -67,21 +89,25 @@ export function EmailVerificationGate() {
     }
   };
   
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 FIX: "I've Verified My Email" button handler
+  // 
+  // MUST: reload auth user, then force redirect with replace()
+  // DO NOT: just set React state or use navigate()
+  // Firebase does not re-fire onAuthStateChanged after reload()
+  // ═══════════════════════════════════════════════════════════════════════════════
   const handleRefresh = async () => {
     setRefreshLoading(true);
     setLocalError(null);
     
     try {
-      const verified = await refreshEmailVerification();
-      if (verified) {
-        // Reload page to show main app
-        window.location.reload();
-      } else {
-        setLocalError('Email not yet verified. Please check your inbox.');
+      if (auth.currentUser) {
+        await auth.currentUser.reload();
       }
+      // Force redirect - let the app re-evaluate auth state fresh
+      window.location.replace('/');
     } catch (err: any) {
       setLocalError('Failed to check verification status');
-    } finally {
       setRefreshLoading(false);
     }
   };

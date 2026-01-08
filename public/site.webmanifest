@@ -1,11 +1,6 @@
 {
-  "name": "Altai Intelligence Engine",
+  "name": "Altai News Radio",
   "short_name": "Altai",
-  "description": "AI-powered geopolitical intelligence forecasting",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#0a0e1a",
-  "theme_color": "#0f1420",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
@@ -19,5 +14,8 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "display": "standalone"
 }
