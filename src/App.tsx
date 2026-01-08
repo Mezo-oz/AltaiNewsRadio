@@ -30,11 +30,40 @@ export default function App() {
   // ═══════════════════════════════════════════════════════════════════════════════
   const { user, emailVerified, loading: authLoading } = useAuth();
   
-  // Auth action route must ALWAYS be accessible (handles verification links!)
-  const isAuthActionRoute = location.pathname.startsWith('/auth/');
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 FIX: Define which routes REQUIRE authentication
+  // 
+  // PUBLIC ROUTES (no auth required):
+  //   - "/" (landing/map view for anonymous browsing)
+  //   - "/auth/*" (verification links, password reset)
+  //   - "/pricing" (if added later)
+  //   - Stripe return URLs
+  //
+  // PROTECTED ROUTES (auth required):
+  //   - "/account" (user settings)
+  //   - Any route that writes data
+  //
+  // Email verification gate ONLY applies to protected routes when:
+  //   - User is logged in AND
+  //   - User email is NOT verified
+  // ═══════════════════════════════════════════════════════════════════════════════
+  const PUBLIC_ROUTES = [
+    '/',
+    '/auth/',
+    '/pricing',
+    '/checkout/success',
+    '/checkout/cancel',
+  ];
   
-  // Show loading spinner while checking auth state
-  if (authLoading) {
+  const isPublicRoute = PUBLIC_ROUTES.some(route => 
+    location.pathname === route || location.pathname.startsWith(route)
+  );
+  
+  // Protected routes require auth AND email verification
+  const isProtectedRoute = !isPublicRoute;
+  
+  // Show loading spinner while checking auth state (only for protected routes)
+  if (authLoading && isProtectedRoute) {
     return (
       <div className="min-h-screen bg-[#0a0e1a] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-blue-400 animate-spin" />
@@ -44,10 +73,19 @@ export default function App() {
   
   // ═══════════════════════════════════════════════════════════════════════════════
   // V1 EMAIL VERIFICATION GATE:
-  // If user is authenticated but NOT verified, block access to app.
-  // Exception: /auth/* routes must remain accessible for verification links.
+  // ONLY block access on PROTECTED routes when user is unverified.
+  // 
+  // Public routes (including landing page) should ALWAYS render, even if:
+  //   - User is not logged in
+  //   - User is logged in but not verified
+  //
+  // This allows:
+  //   - Anonymous market browsing
+  //   - SEO indexing
+  //   - Stripe checkout returns
+  //   - Conversion flow before signup
   // ═══════════════════════════════════════════════════════════════════════════════
-  if (user && !emailVerified && !isAuthActionRoute) {
+  if (isProtectedRoute && user && !emailVerified) {
     return (
       <>
         <SeoMeta 

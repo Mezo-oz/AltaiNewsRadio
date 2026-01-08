@@ -1,7 +1,56 @@
 {
   "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['uid', 'username', 'email', 'role'])",
+        
+        "uid": {
+          ".validate": "newData.val() === $uid"
+        },
+        "username": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 20"
+        },
+        "email": {
+          ".validate": "newData.isString()"
+        },
+        "emailVerified": {
+          ".validate": "newData.isBoolean()"
+        },
+        "role": {
+          ".validate": "newData.val() === 'free' || newData.val() === 'pro'"
+        },
+        "flags": {
+          "admin": {
+            ".write": false
+          },
+          "ops": {
+            ".write": false
+          },
+          "beta": {
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "subscription": {
+          ".write": false
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "lastLoginAt": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
     
-    "_comment_fix1": "FIX #1: Split write paths - system generates, admin approves",
+    "usernames": {
+      "$username": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "newData.isString()"
+      }
+    },
     
     "world_model_proposals_generated": {
       ".read": "auth != null && (auth.token.admin === true || auth.token.ops === true)",
@@ -78,8 +127,7 @@
       ".write": "auth != null && auth.token.admin === true",
       "$type": {
         "$versionId": {
-          ".validate": "!data.exists() || data.val() == newData.val()",
-          "_comment": "FIX #5: Prompts are immutable once written"
+          ".validate": "!data.exists() || data.val() == newData.val()"
         }
       }
     },
@@ -89,15 +137,11 @@
       ".write": "auth != null && auth.token.system === true"
     },
 
-    "_comment_fix3": "FIX #3: Debounce locks for skip retries",
-    
     "skip_retry_locks": {
       ".read": "auth != null && auth.token.system === true",
       ".write": "auth != null && auth.token.system === true"
     },
 
-    "_comment_fix6": "FIX #6: Scheduler cursor for cost ceiling",
-    
     "assessment_scheduler_cursor": {
       ".read": "auth != null && auth.token.system === true",
       ".write": "auth != null && auth.token.system === true"
@@ -106,6 +150,30 @@
     "assessment_retry_queue": {
       ".read": "auth != null && auth.token.system === true",
       ".write": "auth != null && auth.token.system === true"
+    },
+
+    "features": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    },
+
+    "polymarketMarkets": {
+      ".read": true,
+      ".write": "auth != null && auth.token.system === true"
+    },
+
+    "system": {
+      "packets": {
+        "telegram": {
+          ".read": "auth != null"
+        }
+      },
+      "builder-attribution": {
+        "events": {
+          ".read": "auth != null && (auth.token.admin === true || auth.token.ops === true)",
+          ".write": "auth != null"
+        }
+      }
     }
   }
 }

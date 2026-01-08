@@ -452,8 +452,9 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-800/50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded overflow-hidden">
-              <img src="/icons/anr.png" alt="ALTAI" className="w-full h-full object-cover" />
+            <div className="w-10 h-10 rounded overflow-hidden flex items-center justify-center">
+              {/* V1 POLISH: Use 512px version for crisp rendering */}
+              <img src="/web-app-manifest-512x512.png" alt="ALTAI" className="w-full h-full object-contain" />
             </div>
             <div>
               <h2 className="text-lg text-gray-100">ALTAI INTELLIGENCE</h2>

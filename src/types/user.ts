@@ -1,19 +1,20 @@
 /**
- * CANONICAL USER MODEL
+ * V1 CANONICAL USER MODEL — HARD RESET
  * 
  * ═══════════════════════════════════════════════════════════════════════════════
- * V1 IDENTITY FIX: Canonical user record stored in RTDB at /users/{uid}
+ * Schema finalized. All user data lives at /users/{uid} with these fields ONLY:
+ * 
+ *   uid, username, email, emailVerified, role, flags, subscription,
+ *   createdAt, lastLoginAt
+ * 
+ * REMOVED (V1 Hard Reset):
+ * - /users/{uid}/profile/* — DELETED, do not recreate
+ * - profile.displayName — use username instead
+ * - Any fallback to Firebase Auth displayName
  * 
  * Firebase Auth is used ONLY for:
  * - Authentication (email/password)
- * - emailVerified status
- * 
- * ALL other user data lives in this canonical record:
- * - Username (unique, user-editable)
- * - Role (free/pro)
- * - Admin flags
- * - Subscription data
- * - Audit timestamps
+ * - emailVerified status (synced to canonical record)
  * ═══════════════════════════════════════════════════════════════════════════════
  * 
  * @module types/user
@@ -85,19 +86,14 @@ export interface CanonicalUser {
     cancelAtPeriodEnd?: boolean;
   };
   
-  /**
-   * @deprecated LEGACY FIELD - DO NOT USE
-   * 
-   * V1 CANONICAL ENFORCEMENT:
-   * - This field exists only for reading old records during migration
-   * - New records do NOT include this field
-   * - All code should read from `username` instead
-   * - Will be removed in future cleanup
-   */
-  profile?: {
-    /** @deprecated Use CanonicalUser.username instead */
-    displayName?: string;
-  };
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 HARD RESET: Legacy /profile field has been REMOVED
+  // 
+  // Previously: /users/{uid}/profile/displayName existed
+  // Now: Only /users/{uid}/username is canonical
+  // 
+  // DO NOT re-add profile field. Delete any /profile nodes from RTDB.
+  // ═══════════════════════════════════════════════════════════════════════════════
 }
 
 /**

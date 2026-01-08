@@ -16,6 +16,7 @@ import type { CanonicalUser } from '../types/user';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // V1 CANONICAL USER ENFORCEMENT: UserProfile reads ONLY from /users/{uid}
+// Legacy /profile/* path has been REMOVED - see V1_HARD_CANONICAL_RESET.md
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface UserProfile {
   uid: string;
