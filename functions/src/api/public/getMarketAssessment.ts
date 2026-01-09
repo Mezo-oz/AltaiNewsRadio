@@ -1,14 +1,15 @@
 import { onRequest } from "firebase-functions/v2/https";
-import { requireApiKey } from "../auth/requireApiKey";
-import { API_KEYS_FIRESTORE_DB_ID } from "../firestore/getApiKeysDb";
 import * as admin from "firebase-admin";
 
+/**
+ * GET /getMarketAssessment?marketId=...&region=...
+ * This endpoint is intentionally public (read-only) per V1 API contract.
+ * No authentication required.
+ */
 export const getMarketAssessment = onRequest(
-  { secrets: [API_KEYS_FIRESTORE_DB_ID] },
+  { cors: true },
   async (req, res) => {
     try {
-      await requireApiKey(req);
-
       const marketId = req.query.marketId as string;
       const region = req.query.region as string;
 
@@ -38,7 +39,7 @@ export const getMarketAssessment = onRequest(
       });
     } catch (err) {
       console.error("getMarketAssessment error:", err);
-      res.status(401).json({ error: "Unauthorized" });
+      res.status(500).json({ error: "Internal server error" });
     }
   }
 );

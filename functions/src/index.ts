@@ -79,6 +79,11 @@ export {
 export { getMarketAssessment } from './api/public/getMarketAssessment';
 
 // ═══════════════════════════════════════════════════════════════
+// OPS-ONLY ENDPOINTS (Control Plane)
+// ═══════════════════════════════════════════════════════════════
+export { opsRunAssessments } from './api/ops/opsRunAssessments';
+
+// ═══════════════════════════════════════════════════════════════
 // DEEP ASSESSMENT V4 (Two-Phase Architecture)
 // ═══════════════════════════════════════════════════════════════
 export { deepAssessV4, batchDeepAssessV4 } from './modules/deep-assessment-v4';
