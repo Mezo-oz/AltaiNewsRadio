@@ -28,14 +28,20 @@ export const getMarketAssessment = onRequest(
         return;
       }
 
-      const assessment = snap.val();
+      const market = snap.val();
+      const assessment = market.deepAssessment;
+
+      if (!assessment) {
+        res.status(404).json({ error: "Assessment not found for this market" });
+        return;
+      }
 
       res.json({
         marketId,
         region,
         probability: assessment.probability,
         confidence: assessment.confidence,
-        generatedAt: assessment.generatedAt,
+        generatedAt: assessment.storedAt || assessment.generatedAt,
       });
     } catch (err) {
       console.error("getMarketAssessment error:", err);
