@@ -156,6 +156,37 @@ const REGION_ALIASES: Record<string, string[]> = {
 };
 
 /**
+ * ISW team-to-region mapping.
+ * ISW stores data at osint_packets/{team}/{id} with different team names.
+ * This maps assessment regions to the ISW teams that should be queried.
+ */
+const ISW_TEAMS_BY_REGION: Record<string, string[]> = {
+  'ukraine': ['russia-ukraine'],
+  'russia': ['russia-ukraine'],
+  'eastern_europe': ['russia-ukraine'],
+  'nato': ['russia-ukraine', 'adversary-entente'],
+  'europe': ['russia-ukraine', 'adversary-entente'],
+  'israel': ['middle-east'],
+  'gaza': ['middle-east'],
+  'iran': ['middle-east'],
+  'yemen': ['middle-east'],
+  'middle_east': ['middle-east'],
+  'china': ['china-taiwan', 'adversary-entente'],
+  'taiwan': ['china-taiwan'],
+  'asia': ['china-taiwan'],
+  'indo_pacific': ['china-taiwan'],
+  'global': ['russia-ukraine', 'middle-east', 'china-taiwan', 'adversary-entente', 'future-of-war'],
+};
+
+/**
+ * Get ISW teams to query for a region
+ */
+function getISWTeamsForRegion(region: string): string[] {
+  return ISW_TEAMS_BY_REGION[region.toLowerCase()] || [];
+}
+
+
+/**
  * Get all regions to query for a target region (including related)
  */
 function getRegionsToQuery(targetRegion: string, includeRelated: boolean = true): string[] {
@@ -291,8 +322,8 @@ async function loadPacketsFromOsint(
       // Skip if below reliability threshold (but don't be too strict)
       if ((p.reliability || 0.5) < minReliability) continue;
       
-      // Get text content - packets use summary/content, not fullText
-      const textContent = p.content || p.summary || p.title || '';
+      // Get text content - packets may use text, content, or summary fields
+      const textContent = p.text || p.content || p.summary || p.title || '';
       const wordCount = textContent.split(/\s+/).filter(Boolean).length;
       
       // v1 FIX: Don't hard-reject packets with short text
@@ -325,6 +356,95 @@ async function loadPacketsFromOsint(
     
   } catch (error: any) {
     logger.warn(`[AssessmentData] Error loading osint_packets/${region}: ${error.message}`);
+  }
+
+  return articles;
+}
+
+/**
+ * Load ISW packets from their dedicated team paths.
+ * ISW data is stored at osint_packets/{team}/{id} where team is like 'russia-ukraine'.
+ * ISW uses 'fullReport' field instead of 'text'.
+ */
+async function loadISWPackets(
+  region: string,
+  options: {
+    maxPackets?: number;
+    maxAgeHours?: number;
+  } = {}
+): Promise<ArticleForAssessment[]> {
+  const {
+    maxPackets = 30,
+    maxAgeHours = 168,  // ISW publishes less frequently, use 7 day window
+  } = options;
+
+  const iswTeams = getISWTeamsForRegion(region);
+  if (iswTeams.length === 0) {
+    return [];
+  }
+
+  const db = getDb();
+  const now = Date.now();
+  const cutoffTime = now - (maxAgeHours * 60 * 60 * 1000);
+  const articles: ArticleForAssessment[] = [];
+
+  for (const team of iswTeams) {
+    try {
+      // ISW packets are stored flat: osint_packets/{team}/{packetId}
+      const snap = await db.ref(`osint_packets/${team}`)
+        .orderByChild('ingestedAt')
+        .startAt(cutoffTime)
+        .limitToLast(maxPackets)
+        .once('value');
+
+      const packets = snap.val();
+      if (!packets) continue;
+
+      for (const [packetId, packet] of Object.entries(packets)) {
+        const p = packet as any;
+
+        // ISW uses 'fullReport' for text content, fallback to 'text'
+        const textContent = p.fullReport || p.text || p.content || p.title || '';
+        const wordCount = textContent.split(/\s+/).filter(Boolean).length;
+
+        // ISW reports are typically long - skip if too short (likely not a real report)
+        if (wordCount < 100) continue;
+
+        // Parse timestamp - ISW may use string dates or ms timestamps
+        let timestamp = p.ingestedAt || p.timestamp || now;
+        if (typeof timestamp === 'string') {
+          timestamp = new Date(timestamp).getTime();
+        }
+
+        const ageHours = (now - timestamp) / (1000 * 60 * 60);
+
+        // Skip if too old
+        if (ageHours > maxAgeHours) continue;
+
+        articles.push({
+          id: packetId,
+          url: p.url || '',
+          source: 'ISW',
+          sourceType: 'analysis',
+          reliability: 0.95,  // ISW is tier1 - high reliability
+          reliabilityTier: 'tier1',
+          assessmentRole: 'primary_analysis',
+          title: p.title || 'ISW Report',
+          fullText: textContent,
+          wordCount,
+          extractionStatus: 'ok',
+          regions: [region],
+          publishedAt: timestamp,
+          fetchedAt: timestamp,
+          ageHours
+        });
+      }
+
+      logger.info(`[AssessmentData] Loaded ${articles.length} ISW packets from osint_packets/${team}`);
+
+    } catch (error: any) {
+      logger.warn(`[AssessmentData] Error loading ISW from ${team}: ${error.message}`);
+    }
   }
 
   return articles;
@@ -432,6 +552,7 @@ export async function loadArticlesForRegion(
     minWordCount?: number;
     sourceTypes?: ('wire' | 'analysis' | 'news' | 'telegram' | 'government')[];
     includeCrossRegional?: boolean;  // v1 FIX: Enable cross-regional by default
+    opsMode?: boolean;  // When true, skip expansion loops
   } = {}
 ): Promise<ArticleForAssessment[]> {
   const {
@@ -441,6 +562,7 @@ export async function loadArticlesForRegion(
     minWordCount = 50,
     sourceTypes,
     includeCrossRegional = true,  // v1 FIX: Cross-regional ON by default
+    opsMode = false,
   } = options;
   
   const now = Date.now();
@@ -475,11 +597,27 @@ export async function loadArticlesForRegion(
   }
   
   logger.info(`[AssessmentData] Loaded ${allArticles.length} articles from osint_packets`);
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ISW LOADING: Query ISW team paths (separate from regional osint_packets)
+  // ISW data is stored at osint_packets/{team}/{id} with different team names
+  // ═══════════════════════════════════════════════════════════════════════════
+  const iswPackets = await loadISWPackets(region, {
+    maxPackets: 20,
+    maxAgeHours: opsMode ? 72 : 168  // 3 days in opsMode, 7 days otherwise
+  });
+  addArticles(iswPackets);
+
+  if (iswPackets.length > 0) {
+    logger.info(`[AssessmentData] Loaded ${iswPackets.length} ISW packets for ${region}`);
+  }
+
   
   // If still thin, try articles_by_region (SECONDARY)
-  if (allArticles.length < 10) {
+  // Skip in opsMode - we only do a single minimal pass
+  if (!opsMode && allArticles.length < 10) {
     logger.info(`[AssessmentData] Data thin (${allArticles.length}), trying articles_by_region`);
-    
+
     for (const r of regionsToQuery) {
       const articles = await loadArticlesFromIndex(r, {
         maxArticles: 20,
@@ -489,14 +627,15 @@ export async function loadArticlesForRegion(
       });
       addArticles(articles);
     }
-    
+
     logger.info(`[AssessmentData] After articles_by_region: ${allArticles.length} total`);
   }
-  
+
   // v1 FIX: If STILL thin, expand time window to 7 days
-  if (allArticles.length < 5) {
+  // Skip in opsMode - no expansion loops
+  if (!opsMode && allArticles.length < 5) {
     logger.info(`[AssessmentData] Data still thin (${allArticles.length}), expanding to 7 days`);
-    
+
     for (const r of regionsToQuery) {
       const packets = await loadPacketsFromOsint(r, {
         maxPackets: 30,
@@ -505,14 +644,15 @@ export async function loadArticlesForRegion(
       });
       addArticles(packets);
     }
-    
+
     logger.info(`[AssessmentData] After 7-day expansion: ${allArticles.length} total`);
   }
-  
+
   // v1 FIX: If STILL thin, expand to 14 days as last resort
-  if (allArticles.length < 3) {
+  // Skip in opsMode - no expansion loops
+  if (!opsMode && allArticles.length < 3) {
     logger.warn(`[AssessmentData] Data very thin (${allArticles.length}), expanding to 14 days`);
-    
+
     for (const r of regionsToQuery) {
       const packets = await loadPacketsFromOsint(r, {
         maxPackets: 50,
@@ -521,7 +661,7 @@ export async function loadArticlesForRegion(
       });
       addArticles(packets);
     }
-    
+
     logger.info(`[AssessmentData] After 14-day expansion: ${allArticles.length} total`);
   }
   
@@ -557,16 +697,18 @@ export async function loadArticlesForMarket(
   options: {
     maxArticles?: number;
     maxAgeHours?: number;
+    opsMode?: boolean;
   } = {}
 ): Promise<ArticleForAssessment[]> {
-  const { maxArticles = 30, maxAgeHours = 72 } = options;
-  
+  const { maxArticles = 30, maxAgeHours = 72, opsMode = false } = options;
+
   // First, load all recent articles for the region (with cross-regional)
   const allArticles = await loadArticlesForRegion(region, {
     maxArticles: maxArticles * 2,
     maxAgeHours,
     minReliability: 0.3,
-    includeCrossRegional: true  // v1 FIX: Always include cross-regional
+    includeCrossRegional: !opsMode,  // v1 FIX: cross-regional ON by default, OFF in opsMode
+    opsMode  // Pass through to skip expansion loops
   });
   
   // Extract keywords from market question
@@ -775,37 +917,84 @@ function computeEdgeGating(
 }
 
 /**
+ * Build an empty context for ops mode fast-exit
+ */
+function buildEmptyContext(region: string, marketQuestion: string): AssessmentContext {
+  return {
+    region,
+    marketQuestion,
+    tier1Articles: [],
+    tier2Articles: [],
+    tier3Articles: [],
+    totalArticles: 0,
+    totalWords: 0,
+    oldestArticleHours: 0,
+    newestArticleHours: 0,
+    sourcesCovered: [],
+    distinctSourceCount: 0,
+    articlesUsed: 0,
+    dominantSourceFraction: 0,
+    dominantSourceName: '',
+    showEdgeBadge: false,
+    edgeGatingReason: 'Empty context - no data available'
+  };
+}
+
+/**
  * Build assessment context for a market
- * 
+ *
  * v1 FIX: Uses cross-regional data, fallback time windows, and source diversity
  */
+export interface BuildContextOptions {
+  confidenceLevel?: 'high' | 'medium' | 'low';
+  opsMode?: boolean;  // When true, minimal scan only - no deep expansion
+}
+
 export async function buildAssessmentContext(
   region: string,
   marketQuestion: string,
-  confidenceLevel: 'high' | 'medium' | 'low' = 'medium'  // Pass from caller if known
+  options: BuildContextOptions = {}
 ): Promise<AssessmentContext> {
+  const { confidenceLevel = 'medium', opsMode = false } = options;
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // OPS MODE: Minimal scan - 24h lookback, primary region only, no expansion
+  // ═══════════════════════════════════════════════════════════════════════════
+  const maxAgeHours = opsMode ? 24 : 72;
+  const maxArticles = opsMode ? 20 : 60;
+
   // Load articles with cross-regional support
   let articles = await loadArticlesForMarket(region, marketQuestion, {
-    maxArticles: 60,  // Load extra to allow diversity filtering
-    maxAgeHours: 72
+    maxArticles,
+    maxAgeHours,
+    opsMode  // Pass through to skip expansion loops
   });
-  
+
   // PART A: Enforce source diversity
-  const diversityResult = enforceSourceDiversity(articles, 40);
+  const diversityResult = enforceSourceDiversity(articles, opsMode ? 20 : 40);
   articles = diversityResult.selected;
-  
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // OPS MODE: Skip deep expansion if initial scan is empty
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (opsMode && articles.length === 0) {
+    logger.info(`[AssessmentData] OPS MODE: Context empty after minimal scan, skipping expansion`, { region });
+    return buildEmptyContext(region, marketQuestion);
+  }
+
   // If diversity is poor and we have few distinct sources, try to expand
-  if (diversityResult.distinctSourceCount < MIN_DISTINCT_SOURCES && articles.length > 0) {
+  // (Skip expansion in opsMode)
+  if (!opsMode && diversityResult.distinctSourceCount < MIN_DISTINCT_SOURCES && articles.length > 0) {
     logger.info(`[AssessmentData] Low source diversity (${diversityResult.distinctSourceCount}), expanding search`);
-    
+
     // Try expanding time window to find more diverse sources
     const expandedArticles = await loadArticlesForMarket(region, marketQuestion, {
       maxArticles: 80,
       maxAgeHours: 168  // 7 days
     });
-    
+
     const expandedDiversity = enforceSourceDiversity(expandedArticles, 50);
-    
+
     // Use expanded set if it improves diversity
     if (expandedDiversity.distinctSourceCount > diversityResult.distinctSourceCount) {
       articles = expandedDiversity.selected;

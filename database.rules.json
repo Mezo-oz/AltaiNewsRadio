@@ -100,10 +100,19 @@
     "osint_packets": {
       ".read": "auth != null",
       "$country": {
+        ".indexOn": ["timestamp", "source", "ingestedAt"],
         "packets": {
           ".write": "auth != null && auth.token.system === true",
-          ".indexOn": ["timestamp", "source"]
+          ".indexOn": ["timestamp", "source", "ingestedAt"]
         }
+      }
+    },
+
+    "articles_by_region": {
+      ".read": "auth != null",
+      "$region": {
+        ".write": "auth != null && auth.token.system === true",
+        ".indexOn": ["fetchedAt", "timestamp", "publishedAt"]
       }
     },
 
