@@ -38,7 +38,7 @@ jobs:
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
           FIREBASE_ACCESS_TOKEN: ${{ secrets.FIREBASE_ACCESS_TOKEN }}
         run: |
-          python isw/isw_scrape_daily.py
+          python pi_scripts/isw/isw_scrape_daily.py
         continue-on-error: true  # Continue even if scrape partially fails
       
       # ─────────────────────────────────────────────
@@ -51,7 +51,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
         run: |
-          python isw/ingest_isw_daily.py
+          python pi_scripts/isw/ingest_isw_daily.py
         continue-on-error: true  # Continue to summary even if ingest fails
       
       # ─────────────────────────────────────────────
