@@ -59,6 +59,12 @@ import {
   BLOCKED_MODELS
 } from './belief-layer-model-enforcement';
 
+// V1 Pro enforcement - subscription required for premium endpoints
+import {
+  checkActiveSubscription,
+  requireActiveSubscription
+} from '../middleware/require-subscription';
+
 // Optional imports - may not exist in all deployments
 let getRecentLongFormReports: any;
 let LongFormReport: any;
@@ -1292,8 +1298,7 @@ export const getDeepAssessment = onRequest({
   cors: true,
   secrets: [OPENAI_API_KEY],
   timeoutSeconds: 120,
-  memory: '1GiB',
-  minInstances: 1
+  memory: '1GiB'
 }, async (req, res) => {
   setCorsHeaders(req, res);
   
@@ -1301,6 +1306,38 @@ export const getDeepAssessment = onRequest({
     res.status(204).send('');
     return;
   }
+  
+  // ═══════════════════════════════════════════════════════════════════════
+  // V1 PRO ENFORCEMENT: Require active subscription
+  // ═══════════════════════════════════════════════════════════════════════
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Authorization required', message: 'Missing Bearer token' });
+    return;
+  }
+  
+  let uid: string;
+  try {
+    const { getAuth } = await import('firebase-admin/auth');
+    const token = authHeader.split('Bearer ')[1];
+    const decodedToken = await getAuth().verifyIdToken(token);
+    uid = decodedToken.uid;
+  } catch (error) {
+    res.status(401).json({ error: 'Unauthorized', message: 'Invalid or expired token' });
+    return;
+  }
+  
+  const subscriptionCheck = await checkActiveSubscription(uid);
+  if (!subscriptionCheck.authorized) {
+    logger.warn('[getDeepAssessment] Pro access denied', { uid, status: subscriptionCheck.status });
+    res.status(403).json({
+      error: 'Subscription required',
+      message: 'Active Pro subscription required for deep assessments',
+      subscriptionStatus: subscriptionCheck.status
+    });
+    return;
+  }
+  // ═══════════════════════════════════════════════════════════════════════
   
   try {
     const db = getDb();
@@ -2117,6 +2154,38 @@ export const getAssessmentDelta = onRequest({
 }, async (req, res) => {
   setCorsHeaders(req, res);
   if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+  
+  // ═══════════════════════════════════════════════════════════════════════
+  // V1 PRO ENFORCEMENT: Require active subscription
+  // ═══════════════════════════════════════════════════════════════════════
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Authorization required', message: 'Missing Bearer token' });
+    return;
+  }
+  
+  let uid: string;
+  try {
+    const { getAuth } = await import('firebase-admin/auth');
+    const token = authHeader.split('Bearer ')[1];
+    const decodedToken = await getAuth().verifyIdToken(token);
+    uid = decodedToken.uid;
+  } catch (error) {
+    res.status(401).json({ error: 'Unauthorized', message: 'Invalid or expired token' });
+    return;
+  }
+  
+  const subscriptionCheck = await checkActiveSubscription(uid);
+  if (!subscriptionCheck.authorized) {
+    logger.warn('[getAssessmentDelta] Pro access denied', { uid, status: subscriptionCheck.status });
+    res.status(403).json({
+      error: 'Subscription required',
+      message: 'Active Pro subscription required for assessment deltas',
+      subscriptionStatus: subscriptionCheck.status
+    });
+    return;
+  }
+  // ═══════════════════════════════════════════════════════════════════════
   
   try {
     const region = (req.query.region || req.body?.region) as string;

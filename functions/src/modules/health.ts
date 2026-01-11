@@ -13,7 +13,7 @@ import { SystemHealth, ScraperHealth, Region, REGIONS } from '../types';
  * Get overall system health
  */
 export const getSystemHealth = onRequest(
-  { cors: true, memory: '512MiB' },
+  { cors: true, memory: '512MiB', minInstances: 1 },
   async (req, res) => {
     if (handleCors(res, req.method)) return;
 
