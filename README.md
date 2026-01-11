@@ -2,6 +2,7 @@ README
 =============
 
 Altai Intelligence Engine (AIE) / Altai News Radio (ANR)
+========================================================
 
 Altai Intelligence Engine (AIE) is a structured geopolitical intelligence and forecasting platform that transforms open-source information (OSINT) into probabilistic assessments, narratives, and historical records using a gated, auditable, and fail-closed pipeline.
 
@@ -10,7 +11,7 @@ Altai News Radio (ANR) is the public-facing presentation layer built on top of A
 This project is designed around epistemic discipline: every assessment is time-bounded, evidence-scoped, and reproducible. Nothing “learns,” mutates, or self-updates without explicit human promotion.
 
 Core Principles
-
+===============
 No Auto-Truth
 The system does not automatically update beliefs, world models, or probabilities based on new data. All structural changes are proposal-based and human-gated.
 
@@ -24,7 +25,7 @@ Separation of Concerns
 Evidence ingestion, probability generation, narrative synthesis, and world-model changes are explicitly separated and independently gated.
 
 What the System Does
-
+====================
 Ingests OSINT from multiple sources (Telegram relays, structured scrapers, curated feeds)
 
 Canonicalizes raw signals into structured OSINT packets
@@ -40,6 +41,7 @@ Anchors outputs with cryptographic hashes and timestamps
 Preserves historical state for audit, replay, and calibration
 
 High-Level Architecture
+======================
 [ OSINT Sources ]
         |
         v
@@ -67,6 +69,7 @@ High-Level Architecture
 Each stage is explicitly bounded, logged, and validated before downstream execution.
 
 Key Features
+=============
 Structured OSINT Pipeline
 
 Deterministic ingestion paths
@@ -88,7 +91,7 @@ Confidence and delta tracking
 Skip logic when evidence is insufficient
 
 World-Model Discipline
-
+======================
 Separate “world model proposal” layer
 
 Human-gated promotion of structural changes
@@ -106,6 +109,7 @@ Timestamp anchoring
 Historical replay compatibility (learning disabled in V1)
 
 Tech Stack (Public Overview)
+============================
 
 Backend: TypeScript (Node.js, Cloud Functions)
 
@@ -120,8 +124,11 @@ LLMs: Used only in bounded roles (probability reasoning vs narrative synthesis)
 Infrastructure: Docker, CI/CD pipelines, health checks, Discord webhooks
 
 Note: Architectural choices prioritize determinism, auditability, and operational clarity over raw throughput.
+==============================================================================================================
 
 Repository Structure (Simplified)
+================================
+
 /functions
   /modules
     /assessment
@@ -138,6 +145,7 @@ Repository Structure (Simplified)
 Internal modules follow strict interface and gating conventions.
 
 Project Status
+==============
 
 Current Phase: V1 / V1.1
 
@@ -150,6 +158,7 @@ Focus on data accumulation, stability, and correctness
 Future versions will introduce calibrated learning, shadow scoring, and formal backtests once sufficient historical data exists.
 
 Non-Goals (By Design)
+======================
 
 No real-time trading automation
 
@@ -160,6 +169,7 @@ No black-box “confidence scores”
 No unbounded LLM reasoning over raw data
 
 Intended Use Cases
+==================
 
 Geopolitical risk analysis
 
@@ -170,6 +180,7 @@ OSINT research and archival
 Decision-support tooling (not automated decisions)
 
 Licensing
+=========
 
 This repository is currently not open-source.
 
@@ -177,11 +188,13 @@ A business-source or dual-license model is under consideration.
 All rights reserved unless otherwise specified.
 
 Disclaimer
+==========
 
 This software provides analytical assessments, not advice.
 Predictions are probabilistic, time-bounded, and subject to uncertainty.
 
 Contact
+=======
 
 For collaboration, research discussions, or licensing inquiries:
 
