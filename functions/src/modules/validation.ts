@@ -869,7 +869,7 @@ export const initializeSystemPaths = onRequest(
 // QUICK HEALTH CHECK (Lightweight)
 // ============================================================
 export const quickHealthCheck = onRequest(
-  { cors: true, timeoutSeconds: 30, memory: '256MiB' },
+  { cors: true, timeoutSeconds: 30, memory: '256MiB', minInstances: 1 },
   async (req, res) => {
     // Handle CORS manually for maximum compatibility
     res.set('Access-Control-Allow-Origin', '*');
@@ -953,7 +953,7 @@ export const quickHealthCheck = onRequest(
 // SIMPLE PING (No DB, just tests function deployment)
 // ============================================================
 export const ping = onRequest(
-  { cors: true },
+  { cors: true, minInstances: 1 },
   async (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     if (req.method === 'OPTIONS') {

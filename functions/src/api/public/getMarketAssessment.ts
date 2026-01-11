@@ -7,7 +7,7 @@ import * as admin from "firebase-admin";
  * No authentication required.
  */
 export const getMarketAssessment = onRequest(
-  { cors: true },
+  { cors: true, minInstances: 1 },
   async (req, res) => {
     try {
       const marketId = req.query.marketId as string;
