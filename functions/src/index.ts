@@ -23,6 +23,38 @@ export {
 // TELEGRAM PARSE PROXY (thin proxy, no hardening imports)
 // ============================================================
 export { parseTelegramProxy } from './parse-telegram-proxy';
+// ============================================================
+// TELEGRAM WEBHOOK (Bot receives forwarded messages)
+// ============================================================
+export { telegramWebhook } from './telegram-webhook';
+// ============================================================
+// TELEGRAM POST PARSER (Parses t.me links for map editor)
+// ============================================================
+export { parsePostHandler } from './parse-post';
+// ============================================================
+// SCHEDULED MARKER CLEANUP (Daily TTL enforcement)
+// ============================================================
+export { scheduledMarkerCleanup } from './scheduled-marker-cleanup';
+
+// ============================================================
+// TIER-1 REPLAY & OBSERVABILITY MODULE
+// Observe-only backtesting, drift monitoring, and evaluation
+// ============================================================
+export {
+  // Scheduled jobs
+  aggregateDailyMetrics,
+  weeklyEvaluation,
+  // Drift monitoring
+  recordAssessmentRun,
+  // Evaluation
+  runEvaluation,
+  // Outcome store
+  resolveMarketOutcome,
+  getMarketOutcome,
+  // Replay engine
+  runReplay,
+  runReplayBatch,
+} from './modules/replay';
 
 // ============================================================
 // SCRAPERS MODULE - Daily ISW/Intel Ingestion
@@ -87,6 +119,11 @@ export { opsRunAssessments } from './api/ops/opsRunAssessments';
 // DEEP ASSESSMENT V4 (Two-Phase Architecture)
 // ═══════════════════════════════════════════════════════════════
 export { deepAssessV4, batchDeepAssessV4 } from './modules/deep-assessment-v4';
+
+// ═══════════════════════════════════════════════════════════════
+// PROBE MODE (Lightweight Pre-Assessment Gate)
+// ═══════════════════════════════════════════════════════════════
+export { probeAssessment } from './modules/probe-mode/endpoint';
 
 // ═══════════════════════════════════════════════════════════════
 // PRECURSOR TIER DIAGNOSTIC (No LLM call, safe for testing)
