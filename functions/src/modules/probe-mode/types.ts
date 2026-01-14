@@ -1,10 +1,11 @@
 /**
  * PROBE MODE - Type Definitions
  *
- * v1.2 - Added NoveltyAdvisory support
+ * v1.3 - Added SourceDiversityAdvisory support
  */
 
 import { NoveltyAdvisory } from '../novelty';
+import { SourceDiversityAdvisory } from '../source-diversity';
 
 export interface ProbeInput {
   marketId: string;
@@ -27,6 +28,21 @@ export interface ProbeInput {
    * - Does NOT force decisions
    */
   noveltyAdvisory?: NoveltyAdvisory;
+
+  /**
+   * ADVISORY ONLY — Source diversity (channel independence).
+   *
+   * Measures how many independent channels are reporting.
+   * Only populated if OSINT_SOURCE_DIVERSITY_ADVISORY_ENABLED=true.
+   *
+   * IMPORTANT: Multiple independent sources can all be wrong.
+   * Independence ≠ correctness.
+   *
+   * - Does NOT modify probabilities
+   * - Does NOT override base rates
+   * - Does NOT infer credibility
+   */
+  sourceDiversityAdvisory?: SourceDiversityAdvisory;
 }
 
 export interface EvidenceItem {
@@ -72,6 +88,12 @@ export interface ProbeOutput {
    * Only present if feature was enabled and baseline was sufficient.
    */
   _noveltyAdvisory?: NoveltyAdvisory;
+
+  /**
+   * Attached source diversity advisory for transparency.
+   * Only present if feature was enabled and baseline was sufficient.
+   */
+  _sourceDiversityAdvisory?: SourceDiversityAdvisory;
 }
 
 export interface ProbeFlags {

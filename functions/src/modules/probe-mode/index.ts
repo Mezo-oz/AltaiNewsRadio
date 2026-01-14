@@ -1,7 +1,7 @@
 /**
  * PROBE MODE - Lightweight Base-Rate + Delta Audit
  *
- * v1.1 - Added baseRateOverridden flag, evidence caps, freeze comments
+ * v1.2 - Added SourceDiversityAdvisory support, unified advisory section
  *
  * ═══════════════════════════════════════════════════════════════════════════
  * IMPORTANT: This is a PROBE, not an ASSESSMENT.
@@ -43,12 +43,18 @@ import {
   NoveltyInput,
   NoveltyAdvisory,
 } from '../novelty';
+import {
+  isSourceDiversityEnabled,
+  getSourceDiversityAdvisory,
+  SourceDiversityInput,
+  SourceDiversityAdvisory,
+} from '../source-diversity';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const PROBE_VERSION = 'v1.1';
+const PROBE_VERSION = 'v1.2';
 
 // Hard caps to control cost and force upstream prioritization
 const MAX_EVIDENCE_ITEMS = 5;
@@ -76,23 +82,26 @@ function buildProbePrompt(input: ProbeInput): string {
     .join('\n\n');
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // NOVELTY ADVISORY SECTION (OPTIONAL)
-  // Only included if noveltyAdvisory is present
+  // UNIFIED ADVISORY SECTION (OPTIONAL)
+  // Only included if at least one advisory is present
   // ═══════════════════════════════════════════════════════════════════════════
 
-  let noveltySection = '';
+  let advisorySection = '';
 
-  if (input.noveltyAdvisory) {
-    const { noveltyPercentile, noveltyBand } = input.noveltyAdvisory;
+  const hasNovelty = input.noveltyAdvisory && input.noveltyAdvisory.noveltyBand === 'high';
+  const hasDiversity = !!input.sourceDiversityAdvisory;
 
-    // Only include novelty section for HIGH band
-    if (noveltyBand === 'high') {
-      noveltySection = `
+  if (hasNovelty || hasDiversity) {
+    advisorySection = `
 
 ═══════════════════════════════════════════════════════════════════════
-NOVELTY CONTEXT (ADVISORY ONLY)
+ADVISORY CONTEXT (YOU MAY IGNORE — THESE ARE HINTS, NOT AUTHORITY)
 ═══════════════════════════════════════════════════════════════════════
-Novelty band: HIGH (top 10% most unusual relative to recent OSINT baseline)
+`;
+
+    if (hasNovelty) {
+      advisorySection += `
+NOVELTY: HIGH (top 10% most unusual relative to recent OSINT baseline)
 
 At the END of your deltaRationale, you may add: "Note: this represents unusual reporting relative to recent baseline."
 
@@ -103,7 +112,22 @@ At the END of your deltaRationale, you may add: "Note: this represents unusual r
 - If you find yourself writing "novelty suggests..." or "due to novelty..." — STOP and remove it
 `;
     }
-    // For MID or LOW, do not include novelty section at all
+
+    if (hasDiversity) {
+      const { diversityScore, diversityBand } = input.sourceDiversityAdvisory!;
+      advisorySection += `
+SOURCE DIVERSITY: ${(diversityScore * 100).toFixed(0)}% (${diversityBand.toUpperCase()})
+- HIGH (≥60%): Many independent channels reporting
+- MID (30-60%): Moderate channel spread
+- LOW (≤30%): Concentrated in few sources
+
+⚠️ REMINDER: Multiple independent sources can all be wrong. Independence ≠ correctness.
+`;
+    }
+
+    advisorySection += `
+BASE RATES DECIDE BELIEF. Advisory signals are CONTEXT only.
+`;
   }
 
   return `You are a probabilistic intelligence analyst in AUDIT MODE.
@@ -129,7 +153,7 @@ You MUST accept this base rate as given. You may ONLY apply a bounded delta.
 EVIDENCE PACKET (${cappedEvidence.length} items)
 ═══════════════════════════════════════════════════════════════════════
 ${evidenceList || 'No evidence provided.'}
-${noveltySection}
+${advisorySection}
 ═══════════════════════════════════════════════════════════════════════
 RULES (MANDATORY)
 ═══════════════════════════════════════════════════════════════════════
@@ -250,7 +274,8 @@ function parseProbeResponse(raw: string, baseRate: number): ParsedProbeResponse 
 export async function runProbe(
   input: ProbeInput,
   geminiApiKey: string,
-  osintBaseline?: NoveltyInput[]
+  osintBaseline?: NoveltyInput[],
+  sourceBaseline?: SourceDiversityInput[]
 ): Promise<ProbeOutput> {
   const startTime = Date.now();
 
@@ -298,10 +323,39 @@ export async function runProbe(
     }
   }
 
-  // Inject novelty into input for prompt building
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SOURCE DIVERSITY ADVISORY (OPTIONAL, FEATURE-FLAGGED)
+  //
+  // Source Diversity is ADVISORY ONLY:
+  // - Counts independent channels; base rates govern belief
+  // - Multiple independent sources can all be wrong
+  // - Independence ≠ correctness
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  let sourceDiversityAdvisory: SourceDiversityAdvisory | undefined = input.sourceDiversityAdvisory;
+
+  if (!sourceDiversityAdvisory && isSourceDiversityEnabled() && sourceBaseline && sourceBaseline.length > 0) {
+    sourceDiversityAdvisory = getSourceDiversityAdvisory(sourceBaseline, true);
+
+    if (sourceDiversityAdvisory) {
+      logger.info('[Probe] Source diversity computed', {
+        marketId: input.marketId,
+        score: sourceDiversityAdvisory.diversityScore,
+        band: sourceDiversityAdvisory.diversityBand,
+      });
+    } else {
+      logger.info('[Probe] Source diversity skipped — insufficient baseline', {
+        marketId: input.marketId,
+        baselineSize: sourceBaseline.length,
+      });
+    }
+  }
+
+  // Inject advisories into input for prompt building
   const enrichedInput: ProbeInput = {
     ...input,
     noveltyAdvisory,
+    sourceDiversityAdvisory,
   };
 
   const prompt = buildProbePrompt(enrichedInput);
@@ -312,6 +366,7 @@ export async function runProbe(
     baseRate: input.baseRatePrior,
     evidenceCount: Math.min(input.evidencePacket.length, MAX_EVIDENCE_ITEMS),
     noveltyEnabled: !!noveltyAdvisory,
+    diversityEnabled: !!sourceDiversityAdvisory,
     estimatedInputTokens: inputTokens
   });
 
@@ -383,7 +438,8 @@ export async function runProbe(
       _probeVersion: PROBE_VERSION,
       _tokenEstimate: inputTokens + 400,
       _runTimeMs: runTimeMs,
-      _noveltyAdvisory: noveltyAdvisory,  // Attach for transparency
+      _noveltyAdvisory: noveltyAdvisory,               // Attach for transparency
+      _sourceDiversityAdvisory: sourceDiversityAdvisory, // Attach for transparency
     };
 
     logger.info('[Probe] Complete', {
@@ -484,3 +540,6 @@ export { getBaseRate, inferMarketType, BASE_RATES } from './base-rates';
 
 // Re-export novelty types for convenience
 export type { NoveltyInput, NoveltyAdvisory } from '../novelty';
+
+// Re-export source diversity types for convenience
+export type { SourceDiversityInput, SourceDiversityAdvisory } from '../source-diversity';

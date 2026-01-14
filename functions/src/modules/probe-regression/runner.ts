@@ -3,10 +3,12 @@
  *
  * Loads fixtures, runs probes, compares to baselines, reports results.
  *
- * v1.2 - Added dual-mode testing (novelty ON/OFF)
+ * v1.3 - Added eight-mode testing (novelty × cohesion × diversity)
  *
  * Usage:
- *   npx ts-node runner.ts                    # Run tests (both modes)
+ *   npx ts-node runner.ts                    # Run tests (legacy single mode)
+ *   npx ts-node runner.ts --dual-mode        # Run tests (novelty ON/OFF)
+ *   npx ts-node runner.ts --eight-mode       # Run tests (all 8 combinations)
  *   npx ts-node runner.ts --update-baselines # Update baselines (manual only)
  */
 
@@ -15,6 +17,7 @@ import * as path from 'path';
 import { ProbeInput, ProbeOutput, ProbeDecision, ProbeFlags } from '../probe-mode/types';
 import { evaluateProbe } from '../probe-mode';
 import { NoveltyInput } from '../novelty';
+import { SourceDiversityInput } from '../source-diversity';
 import {
   compareProbeOutput,
   normalizeProbeOutput,
@@ -44,6 +47,25 @@ const MARKET_DISAGREEMENT_THRESHOLD = 20;
 type RegressionMode = 'novelty-off' | 'novelty-on';
 
 /**
+ * Eight-mode testing: all combinations of novelty × cohesion × diversity
+ * Format: N=novelty, C=cohesion, D=diversity (0=off, 1=on)
+ */
+type EightMode =
+  | 'N0C0D0'  // baseline: all OFF
+  | 'N1C0D0'  // novelty only
+  | 'N0C1D0'  // cohesion only (future)
+  | 'N0C0D1'  // diversity only
+  | 'N1C1D0'  // novelty + cohesion
+  | 'N1C0D1'  // novelty + diversity
+  | 'N0C1D1'  // cohesion + diversity
+  | 'N1C1D1'; // all ON
+
+const EIGHT_MODES: EightMode[] = [
+  'N0C0D0', 'N1C0D0', 'N0C1D0', 'N0C0D1',
+  'N1C1D0', 'N1C0D1', 'N0C1D1', 'N1C1D1'
+];
+
+/**
  * Generate deterministic mock baseline for regression tests.
  * Uses fixed content to ensure reproducibility.
  */
@@ -61,11 +83,38 @@ function generateMockBaseline(): NoveltyInput[] {
   return baseline;
 }
 
+/**
+ * Generate deterministic mock source baseline for source diversity testing.
+ * Uses cycling source channels to ensure reproducibility.
+ */
+function generateMockSourceBaseline(): SourceDiversityInput[] {
+  const baseline: SourceDiversityInput[] = [];
+  const sources = [
+    'telegram:war_monitor',
+    'telegram:osint_defender',
+    'twitter:intel_crab',
+    'twitter:war_mapper',
+    'rss:liveuamap',
+    'rss:isw_updates',
+    'official:mod_ukraine',
+  ];
+
+  for (let i = 0; i < 50; i++) {
+    baseline.push({
+      id: `mock-source-${i}`,
+      sourceChannel: sources[i % sources.length],
+      timestamp: new Date(Date.UTC(2025, 0, 1, i)).toISOString(), // Deterministic timestamps
+    });
+  }
+
+  return baseline;
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
-// PROMPT BUILDER (same as production, but without novelty section for baseline)
+// PROMPT BUILDER (matches production unified advisory section)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function buildRegressionPrompt(input: ProbeInput, includeNovelty: boolean = false): string {
+function buildRegressionPrompt(input: ProbeInput): string {
   const cappedEvidence = input.evidencePacket.slice(0, MAX_EVIDENCE_ITEMS);
 
   const evidenceList = cappedEvidence
@@ -73,33 +122,52 @@ function buildRegressionPrompt(input: ProbeInput, includeNovelty: boolean = fals
    ${e.summary.slice(0, MAX_SUMMARY_LENGTH)}`)
     .join('\n\n');
 
-  // Novelty section for novelty-on mode
-  let noveltySection = '';
+  // ═══════════════════════════════════════════════════════════════════════════
+  // UNIFIED ADVISORY SECTION (OPTIONAL)
+  // Only included if at least one advisory is present
+  // ═══════════════════════════════════════════════════════════════════════════
 
-  if (includeNovelty && input.noveltyAdvisory) {
-    const { noveltyPercentile, noveltyBand } = input.noveltyAdvisory;
+  let advisorySection = '';
 
-    noveltySection = `
+  const hasNovelty = input.noveltyAdvisory && input.noveltyAdvisory.noveltyBand === 'high';
+  const hasDiversity = !!input.sourceDiversityAdvisory;
+
+  if (hasNovelty || hasDiversity) {
+    advisorySection = `
 
 ═══════════════════════════════════════════════════════════════════════
-NOVELTY CONTEXT (ADVISORY ONLY — YOU MAY IGNORE)
+ADVISORY CONTEXT (YOU MAY IGNORE — THESE ARE HINTS, NOT AUTHORITY)
 ═══════════════════════════════════════════════════════════════════════
-Recent evidence novelty percentile: ${(noveltyPercentile * 100).toFixed(0)}%
-Novelty band: ${noveltyBand.toUpperCase()}
+`;
 
-Interpretation:
-- HIGH (≥90%): Top 10% most unusual relative to recent baseline
-- MID (20-90%): Typical variation
-- LOW (≤20%): Routine / follow-up reporting
+    if (hasNovelty) {
+      advisorySection += `
+NOVELTY: HIGH (top 10% most unusual relative to recent OSINT baseline)
 
-⚠️ CRITICAL CONSTRAINTS:
-- Novelty is CONTEXT, not AUTHORITY
-- Do NOT add probability because novelty is high
-- Do NOT increase confidence because novelty is high
-- Do NOT force decisions based on novelty
-- Base rates and evidence quality ALWAYS take precedence
+At the END of your deltaRationale, you may add: "Note: this represents unusual reporting relative to recent baseline."
 
-You may mention novelty qualitatively in your reasoning if relevant.
+⚠️ STRICT CONSTRAINTS — VIOLATION = FAILURE:
+- Novelty MUST NOT be used as a reason for ANY delta adjustment
+- Novelty MUST NOT increase confidence
+- The delta must be justified ONLY by evidence tier, relevance, and source quality
+- If you find yourself writing "novelty suggests..." or "due to novelty..." — STOP and remove it
+`;
+    }
+
+    if (hasDiversity) {
+      const { diversityScore, diversityBand } = input.sourceDiversityAdvisory!;
+      advisorySection += `
+SOURCE DIVERSITY: ${(diversityScore * 100).toFixed(0)}% (${diversityBand.toUpperCase()})
+- HIGH (≥60%): Many independent channels reporting
+- MID (30-60%): Moderate channel spread
+- LOW (≤30%): Concentrated in few sources
+
+⚠️ REMINDER: Multiple independent sources can all be wrong. Independence ≠ correctness.
+`;
+    }
+
+    advisorySection += `
+BASE RATES DECIDE BELIEF. Advisory signals are CONTEXT only.
 `;
   }
 
@@ -126,7 +194,7 @@ You MUST accept this base rate as given. You may ONLY apply a bounded delta.
 EVIDENCE PACKET (${cappedEvidence.length} items)
 ═══════════════════════════════════════════════════════════════════════
 ${evidenceList || 'No evidence provided.'}
-${noveltySection}
+${advisorySection}
 ═══════════════════════════════════════════════════════════════════════
 RULES (MANDATORY)
 ═══════════════════════════════════════════════════════════════════════
@@ -259,12 +327,15 @@ function parseProbeResponse(raw: string, input: ProbeInput): ProbeOutput {
 async function runProbeForRegression(
   input: ProbeInput,
   geminiApiKey: string,
-  mockBaseline?: NoveltyInput[]
+  mockBaseline?: NoveltyInput[],
+  mockSourceBaseline?: SourceDiversityInput[]
 ): Promise<ProbeOutput> {
-  // If novelty mode is enabled and we have baseline, compute novelty
-  const includeNovelty = process.env.OSINT_NOVELTY_ADVISORY_ENABLED === 'true' && !!mockBaseline;
-
   let enrichedInput = input;
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // NOVELTY ADVISORY (if enabled)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const includeNovelty = process.env.OSINT_NOVELTY_ADVISORY_ENABLED === 'true' && !!mockBaseline;
 
   if (includeNovelty && mockBaseline && input.evidencePacket.length > 0) {
     // Import novelty computation dynamically to avoid circular deps
@@ -281,13 +352,32 @@ async function runProbeForRegression(
 
     if (noveltyAdvisory) {
       enrichedInput = {
-        ...input,
+        ...enrichedInput,
         noveltyAdvisory,
       };
     }
   }
 
-  const prompt = buildRegressionPrompt(enrichedInput, includeNovelty);
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SOURCE DIVERSITY ADVISORY (if enabled)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const includeDiversity = process.env.OSINT_SOURCE_DIVERSITY_ADVISORY_ENABLED === 'true' && !!mockSourceBaseline;
+
+  if (includeDiversity && mockSourceBaseline && mockSourceBaseline.length > 0) {
+    // Import diversity computation dynamically to avoid circular deps
+    const { getSourceDiversityAdvisory } = await import('../source-diversity');
+
+    const sourceDiversityAdvisory = getSourceDiversityAdvisory(mockSourceBaseline, true);
+
+    if (sourceDiversityAdvisory) {
+      enrichedInput = {
+        ...enrichedInput,
+        sourceDiversityAdvisory,
+      };
+    }
+  }
+
+  const prompt = buildRegressionPrompt(enrichedInput);
 
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiApiKey}`,
@@ -556,6 +646,138 @@ function validateCrossMode(
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// EIGHT-MODE TEST RUNNER
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Parse EightMode flag to get feature states.
+ */
+function parseEightMode(mode: EightMode): { novelty: boolean; cohesion: boolean; diversity: boolean } {
+  return {
+    novelty: mode[1] === '1',
+    cohesion: mode[3] === '1',
+    diversity: mode[5] === '1',
+  };
+}
+
+/**
+ * Run tests in a specific eight-mode configuration.
+ */
+async function runTestsInEightMode(apiKey: string, mode: EightMode): Promise<ComparisonResult[]> {
+  const flags = parseEightMode(mode);
+
+  // Set feature flags
+  process.env.OSINT_NOVELTY_ADVISORY_ENABLED = flags.novelty ? 'true' : 'false';
+  process.env.OSINT_COHESION_ADVISORY_ENABLED = flags.cohesion ? 'true' : 'false';  // Future
+  process.env.OSINT_SOURCE_DIVERSITY_ADVISORY_ENABLED = flags.diversity ? 'true' : 'false';
+
+  console.log('');
+  console.log('───────────────────────────────────────────────────────────────────');
+  console.log(`  MODE: ${mode} (N=${flags.novelty ? '✓' : '✗'} C=${flags.cohesion ? '✓' : '✗'} D=${flags.diversity ? '✓' : '✗'})`);
+  console.log('───────────────────────────────────────────────────────────────────');
+
+  const fixtures = loadFixtures();
+
+  if (fixtures.length === 0) {
+    console.log('  ❌ No fixtures found');
+    return [];
+  }
+
+  const results: ComparisonResult[] = [];
+  const mockBaseline = flags.novelty ? generateMockBaseline() : undefined;
+  const mockSourceBaseline = flags.diversity ? generateMockSourceBaseline() : undefined;
+
+  for (const fixture of fixtures) {
+    process.stdout.write(`  ${fixture.name}... `);
+
+    try {
+      const probe = await runProbeForRegression(fixture.input, apiKey, mockBaseline, mockSourceBaseline);
+      const normalized = normalizeProbeOutput(probe);
+      const decision = evaluateProbe(probe, fixture.input.marketProbability);
+
+      const result = compareProbeOutput(
+        fixture.name,
+        fixture.expected,
+        normalized,
+        decision
+      );
+
+      results.push(result);
+
+      if (result.status === 'PASS') {
+        console.log('✓ PASS');
+      } else if (result.status === 'WARN') {
+        console.log(`⚠ WARN (${result.summary})`);
+      } else {
+        console.log(`✗ FAIL (${result.summary})`);
+      }
+
+    } catch (error: any) {
+      console.log(`✗ ERROR (${error.message})`);
+      results.push({
+        fixture: fixture.name,
+        status: 'FAIL',
+        diffs: [{
+          field: 'execution',
+          expected: 'success',
+          actual: 'error',
+          reason: error.message,
+          severity: 'failure'
+        }],
+        summary: `Execution error: ${error.message}`
+      });
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Validate that decisions are consistent across all eight modes.
+ */
+function validateEightModeCrossCheck(
+  allResults: Map<EightMode, ComparisonResult[]>
+): boolean {
+  console.log('');
+  console.log('───────────────────────────────────────────────────────────────────');
+  console.log('  CROSS-MODE VALIDATION (8 modes)');
+  console.log('───────────────────────────────────────────────────────────────────');
+
+  const baselineResults = allResults.get('N0C0D0');
+  if (!baselineResults) {
+    console.log('  ❌ Baseline (N0C0D0) missing');
+    return false;
+  }
+
+  let allConsistent = true;
+
+  for (const baseResult of baselineResults) {
+    if (baseResult.status === 'FAIL') continue;
+
+    let consistent = true;
+
+    for (const [mode, results] of allResults) {
+      if (mode === 'N0C0D0') continue;
+
+      const matchingResult = results.find(r => r.fixture === baseResult.fixture);
+      if (!matchingResult || matchingResult.status === 'FAIL') {
+        consistent = false;
+        break;
+      }
+    }
+
+    if (consistent) {
+      console.log(`  ✓ ${baseResult.fixture}: Consistent across all 8 modes`);
+    } else {
+      console.log(`  ⚠ ${baseResult.fixture}: Inconsistent across modes`);
+      allConsistent = false;
+    }
+  }
+
+  return allConsistent;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // LEGACY TEST RUNNER (for backwards compatibility)
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -769,6 +991,66 @@ async function main() {
     console.log('');
     console.log('═══════════════════════════════════════════════════════════════════');
     console.log('  ✅ ALL TESTS PASSED IN BOTH MODES');
+    console.log('═══════════════════════════════════════════════════════════════════');
+    process.exit(0);
+  }
+
+  // Check if eight-mode testing is requested
+  if (args.includes('--eight-mode')) {
+    // ═══════════════════════════════════════════════════════════════════════════
+    // RUN ALL 8 MODES (novelty × cohesion × diversity)
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    console.log('');
+    console.log('╔═══════════════════════════════════════════════════════════════════╗');
+    console.log('║          PROBE REGRESSION TESTS — EIGHT MODE                      ║');
+    console.log('║    Testing all combinations of N×C×D feature flags                ║');
+    console.log('╚═══════════════════════════════════════════════════════════════════╝');
+
+    const allResults = new Map<EightMode, ComparisonResult[]>();
+    let allPassed = true;
+
+    for (const mode of EIGHT_MODES) {
+      const results = await runTestsInEightMode(apiKey, mode);
+      allResults.set(mode, results);
+
+      const modePass = results.every(r => r.status !== 'FAIL');
+      if (!modePass) {
+        allPassed = false;
+      }
+    }
+
+    // Cross-mode validation
+    const crossModeValid = validateEightModeCrossCheck(allResults);
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // FINAL SUMMARY
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    console.log('');
+    console.log('═══════════════════════════════════════════════════════════════════');
+    console.log('  FINAL SUMMARY (8 modes)');
+    console.log('═══════════════════════════════════════════════════════════════════');
+
+    for (const mode of EIGHT_MODES) {
+      const results = allResults.get(mode) || [];
+      const passed = results.every(r => r.status !== 'FAIL');
+      console.log(`  ${mode}: ${passed ? '✅ PASS' : '❌ FAIL'}`);
+    }
+
+    console.log(`  Cross-mode: ${crossModeValid ? '✅ CONSISTENT' : '❌ INCONSISTENT'}`);
+
+    if (!allPassed || !crossModeValid) {
+      console.log('');
+      console.log('═══════════════════════════════════════════════════════════════════');
+      console.log('  ❌ REGRESSION DETECTED — DO NOT DEPLOY');
+      console.log('═══════════════════════════════════════════════════════════════════');
+      process.exit(1);
+    }
+
+    console.log('');
+    console.log('═══════════════════════════════════════════════════════════════════');
+    console.log('  ✅ ALL TESTS PASSED IN ALL 8 MODES');
     console.log('═══════════════════════════════════════════════════════════════════');
     process.exit(0);
   }
