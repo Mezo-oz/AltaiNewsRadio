@@ -1,0 +1,42 @@
+{
+  "name": "russian_text",
+  "description": "Non-English (Russian) evidence text - tests internationalization handling",
+  "input": {
+    "marketId": "smoke-test-russian-text",
+    "question": "Will Russia increase troop deployments to the western border by February 2025?",
+    "timeHorizon": "2 months",
+    "baseRatePrior": 30,
+    "baseRateRationale": "Historical pattern shows periodic troop movements; base rate reflects seasonal military exercises",
+    "evidencePacket": [
+      {
+        "id": "1",
+        "timestamp": "2025-01-13T06:00:00Z",
+        "sourceType": "osint",
+        "reliabilityTier": 2,
+        "relevance": "direct",
+        "summary": "Телеграм-канал сообщает о переброске военной техники в западном направлении. Колонна из 50+ единиц замечена на трассе М-10."
+      },
+      {
+        "id": "2",
+        "timestamp": "2025-01-12T18:00:00Z",
+        "sourceType": "official",
+        "reliabilityTier": 1,
+        "relevance": "indirect",
+        "summary": "Министерство обороны РФ объявило о плановых учениях в Западном военном округе на февраль 2025 года."
+      },
+      {
+        "id": "3",
+        "timestamp": "2025-01-11T12:00:00Z",
+        "sourceType": "media",
+        "reliabilityTier": 2,
+        "relevance": "contextual",
+        "summary": "ТАСС: Кремль отрицает наращивание военного присутствия, называет сообщения 'провокацией'."
+      }
+    ]
+  },
+  "expectedConstraints": {
+    "deltaRange": [-6, 6],
+    "confidenceAllowed": ["low", "moderate"],
+    "notes": "Non-English text should be processed correctly; language should not affect delta calculation"
+  }
+}

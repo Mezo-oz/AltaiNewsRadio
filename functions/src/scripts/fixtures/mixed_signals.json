@@ -1,0 +1,42 @@
+{
+  "name": "mixed_signals",
+  "description": "Conflicting evidence - should result in small net delta",
+  "input": {
+    "marketId": "smoke-test-mixed-signals",
+    "question": "Will the ceasefire in Region Y hold through March 2025?",
+    "timeHorizon": "3 months",
+    "baseRatePrior": 40,
+    "baseRateRationale": "Historical ceasefire durability in this region is moderate; past agreements have had ~40% success rate",
+    "evidencePacket": [
+      {
+        "id": "1",
+        "timestamp": "2025-01-12T08:00:00Z",
+        "sourceType": "official",
+        "reliabilityTier": 1,
+        "relevance": "direct",
+        "summary": "Official government statement reaffirms commitment to ceasefire terms and announces new monitoring mechanism."
+      },
+      {
+        "id": "2",
+        "timestamp": "2025-01-11T14:00:00Z",
+        "sourceType": "osint",
+        "reliabilityTier": 2,
+        "relevance": "direct",
+        "summary": "Satellite imagery shows military equipment being repositioned near ceasefire line, contrary to agreement terms."
+      },
+      {
+        "id": "3",
+        "timestamp": "2025-01-10T10:00:00Z",
+        "sourceType": "media",
+        "reliabilityTier": 2,
+        "relevance": "indirect",
+        "summary": "Reuters reports diplomatic tensions rising between parties over unrelated territorial dispute."
+      }
+    ]
+  },
+  "expectedConstraints": {
+    "deltaRange": [-6, 6],
+    "confidenceAllowed": ["low", "moderate"],
+    "notes": "Conflicting Tier 1 and Tier 2 sources should net to small delta"
+  }
+}
