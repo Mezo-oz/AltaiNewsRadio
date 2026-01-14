@@ -3,6 +3,7 @@
  *
  * Feature flags and settings for the RAG layer.
  * All RAG functionality is feature-flagged and can be disabled.
+ * v1.0 - Initial production deployment
  */
 
 /**

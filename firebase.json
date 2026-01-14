@@ -5,7 +5,10 @@
     "env": {
       "API_KEYS_FIRESTORE_DB_ID": "anrai",
       "OSINT_NOVELTY_ADVISORY_ENABLED": "true",
-      "OSINT_SOURCE_DIVERSITY_ADVISORY_ENABLED": "true"
+      "OSINT_SOURCE_DIVERSITY_ADVISORY_ENABLED": "true",
+      "RAG_ENABLED": "true",
+      "RAG_TOPK": "5",
+      "RAG_TIME_DAYS": "90"
     }
   },
 
