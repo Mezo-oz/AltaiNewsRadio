@@ -3,7 +3,9 @@
     "source": "functions",
     "runtime": "nodejs20",
     "env": {
-      "API_KEYS_FIRESTORE_DB_ID": "anrai"
+      "API_KEYS_FIRESTORE_DB_ID": "anrai",
+      "OSINT_NOVELTY_ADVISORY_ENABLED": "true",
+      "OSINT_SOURCE_DIVERSITY_ADVISORY_ENABLED": "true"
     }
   },
 
