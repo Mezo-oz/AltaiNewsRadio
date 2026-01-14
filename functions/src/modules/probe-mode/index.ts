@@ -85,28 +85,25 @@ function buildProbePrompt(input: ProbeInput): string {
   if (input.noveltyAdvisory) {
     const { noveltyPercentile, noveltyBand } = input.noveltyAdvisory;
 
-    noveltySection = `
+    // Only include novelty section for HIGH band
+    if (noveltyBand === 'high') {
+      noveltySection = `
 
 ═══════════════════════════════════════════════════════════════════════
-NOVELTY CONTEXT (ADVISORY ONLY — YOU MAY IGNORE)
+NOVELTY CONTEXT (ADVISORY ONLY)
 ═══════════════════════════════════════════════════════════════════════
-Recent evidence novelty percentile: ${(noveltyPercentile * 100).toFixed(0)}%
-Novelty band: ${noveltyBand.toUpperCase()}
+Novelty band: HIGH (top 10% most unusual relative to recent OSINT baseline)
 
-Interpretation:
-- HIGH (≥90%): Top 10% most unusual relative to recent baseline
-- MID (20-90%): Typical variation
-- LOW (≤20%): Routine / follow-up reporting
+At the END of your deltaRationale, you may add: "Note: this represents unusual reporting relative to recent baseline."
 
-⚠️ CRITICAL CONSTRAINTS:
-- Novelty is CONTEXT, not AUTHORITY
-- Do NOT add probability because novelty is high
-- Do NOT increase confidence because novelty is high
-- Do NOT force decisions based on novelty
-- Base rates and evidence quality ALWAYS take precedence
-
-You may mention novelty qualitatively in your reasoning if relevant.
+⚠️ STRICT CONSTRAINTS — VIOLATION = FAILURE:
+- Novelty MUST NOT be used as a reason for ANY delta adjustment
+- Novelty MUST NOT increase confidence
+- The delta must be justified ONLY by evidence tier, relevance, and source quality
+- If you find yourself writing "novelty suggests..." or "due to novelty..." — STOP and remove it
 `;
+    }
+    // For MID or LOW, do not include novelty section at all
   }
 
   return `You are a probabilistic intelligence analyst in AUDIT MODE.
