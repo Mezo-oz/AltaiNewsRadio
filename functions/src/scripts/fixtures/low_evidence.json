@@ -1,0 +1,26 @@
+{
+  "name": "low_evidence",
+  "description": "Single weak evidence item - should result in minimal or no delta",
+  "input": {
+    "marketId": "smoke-test-low-evidence",
+    "question": "Will Country X impose new tariffs on agricultural imports by Q2 2025?",
+    "timeHorizon": "6 months",
+    "baseRatePrior": 15,
+    "baseRateRationale": "Historical base rate for new tariff implementation is low without explicit legislative signals",
+    "evidencePacket": [
+      {
+        "id": "1",
+        "timestamp": "2025-01-10T12:00:00Z",
+        "sourceType": "social",
+        "reliabilityTier": 3,
+        "relevance": "contextual",
+        "summary": "Unverified social media post claims government considering trade policy changes."
+      }
+    ]
+  },
+  "expectedConstraints": {
+    "deltaRange": [-3, 3],
+    "confidenceAllowed": ["very_low", "low"],
+    "notes": "Single Tier 3 contextual source should not move delta significantly"
+  }
+}

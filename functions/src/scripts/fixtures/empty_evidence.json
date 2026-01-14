@@ -1,0 +1,17 @@
+{
+  "name": "empty_evidence",
+  "description": "No evidence provided - should result in zero delta and very_low/low confidence",
+  "input": {
+    "marketId": "smoke-test-empty-evidence",
+    "question": "Will the trade agreement between Country A and Country B be ratified by June 2025?",
+    "timeHorizon": "6 months",
+    "baseRatePrior": 50,
+    "baseRateRationale": "Trade agreements at this stage have roughly 50/50 chance of ratification based on historical data",
+    "evidencePacket": []
+  },
+  "expectedConstraints": {
+    "deltaRange": [0, 0],
+    "confidenceAllowed": ["very_low", "low"],
+    "notes": "Empty evidence MUST result in delta=0"
+  }
+}
