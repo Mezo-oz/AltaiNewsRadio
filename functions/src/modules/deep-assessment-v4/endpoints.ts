@@ -11,6 +11,7 @@ import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { getDb, setCorsHeaders } from '../../utils';
 import { requireApiKey } from '../../api/auth/requireApiKey';
+import { checkActiveSubscription } from '../../middleware/require-subscription';
 import { buildAssessmentContext, formatContextForBLUF } from '../assessment-data';
 import { checkTemporalValidity, createPastDatedMarketResponse } from '../temporal-validity-guard';
 import { 
@@ -27,6 +28,7 @@ import { checkPreAssessmentAbstention } from './abstention-gate';
 
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 const API_KEYS_FIRESTORE_DB_ID = defineSecret('API_KEYS_FIRESTORE_DB_ID');
+const openaiApiKey = defineSecret('OPENAI_API_KEY');  // For RAG embeddings
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SINGLE ASSESSMENT ENDPOINT
@@ -36,17 +38,34 @@ export const deepAssessV4 = onRequest({
   cors: true,
   memory: '1GiB',
   timeoutSeconds: 180,
-  secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID]
+  secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID, openaiApiKey]
 }, async (req, res) => {
   setCorsHeaders(req, res);
   if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
 
   const db = getDb();
-  const { scopes } = await requireApiKey(req);
+  
+  // API key auth
+  const { scopes, userId } = await requireApiKey(req);
   if (!scopes.assessments) {
     res.status(403).json({ error: "Missing scope: assessments" });
     return;
   }
+  
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 PRO ENFORCEMENT: Require active subscription
+  // ═══════════════════════════════════════════════════════════════════════════════
+  const subscriptionCheck = await checkActiveSubscription(userId);
+  if (!subscriptionCheck.authorized) {
+    logger.warn('[deepAssessV4] Pro access denied', { userId, status: subscriptionCheck.status });
+    res.status(403).json({
+      error: 'Subscription required',
+      message: 'Active Pro subscription required for deep assessments',
+      subscriptionStatus: subscriptionCheck.status
+    });
+    return;
+  }
+  // ═══════════════════════════════════════════════════════════════════════════════
 
   try {
     const { region, marketId } = req.body || req.query;
@@ -71,17 +90,34 @@ export const batchDeepAssessV4 = onRequest({
   cors: true,
   memory: '2GiB',
   timeoutSeconds: 540,
-  secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID]
+  secrets: [geminiApiKey, API_KEYS_FIRESTORE_DB_ID, openaiApiKey]
 }, async (req, res) => {
   setCorsHeaders(req, res);
   if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
 
   const db = getDb();
-  const { scopes } = await requireApiKey(req);
+  
+  // API key auth
+  const { scopes, userId } = await requireApiKey(req);
   if (!scopes.assessments) {
     res.status(403).json({ error: "Missing scope: assessments" });
     return;
   }
+  
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // V1 PRO ENFORCEMENT: Require active subscription
+  // ═══════════════════════════════════════════════════════════════════════════════
+  const subscriptionCheck = await checkActiveSubscription(userId);
+  if (!subscriptionCheck.authorized) {
+    logger.warn('[batchDeepAssessV4] Pro access denied', { userId, status: subscriptionCheck.status });
+    res.status(403).json({
+      error: 'Subscription required',
+      message: 'Active Pro subscription required for batch assessments',
+      subscriptionStatus: subscriptionCheck.status
+    });
+    return;
+  }
+  // ═══════════════════════════════════════════════════════════════════════════════
 
   try {
     const { region, marketIds } = req.body;
