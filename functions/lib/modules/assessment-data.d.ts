@@ -116,6 +116,7 @@ export declare function loadArticlesForRegion(region: string, options?: {
     minWordCount?: number;
     sourceTypes?: ('wire' | 'analysis' | 'news' | 'telegram' | 'government')[];
     includeCrossRegional?: boolean;
+    opsMode?: boolean;
 }): Promise<ArticleForAssessment[]>;
 /**
  * Load articles relevant to a specific market question
@@ -123,6 +124,7 @@ export declare function loadArticlesForRegion(region: string, options?: {
 export declare function loadArticlesForMarket(region: string, marketQuestion: string, options?: {
     maxArticles?: number;
     maxAgeHours?: number;
+    opsMode?: boolean;
 }): Promise<ArticleForAssessment[]>;
 /** Maximum fraction of articles from any single source */
 export declare const MAX_SINGLE_SOURCE_FRACTION = 0.6;
@@ -135,7 +137,11 @@ export declare const MIN_ARTICLES_FOR_EDGE = 30;
  *
  * v1 FIX: Uses cross-regional data, fallback time windows, and source diversity
  */
-export declare function buildAssessmentContext(region: string, marketQuestion: string, confidenceLevel?: 'high' | 'medium' | 'low'): Promise<AssessmentContext>;
+export interface BuildContextOptions {
+    confidenceLevel?: 'high' | 'medium' | 'low';
+    opsMode?: boolean;
+}
+export declare function buildAssessmentContext(region: string, marketQuestion: string, options?: BuildContextOptions): Promise<AssessmentContext>;
 /**
  * Format articles for LLM prompt - CURATED EVIDENCE PACK
  */

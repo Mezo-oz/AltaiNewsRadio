@@ -64,6 +64,34 @@ const REGION_ALIASES = {
 };
 exports.REGION_ALIASES = REGION_ALIASES;
 /**
+ * ISW team-to-region mapping.
+ * ISW stores data at osint_packets/{team}/{id} with different team names.
+ * This maps assessment regions to the ISW teams that should be queried.
+ */
+const ISW_TEAMS_BY_REGION = {
+    'ukraine': ['russia-ukraine'],
+    'russia': ['russia-ukraine'],
+    'eastern_europe': ['russia-ukraine'],
+    'nato': ['russia-ukraine', 'adversary-entente'],
+    'europe': ['russia-ukraine', 'adversary-entente'],
+    'israel': ['middle-east'],
+    'gaza': ['middle-east'],
+    'iran': ['middle-east'],
+    'yemen': ['middle-east'],
+    'middle_east': ['middle-east'],
+    'china': ['china-taiwan', 'adversary-entente'],
+    'taiwan': ['china-taiwan'],
+    'asia': ['china-taiwan'],
+    'indo_pacific': ['china-taiwan'],
+    'global': ['russia-ukraine', 'middle-east', 'china-taiwan', 'adversary-entente', 'future-of-war'],
+};
+/**
+ * Get ISW teams to query for a region
+ */
+function getISWTeamsForRegion(region) {
+    return ISW_TEAMS_BY_REGION[region.toLowerCase()] || [];
+}
+/**
  * Get all regions to query for a target region (including related)
  */
 function getRegionsToQuery(targetRegion, includeRelated = true) {
@@ -100,9 +128,40 @@ function mapSourceType(sourceType) {
  * Determine reliability tier from reliability score
  */
 function getReliabilityTier(reliability, source) {
-    // Tier1 sources by name (always tier1 regardless of score)
+    const src = (source === null || source === void 0 ? void 0 : source.toLowerCase()) || '';
+    // IMPORTANT: Check tier2 FIRST because tier2 sources contain more specific patterns
+    // (e.g., 'bbcrussian' should match tier2 before 'bbc' matches tier1)
+    //
+    // Tier2: Credible Telegram channels and regional news
+    // - Russian independent media: Meduza, TV Rain, The Insider, Mediazona, Kommersant, etc.
+    // - Ukrainian OSINT & journalists: DeepState, CIT, ButusovPlus
+    // - Western public broadcasters: BBC Russian, RFE/RL, DW, Radio Svoboda
+    // - Official Russian sources: TASS, RIA, Interfax, MoD
+    // - Notable milblogs: Rybar, Wargonzo (pro-Russian but high-visibility)
+    const tier2Sources = [
+        // Russian independent media
+        'meduza', 'meduzalive', 'tvrain', 'theins', 'theins_ru',
+        'mediazona', 'mediazzzona', 'kommersant', 'rbc', 'rbc_news',
+        'novaya', 'novaya_europe', 'istories', 'istories_media', 'moscowtimes',
+        // Ukrainian OSINT & journalists
+        'deepstate', 'deepstateua', 'cit', 'citeam', 'liveuamap',
+        'butusov', 'butusovplus',
+        // Western public broadcasters (specific patterns to avoid matching main BBC)
+        'rferl', 'radiosvoboda', 'bbc_russian', 'bbcrussian', 'dwglavnoe',
+        // Russian state/official (factual on certain events)
+        'tass', 'tass_agency', 'ria', 'rian_ru', 'interfax', 'interfaxonline',
+        'mod_russia',
+        // Notable milblogs (pro-Russian but high-visibility for situational awareness)
+        'rybar', 'wargonzo',
+        // Telegram prefixed versions
+        'telegram_', 'telegram:', // Any telegram source is at least tier2
+    ];
+    if (tier2Sources.some(t2 => src.includes(t2))) {
+        return 'tier2';
+    }
+    // Tier1 sources by name (checked AFTER tier2 for proper precedence)
     const tier1Sources = ['isw', 'reuters', 'ap', 'afp', 'bbc', 'critical threats', 'csis', 'rusi'];
-    if (tier1Sources.some(t1 => source === null || source === void 0 ? void 0 : source.toLowerCase().includes(t1))) {
+    if (tier1Sources.some(t1 => src.includes(t1))) {
         return 'tier1';
     }
     // By reliability score
@@ -122,7 +181,7 @@ function getReliabilityTier(reliability, source) {
  * osint_packets is where Telegram, ISW, RSS actually write data.
  */
 async function loadPacketsFromOsint(region, options = {}) {
-    var _a, _b;
+    var _a, _b, _c;
     const { maxPackets = 50, maxAgeHours = 72, minReliability = 0.3, // Lower threshold - prefer recall over precision for v1
      } = options;
     const db = (0, utils_1.getDb)();
@@ -166,13 +225,19 @@ async function loadPacketsFromOsint(region, options = {}) {
             return [];
         }
         firebase_functions_1.logger.debug(`[AssessmentData] Loaded ${Object.keys(nestedPackets).length} nested + ${Object.keys(cleanFlatPackets).length} flat packets`);
+        // Debug: Log first few packet sources to verify resolution
+        const samplePackets = Object.entries(packets).slice(0, 3);
+        for (const [id, pkt] of samplePackets) {
+            const p = pkt;
+            firebase_functions_1.logger.debug(`[AssessmentData] Sample packet ${id}: source_id=${p.source_id}, source_channel=${p.source_channel}, source=${p.source}, text_len=${((_c = p.text) === null || _c === void 0 ? void 0 : _c.length) || 0}`);
+        }
         for (const [packetId, packet] of Object.entries(packets)) {
             const p = packet;
             // Skip if below reliability threshold (but don't be too strict)
             if ((p.reliability || 0.5) < minReliability)
                 continue;
-            // Get text content - packets use summary/content, not fullText
-            const textContent = p.content || p.summary || p.title || '';
+            // Get text content - packets may use text, content, or summary fields
+            const textContent = p.text || p.content || p.summary || p.title || '';
             const wordCount = textContent.split(/\s+/).filter(Boolean).length;
             // v1 FIX: Don't hard-reject packets with short text
             // Some intel is valuable even if brief (e.g., breaking news alerts)
@@ -180,13 +245,15 @@ async function loadPacketsFromOsint(region, options = {}) {
             if (!textContent || wordCount < 10)
                 continue;
             const ageHours = (now - (p.timestamp || now)) / (1000 * 60 * 60);
+            const resolvedSource = (0, types_1.resolvePacketSource)(p);
+            const tier = getReliabilityTier(p.reliability || 0.5, resolvedSource);
             articles.push({
                 id: packetId,
                 url: p.url || '',
-                source: (0, types_1.resolvePacketSource)(p), // DATA HYGIENE: resolve from multiple fields
+                source: resolvedSource, // DATA HYGIENE: resolve from multiple fields
                 sourceType: mapSourceType(p.sourceType),
                 reliability: p.reliability || 0.5,
-                reliabilityTier: getReliabilityTier(p.reliability || 0.5, (0, types_1.resolvePacketSource)(p)),
+                reliabilityTier: tier,
                 assessmentRole: p.assessmentRole,
                 title: p.title || 'Untitled',
                 fullText: textContent,
@@ -202,6 +269,76 @@ async function loadPacketsFromOsint(region, options = {}) {
     }
     catch (error) {
         firebase_functions_1.logger.warn(`[AssessmentData] Error loading osint_packets/${region}: ${error.message}`);
+    }
+    return articles;
+}
+/**
+ * Load ISW packets from their dedicated team paths.
+ * ISW data is stored at osint_packets/{team}/{id} where team is like 'russia-ukraine'.
+ * ISW uses 'fullReport' field instead of 'text'.
+ */
+async function loadISWPackets(region, options = {}) {
+    const { maxPackets = 30, maxAgeHours = 168, // ISW publishes less frequently, use 7 day window
+     } = options;
+    const iswTeams = getISWTeamsForRegion(region);
+    if (iswTeams.length === 0) {
+        return [];
+    }
+    const db = (0, utils_1.getDb)();
+    const now = Date.now();
+    const cutoffTime = now - (maxAgeHours * 60 * 60 * 1000);
+    const articles = [];
+    for (const team of iswTeams) {
+        try {
+            // ISW packets are stored flat: osint_packets/{team}/{packetId}
+            const snap = await db.ref(`osint_packets/${team}`)
+                .orderByChild('ingestedAt')
+                .startAt(cutoffTime)
+                .limitToLast(maxPackets)
+                .once('value');
+            const packets = snap.val();
+            if (!packets)
+                continue;
+            for (const [packetId, packet] of Object.entries(packets)) {
+                const p = packet;
+                // ISW uses 'fullReport' for text content, fallback to 'text'
+                const textContent = p.fullReport || p.text || p.content || p.title || '';
+                const wordCount = textContent.split(/\s+/).filter(Boolean).length;
+                // ISW reports are typically long - skip if too short (likely not a real report)
+                if (wordCount < 100)
+                    continue;
+                // Parse timestamp - ISW may use string dates or ms timestamps
+                let timestamp = p.ingestedAt || p.timestamp || now;
+                if (typeof timestamp === 'string') {
+                    timestamp = new Date(timestamp).getTime();
+                }
+                const ageHours = (now - timestamp) / (1000 * 60 * 60);
+                // Skip if too old
+                if (ageHours > maxAgeHours)
+                    continue;
+                articles.push({
+                    id: packetId,
+                    url: p.url || '',
+                    source: 'ISW',
+                    sourceType: 'analysis',
+                    reliability: 0.95, // ISW is tier1 - high reliability
+                    reliabilityTier: 'tier1',
+                    assessmentRole: 'primary_analysis',
+                    title: p.title || 'ISW Report',
+                    fullText: textContent,
+                    wordCount,
+                    extractionStatus: 'ok',
+                    regions: [region],
+                    publishedAt: timestamp,
+                    fetchedAt: timestamp,
+                    ageHours
+                });
+            }
+            firebase_functions_1.logger.info(`[AssessmentData] Loaded ${articles.length} ISW packets from osint_packets/${team}`);
+        }
+        catch (error) {
+            firebase_functions_1.logger.warn(`[AssessmentData] Error loading ISW from ${team}: ${error.message}`);
+        }
     }
     return articles;
 }
@@ -278,7 +415,7 @@ async function loadArticlesFromIndex(region, options = {}) {
  */
 async function loadArticlesForRegion(region, options = {}) {
     const { maxArticles = 50, maxAgeHours = 72, minReliability = 0.3, minWordCount = 50, sourceTypes, includeCrossRegional = true, // v1 FIX: Cross-regional ON by default
-     } = options;
+    opsMode = false, } = options;
     const now = Date.now();
     const allArticles = [];
     const seenIds = new Set();
@@ -306,8 +443,21 @@ async function loadArticlesForRegion(region, options = {}) {
         addArticles(packets);
     }
     firebase_functions_1.logger.info(`[AssessmentData] Loaded ${allArticles.length} articles from osint_packets`);
+    // ═══════════════════════════════════════════════════════════════════════════
+    // ISW LOADING: Query ISW team paths (separate from regional osint_packets)
+    // ISW data is stored at osint_packets/{team}/{id} with different team names
+    // ═══════════════════════════════════════════════════════════════════════════
+    const iswPackets = await loadISWPackets(region, {
+        maxPackets: 20,
+        maxAgeHours: opsMode ? 72 : 168 // 3 days in opsMode, 7 days otherwise
+    });
+    addArticles(iswPackets);
+    if (iswPackets.length > 0) {
+        firebase_functions_1.logger.info(`[AssessmentData] Loaded ${iswPackets.length} ISW packets for ${region}`);
+    }
     // If still thin, try articles_by_region (SECONDARY)
-    if (allArticles.length < 10) {
+    // Skip in opsMode - we only do a single minimal pass
+    if (!opsMode && allArticles.length < 10) {
         firebase_functions_1.logger.info(`[AssessmentData] Data thin (${allArticles.length}), trying articles_by_region`);
         for (const r of regionsToQuery) {
             const articles = await loadArticlesFromIndex(r, {
@@ -321,7 +471,8 @@ async function loadArticlesForRegion(region, options = {}) {
         firebase_functions_1.logger.info(`[AssessmentData] After articles_by_region: ${allArticles.length} total`);
     }
     // v1 FIX: If STILL thin, expand time window to 7 days
-    if (allArticles.length < 5) {
+    // Skip in opsMode - no expansion loops
+    if (!opsMode && allArticles.length < 5) {
         firebase_functions_1.logger.info(`[AssessmentData] Data still thin (${allArticles.length}), expanding to 7 days`);
         for (const r of regionsToQuery) {
             const packets = await loadPacketsFromOsint(r, {
@@ -334,7 +485,8 @@ async function loadArticlesForRegion(region, options = {}) {
         firebase_functions_1.logger.info(`[AssessmentData] After 7-day expansion: ${allArticles.length} total`);
     }
     // v1 FIX: If STILL thin, expand to 14 days as last resort
-    if (allArticles.length < 3) {
+    // Skip in opsMode - no expansion loops
+    if (!opsMode && allArticles.length < 3) {
         firebase_functions_1.logger.warn(`[AssessmentData] Data very thin (${allArticles.length}), expanding to 14 days`);
         for (const r of regionsToQuery) {
             const packets = await loadPacketsFromOsint(r, {
@@ -368,13 +520,14 @@ async function loadArticlesForRegion(region, options = {}) {
  * Load articles relevant to a specific market question
  */
 async function loadArticlesForMarket(region, marketQuestion, options = {}) {
-    const { maxArticles = 30, maxAgeHours = 72 } = options;
+    const { maxArticles = 30, maxAgeHours = 72, opsMode = false } = options;
     // First, load all recent articles for the region (with cross-regional)
     const allArticles = await loadArticlesForRegion(region, {
         maxArticles: maxArticles * 2,
         maxAgeHours,
         minReliability: 0.3,
-        includeCrossRegional: true // v1 FIX: Always include cross-regional
+        includeCrossRegional: !opsMode, // v1 FIX: cross-regional ON by default, OFF in opsMode
+        opsMode // Pass through to skip expansion loops
     });
     // Extract keywords from market question
     const keywords = extractKeywords(marketQuestion);
@@ -387,9 +540,12 @@ async function loadArticlesForMarket(region, marketQuestion, options = {}) {
                 relevanceScore += 1;
             }
         }
-        // Boost for tier1 sources
+        // Boost for tier1/tier2 sources (tier2 gets smaller boost)
+        // This prevents tier1 from completely dominating - we want source diversity
         if (article.reliabilityTier === 'tier1')
             relevanceScore += 2;
+        else if (article.reliabilityTier === 'tier2')
+            relevanceScore += 1;
         // Boost for analysis (ISW, think tanks)
         if (article.sourceType === 'analysis')
             relevanceScore += 1;
@@ -400,8 +556,32 @@ async function loadArticlesForMarket(region, marketQuestion, options = {}) {
     });
     // Sort by relevance score
     scoredArticles.sort((a, b) => b.relevanceScore - a.relevanceScore);
-    // Return top articles
-    return scoredArticles.slice(0, maxArticles).map(s => s.article);
+    // Return top articles WITH diversity constraint
+    // Don't let a single source dominate - max 60% from any source
+    const maxPerSource = Math.ceil(maxArticles * 0.60);
+    const selected = [];
+    const sourceCounts = {};
+    const skipped = [];
+    for (const { article, relevanceScore } of scoredArticles) {
+        if (selected.length >= maxArticles)
+            break;
+        const src = article.source.toLowerCase();
+        const count = sourceCounts[src] || 0;
+        if (count >= maxPerSource) {
+            skipped.push({ article, relevanceScore });
+            continue;
+        }
+        selected.push(article);
+        sourceCounts[src] = count + 1;
+    }
+    // If we haven't hit target and have skipped articles, add them back
+    if (selected.length < maxArticles && skipped.length > 0) {
+        const remaining = maxArticles - selected.length;
+        for (const { article } of skipped.slice(0, remaining)) {
+            selected.push(article);
+        }
+    }
+    return selected;
 }
 // ============================================================
 // PART A: SOURCE DIVERSITY CONFIGURATION
@@ -539,22 +719,54 @@ function computeEdgeGating(confidenceLevel, distinctSourceCount, articlesUsed) {
     return { showEdgeBadge: true };
 }
 /**
- * Build assessment context for a market
- *
- * v1 FIX: Uses cross-regional data, fallback time windows, and source diversity
+ * Build an empty context for ops mode fast-exit
  */
-async function buildAssessmentContext(region, marketQuestion, confidenceLevel = 'medium' // Pass from caller if known
-) {
+function buildEmptyContext(region, marketQuestion) {
+    return {
+        region,
+        marketQuestion,
+        tier1Articles: [],
+        tier2Articles: [],
+        tier3Articles: [],
+        totalArticles: 0,
+        totalWords: 0,
+        oldestArticleHours: 0,
+        newestArticleHours: 0,
+        sourcesCovered: [],
+        distinctSourceCount: 0,
+        articlesUsed: 0,
+        dominantSourceFraction: 0,
+        dominantSourceName: '',
+        showEdgeBadge: false,
+        edgeGatingReason: 'Empty context - no data available'
+    };
+}
+async function buildAssessmentContext(region, marketQuestion, options = {}) {
+    const { confidenceLevel = 'medium', opsMode = false } = options;
+    // ═══════════════════════════════════════════════════════════════════════════
+    // OPS MODE: Minimal scan - 24h lookback, primary region only, no expansion
+    // ═══════════════════════════════════════════════════════════════════════════
+    const maxAgeHours = opsMode ? 24 : 72;
+    const maxArticles = opsMode ? 20 : 60;
     // Load articles with cross-regional support
     let articles = await loadArticlesForMarket(region, marketQuestion, {
-        maxArticles: 60, // Load extra to allow diversity filtering
-        maxAgeHours: 72
+        maxArticles,
+        maxAgeHours,
+        opsMode // Pass through to skip expansion loops
     });
     // PART A: Enforce source diversity
-    const diversityResult = enforceSourceDiversity(articles, 40);
+    const diversityResult = enforceSourceDiversity(articles, opsMode ? 20 : 40);
     articles = diversityResult.selected;
+    // ═══════════════════════════════════════════════════════════════════════════
+    // OPS MODE: Skip deep expansion if initial scan is empty
+    // ═══════════════════════════════════════════════════════════════════════════
+    if (opsMode && articles.length === 0) {
+        firebase_functions_1.logger.info(`[AssessmentData] OPS MODE: Context empty after minimal scan, skipping expansion`, { region });
+        return buildEmptyContext(region, marketQuestion);
+    }
     // If diversity is poor and we have few distinct sources, try to expand
-    if (diversityResult.distinctSourceCount < exports.MIN_DISTINCT_SOURCES && articles.length > 0) {
+    // (Skip expansion in opsMode)
+    if (!opsMode && diversityResult.distinctSourceCount < exports.MIN_DISTINCT_SOURCES && articles.length > 0) {
         firebase_functions_1.logger.info(`[AssessmentData] Low source diversity (${diversityResult.distinctSourceCount}), expanding search`);
         // Try expanding time window to find more diverse sources
         const expandedArticles = await loadArticlesForMarket(region, marketQuestion, {

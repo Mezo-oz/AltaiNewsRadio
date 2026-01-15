@@ -228,12 +228,45 @@ function mapSourceType(sourceType: string): 'wire' | 'analysis' | 'news' | 'tele
  * Determine reliability tier from reliability score
  */
 function getReliabilityTier(reliability: number, source: string): 'tier1' | 'tier2' | 'tier3' {
-  // Tier1 sources by name (always tier1 regardless of score)
+  const src = source?.toLowerCase() || '';
+
+  // IMPORTANT: Check tier2 FIRST because tier2 sources contain more specific patterns
+  // (e.g., 'bbcrussian' should match tier2 before 'bbc' matches tier1)
+  //
+  // Tier2: Credible Telegram channels and regional news
+  // - Russian independent media: Meduza, TV Rain, The Insider, Mediazona, Kommersant, etc.
+  // - Ukrainian OSINT & journalists: DeepState, CIT, ButusovPlus
+  // - Western public broadcasters: BBC Russian, RFE/RL, DW, Radio Svoboda
+  // - Official Russian sources: TASS, RIA, Interfax, MoD
+  // - Notable milblogs: Rybar, Wargonzo (pro-Russian but high-visibility)
+  const tier2Sources = [
+    // Russian independent media
+    'meduza', 'meduzalive', 'tvrain', 'theins', 'theins_ru',
+    'mediazona', 'mediazzzona', 'kommersant', 'rbc', 'rbc_news',
+    'novaya', 'novaya_europe', 'istories', 'istories_media', 'moscowtimes',
+    // Ukrainian OSINT & journalists
+    'deepstate', 'deepstateua', 'cit', 'citeam', 'liveuamap',
+    'butusov', 'butusovplus',
+    // Western public broadcasters (specific patterns to avoid matching main BBC)
+    'rferl', 'radiosvoboda', 'bbc_russian', 'bbcrussian', 'dwglavnoe',
+    // Russian state/official (factual on certain events)
+    'tass', 'tass_agency', 'ria', 'rian_ru', 'interfax', 'interfaxonline',
+    'mod_russia',
+    // Notable milblogs (pro-Russian but high-visibility for situational awareness)
+    'rybar', 'wargonzo',
+    // Telegram prefixed versions
+    'telegram_', 'telegram:',  // Any telegram source is at least tier2
+  ];
+  if (tier2Sources.some(t2 => src.includes(t2))) {
+    return 'tier2';
+  }
+
+  // Tier1 sources by name (checked AFTER tier2 for proper precedence)
   const tier1Sources = ['isw', 'reuters', 'ap', 'afp', 'bbc', 'critical threats', 'csis', 'rusi'];
-  if (tier1Sources.some(t1 => source?.toLowerCase().includes(t1))) {
+  if (tier1Sources.some(t1 => src.includes(t1))) {
     return 'tier1';
   }
-  
+
   // By reliability score
   if (reliability >= 0.8) return 'tier1';
   if (reliability >= 0.6) return 'tier2';
@@ -315,6 +348,13 @@ async function loadPacketsFromOsint(
     }
     
     logger.debug(`[AssessmentData] Loaded ${Object.keys(nestedPackets).length} nested + ${Object.keys(cleanFlatPackets).length} flat packets`);
+
+    // Debug: Log first few packet sources to verify resolution
+    const samplePackets = Object.entries(packets).slice(0, 3);
+    for (const [id, pkt] of samplePackets) {
+      const p = pkt as any;
+      logger.debug(`[AssessmentData] Sample packet ${id}: source_id=${p.source_id}, source_channel=${p.source_channel}, source=${p.source}, text_len=${p.text?.length || 0}`);
+    }
     
     for (const [packetId, packet] of Object.entries(packets)) {
       const p = packet as any;
@@ -332,14 +372,17 @@ async function loadPacketsFromOsint(
       if (!textContent || wordCount < 10) continue;
       
       const ageHours = (now - (p.timestamp || now)) / (1000 * 60 * 60);
-      
+
+      const resolvedSource = resolvePacketSource(p);
+      const tier = getReliabilityTier(p.reliability || 0.5, resolvedSource);
+
       articles.push({
         id: packetId,
         url: p.url || '',
-        source: resolvePacketSource(p),  // DATA HYGIENE: resolve from multiple fields
+        source: resolvedSource,  // DATA HYGIENE: resolve from multiple fields
         sourceType: mapSourceType(p.sourceType),
         reliability: p.reliability || 0.5,
-        reliabilityTier: getReliabilityTier(p.reliability || 0.5, resolvePacketSource(p)),
+        reliabilityTier: tier,
         assessmentRole: p.assessmentRole,
         title: p.title || 'Untitled',
         fullText: textContent,
@@ -725,9 +768,11 @@ export async function loadArticlesForMarket(
       }
     }
     
-    // Boost for tier1 sources
+    // Boost for tier1/tier2 sources (tier2 gets smaller boost)
+    // This prevents tier1 from completely dominating - we want source diversity
     if (article.reliabilityTier === 'tier1') relevanceScore += 2;
-    
+    else if (article.reliabilityTier === 'tier2') relevanceScore += 1;
+
     // Boost for analysis (ISW, think tanks)
     if (article.sourceType === 'analysis') relevanceScore += 1;
     
@@ -739,9 +784,38 @@ export async function loadArticlesForMarket(
   
   // Sort by relevance score
   scoredArticles.sort((a, b) => b.relevanceScore - a.relevanceScore);
-  
-  // Return top articles
-  return scoredArticles.slice(0, maxArticles).map(s => s.article);
+
+  // Return top articles WITH diversity constraint
+  // Don't let a single source dominate - max 60% from any source
+  const maxPerSource = Math.ceil(maxArticles * 0.60);
+  const selected: ArticleForAssessment[] = [];
+  const sourceCounts: Record<string, number> = {};
+  const skipped: typeof scoredArticles = [];
+
+  for (const { article, relevanceScore } of scoredArticles) {
+    if (selected.length >= maxArticles) break;
+
+    const src = article.source.toLowerCase();
+    const count = sourceCounts[src] || 0;
+
+    if (count >= maxPerSource) {
+      skipped.push({ article, relevanceScore });
+      continue;
+    }
+
+    selected.push(article);
+    sourceCounts[src] = count + 1;
+  }
+
+  // If we haven't hit target and have skipped articles, add them back
+  if (selected.length < maxArticles && skipped.length > 0) {
+    const remaining = maxArticles - selected.length;
+    for (const { article } of skipped.slice(0, remaining)) {
+      selected.push(article);
+    }
+  }
+
+  return selected;
 }
 
 // ============================================================
