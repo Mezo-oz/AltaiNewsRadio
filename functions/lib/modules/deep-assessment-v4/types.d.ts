@@ -78,6 +78,7 @@ export interface V4Assessment {
     _version: string;
     assessmentProof: AssessmentProof;
     _v4Audit: V4AuditBlock;
+    _osintAudit?: OsintAuditBlock;
     epistemics?: EpistemicsBlock;
     temporal?: TemporalBlock;
     _originalProbability?: number;
@@ -93,6 +94,14 @@ export interface V4Assessment {
     precursor?: PrecursorBlock;
     fallbackUsed?: boolean;
     fallbackReason?: string;
+}
+export interface OsintAuditBlock {
+    derivedSignalsCount: number;
+    daTriggered: boolean;
+    confidenceBefore: 'low' | 'medium' | 'high';
+    confidenceAfter: 'low' | 'medium' | 'high';
+    evidenceAgreement: 'confirming' | 'contradicting' | 'orthogonal' | 'insufficient';
+    reconciliationNotes: string[];
 }
 export interface V4AuditBlock {
     phase1: Phase1Result;
