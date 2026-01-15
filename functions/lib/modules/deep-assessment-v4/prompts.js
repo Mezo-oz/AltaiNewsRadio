@@ -42,8 +42,8 @@ JSON SCHEMA:
   "osintAdjustments": [{"signal": "<string>", "direction": "up"|"down", "magnitude": "weak"|"moderate"|"strong"}],
   "confidenceLevel": "high" | "medium" | "low"
 }`;
-function buildPhase1Prompt(marketQuestion, marketDeadline, region, polymarketProb, archetypeInfo, prior, confidenceBand, conflictInfo, intelligenceText) {
-    var _a, _b;
+function buildPhase1Prompt(marketQuestion, marketDeadline, region, polymarketProb, archetypeInfo, prior, confidenceBand, conflictInfo, intelligenceText, probeOutput) {
+    var _a, _b, _c;
     const archetypeSection = archetypeInfo.found
         ? `ARCHETYPE: ${archetypeInfo.archetype} (${archetypeInfo.source})
 PRIOR: ${prior ? (prior * 100).toFixed(0) + '%' : 'none'}
@@ -59,11 +59,26 @@ This is a ${conflictInfo.conflictType} market. Historical base rates strongly co
 Maximum reasonable probability: ${conflictInfo.baseRateCap}%
 Apply extreme scrutiny to any evidence suggesting higher probability.`
         : '';
+    // PHASE 3: Probe summary header (anchors full assessment reasoning)
+    const probeSummarySection = probeOutput ? `
+═══════════════════════════════════════════════════════════════
+PROBE SUMMARY (PHASE 3 - Reasoning Anchor)
+═══════════════════════════════════════════════════════════════
+Base rate: ${probeOutput.baseRate}%
+Probe delta: ${probeOutput.delta > 0 ? '+' : ''}${probeOutput.delta}pp → ${probeOutput.probeProbability}%
+Confidence: ${probeOutput.probeConfidence}
+Key drivers: ${probeOutput.deltaRationale || 'Not specified'}
+Caveats: ${((_c = probeOutput.caveats) === null || _c === void 0 ? void 0 : _c.join('; ')) || 'None'}
+
+This probe assessment anchors your reasoning. You may explain and expand,
+but MUST NOT introduce new evidence or abandon the base rate without justification.
+If your final probability differs from the probe by >10pp, you MUST justify why.
+` : '';
     return `MARKET QUESTION: ${marketQuestion}
 ${marketDeadline ? `DEADLINE: ${marketDeadline}` : ''}
 REGION: ${region}
 POLYMARKET PROBABILITY: ${polymarketProb}%
-
+${probeSummarySection}
 ${archetypeSection}
 
 ${bandSection}

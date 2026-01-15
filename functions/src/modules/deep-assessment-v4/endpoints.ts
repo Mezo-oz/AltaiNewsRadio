@@ -25,6 +25,7 @@ import { runV4Assessment } from './assessment-runner';
 import { generateFallbackForecast, FallbackAbstentionResult } from './fallback-generator';
 import { inferMarketType, extractPrimaryActor, inferActorFromRegion, scrubNonFiniteNumbers } from './market-utils';
 import { checkPreAssessmentAbstention } from './abstention-gate';
+import { recordAssessmentRun } from '../replay';
 
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 const API_KEYS_FIRESTORE_DB_ID = defineSecret('API_KEYS_FIRESTORE_DB_ID');
@@ -240,6 +241,34 @@ async function runSingleAssessment(
     storedAt: Date.now()
   });
 
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // DRIFT MONITORING: Record assessment run for observability
+  // ═══════════════════════════════════════════════════════════════════════════════
+  try {
+    await recordAssessmentRun({
+      marketId,
+      region,
+      baseRate: polymarketProb,
+      delta: scrubbedAssessment._delta || 0,
+      finalProb: scrubbedAssessment.probability || polymarketProb,
+      confidence: scrubbedAssessment.confidence || 'medium',
+      evidenceCount: allArticles.length,
+      tierCounts: {
+        tier1: context.tier1Articles?.length || 0,
+        tier2: context.tier2Articles?.length || 0,
+        tier3: context.tier3Articles?.length || 0,
+      },
+      ragStats: {
+        enabled: false,
+        contextCount: 0,
+        retrievalTimeMs: 0,
+      },
+    });
+  } catch (driftError) {
+    // Don't fail the assessment if drift monitoring fails
+    logger.warn('[V4] Drift monitoring failed', { error: driftError });
+  }
+
   return scrubbedAssessment;
 }
 
@@ -263,6 +292,38 @@ async function handleFallbackPath(
     const cacheCheck = shouldRegenerateFallback(existing, precursorGateResult, marketResolutionTime);
     if (!cacheCheck.shouldRegenerate) {
       logger.info('[V4] Fallback cache hit', { marketId });
+
+      // ═══════════════════════════════════════════════════════════════════════════════
+      // DRIFT MONITORING: Record cache hit for observability (still counts as a run)
+      // ═══════════════════════════════════════════════════════════════════════════════
+      try {
+        const cachedDelta = existing.probability && existing.baseRate
+          ? (existing.probability - existing.baseRate) * 100
+          : 0;
+
+        await recordAssessmentRun({
+          marketId,
+          region,
+          baseRate: Math.round((existing.baseRate || 0.5) * 100),
+          delta: Math.round(cachedDelta * 100) / 100,
+          finalProb: Math.round((existing.probability || 0.5) * 100),
+          confidence: existing.confidence || 'low',
+          evidenceCount: existing._fallbackMeta?.signalCount || 0,
+          tierCounts: {
+            tier1: 0,
+            tier2: 0,
+            tier3: existing._fallbackMeta?.signalCount || 0,
+          },
+          ragStats: {
+            enabled: false,
+            contextCount: 0,
+            retrievalTimeMs: 0,
+          },
+        });
+      } catch (driftError) {
+        logger.warn('[V4] Cache hit drift monitoring failed', { error: driftError });
+      }
+
       return { ...existing, _cached: true };
     }
   }
@@ -276,7 +337,7 @@ async function handleFallbackPath(
 
   if (fallbackResult.success) {
     const hoursToDeadline = marketResolutionTime ? (marketResolutionTime - Date.now()) / 3600000 : Infinity;
-    
+
     const assessmentData = {
       ...fallbackResult,
       marketQuestion,
@@ -286,6 +347,48 @@ async function handleFallbackPath(
     };
 
     await db.ref(`polymarketMarkets/${region}/${marketId}/deepAssessment`).set(assessmentData);
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // DRIFT MONITORING: Record fallback assessment run for observability
+    // ═══════════════════════════════════════════════════════════════════════════════
+    logger.info('[V4] Attempting drift monitoring for fallback', { marketId });
+    try {
+      // Calculate delta from baseRate and probability (fallback result has these)
+      const fallbackDelta = (fallbackResult.probability - fallbackResult.baseRate) * 100;
+      logger.info('[V4] Drift monitoring params', {
+        marketId,
+        baseRate: Math.round(fallbackResult.baseRate * 100),
+        delta: Math.round(fallbackDelta * 100) / 100,
+        finalProb: Math.round(fallbackResult.probability * 100),
+      });
+
+      await recordAssessmentRun({
+        marketId,
+        region,
+        baseRate: Math.round(fallbackResult.baseRate * 100),
+        delta: Math.round(fallbackDelta * 100) / 100,
+        finalProb: Math.round(fallbackResult.probability * 100),
+        confidence: fallbackResult.confidence,
+        evidenceCount: signals.length,
+        tierCounts: {
+          tier1: 0,
+          tier2: 0,
+          tier3: signals.length,
+        },
+        ragStats: {
+          enabled: false,
+          contextCount: 0,
+          retrievalTimeMs: 0,
+        },
+      });
+      logger.info('[V4] Drift monitoring completed', { marketId });
+    } catch (driftError: any) {
+      logger.warn('[V4] Fallback drift monitoring failed', {
+        error: driftError?.message || String(driftError),
+        stack: driftError?.stack
+      });
+    }
+
     return fallbackResult;
   }
 

@@ -11,10 +11,10 @@
  * All writes go to /runs/{runId} - an isolated audit path.
  */
 
-import * as admin from 'firebase-admin';
 import { logger } from 'firebase-functions';
 import { v4 as uuidv4 } from 'uuid';
 import { AssessmentRunRecord, DailyMetrics } from './types';
+import { getDb } from '../../utils';
 
 // Current code version
 const MODEL_VERSION = '4.4.0';
@@ -38,7 +38,7 @@ export async function recordAssessmentRun(params: {
   ragStats?: { enabled: boolean; contextCount: number; retrievalTimeMs: number };
 }): Promise<string> {
   const runId = uuidv4();
-  const db = admin.database();
+  const db = getDb();
 
   const record: AssessmentRunRecord = {
     runId,
@@ -79,7 +79,7 @@ export async function recordAssessmentRun(params: {
  * Get all runs for a specific market.
  */
 export async function getRunsByMarket(marketId: string): Promise<AssessmentRunRecord[]> {
-  const db = admin.database();
+  const db = getDb();
   const snap = await db.ref('runs')
     .orderByChild('marketId')
     .equalTo(marketId)
@@ -98,7 +98,7 @@ export async function getRunsByDateRange(
   startDate: string,
   endDate: string
 ): Promise<AssessmentRunRecord[]> {
-  const db = admin.database();
+  const db = getDb();
   const snap = await db.ref('runs')
     .orderByChild('timestamp')
     .startAt(startDate)
@@ -118,7 +118,7 @@ export async function getRunsByDateRange(
  * It is READ-ONLY with respect to the original run data.
  */
 export async function computeDailyMetrics(date: string): Promise<DailyMetrics> {
-  const db = admin.database();
+  const db = getDb();
 
   // Get all runs for the date
   const startOfDay = `${date}T00:00:00.000Z`;
@@ -188,7 +188,7 @@ export async function getDailyMetrics(
   startDate: string,
   endDate: string
 ): Promise<DailyMetrics[]> {
-  const db = admin.database();
+  const db = getDb();
   const snap = await db.ref('metrics/daily')
     .orderByKey()
     .startAt(startDate)
