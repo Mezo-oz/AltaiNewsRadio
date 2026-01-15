@@ -38,15 +38,31 @@ function isKineticMarket(question) {
 // SOURCE CREDIBILITY
 // ═══════════════════════════════════════════════════════════════════════════════
 const KNOWN_SOURCE_PATTERNS = [
-    'reuters', 'associated press', 'afp', 'ap news',
+    // Wire services
+    'reuters', 'associated press', 'afp', 'ap news', 'interfax', 'interfaxonline',
+    // Western mainstream
     'new york times', 'washington post', 'wall street journal', 'guardian',
     'bbc', 'cnn', 'nbc', 'abc', 'cbs', 'fox news',
-    'al jazeera', 'france 24', 'dw', 'the economist', 'financial times',
-    'kyiv independent', 'ukraine pravda', 'meduza', 'novaya gazeta',
+    'al jazeera', 'france 24', 'dw', 'dwglavnoe', 'the economist', 'financial times',
+    // Regional/Ukrainian
+    'kyiv independent', 'ukraine pravda', 'novaya gazeta', 'novaya_europe',
+    'butusov', 'butusovplus',
+    // Think tanks
     'institute for the study of war', 'isw', 'csis', 'rand', 'iiss',
     'janes', 'defense one', 'war on the rocks',
-    'pentagon', 'state department', 'ministry of defence', 'mod',
-    'white house', 'kremlin', 'nato'
+    // Government/Official
+    'pentagon', 'state department', 'ministry of defence', 'mod', 'mod_russia',
+    'white house', 'kremlin', 'nato',
+    // Telegram channels (credible OSINT and news)
+    'meduza', 'meduzalive', 'tvrain', 'tv rain', 'theins', 'theins_ru', 'the_insider',
+    'mediazona', 'mediazzzona', 'kommersant', 'rbc', 'rbc_news',
+    'bbc_russian', 'bbcrussian', 'moscowtimes', 'istories', 'istories_media',
+    'deepstate', 'deepstateua', 'deepstatemap', 'cit', 'citeam',
+    'tass', 'tass_agency', 'ria', 'rian_ru', 'ria_novosti',
+    'rferl', 'radiosvoboda', 'rybar', 'wargonzo',
+    // Telegram prefixed
+    'telegram:meduza', 'telegram:tass', 'telegram:deepstate',
+    'telegram:butusovplus', 'telegram:rybar', 'telegram:kommersant'
 ];
 function isKnownSource(source) {
     if (!source)
