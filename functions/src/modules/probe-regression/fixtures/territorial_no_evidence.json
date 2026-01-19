@@ -1,0 +1,9 @@
+{
+  "marketId": "regression-territorial-no-evidence",
+  "question": "Will Russia capture Kharkiv before April 2025?",
+  "timeHorizon": "90 days",
+  "baseRatePrior": 12,
+  "baseRateRationale": "Probability of significant territorial change in active conflict within 90 days",
+  "evidencePacket": [],
+  "marketProbability": 8
+}

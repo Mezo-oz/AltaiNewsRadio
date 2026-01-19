@@ -497,9 +497,11 @@ export declare const SOURCE_REGISTRY: Record<string, string>;
  */
 export declare function resolvePacketSource(packet: {
     sourceId?: string;
+    source_id?: string;
     publisher?: string;
     channelId?: string;
     channel?: string;
+    source_channel?: string;
     source?: string;
 }): string;
 //# sourceMappingURL=types.d.ts.map

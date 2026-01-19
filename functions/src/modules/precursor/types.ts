@@ -1268,17 +1268,21 @@ export const SOURCE_REGISTRY: Record<string, string> = {
  */
 export function resolvePacketSource(packet: {
   sourceId?: string;
+  source_id?: string;       // snake_case from Pi forwarder
   publisher?: string;
   channelId?: string;
   channel?: string;
+  source_channel?: string;  // snake_case from Pi forwarder
   source?: string;
 }): string {
-  // Get raw source from first available field
+  // Get raw source from first available field (support both camelCase and snake_case)
   const rawSource = (
     packet.sourceId ||
+    packet.source_id ||       // Pi forwarder uses snake_case
     packet.publisher ||
     packet.channelId ||
     packet.channel ||
+    packet.source_channel ||  // Pi forwarder uses snake_case
     packet.source ||
     ''
   ).trim();

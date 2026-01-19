@@ -10,6 +10,7 @@ import type { Phase1Result } from './types';
 import type { FormattedIntelligence } from '../assessment-data';
 import type { GreatPowerConflictInfo } from './probability-processing';
 import type { StateArchetype, NonStateArchetype } from '../archetype-priors';
+import type { ProbeOutput } from '../probe-mode/types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // PHASE 1: ANALYTICAL CORE
@@ -61,7 +62,8 @@ export function buildPhase1Prompt(
   prior: number | null,
   confidenceBand: [number, number] | null,
   conflictInfo: GreatPowerConflictInfo,
-  intelligenceText: string
+  intelligenceText: string,
+  probeOutput?: ProbeOutput
 ): string {
   const archetypeSection = archetypeInfo.found 
     ? `ARCHETYPE: ${archetypeInfo.archetype} (${archetypeInfo.source})
@@ -81,11 +83,27 @@ Maximum reasonable probability: ${conflictInfo.baseRateCap}%
 Apply extreme scrutiny to any evidence suggesting higher probability.`
     : '';
 
+  // PHASE 3: Probe summary header (anchors full assessment reasoning)
+  const probeSummarySection = probeOutput ? `
+═══════════════════════════════════════════════════════════════
+PROBE SUMMARY (PHASE 3 - Reasoning Anchor)
+═══════════════════════════════════════════════════════════════
+Base rate: ${probeOutput.baseRate}%
+Probe delta: ${probeOutput.delta > 0 ? '+' : ''}${probeOutput.delta}pp → ${probeOutput.probeProbability}%
+Confidence: ${probeOutput.probeConfidence}
+Key drivers: ${probeOutput.deltaRationale || 'Not specified'}
+Caveats: ${probeOutput.caveats?.join('; ') || 'None'}
+
+This probe assessment anchors your reasoning. You may explain and expand,
+but MUST NOT introduce new evidence or abandon the base rate without justification.
+If your final probability differs from the probe by >10pp, you MUST justify why.
+` : '';
+
   return `MARKET QUESTION: ${marketQuestion}
 ${marketDeadline ? `DEADLINE: ${marketDeadline}` : ''}
 REGION: ${region}
 POLYMARKET PROBABILITY: ${polymarketProb}%
-
+${probeSummarySection}
 ${archetypeSection}
 
 ${bandSection}

@@ -44,6 +44,8 @@ export {
   // Scheduled jobs
   aggregateDailyMetrics,
   weeklyEvaluation,
+  triggerDailyMetrics,
+  testRecordRun,
   // Drift monitoring
   recordAssessmentRun,
   // Evaluation

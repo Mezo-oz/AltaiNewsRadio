@@ -83,18 +83,18 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -185,11 +185,11 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -227,11 +227,11 @@ export declare const RefugeeFlowSnapshotArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -321,18 +321,18 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -427,11 +427,11 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -470,11 +470,11 @@ export declare const HumanitarianAccessStatusArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -571,18 +571,18 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -685,11 +685,11 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -729,11 +729,11 @@ export declare const CivilianHarmReportsSummaryArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {

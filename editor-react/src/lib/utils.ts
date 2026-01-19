@@ -57,7 +57,7 @@ export function getIconUrl(iconName: string): string {
 // ═══════════════════════════════════════════════════════════════
 // DEBOUNCE
 // ═══════════════════════════════════════════════════════════════
-export function debounce<T extends (...args: unknown[]) => void>(
+export function debounce<T extends (...args: any[]) => any>(
   fn: T,
   ms: number
 ): (...args: Parameters<T>) => void {

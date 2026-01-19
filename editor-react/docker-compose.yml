@@ -1,0 +1,17 @@
+version: "3.9"
+
+services:
+  map-editor:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: altai-map-editor
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - TZ=UTC
+    restart: unless-stopped

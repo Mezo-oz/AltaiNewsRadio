@@ -30,6 +30,9 @@ Get Altai's current assessment for a market.
 #### `GET /getDeepAssessment`
 *Pro Only*
 
+Deep assessments are generated only when the system determines
+that evidence justifies an update. Pro access does not force reassessment.
+
 Get full AI-generated deep assessment with sources and reasoning.
 
 **Parameters:**

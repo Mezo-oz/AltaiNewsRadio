@@ -781,7 +781,7 @@ exports.initializeSystemPaths = (0, https_1.onRequest)({ cors: true }, async (re
 // ============================================================
 // QUICK HEALTH CHECK (Lightweight)
 // ============================================================
-exports.quickHealthCheck = (0, https_1.onRequest)({ cors: true, timeoutSeconds: 30, memory: '256MiB' }, async (req, res) => {
+exports.quickHealthCheck = (0, https_1.onRequest)({ cors: true, timeoutSeconds: 30, memory: '256MiB', minInstances: 1 }, async (req, res) => {
     // Handle CORS manually for maximum compatibility
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -855,7 +855,7 @@ exports.quickHealthCheck = (0, https_1.onRequest)({ cors: true, timeoutSeconds: 
 // ============================================================
 // SIMPLE PING (No DB, just tests function deployment)
 // ============================================================
-exports.ping = (0, https_1.onRequest)({ cors: true }, async (req, res) => {
+exports.ping = (0, https_1.onRequest)({ cors: true, minInstances: 1 }, async (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     if (req.method === 'OPTIONS') {
         res.status(204).send('');

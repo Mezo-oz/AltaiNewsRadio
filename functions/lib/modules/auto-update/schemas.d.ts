@@ -18,18 +18,18 @@ export declare const ActorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         status?: string;
         name?: string;
+        notes?: string;
         country?: string;
         since?: string;
-        notes?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }, {
         status?: string;
         name?: string;
+        notes?: string;
         country?: string;
         since?: string;
-        notes?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -45,16 +45,16 @@ export declare const ActorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         status?: string;
         name?: string;
-        country?: string;
         notes?: string;
+        country?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }, {
         status?: string;
         name?: string;
-        country?: string;
         notes?: string;
+        country?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -138,9 +138,9 @@ export declare const ActorsSchema: z.ZodObject<{
     leaders?: {
         status?: string;
         name?: string;
+        notes?: string;
         country?: string;
         since?: string;
-        notes?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -148,8 +148,8 @@ export declare const ActorsSchema: z.ZodObject<{
     elites?: {
         status?: string;
         name?: string;
-        country?: string;
         notes?: string;
+        country?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -187,9 +187,9 @@ export declare const ActorsSchema: z.ZodObject<{
     leaders?: {
         status?: string;
         name?: string;
+        notes?: string;
         country?: string;
         since?: string;
-        notes?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -197,8 +197,8 @@ export declare const ActorsSchema: z.ZodObject<{
     elites?: {
         status?: string;
         name?: string;
-        country?: string;
         notes?: string;
+        country?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -246,18 +246,18 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         status?: string;
         name?: string;
+        notes?: string;
         country?: string;
         since?: string;
-        notes?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }, {
         status?: string;
         name?: string;
+        notes?: string;
         country?: string;
         since?: string;
-        notes?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -273,16 +273,16 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         status?: string;
         name?: string;
-        country?: string;
         notes?: string;
+        country?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
     }, {
         status?: string;
         name?: string;
-        country?: string;
         notes?: string;
+        country?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -366,9 +366,9 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     leaders?: Record<string, {
         status?: string;
         name?: string;
+        notes?: string;
         country?: string;
         since?: string;
-        notes?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -376,8 +376,8 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     elites?: Record<string, {
         status?: string;
         name?: string;
-        country?: string;
         notes?: string;
+        country?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -415,9 +415,9 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     leaders?: Record<string, {
         status?: string;
         name?: string;
+        notes?: string;
         country?: string;
         since?: string;
-        notes?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -425,8 +425,8 @@ export declare const BilateralActorsSchema: z.ZodObject<{
     elites?: Record<string, {
         status?: string;
         name?: string;
-        country?: string;
         notes?: string;
+        country?: string;
         role?: string;
         faction?: string;
         influence?: "high" | "medium" | "low" | "medium_high" | "very_high" | "paramount";
@@ -627,18 +627,18 @@ export declare const TimelinesSchema: z.ZodObject<{
         tags?: string[];
         date?: string;
         impact?: "high" | "medium" | "low" | "critical" | "medium_high";
+        outcome?: string;
         category?: string;
         event?: string;
         ongoing?: boolean;
-        outcome?: string;
     }, {
         tags?: string[];
         date?: string;
         impact?: "high" | "medium" | "low" | "critical" | "medium_high";
+        outcome?: string;
         category?: string;
         event?: string;
         ongoing?: boolean;
-        outcome?: string;
     }>, "many">;
     upcomingEvents: z.ZodArray<z.ZodObject<{
         date: z.ZodString;
@@ -682,10 +682,10 @@ export declare const TimelinesSchema: z.ZodObject<{
         tags?: string[];
         date?: string;
         impact?: "high" | "medium" | "low" | "critical" | "medium_high";
+        outcome?: string;
         category?: string;
         event?: string;
         ongoing?: boolean;
-        outcome?: string;
     }[];
     upcomingEvents?: {
         tags?: string[];
@@ -707,10 +707,10 @@ export declare const TimelinesSchema: z.ZodObject<{
         tags?: string[];
         date?: string;
         impact?: "high" | "medium" | "low" | "critical" | "medium_high";
+        outcome?: string;
         category?: string;
         event?: string;
         ongoing?: boolean;
-        outcome?: string;
     }[];
     upcomingEvents?: {
         tags?: string[];

@@ -1,0 +1,90 @@
+Scanning ALL osint_packets buckets...
+
+=== BUCKET ANALYSIS ===
+
+Format: Bucket Name [Total Packets] (Ukraine: X, Russia: Y, China: Z, ...)
+
+ukraine              [5214]  ukraine: 4473, russia: 1757, china: 88, iran: 229, israel: 9, other: 13
+russia               [4716]  ukraine: 160, russia: 4716, china: 114, iran: 553, israel: 9, other: 227
+china                [3813]  ukraine: 153, russia: 1849, china: 3796, iran: 975, israel: 18, other: 230
+iran                 [2537]  ukraine: 16, russia: 497, china: 56, iran: 2470, israel: 20, other: 157
+syria                [2055]  ukraine: 42, russia: 546, china: 46, iran: 882, israel: 11, other: 2040
+iraq                 [1595]  ukraine: 6, russia: 76, china: 2, iran: 797, israel: 9, other: 134
+israel               [1270]  ukraine: 12, russia: 121, china: 39, iran: 907, israel: 1199, other: 35
+gaza                 [ 946]  ukraine: 5, russia: 65, china: 29, iran: 720, israel: 940, other: 5
+lebanon              [ 925]  russia: 39, china: 5, iran: 746, israel: 12, other: 69
+yemen                [ 683]  ukraine: 1, russia: 19, china: 13, iran: 602, israel: 2, other: 9
+afghanistan          [ 377]  ukraine: 7, russia: 80, china: 4, iran: 122, israel: 3, other: 14
+venezuela            [ 329]  ukraine: 2, russia: 1, iran: 1
+taiwan               [ 208]  ukraine: 9, russia: 26, china: 208, iran: 11
+switzerland          [  88]  russia: 2
+germany              [  81]  russia: 1
+france               [  72]  iran: 1
+poland               [  35]  none detected
+uk                   [  32]  none detected
+north_korea          [  30]  none detected
+global               [  28]  ukraine: 2, russia: 3, israel: 1
+sudan                [  23]  none detected
+south_korea          [  20]  none detected
+italy                [  16]  none detected
+kazakhstan           [  16]  none detected
+turkey               [  16]  none detected
+armenia              [  13]  none detected
+middle_east          [  11]  israel: 3, other: 2
+georgia              [   9]  none detected
+moldova              [   7]  none detected
+austria              [   6]  none detected
+belarus              [   6]  none detected
+india                [   6]  russia: 1
+spain                [   6]  none detected
+azerbaijan           [   4]  none detected
+egypt                [   4]  none detected
+netherlands          [   3]  none detected
+ethiopia             [   2]  none detected
+nigeria              [   2]  other: 1
+uzbekistan           [   2]  none detected
+cyprus               [   1]  none detected
+myanmar              [   1]  none detected
+serbia               [   1]  none detected
+somalia              [   1]  none detected
+adversary-entente    [   0]  none detected
+benin                [   0]  none detected
+brazil               [   0]  none detected
+burkina_faso         [   0]  none detected
+china-taiwan         [   0]  none detected
+colombia             [   0]  none detected
+future-of-war        [   0]  none detected
+middle-east          [   0]  none detected
+niger                [   0]  none detected
+russia-ukraine       [   0]  none detected
+thailand             [   0]  none detected
+
+=== MISPLACED PACKETS ===
+
+Ukraine packets outside ukraine/russia-ukraine bucket: 415
+Russia packets outside russia/russia-ukraine bucket: 5083
+Wrong bucket (e.g. China in Ukraine): 0
+
+Top buckets with Ukraine content (should move to ukraine bucket):
+  russia: 160 packets
+  china: 153 packets
+  syria: 42 packets
+  iran: 16 packets
+  israel: 12 packets
+  taiwan: 9 packets
+  afghanistan: 7 packets
+  iraq: 6 packets
+  gaza: 5 packets
+  global: 2 packets
+
+Top buckets with Russia content (should move to russia bucket):
+  china: 1849 packets
+  ukraine: 1757 packets
+  syria: 546 packets
+  iran: 497 packets
+  israel: 121 packets
+  afghanistan: 80 packets
+  iraq: 76 packets
+  gaza: 65 packets
+  lebanon: 39 packets
+  taiwan: 26 packets

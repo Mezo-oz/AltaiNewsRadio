@@ -1,0 +1,18 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies first for layer caching
+COPY package*.json ./
+RUN npm install
+
+# Copy source
+COPY . .
+
+# Explicit timezone for TTL correctness
+ENV TZ=UTC
+ENV NODE_ENV=development
+
+EXPOSE 8080
+
+CMD ["npm", "run", "dev"]

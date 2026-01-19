@@ -14,5 +14,5 @@ export { recordAssessmentRun, getRunsByMarket, getRunsByDateRange, } from './dri
 export { computeBrierScore, computeCalibrationBuckets, runEvaluation, } from './evaluation';
 export { resolveMarketOutcome, getMarketOutcome, listResolvedMarkets, } from './outcome-store';
 export { computeDailyMetrics, getDailyMetrics, } from './drift-monitor';
-export { aggregateDailyMetrics, weeklyEvaluation, } from './scheduled-jobs';
+export { aggregateDailyMetrics, weeklyEvaluation, triggerDailyMetrics, testRecordRun, } from './scheduled-jobs';
 //# sourceMappingURL=index.d.ts.map

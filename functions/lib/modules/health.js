@@ -12,7 +12,7 @@ const utils_1 = require("../utils");
 /**
  * Get overall system health
  */
-exports.getSystemHealth = (0, https_1.onRequest)({ cors: true, memory: '512MiB' }, async (req, res) => {
+exports.getSystemHealth = (0, https_1.onRequest)({ cors: true, memory: '512MiB', minInstances: 1 }, async (req, res) => {
     if ((0, utils_1.handleCors)(res, req.method))
         return;
     try {

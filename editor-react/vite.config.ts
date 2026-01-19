@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 8080,
-    host: 'localhost', // Local only
+    host: '0.0.0.0', // Accessible from Docker
+    watch: {
+      usePolling: true,
+      interval: 1000,
+    },
   },
 });

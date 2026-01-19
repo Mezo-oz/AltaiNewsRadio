@@ -10,7 +10,7 @@
  * - All outputs go to isolated paths (/replay_runs/, /metrics/, /runs/)
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.weeklyEvaluation = exports.aggregateDailyMetrics = exports.getDailyMetrics = exports.computeDailyMetrics = exports.listResolvedMarkets = exports.getMarketOutcome = exports.resolveMarketOutcome = exports.runEvaluation = exports.computeCalibrationBuckets = exports.computeBrierScore = exports.getRunsByDateRange = exports.getRunsByMarket = exports.recordAssessmentRun = exports.getReplayResult = exports.listReplays = exports.runReplayBatch = exports.runReplay = void 0;
+exports.testRecordRun = exports.triggerDailyMetrics = exports.weeklyEvaluation = exports.aggregateDailyMetrics = exports.getDailyMetrics = exports.computeDailyMetrics = exports.listResolvedMarkets = exports.getMarketOutcome = exports.resolveMarketOutcome = exports.runEvaluation = exports.computeCalibrationBuckets = exports.computeBrierScore = exports.getRunsByDateRange = exports.getRunsByMarket = exports.recordAssessmentRun = exports.getReplayResult = exports.listReplays = exports.runReplayBatch = exports.runReplay = void 0;
 // Engine
 var engine_1 = require("./engine");
 Object.defineProperty(exports, "runReplay", { enumerable: true, get: function () { return engine_1.runReplay; } });
@@ -40,4 +40,6 @@ Object.defineProperty(exports, "getDailyMetrics", { enumerable: true, get: funct
 var scheduled_jobs_1 = require("./scheduled-jobs");
 Object.defineProperty(exports, "aggregateDailyMetrics", { enumerable: true, get: function () { return scheduled_jobs_1.aggregateDailyMetrics; } });
 Object.defineProperty(exports, "weeklyEvaluation", { enumerable: true, get: function () { return scheduled_jobs_1.weeklyEvaluation; } });
+Object.defineProperty(exports, "triggerDailyMetrics", { enumerable: true, get: function () { return scheduled_jobs_1.triggerDailyMetrics; } });
+Object.defineProperty(exports, "testRecordRun", { enumerable: true, get: function () { return scheduled_jobs_1.testRecordRun; } });
 //# sourceMappingURL=index.js.map

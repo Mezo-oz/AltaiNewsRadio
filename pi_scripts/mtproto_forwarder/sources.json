@@ -1,0 +1,219 @@
+{
+  "telegram": [
+    {
+      "id": "ANRGeopolitics",
+      "region": "global",
+      "enabled": true,
+      "direct_ingest": true,
+      "source_type": "curated_news",
+      "human_curated": true,
+      "full_text": true
+    },
+
+    {
+      "id": "meduzalive",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+    {
+      "id": "tvrain",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+    {
+      "id": "theins_ru",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+    {
+      "id": "mediazzzona",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+    {
+      "id": "kommersant",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+    {
+      "id": "rbc_news",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+    {
+      "id": "novaya_europe",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+    {
+      "id": "istories_media",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+    {
+      "id": "moscowtimes_ru",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "independent_media",
+      "human_curated": false
+    },
+
+    {
+      "id": "bbcrussian",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "western_public",
+      "human_curated": false
+    },
+    {
+      "id": "radiosvoboda",
+      "region": "ukraine",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "western_public",
+      "human_curated": false
+    },
+    {
+      "id": "dwglavnoe",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "western_public",
+      "human_curated": false
+    },
+
+    {
+      "id": "DeepStateUA",
+      "region": "ukraine",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "osint",
+      "human_curated": false
+    },
+    {
+      "id": "CITeam",
+      "region": "global",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "osint",
+      "human_curated": false
+    },
+    {
+      "id": "ButusovPlus",
+      "region": "ukraine",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "ukrainian_journalist",
+      "human_curated": false
+    },
+
+    {
+      "id": "rybar",
+      "region": "ukraine",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "milblog",
+      "human_curated": false
+    },
+    {
+      "id": "dva_majors",
+      "region": "ukraine",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "milblog",
+      "human_curated": false
+    },
+    {
+      "id": "wargonzo",
+      "region": "ukraine",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "milblog",
+      "human_curated": false
+    },
+
+    {
+      "id": "breakingmash",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "aggregator",
+      "human_curated": false
+    },
+    {
+      "id": "shot_shot",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "aggregator",
+      "human_curated": false
+    },
+    {
+      "id": "bazabazon",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "tabloid",
+      "human_curated": false
+    },
+    {
+      "id": "interfaxonline",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "wire_service",
+      "human_curated": false
+    },
+
+    {
+      "id": "tass_agency",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "state_media",
+      "human_curated": false
+    },
+    {
+      "id": "rian_ru",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "state_media",
+      "human_curated": false
+    },
+    {
+      "id": "mod_russia",
+      "region": "russia",
+      "enabled": true,
+      "direct_ingest": false,
+      "source_type": "russian_official",
+      "human_curated": false
+    }
+  ]
+}

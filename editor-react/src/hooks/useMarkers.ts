@@ -20,6 +20,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ref, onValue, set, remove } from 'firebase/database';
 import { db, auth } from '../lib/firebase';
+import { MARKER_TTL_MS } from '../lib/config';
 import type { MarkerFeature } from '../lib/utils';
 
 // ─────────────────────────────────────────────
@@ -100,6 +101,18 @@ export function useMarkers() {
             return;
           }
 
+          // TTL check - skip expired markers
+          const createdAt =
+            f.properties?.createdAt ||
+            f.properties?.timestamp ||
+            f.updatedAt ||
+            Date.now();
+          const now = Date.now();
+          if (now - createdAt > MARKER_TTL_MS) {
+            console.log('[useMarkers] Skipping expired:', id, '- age:', Math.floor((now - createdAt) / (24 * 60 * 60 * 1000)), 'days');
+            return;
+          }
+
           parsed.push({
             type: 'Feature',
             geometry: {
@@ -111,11 +124,7 @@ export function useMarkers() {
               title: f.properties?.title || 'Event',
               description: f.properties?.description,
               icon: f.properties?.image || 'marker',
-              createdAt:
-                f.properties?.createdAt ||
-                f.properties?.timestamp ||
-                f.updatedAt ||
-                Date.now(),
+              createdAt,
               sourceUrl: f.properties?.sourceUrl,
               // ═══════════════════════════════════════════════════════════
               // V1 STABILITY: Media fields intentionally set to null

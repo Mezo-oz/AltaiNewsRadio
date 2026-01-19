@@ -35,12 +35,14 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getMarketAssessment = void 0;
 const https_1 = require("firebase-functions/v2/https");
-const requireApiKey_1 = require("../auth/requireApiKey");
-const getApiKeysDb_1 = require("../firestore/getApiKeysDb");
 const admin = __importStar(require("firebase-admin"));
-exports.getMarketAssessment = (0, https_1.onRequest)({ secrets: [getApiKeysDb_1.API_KEYS_FIRESTORE_DB_ID] }, async (req, res) => {
+/**
+ * GET /getMarketAssessment?marketId=...&region=...
+ * This endpoint is intentionally public (read-only) per V1 API contract.
+ * No authentication required.
+ */
+exports.getMarketAssessment = (0, https_1.onRequest)({ cors: true, minInstances: 1 }, async (req, res) => {
     try {
-        await (0, requireApiKey_1.requireApiKey)(req);
         const marketId = req.query.marketId;
         const region = req.query.region;
         if (!marketId || !region) {
@@ -55,18 +57,23 @@ exports.getMarketAssessment = (0, https_1.onRequest)({ secrets: [getApiKeysDb_1.
             res.status(404).json({ error: "Assessment not found" });
             return;
         }
-        const assessment = snap.val();
+        const market = snap.val();
+        const assessment = market.deepAssessment;
+        if (!assessment) {
+            res.status(404).json({ error: "Assessment not found for this market" });
+            return;
+        }
         res.json({
             marketId,
             region,
             probability: assessment.probability,
             confidence: assessment.confidence,
-            generatedAt: assessment.generatedAt,
+            generatedAt: assessment.storedAt || assessment.generatedAt,
         });
     }
     catch (err) {
         console.error("getMarketAssessment error:", err);
-        res.status(401).json({ error: "Unauthorized" });
+        res.status(500).json({ error: "Internal server error" });
     }
 });
 //# sourceMappingURL=getMarketAssessment.js.map

@@ -1,0 +1,34 @@
+{
+  "marketId": "regression-compound-gate-edge",
+  "question": "Will there be minor diplomatic progress in Ukraine peace talks before March 2025?",
+  "timeHorizon": "60 days",
+  "baseRatePrior": 10,
+  "baseRateRationale": "Base rate for significant diplomatic progress absent visible negotiations",
+  "evidencePacket": [
+    {
+      "id": "1",
+      "timestamp": "2025-01-12T10:00:00Z",
+      "sourceType": "media",
+      "reliabilityTier": 2,
+      "relevance": "direct",
+      "summary": "State Department spokesperson confirms ongoing diplomatic channels remain open for communication."
+    },
+    {
+      "id": "2",
+      "timestamp": "2025-01-12T12:00:00Z",
+      "sourceType": "expert",
+      "reliabilityTier": 2,
+      "relevance": "direct",
+      "summary": "Former diplomat suggests cautious optimism about back-channel communications."
+    },
+    {
+      "id": "3",
+      "timestamp": "2025-01-12T14:00:00Z",
+      "sourceType": "media",
+      "reliabilityTier": 2,
+      "relevance": "indirect",
+      "summary": "European officials note increased contact frequency, though no substantive progress."
+    }
+  ],
+  "marketProbability": 12
+}

@@ -1,0 +1,12 @@
+{
+  "total_packets": 0,
+  "date_range": {},
+  "source_types": [],
+  "sources": [],
+  "output_directory": "C:\\Users\\Mezooz\\anrtestproject\\functions\\osint_packets_ukraine",
+  "files": {
+    "individual": "packet_001_*.json through packet_000_*.json",
+    "combined": "all_packets.json",
+    "summary": "summary.json"
+  }
+}

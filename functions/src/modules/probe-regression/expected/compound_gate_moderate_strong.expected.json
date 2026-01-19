@@ -1,0 +1,21 @@
+{
+  "delta": -6,
+  "probeProbability": 2,
+  "probeConfidence": "moderate",
+  "flags": {
+    "largeDeviation": false,
+    "marketDisagreement": false,
+    "lowConfidence": false,
+    "noAdjustment": false,
+    "baseRateOverridden": false
+  },
+  "decision": {
+    "shouldRunFullAssessment": true,
+    "reason": "Moderate confidence with significant delta (-6pp)"
+  },
+  "evidenceDirections": [
+    "down",
+    "down",
+    "down"
+  ]
+}

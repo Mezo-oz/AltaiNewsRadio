@@ -94,18 +94,18 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -208,11 +208,11 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -253,11 +253,11 @@ export declare const BattlefieldTrendSummaryArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -344,18 +344,18 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -446,11 +446,11 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -488,11 +488,11 @@ export declare const FrontlineSnapshotArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -512,12 +512,12 @@ export declare const ForceGenerationSignalsValue: z.ZodObject<{
         source: z.ZodString;
     }, "strip", z.ZodTypeAny, {
         description?: string;
-        type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+        type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
         date?: string;
         source?: string;
     }, {
         description?: string;
-        type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+        type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
         date?: string;
         source?: string;
     }>, "many">;
@@ -526,7 +526,7 @@ export declare const ForceGenerationSignalsValue: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     signals?: {
         description?: string;
-        type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+        type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
         date?: string;
         source?: string;
     }[];
@@ -536,7 +536,7 @@ export declare const ForceGenerationSignalsValue: z.ZodObject<{
 }, {
     signals?: {
         description?: string;
-        type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+        type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
         date?: string;
         source?: string;
     }[];
@@ -581,18 +581,18 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -625,12 +625,12 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
             source: z.ZodString;
         }, "strip", z.ZodTypeAny, {
             description?: string;
-            type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+            type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
             date?: string;
             source?: string;
         }, {
             description?: string;
-            type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+            type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
             date?: string;
             source?: string;
         }>, "many">;
@@ -639,7 +639,7 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         signals?: {
             description?: string;
-            type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+            type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
             date?: string;
             source?: string;
         }[];
@@ -649,7 +649,7 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
     }, {
         signals?: {
             description?: string;
-            type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+            type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
             date?: string;
             source?: string;
         }[];
@@ -661,7 +661,7 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
     value?: {
         signals?: {
             description?: string;
-            type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+            type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
             date?: string;
             source?: string;
         }[];
@@ -685,11 +685,11 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -703,7 +703,7 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
     value?: {
         signals?: {
             description?: string;
-            type?: "deployment" | "mobilization" | "recruitment" | "rotation" | "training";
+            type?: "mobilization" | "deployment" | "recruitment" | "rotation" | "training";
             date?: string;
             source?: string;
         }[];
@@ -727,11 +727,11 @@ export declare const ForceGenerationSignalsArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -827,18 +827,18 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -939,11 +939,11 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -982,11 +982,11 @@ export declare const WeaponsTransferStatusArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -1073,18 +1073,18 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -1175,11 +1175,11 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -1217,11 +1217,11 @@ export declare const StrikeCampaignSummaryArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
