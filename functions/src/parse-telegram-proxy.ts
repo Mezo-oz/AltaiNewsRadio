@@ -27,9 +27,9 @@
 import { onRequest } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
 
-// Cloud Run parser URL (internal, never exposed to browser)
-// NOTE: The /parse path is required - root returns 404
-const CLOUD_RUN_PARSER_URL = 'https://parsepost-etjmdexmpq-uc.a.run.app/parse';
+// Parser URL (Firebase Function)
+
+const PARSER_URL = 'https://us-central1-anrtestmap.cloudfunctions.net/parsePostHandler';
 
 // Valid Telegram URL pattern
 const TELEGRAM_URL_PATTERN = /^https?:\/\/(t\.me|telegram\.me)\/[\w_]+\/\d+/;
@@ -110,12 +110,12 @@ export const parseTelegramProxy = onRequest(
     // Log normalized URL for debugging
     logger.info('[parseTelegramProxy] Forwarding request', {
       normalizedUrl,
-      upstream: CLOUD_RUN_PARSER_URL
+      upstream: PARSER_URL
     });
 
     try {
       // Forward to Cloud Run parser
-      const upstream = await fetch(CLOUD_RUN_PARSER_URL, {
+      const upstream = await fetch(PARSER_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: normalizedUrl })

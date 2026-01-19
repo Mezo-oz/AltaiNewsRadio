@@ -116,3 +116,37 @@ If React doesn't work out, you can always fall back to the original static `inde
 npm run dev        # Start dev server on :8080
 npm run typecheck  # Type check without emit
 ```
+
+## Map Editor — Docker Usage
+
+### Development (hot reload)
+```bash
+docker compose up --build
+```
+
+Visit: http://localhost:8080
+
+**Restart container to test TTL behavior:**
+```bash
+docker restart altai-map-editor
+```
+
+**Full clean restart (clears all state):**
+```bash
+docker compose down && docker compose up --build
+```
+
+### Production verification
+```bash
+docker build -f Dockerfile.prod -t altai-editor-prod .
+docker run -p 8080:80 altai-editor-prod
+```
+
+Visit: http://localhost:8080
+
+### TTL Debug Notes
+
+- Container restarts do NOT preserve memory state
+- Each restart re-evaluates all TTL logic from scratch
+- No local caching hides marker expiration
+- Use `docker restart altai-map-editor` to simulate fresh load

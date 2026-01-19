@@ -22,6 +22,7 @@ import { runV4Assessment } from '../../modules/deep-assessment-v4/assessment-run
 import { buildAssessmentContext, formatContextForBLUF } from '../../modules/assessment-data';
 import { checkPreAssessmentAbstention } from '../../modules/deep-assessment-v4/abstention-gate';
 import { scrubNonFiniteNumbers } from '../../modules/deep-assessment-v4/market-utils';
+import { recordAssessmentRun } from '../../modules/replay';
 
 const OPS_SECRET = defineSecret('OPS_SECRET');
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
@@ -50,6 +51,8 @@ export const opsRunAssessments = onRequest({
   }
 
   const region = (req.query.region || req.body?.region) as string;
+  const force = req.query.force === 'true' || req.body?.force === true;
+  const limit = parseInt(req.query.limit as string || req.body?.limit, 10) || MAX_MARKETS_CHECKED;
 
   if (!region) {
     res.status(400).json({ error: 'Missing required query param: region' });
@@ -83,10 +86,11 @@ export const opsRunAssessments = onRequest({
       // ═══════════════════════════════════════════════════════════════════
       // FIX 2: Ops safety cap - guarantees termination
       // ═══════════════════════════════════════════════════════════════════
-      if (stats.marketsChecked >= MAX_MARKETS_CHECKED) {
+      const effectiveCap = Math.min(limit, MAX_MARKETS_CHECKED);
+      if (stats.marketsChecked >= effectiveCap) {
         logger.info('[OPS] Reached ops cap, stopping early', {
           region,
-          cap: MAX_MARKETS_CHECKED,
+          cap: effectiveCap,
           totalMarkets
         });
         stats.cappedEarly = true;
@@ -99,11 +103,12 @@ export const opsRunAssessments = onRequest({
         // ═══════════════════════════════════════════════════════════════════
 
         // Check if assessment is fresh (skip if less than 24h old)
+        // force=true bypasses this check
         const existingDeep = market.deepAssessment;
         const isFresh = existingDeep?.storedAt &&
                         (Date.now() - existingDeep.storedAt) < STALE_THRESHOLD_MS;
 
-        if (isFresh) {
+        if (isFresh && !force) {
           stats.marketsSkipped++;
           continue;
         }
@@ -185,6 +190,33 @@ export const opsRunAssessments = onRequest({
           ...scrubbedAssessment,
           storedAt: Date.now()
         });
+
+        // ═══════════════════════════════════════════════════════════════════
+        // DRIFT MONITORING: Record assessment run for observability
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+          await recordAssessmentRun({
+            marketId: market.id,
+            region,
+            baseRate: polymarketProb,
+            delta: scrubbedAssessment._delta || 0,
+            finalProb: scrubbedAssessment.probability || polymarketProb,
+            confidence: scrubbedAssessment.confidence || 'medium',
+            evidenceCount: context.totalArticles || 0,
+            tierCounts: {
+              tier1: context.tier1Articles?.length || 0,
+              tier2: context.tier2Articles?.length || 0,
+              tier3: context.tier3Articles?.length || 0,
+            },
+            ragStats: {
+              enabled: false,
+              contextCount: 0,
+              retrievalTimeMs: 0,
+            },
+          });
+        } catch (driftError) {
+          logger.warn('[OPS] Drift monitoring failed', { marketId: market.id, error: driftError });
+        }
 
         stats.marketsAssessed++;
         logger.info('[OPS] Market assessed', { marketId: market.id, region });

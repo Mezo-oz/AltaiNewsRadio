@@ -94,18 +94,18 @@ export declare const OilPricesArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -207,11 +207,11 @@ export declare const OilPricesArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -250,11 +250,11 @@ export declare const OilPricesArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -326,18 +326,18 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -413,11 +413,11 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -453,11 +453,11 @@ export declare const GasPricesEuropeArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -549,18 +549,18 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -658,11 +658,11 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -700,11 +700,11 @@ export declare const CommodityPricesArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -776,18 +776,18 @@ export declare const FxRatesArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -863,11 +863,11 @@ export declare const FxRatesArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -903,11 +903,11 @@ export declare const FxRatesArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -989,18 +989,18 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -1086,11 +1086,11 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -1126,11 +1126,11 @@ export declare const ShippingRatesArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -1217,18 +1217,18 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
         notes: z.ZodOptional<z.ZodString>;
         warnings: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     }, "strip", z.ZodTypeAny, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }, {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     }>;
     uiBadge: z.ZodOptional<z.ZodObject<{
@@ -1320,11 +1320,11 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {
@@ -1361,11 +1361,11 @@ export declare const GlobalRiskEventsTimelineArtifact: z.ZodObject<{
     retrievedAt?: string;
     ttlDays?: number;
     extraction?: {
+        notes?: string;
         method?: "structured_parse" | "llm_extract" | "llm_generate" | "direct_quote" | "manual_entry";
         hash?: string;
         extractorModel?: string;
         dedupeKey?: string;
-        notes?: string;
         warnings?: string[];
     };
     uiBadge?: {

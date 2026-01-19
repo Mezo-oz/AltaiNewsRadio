@@ -58,4 +58,6 @@ export {
 export {
   aggregateDailyMetrics,
   weeklyEvaluation,
+  triggerDailyMetrics,
+  testRecordRun,
 } from './scheduled-jobs';

@@ -34,7 +34,7 @@ export function MapView({ features, onMarkerClick, onMapClick }: MapViewProps) {
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<GeocodingResult[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [_searching, setSearching] = useState(false); // Loading indicator available
 
   // Initialize map
   useEffect(() => {
@@ -232,11 +232,6 @@ export function MapView({ features, onMarkerClick, onMapClick }: MapViewProps) {
       map.off('moveend', handleMove);
     };
   }, [renderMarkers, mapReady]);
-
-  // Fly to location (exposed for parent components)
-  const flyTo = useCallback((lng: number, lat: number, zoom = 12) => {
-    mapRef.current?.flyTo({ center: [lng, lat], zoom });
-  }, []);
 
   return (
     <div className="map-container">

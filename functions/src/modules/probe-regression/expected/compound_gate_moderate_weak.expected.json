@@ -1,0 +1,20 @@
+{
+  "delta": 3,
+  "probeProbability": 13,
+  "probeConfidence": "low",
+  "flags": {
+    "largeDeviation": false,
+    "marketDisagreement": false,
+    "lowConfidence": true,
+    "noAdjustment": false,
+    "baseRateOverridden": false
+  },
+  "decision": {
+    "shouldRunFullAssessment": false,
+    "reason": "Low confidence and no strong signals - save the tokens"
+  },
+  "evidenceDirections": [
+    "up",
+    "up"
+  ]
+}

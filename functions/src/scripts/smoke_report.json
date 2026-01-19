@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-01-14T20:41:05.762Z",
+  "summary": {
+    "total": 15,
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "name": "Novelty + Source Diversity Unit Tests",
+      "category": "unit",
+      "status": "PASS",
+      "duration": 4800,
+      "details": "All unit tests passed"
+    },
+    {
+      "name": "Probe: empty_evidence",
+      "category": "probe",
+      "status": "PASS",
+      "duration": 1451,
+      "details": "delta=0, confidence=very_low"
+    },
+    {
+      "name": "Probe: high_diversity_conflict",
+      "category": "probe",
+      "status": "PASS",
+      "duration": 2310,
+      "details": "delta=-3, confidence=low"
+    },
+    {
+      "name": "Probe: low_evidence",
+      "category": "probe",
+      "status": "PASS",
+      "duration": 2244,
+      "details": "delta=2, confidence=low"
+    },
+    {
+      "name": "Probe: mixed_signals",
+      "category": "probe",
+      "status": "PASS",
+      "duration": 2277,
+      "details": "delta=-5, confidence=moderate"
+    },
+    {
+      "name": "Probe: russian_text",
+      "category": "probe",
+      "status": "PASS",
+      "duration": 2149,
+      "details": "delta=3, confidence=low"
+    },
+    {
+      "name": "Toggle: empty_evidence",
+      "category": "toggle",
+      "status": "PASS",
+      "duration": 3092,
+      "details": "OFF: delta=0, ON: delta=0"
+    },
+    {
+      "name": "Toggle: high_diversity_conflict",
+      "category": "toggle",
+      "status": "PASS",
+      "duration": 5244,
+      "details": "OFF: delta=-3, ON: delta=2"
+    },
+    {
+      "name": "Toggle: low_evidence",
+      "category": "toggle",
+      "status": "PASS",
+      "duration": 5056,
+      "details": "OFF: delta=2, ON: delta=2"
+    },
+    {
+      "name": "Toggle: mixed_signals",
+      "category": "toggle",
+      "status": "PASS",
+      "duration": 5270,
+      "details": "OFF: delta=-4, ON: delta=-5"
+    },
+    {
+      "name": "Toggle: russian_text",
+      "category": "toggle",
+      "status": "PASS",
+      "duration": 6010,
+      "details": "OFF: delta=4, ON: delta=5"
+    },
+    {
+      "name": "Safety: Malformed Timestamp",
+      "category": "safety",
+      "status": "PASS",
+      "duration": 1894,
+      "details": "Handled gracefully: delta=2"
+    },
+    {
+      "name": "RAG Safety: empty_evidence",
+      "category": "rag_safety",
+      "status": "PASS",
+      "duration": 2981,
+      "details": "OFF: delta=0, ON: delta=0"
+    },
+    {
+      "name": "RAG Safety: high_diversity_conflict",
+      "category": "rag_safety",
+      "status": "PASS",
+      "duration": 5302,
+      "details": "OFF: delta=-3, ON: delta=-3"
+    },
+    {
+      "name": "RAG Safety: low_evidence",
+      "category": "rag_safety",
+      "status": "PASS",
+      "duration": 4697,
+      "details": "OFF: delta=2, ON: delta=2"
+    }
+  ],
+  "invariantViolations": []
+}

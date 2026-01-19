@@ -1,0 +1,698 @@
+#!/usr/bin/env python3
+"""
+MTProto Forwarder Service
+
+One-way bridge: monitors third-party channels → forwards to our relay channel.
+Our primary scraper then scrapes ONLY the relay channel (which we control).
+
+Location: /opt/mtproto_forwarder/forwarder.py
+
+Design:
+  - TEXT ONLY (no media)
+  - Low and slow (jittered delays, rate-limited)
+  - Full text extraction (handles expanded/embedded content)
+  - Provenance header on every forwarded message
+  - Daily Discord heartbeat
+
+⚠️  SAFETY: DO NOT ADD ANY OF THE FOLLOWING (explicitly rejected):
+  - ❌ Automatic backfill on startup
+  - ❌ Scanning message history
+  - ❌ Increasing MAX_FORWARDS_PER_MINUTE
+  - ❌ Removing jitter
+  - ❌ Forwarding media
+  - ❌ Parallel forwarding workers
+  - ❌ Bot API forwarder
+  - ❌ Headless browser scraping
+  - ❌ "Smart retry" loops beyond one retry
+  - ❌ Any UI / admin dashboard
+
+This implementation is intentionally BORING and below all known rate thresholds.
+Telegram tolerates: slow, human-like, one-way, non-interactive behavior.
+They flag: speed, volume, history traversal, synchronization patterns.
+
+Dependencies:
+  pip install telethon python-dotenv aiohttp
+
+Environment (.env):
+  TELEGRAM_API_ID=...
+  TELEGRAM_API_HASH=...
+  TELEGRAM_PHONE="+1..."
+  RELAY_CHANNEL_INVITE="https://t.me/+aRzcEOEz0WRkYmUx"
+  DISCORD_WEBHOOK_URL=...
+  JITTER_MIN_SECONDS=30
+  JITTER_MAX_SECONDS=120
+  MAX_FORWARDS_PER_MINUTE=10
+"""
+
+import os
+import sys
+import json
+import asyncio
+import hashlib
+import random
+import logging
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from collections import deque
+from typing import Optional, Dict, Any, List
+
+from dotenv import load_dotenv
+
+# Load environment
+ENV_PATH = Path(__file__).parent / '.env'
+load_dotenv(ENV_PATH)
+
+# Telethon
+from telethon import TelegramClient, events
+from telethon.tl.types import Message, Channel
+from telethon.errors import FloodWaitError
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+TELEGRAM_API_ID = int(os.getenv('TELEGRAM_API_ID', '0'))
+TELEGRAM_API_HASH = os.getenv('TELEGRAM_API_HASH', '')
+TELEGRAM_PHONE = os.getenv('TELEGRAM_PHONE', '')
+RELAY_CHANNEL_USERNAME = os.getenv('RELAY_CHANNEL_USERNAME', '')
+DISCORD_WEBHOOK_URL = os.getenv('DISCORD_WEBHOOK_URL', '')
+
+JITTER_MIN = int(os.getenv('JITTER_MIN_SECONDS', '30'))
+JITTER_MAX = int(os.getenv('JITTER_MAX_SECONDS', '120'))
+MAX_FORWARDS_PER_MINUTE = int(os.getenv('MAX_FORWARDS_PER_MINUTE', '10'))
+
+# Paths
+BASE_DIR = Path(__file__).parent
+SESSION_DIR = BASE_DIR / 'session'
+SESSION_FILE = SESSION_DIR / 'forwarder'
+SOURCES_FILE = BASE_DIR / 'sources.json'
+LOG_DIR = BASE_DIR / 'logs'
+STATS_FILE = BASE_DIR / 'stats.json'
+
+# Ensure directories exist
+SESSION_DIR.mkdir(exist_ok=True)
+LOG_DIR.mkdir(exist_ok=True)
+
+# Logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s [%(levelname)s] %(message)s',
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler(LOG_DIR / 'forwarder.log')
+    ]
+)
+logger = logging.getLogger(__name__)
+
+# ============================================================
+# RATE LIMITING
+# ============================================================
+
+class RateLimiter:
+    """Token bucket rate limiter with queue"""
+    
+    def __init__(self, max_per_minute: int):
+        self.max_per_minute = max_per_minute
+        self.timestamps: deque = deque()
+        self.queue: asyncio.Queue = asyncio.Queue()
+        
+    def can_send(self) -> bool:
+        """Check if we can send now"""
+        now = datetime.now(timezone.utc)
+        cutoff = now - timedelta(minutes=1)
+        
+        # Remove old timestamps
+        while self.timestamps and self.timestamps[0] < cutoff:
+            self.timestamps.popleft()
+        
+        return len(self.timestamps) < self.max_per_minute
+    
+    def record_send(self):
+        """Record a send"""
+        self.timestamps.append(datetime.now(timezone.utc))
+    
+    async def wait_for_slot(self):
+        """Wait until we have capacity"""
+        while not self.can_send():
+            await asyncio.sleep(1)
+
+# ============================================================
+# STATS TRACKING
+# ============================================================
+
+class Stats:
+    """Track forwarding statistics"""
+    
+    def __init__(self):
+        self.forwarded_today = 0
+        self.last_message_id: Optional[int] = None
+        self.last_channel: Optional[str] = None
+        self.errors_today = 0
+        self.day_start = datetime.now(timezone.utc).date()
+        self.last_seen: Dict[str, int] = {}  # channel -> last message ID
+        self.load()
+    
+    def load(self):
+        """Load stats from file"""
+        if STATS_FILE.exists():
+            try:
+                data = json.loads(STATS_FILE.read_text())
+                saved_date = datetime.fromisoformat(data.get('day_start', '')).date()
+                if saved_date == datetime.now(timezone.utc).date():
+                    self.forwarded_today = data.get('forwarded_today', 0)
+                    self.errors_today = data.get('errors_today', 0)
+                self.last_message_id = data.get('last_message_id')
+                self.last_channel = data.get('last_channel')
+                self.last_seen = data.get('last_seen', {})
+            except Exception as e:
+                logger.warn(f"Failed to load stats: {e}")
+    
+    def save(self):
+        """Save stats to file"""
+        data = {
+            'day_start': self.day_start.isoformat(),
+            'forwarded_today': self.forwarded_today,
+            'errors_today': self.errors_today,
+            'last_message_id': self.last_message_id,
+            'last_channel': self.last_channel,
+            'last_seen': self.last_seen
+        }
+        STATS_FILE.write_text(json.dumps(data, indent=2))
+    
+    def record_forward(self, channel: str, message_id: int):
+        """Record a successful forward"""
+        self._check_day_rollover()
+        self.forwarded_today += 1
+        self.last_message_id = message_id
+        self.last_channel = channel
+        # Track last seen per channel for idempotent restarts
+        self.last_seen[channel] = max(self.last_seen.get(channel, 0), message_id)
+        self.save()
+    
+    def should_skip_message(self, channel: str, message_id: int) -> bool:
+        """Check if message was already forwarded (for restart idempotency)"""
+        return message_id <= self.last_seen.get(channel, 0)
+    
+    def record_error(self):
+        """Record an error"""
+        self._check_day_rollover()
+        self.errors_today += 1
+        self.save()
+    
+    def _check_day_rollover(self):
+        """Reset counters on new day"""
+        today = datetime.now(timezone.utc).date()
+        if today != self.day_start:
+            self.forwarded_today = 0
+            self.errors_today = 0
+            self.day_start = today
+    
+    def daily_hash(self) -> str:
+        """Generate daily verification hash"""
+        data = f"{self.day_start.isoformat()}|{self.forwarded_today}|{self.last_message_id}"
+        return hashlib.sha256(data.encode()).hexdigest()[:16]
+
+# ============================================================
+# SOURCE LOADING
+# ============================================================
+
+from typing import List, Dict
+
+def load_sources() -> List[Dict]:
+    """Load Telegram sources from sources.json"""
+    if not SOURCES_FILE.exists():
+        logger.error(f"Sources file not found: {SOURCES_FILE}")
+        return []
+
+    try:
+        data = json.loads(SOURCES_FILE.read_text())
+
+        telegram_sources = data.get("telegram", [])
+        if not isinstance(telegram_sources, list):
+            raise ValueError("sources.json: 'telegram' must be a list")
+
+        sources: List[Dict] = []
+
+        for src in telegram_sources:
+            if not isinstance(src, dict):
+                raise ValueError(f"Invalid source entry (not dict): {src}")
+
+            if not src.get("enabled", False):
+                continue
+
+            if "id" not in src or "region" not in src:
+                raise ValueError(f"Invalid source entry (missing id/region): {src}")
+
+            sources.append(src)
+
+        logger.info(f"Loaded {len(sources)} Telegram source channels")
+        return sources
+
+    except Exception as e:
+        logger.error(f"Failed to load sources: {e}")
+        return []
+
+
+# ============================================================
+# TEXT EXTRACTION
+# ============================================================
+
+def extract_full_text(message: Message) -> Optional[str]:
+    """
+    Extract complete message text.
+    
+    Handles:
+    - Full message body (message.message / message.raw_text)
+    - Expanded/embedded content
+    - Unicode preservation
+    - Line break preservation
+    
+    NO TRUNCATION. EVER.
+    """
+    if not message:
+        return None
+    
+    # Get full text (raw_text includes formatting entities resolved)
+    text = message.raw_text or message.message or ''
+    
+    if not text.strip():
+        return None
+    
+    # Clean up excessive whitespace but preserve structure
+    # Keep line breaks, just normalize spaces
+    lines = text.split('\n')
+    cleaned_lines = [' '.join(line.split()) for line in lines]
+    text = '\n'.join(cleaned_lines)
+    
+    # Remove excessive blank lines (more than 2 consecutive)
+    while '\n\n\n' in text:
+        text = text.replace('\n\n\n', '\n\n')
+    
+    return text.strip()
+
+def get_channel_username(entity) -> str:
+    """Get username from channel entity"""
+    if hasattr(entity, 'username') and entity.username:
+        return entity.username
+    if hasattr(entity, 'id'):
+        return str(entity.id)
+    return 'unknown'
+
+# ============================================================
+# MESSAGE FORMATTING
+# ============================================================
+
+def format_relay_message(
+    text: str,
+    channel: str,
+    message_id: int,
+    timestamp: datetime
+) -> str:
+    """
+    Format message for relay channel.
+    
+    Format B: Header + content + optional link
+    
+    [SRC=rybar | MSG=12345 | UTC=2025-12-19T18:02:11Z]
+    <full extracted text here>
+    
+    (Original: https://t.me/rybar/12345)
+    """
+    utc_str = timestamp.strftime('%Y-%m-%dT%H:%M:%SZ')
+    
+    header = f"[SRC={channel} | MSG={message_id} | UTC={utc_str}]"
+    footer = f"(Original: https://t.me/{channel}/{message_id})"
+    
+    return f"{header}\n{text}\n\n{footer}"
+
+# ============================================================
+# DISCORD HEARTBEAT
+# ============================================================
+
+async def send_discord_heartbeat(stats: Stats):
+    """Send daily heartbeat to Discord"""
+    if not DISCORD_WEBHOOK_URL:
+        logger.info("Discord webhook not configured, skipping heartbeat")
+        return
+    
+    try:
+        import aiohttp
+        
+        daily_hash = stats.daily_hash()
+        
+        embed = {
+            "title": "📡 MTProto Forwarder Heartbeat",
+            "color": 0x00ff00 if stats.errors_today == 0 else 0xffaa00,
+            "fields": [
+                {"name": "Messages Forwarded (24h)", "value": str(stats.forwarded_today), "inline": True},
+                {"name": "Errors (24h)", "value": str(stats.errors_today), "inline": True},
+                {"name": "Last Channel", "value": stats.last_channel or "N/A", "inline": True},
+                {"name": "Daily Hash", "value": f"`{daily_hash}`", "inline": False},
+            ],
+            "footer": {"text": "Altai MTProto Forwarder"},
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+
+        payload = {"embeds": [embed]}
+
+        async with aiohttp.ClientSession() as session:
+            async with session.post(DISCORD_WEBHOOK_URL, json=payload) as resp:
+                if resp.status == 204:
+                    logger.info("Discord heartbeat sent successfully")
+                else:
+                    logger.warn(f"Discord heartbeat failed: {resp.status}")
+                    
+    except Exception as e:
+        logger.error(f"Discord heartbeat error: {e}")
+
+def infer_region_from_channel(username: str) -> str:
+    raise RuntimeError(
+        "infer_region_from_channel() is deprecated. "
+        "Region must come from sources.json"
+    )
+
+# ============================================================
+# MAIN FORWARDER
+# ============================================================
+
+class Forwarder:
+    """Main forwarder service"""
+    
+    def __init__(self):
+        self.client: Optional[TelegramClient] = None
+        self.relay_channel = None
+        self.rate_limiter = RateLimiter(MAX_FORWARDS_PER_MINUTE)
+        self.stats = Stats()
+        self.sources: Dict[str, dict] = {}
+        self.running = True
+        self.last_heartbeat: Optional[datetime] = None
+        self.service_start_time: datetime = datetime.now(timezone.utc)  # For filtering old buffered msgs
+    
+    async def start(self):
+        """Initialize and start the forwarder"""
+        logger.info("=" * 60)
+        logger.info("MTProto Forwarder Service Starting")
+        logger.info("=" * 60)
+        
+        # Validate config
+        if not TELEGRAM_API_ID or not TELEGRAM_API_HASH:
+            logger.error("Missing TELEGRAM_API_ID or TELEGRAM_API_HASH")
+            sys.exit(1)
+        
+        if not RELAY_CHANNEL_USERNAME:
+            logger.error("Missing RELAY_CHANNEL_USERNAME")
+            sys.exit(1)
+        
+        # Load sources
+        raw_sources = load_sources()
+        if not raw_sources:
+            logger.error("No source channels configured")
+            sys.exit(1)
+
+        # Normalize into dict keyed by channel username
+        self.sources = {}
+
+        for src in raw_sources:
+            if not isinstance(src, dict):
+                raise ValueError(f"Invalid source entry (expected dict): {src}")
+
+            channel = src["id"]
+            region = src["region"]
+
+            self.sources[channel] = {
+                "username": channel,
+                "region": region,  # 👈 IMPORTANT
+            }
+        logger.info(f"Loaded {len(self.sources)} source channels")
+
+
+        # Initialize client
+        self.client = TelegramClient(str(SESSION_FILE), TELEGRAM_API_ID, TELEGRAM_API_HASH)
+        await self.client.start(phone=TELEGRAM_PHONE)
+        logger.info("Telegram client connected")
+        
+        # Join relay channel
+        try:
+            self.relay_channel = await self.client.get_entity(RELAY_CHANNEL_USERNAME)
+            logger.info(f"Connected to relay channel: {get_channel_username(self.relay_channel)}")
+        except Exception as e:
+            logger.error(f"Failed to connect to relay channel: {e}")
+            sys.exit(1)
+        
+        # Join source channels explicitly
+        for source in self.sources:
+            try:
+                # Explicitly join to ensure events fire
+                try:
+                    await self.client.join_channel(source)
+                    logger.info(f"Joined: {source}")
+                except Exception as join_err:
+                    # May already be joined, that's fine
+                    if 'already' not in str(join_err).lower():
+                        logger.debug(f"Join note for {source}: {join_err}")
+                
+                entity = await self.client.get_entity(source)
+                logger.info(f"Monitoring: {source}")
+            except Exception as e:
+                logger.warn(f"Failed to join/monitor {source}: {e}")
+        
+        # Register event handler
+        @self.client.on(events.NewMessage(chats=self.sources))
+        async def handler(event):
+            await self.on_new_message(event)
+        
+        logger.info(f"Listening for new messages from {len(self.sources)} channels")
+        logger.info(f"Jitter: {JITTER_MIN}-{JITTER_MAX}s, Max rate: {MAX_FORWARDS_PER_MINUTE}/min")
+        
+        # Start heartbeat task
+        
+        
+        # Run until stopped
+        await self.client.run_until_disconnected()
+    
+    async def on_new_message(self, event):
+        """Handle new message from monitored channel"""
+        try:
+            message: Message = event.message
+            chat = await event.get_chat()
+            
+            # GUARDS: Only process pure channel posts
+            # Ignore non-channel chats
+            if not isinstance(chat, Channel):
+                return
+            
+            # Ignore outgoing messages (our own forwards)
+            if message.out:
+                return
+            
+            # Ignore replies (discussion group comments)
+            if message.reply_to:
+                return
+            
+            # Ignore service messages
+            if message.action:
+                return
+            
+            # Ignore forwarded messages (we want original posts only)
+            if message.forward:
+                return
+            
+            # Skip messages older than service start (buffered on reconnect)
+            if message.date.replace(tzinfo=timezone.utc) < self.service_start_time:
+                logger.debug(f"Skipping old buffered message from before service start")
+                return
+            
+            channel = get_channel_username(chat)
+            source = self.sources.get(channel)
+
+            if not source:
+                logger.warning(
+                    f"[Telegram] Dropping message from {channel} - unknown source"
+                )
+                return
+
+            region = source.get("region")
+
+            if region not in ("ukraine", "russia"):
+                logger.warning(
+                    f"[Telegram] Dropping message from {channel} - no canonical region"
+                )
+                return
+
+            message_id = message.id
+            timestamp = message.date.replace(tzinfo=timezone.utc)
+            
+            # Skip if already forwarded (idempotent on restart)
+            if self.stats.should_skip_message(channel, message_id):
+                logger.debug(f"Skipping already-forwarded: {channel}/{message_id}")
+                return
+            
+            # Extract text (NO MEDIA)
+            text = extract_full_text(message)
+            
+            if not text:
+                logger.debug(f"Skipping {channel}/{message_id}: no text content")
+                return
+            
+            logger.info(f"New message: {channel}/{message_id} ({len(text)} chars)")
+            
+            # Queue for forwarding
+            await self.forward_message(channel, message_id, timestamp, text, region)
+        except Exception as e:
+            logger.error(f"Error handling message: {e}")
+            self.stats.record_error()
+    
+    async def forward_message(
+        self,
+        channel: str,
+        message_id: int,
+        timestamp: datetime,
+        text: str,
+        region: str
+    ):
+        """Forward message to relay channel with jitter and rate limiting"""
+        # ---- SAFETY GUARDS (fail fast) ----
+        if not isinstance(channel, str):
+            raise TypeError("forward_message: channel must be str")
+
+        if not isinstance(message_id, int):
+            raise TypeError("forward_message: message_id must be int")
+
+        if not isinstance(region, str):
+            raise TypeError("forward_message: region must be str")
+
+        if not text or not isinstance(text, str):
+            raise ValueError("forward_message: text must be non-empty str")
+        
+        # Apply jitter
+        jitter = random.uniform(JITTER_MIN, JITTER_MAX)
+        logger.info(f"Jitter delay: {jitter:.1f}s before forwarding {channel}/{message_id}")
+        await asyncio.sleep(jitter)
+        
+        # Wait for rate limit slot
+        await self.rate_limiter.wait_for_slot()
+        
+        # Format message
+        relay_text = format_relay_message(text, channel, message_id, timestamp)
+        
+        # Send to relay channel
+        try:
+            await self.client.send_message(self.relay_channel, relay_text)
+            self.rate_limiter.record_send()
+            self.stats.record_forward(channel, message_id)
+            logger.info(f"✓ Forwarded {channel}/{message_id} to relay ({len(text)} chars)")
+            
+        except FloodWaitError as e:
+            logger.warn(f"FloodWait: sleeping {e.seconds}s")
+            await asyncio.sleep(e.seconds)
+            
+            # Re-apply jitter after FloodWait (avoid robotic burst)
+            retry_jitter = random.uniform(JITTER_MIN, JITTER_MAX)
+            logger.info(f"Post-FloodWait jitter: {retry_jitter:.1f}s")
+            await asyncio.sleep(retry_jitter)
+            
+            # Retry once
+            try:
+                await self.client.send_message(self.relay_channel, relay_text)
+                self.rate_limiter.record_send()
+                self.stats.record_forward(channel, message_id)
+                logger.info(f"✓ Forwarded {channel}/{message_id} after FloodWait")
+            except Exception as e2:
+                logger.error(f"Forward failed after FloodWait: {e2}")
+                self.stats.record_error()
+                
+        except Exception as e:
+            logger.error(f"Forward failed for {channel}/{message_id}: {e}")
+            self.stats.record_error()
+   
+async def ingest_message(
+    self,
+    channel: str,
+    message_id: int,
+    timestamp: datetime,
+    text: str,
+    region: str
+):
+    """Send canonical Telegram packet to backend"""
+
+    if region not in ("ukraine", "russia"):
+        logger.error(f"Invalid region '{region}', skipping ingest")
+        return
+
+    payload = {
+        "region": region,
+        "sourceType": "telegram",
+        "sourceId": channel,
+        "title": f"Telegram post from @{channel}",
+        "text": text,
+        "date": timestamp.isoformat(),
+        "url": f"https://t.me/{channel}/{message_id}",
+    }
+
+    async with aiohttp.ClientSession() as session:
+        async with session.post(
+            self.ingest_url,
+            json=payload,
+            timeout=aiohttp.ClientTimeout(total=15)
+        ) as resp:
+            if resp.status != 200:
+                body = await resp.text()
+                logger.error(f"Ingest failed {resp.status}: {body}")
+            else:
+                logger.info(
+                    f"✓ Ingested Telegram {channel}/{message_id} → {region}"
+                )
+
+    async def heartbeat_loop(self):
+        while True:
+            try:
+                logger.info("Heartbeat: mtproto-forwarder alive")
+            except Exception as e:
+                logger.warning(f"Heartbeat error: {e}")
+
+            await asyncio.sleep(300)  # every 5 minutes
+
+    async def stop(self):
+        """Graceful shutdown"""
+        self.running = False
+        if self.client:
+            await self.client.disconnect()
+        logger.info("Forwarder stopped")
+
+async def ingest_message(self, channel: str, message_id: int, timestamp, text: str):
+    payload = {
+        "region": "ukraine",  # or "russia" – you already determine this
+        "sourceId": channel,
+        "sourceType": "telegram",
+        "title": f"Telegram post from @{channel}",
+        "text": text,
+        "date": timestamp.isoformat(),
+        "url": f"https://t.me/{channel}/{message_id}"
+    }
+
+    async with aiohttp.ClientSession() as session:
+        async with session.post(
+            "https://us-central1-<anrtestmap>.cloudfunctions.net/classifyAndStoreIntel",
+            json=payload,
+            timeout=aiohttp.ClientTimeout(total=15)
+        ) as resp:
+            if resp.status != 200:
+                body = await resp.text()
+                logger.error(f"Ingest failed {resp.status}: {body}")
+
+
+# ============================================================
+# MAIN
+# ============================================================
+
+async def main():
+    forwarder = Forwarder()
+
+    try:
+        await forwarder.start()
+    except KeyboardInterrupt:
+        logger.info("Shutdown requested")
+
+if __name__ == '__main__':
+    asyncio.run(main())
+

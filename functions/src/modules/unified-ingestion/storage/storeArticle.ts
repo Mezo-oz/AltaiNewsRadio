@@ -79,16 +79,17 @@ function articleToPacket(article: Article, region: string): Record<string, any> 
     wordCount: article.wordCount,
     language: article.language,
     extractionStatus: article.extractionStatus,
-    quarantineReason: article.quarantineReason,
-    
+    // Only include quarantineReason if defined (Firebase RTDB rejects undefined)
+    ...(article.quarantineReason && { quarantineReason: article.quarantineReason }),
+
     // Media (if present)
-    media: article.media,
-    
+    ...(article.media && { media: article.media }),
+
     // Audit trail
-    audit: article.audit,
-    _sourceMetadata: article._sourceMetadata,
-    _curatedMetadata: article._curatedMetadata,
-    _cleanliness: undefined  // Will be set below if needed
+    ...(article.audit && { audit: article.audit }),
+    ...(article._sourceMetadata && { _sourceMetadata: article._sourceMetadata }),
+    ...(article._curatedMetadata && { _curatedMetadata: article._curatedMetadata }),
+    // _cleanliness will be set below if needed (omit undefined)
   };
 }
 
@@ -155,12 +156,12 @@ export async function storeArticle(article: Article): Promise<{ stored: boolean;
     
     const packet = articleToPacket(article, region);
     
-    // Add cleanliness metadata
+    // Add cleanliness metadata (omit quarantineReasons if not quarantined - RTDB rejects undefined)
     packet._cleanliness = {
       ratio: cleanliness.ratio,
       script: cleanliness.script,
       issues: cleanliness.issues,
-      quarantineReasons: shouldQuarantine ? [quarantineReason] : undefined
+      ...(shouldQuarantine && quarantineReason && { quarantineReasons: [quarantineReason] })
     };
     
     const result = await writeCanonicalPacket(region, packetId, packet);

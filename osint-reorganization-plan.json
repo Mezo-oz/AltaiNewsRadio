@@ -1,0 +1,12 @@
+{
+  "toMove": [],
+  "toDuplicate": [],
+  "toDelete": [],
+  "summary": {
+    "russia_correct": 4716,
+    "ukraine_correct": 4473,
+    "both_regions": 0,
+    "misplaced": 0,
+    "russia_ukraine_to_consolidate": 0
+  }
+}

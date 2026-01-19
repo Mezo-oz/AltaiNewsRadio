@@ -42,42 +42,19 @@ function articleToPacket(article, region) {
         channel: article.channel,
         sourceId: article.sourceId,
     });
-    return {
+    return Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ 
         // Identity
-        id: article.id,
+        id: article.id, 
         // Content
-        title: article.title,
-        summary: ((_a = article.fullText) === null || _a === void 0 ? void 0 : _a.substring(0, 500)) || '',
-        fullText: article.fullText,
+        title: article.title, summary: ((_a = article.fullText) === null || _a === void 0 ? void 0 : _a.substring(0, 500)) || '', fullText: article.fullText, 
         // Source info (normalized at write time)
-        source: normalizedSource,
-        sourceRaw: article.source, // Keep original for audit
-        sourceType: article.sourceType,
-        sourceDomain: article.sourceDomain,
-        url: article.url,
-        canonicalUrl: article.canonicalUrl,
+        source: normalizedSource, sourceRaw: article.source, sourceType: article.sourceType, sourceDomain: article.sourceDomain, url: article.url, canonicalUrl: article.canonicalUrl, 
         // Classification
-        region,
-        reliabilityTier: article.reliabilityTier,
-        reliability: article.reliability,
-        assessmentRole: article.assessmentRole,
+        region, reliabilityTier: article.reliabilityTier, reliability: article.reliability, assessmentRole: article.assessmentRole, 
         // Timestamps (ts is canonical for time queries)
-        ts: article.publishedAt || article.fetchedAt,
-        publishedAt: article.publishedAt,
-        fetchedAt: article.fetchedAt,
+        ts: article.publishedAt || article.fetchedAt, publishedAt: article.publishedAt, fetchedAt: article.fetchedAt, 
         // Metadata
-        wordCount: article.wordCount,
-        language: article.language,
-        extractionStatus: article.extractionStatus,
-        quarantineReason: article.quarantineReason,
-        // Media (if present)
-        media: article.media,
-        // Audit trail
-        audit: article.audit,
-        _sourceMetadata: article._sourceMetadata,
-        _curatedMetadata: article._curatedMetadata,
-        _cleanliness: undefined // Will be set below if needed
-    };
+        wordCount: article.wordCount, language: article.language, extractionStatus: article.extractionStatus }, (article.quarantineReason && { quarantineReason: article.quarantineReason })), (article.media && { media: article.media })), (article.audit && { audit: article.audit })), (article._sourceMetadata && { _sourceMetadata: article._sourceMetadata })), (article._curatedMetadata && { _curatedMetadata: article._curatedMetadata }));
 }
 /**
  * Store article with full deduplication, cleanliness validation, and quarantine
@@ -133,13 +110,8 @@ async function storeArticle(article) {
             ? `${article.id}-${region}` // Multi-region: add suffix
             : article.id; // Single region: use article id
         const packet = articleToPacket(article, region);
-        // Add cleanliness metadata
-        packet._cleanliness = {
-            ratio: cleanliness.ratio,
-            script: cleanliness.script,
-            issues: cleanliness.issues,
-            quarantineReasons: shouldQuarantine ? [quarantineReason] : undefined
-        };
+        // Add cleanliness metadata (omit quarantineReasons if not quarantined - RTDB rejects undefined)
+        packet._cleanliness = Object.assign({ ratio: cleanliness.ratio, script: cleanliness.script, issues: cleanliness.issues }, (shouldQuarantine && quarantineReason && { quarantineReasons: [quarantineReason] }));
         const result = await (0, canonical_write_1.writeCanonicalPacket)(region, packetId, packet);
         if (result.success) {
             writeSuccess = true;

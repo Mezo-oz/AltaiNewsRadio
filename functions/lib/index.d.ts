@@ -11,6 +11,10 @@
  */
 export { getSystemHealth, getPipelineAudit, recordHeartbeat } from './modules/health';
 export { parseTelegramProxy } from './parse-telegram-proxy';
+export { telegramWebhook } from './telegram-webhook';
+export { parsePostHandler } from './parse-post';
+export { scheduledMarkerCleanup } from './scheduled-marker-cleanup';
+export { aggregateDailyMetrics, weeklyEvaluation, triggerDailyMetrics, testRecordRun, recordAssessmentRun, runEvaluation, resolveMarketOutcome, getMarketOutcome, runReplay, runReplayBatch, } from './modules/replay';
 export { scheduledMtprotoIngestion } from './modules/unified-ingestion/schedulers/scheduledMtprotoIngestion';
 export { scheduledTelegramIngestion } from './modules/unified-ingestion/schedulers/scheduledTelegramIngestion';
 export { scheduledWireIngestion, scheduledNewsIngestion, scheduledAnalysisIngestion } from './modules/unified-ingestion/schedulers';
@@ -18,7 +22,9 @@ export { ping, quickHealthCheck } from './modules/validation';
 export { getNewApiKey, rotateApiKey } from './api/keys/apiKeyEndpoints';
 export { createCheckoutSession, stripeWebhook, checkSubscription, createPortalSession } from './modules/stripe';
 export { getMarketAssessment } from './api/public/getMarketAssessment';
+export { opsRunAssessments } from './api/ops/opsRunAssessments';
 export { deepAssessV4, batchDeepAssessV4 } from './modules/deep-assessment-v4';
+export { probeAssessment } from './modules/probe-mode/endpoint';
 export { diagPrecursorTier } from './modules/precursor/diag-precursor-tier';
 export { hygieneMarketTimestamps, hygieneOsintSources, runDataHygiene } from './modules/precursor/hygiene-endpoint';
 export { getProofStatusFunction as getProofStatus } from './modules/timestamps';

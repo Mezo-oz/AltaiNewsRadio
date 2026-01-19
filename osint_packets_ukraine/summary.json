@@ -1,0 +1,27 @@
+{
+  "total_packets": 70,
+  "date_range": {
+    "earliest": "2026-01-09T16:23:36-05:00",
+    "latest": "2026-01-12T18:09:47-05:00"
+  },
+  "source_types": {
+    "unknown": 70
+  },
+  "top_sources": [
+    {
+      "source": "ISW",
+      "count": 70
+    }
+  ],
+  "output_directory": "C:\\Users\\Mezooz\\anrtestproject\\osint_packets_ukraine",
+  "files": {
+    "individual": "packet_001_*.json through packet_070_*.json",
+    "combined": "all_packets.json",
+    "summary": "summary.json"
+  },
+  "sample_packet": {
+    "id": "isw-adversary-entente-0218447106e1a62d",
+    "timestamp": "2026-01-12T18:09:47-05:00",
+    "text_preview": "Russian officials continue to respond to the US military operation in Venezuela, but the response from senior Kremlin decisionmakers remains relatively muted. Russian Foreign Minister Sergey Lavrov an"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "marketId": "regression-compound-gate-strong",
+  "question": "Will there be a major ceasefire announcement in Ukraine before March 2025?",
+  "timeHorizon": "60 days",
+  "baseRatePrior": 8,
+  "baseRateRationale": "Historical frequency of ceasefires within 60 days during active conflict, absent formal negotiations",
+  "evidencePacket": [
+    {
+      "id": "1",
+      "timestamp": "2025-01-12T10:00:00Z",
+      "sourceType": "official",
+      "reliabilityTier": 1,
+      "relevance": "direct",
+      "summary": "Ukrainian President states categorically that negotiations will not occur while Russian forces occupy Ukrainian territory."
+    },
+    {
+      "id": "2",
+      "timestamp": "2025-01-12T12:00:00Z",
+      "sourceType": "official",
+      "reliabilityTier": 1,
+      "relevance": "direct",
+      "summary": "Russian Defense Ministry announces expansion of military operations in eastern Ukraine."
+    },
+    {
+      "id": "3",
+      "timestamp": "2025-01-12T15:00:00Z",
+      "sourceType": "osint",
+      "reliabilityTier": 3,
+      "relevance": "direct",
+      "summary": "Satellite imagery confirms significant Russian troop movements toward front lines."
+    }
+  ],
+  "marketProbability": 15
+}

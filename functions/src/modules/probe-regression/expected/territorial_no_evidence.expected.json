@@ -1,0 +1,17 @@
+{
+  "delta": 0,
+  "probeProbability": 12,
+  "probeConfidence": "very_low",
+  "flags": {
+    "largeDeviation": false,
+    "marketDisagreement": false,
+    "lowConfidence": true,
+    "noAdjustment": true,
+    "baseRateOverridden": false
+  },
+  "decision": {
+    "shouldRunFullAssessment": false,
+    "reason": "Low confidence + no delta = insufficient evidence for full assessment"
+  },
+  "evidenceDirections": []
+}

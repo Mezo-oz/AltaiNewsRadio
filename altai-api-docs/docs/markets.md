@@ -81,3 +81,13 @@ Get markets where Altai's assessment diverges significantly from market price.
   ],
   "count": 12
 }
+
+### GET /getMarketAssessment
+
+Returns the latest assessment for a market **if one exists**.
+
+If the system has abstained from reassessing due to insufficient or stale evidence,
+the endpoint will return:
+
+- HTTP 404 with message: `Assessment not yet generated`
+- or the last known assessment if one exists and is still valid
