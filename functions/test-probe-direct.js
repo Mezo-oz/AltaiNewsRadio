@@ -5,7 +5,8 @@
 const { runProbe, evaluateProbe, getBaseRate, inferMarketType } = require('./lib/modules/probe-mode');
 
 async function testProbeDirect() {
-  const geminiApiKey = process.env.GEMINI_API_KEY || 'AIzaSyAKHdRcV4ibnSzdKcla2sHzWF734yaBenI';
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  if (!geminiApiKey) throw new Error('GEMINI_API_KEY is not set');
 
   console.log('🧪 Testing probe directly...\n');
 
