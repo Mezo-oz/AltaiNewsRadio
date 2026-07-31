@@ -10,10 +10,42 @@ firebase-debug.*.log*
 # Firebase cache
 .firebase/
 
-# Firebase config
+# ─────────────────────────────────────────────────────────────
+# CREDENTIALS — never commit. Match by pattern, not by exact path.
+# ─────────────────────────────────────────────────────────────
 serviceAccountKey.json
 sk.json
 auth.json
+sa-*.json
+firebase-creds.json
+*serviceaccount*.json
+*service-account*.json
+*-creds.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Telethon / MTProto session files ARE credentials (full account access)
+*.session
+*.session-journal
+session/
+
+# Python virtualenvs
+venv/
+.venv/
+env/
+
+# Agent scratch files
+tmpclaude-*
+
+# Large generated data artifacts (rebuildable from RTDB)
+bucket-comparison.json
+bucket-validation-results.json
+cleanup-operations.json
+marinera-packets.json
+osint_packets_dump.json
+osint_packets_ukraine/
 
 # Uncomment this if you'd like others to create their own Firebase project.
 # For a team working on the same Firebase project(s), it is recommended to leave
