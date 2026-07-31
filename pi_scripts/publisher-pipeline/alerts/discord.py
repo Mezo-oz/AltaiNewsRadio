@@ -7,10 +7,9 @@ from pathlib import Path
 # -------------------------------------------------------------------
 # CONFIG
 # -------------------------------------------------------------------
-DISCORD_WEBHOOK = os.environ.get(
-    "DISCORD_PIPELINE_WEBHOOK",
-    "https://discord.com/api/webhooks/1452354703605235977/vc9h-SMIvOsSODdTVVIx06k4Pv70s6veTKEGD8hEEiFI2TH4drHUKH8Np4shaSs8SO69"
-)
+DISCORD_WEBHOOK = os.environ.get("DISCORD_PIPELINE_WEBHOOK")
+if not DISCORD_WEBHOOK:
+    raise RuntimeError("DISCORD_PIPELINE_WEBHOOK is not set")
 
 # Telegram forwarder stats file
 TELEGRAM_STATS_PATH = Path("/opt/mtproto_forwarder/stats.json")
