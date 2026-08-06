@@ -405,7 +405,7 @@ function runIntegrityCheck(dataBasePath) {
 // CLI RUNNER
 // ============================================================================
 if (require.main === module) {
-    const dataPath = process.argv[2] || '/home/claude/anrtestproject/functions/src/data';
+    const dataPath = process.argv[2] || path.resolve(__dirname, '../../data');
     const report = runIntegrityCheck(dataPath);
     console.log('\n========================================');
     console.log('  INTEGRITY CHECK REPORT');

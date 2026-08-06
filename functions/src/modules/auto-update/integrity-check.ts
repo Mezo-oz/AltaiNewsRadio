@@ -401,7 +401,10 @@ export function runIntegrityCheck(dataBasePath: string): IntegrityReport {
 // ============================================================================
 
 if (require.main === module) {
-  const dataPath = process.argv[2] || '/home/claude/anrtestproject/functions/src/data';
+  // Resolved from this file rather than hardcoded: works the same run from
+  // src/ under ts-node and from the compiled lib/, since the build copies
+  // data/ alongside. Override with argv[2].
+  const dataPath = process.argv[2] || path.resolve(__dirname, '../../data');
   const report = runIntegrityCheck(dataPath);
   
   console.log('\n========================================');
